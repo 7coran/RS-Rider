@@ -8,7 +8,7 @@ namespace Rider.Game.Old;
 /// <summary>The windows in the middle: bank, Exchange, skill guides, journals, routes, the world map.</summary>
 sealed partial class OldScreen
 {
-    const int PaneW = 488, PaneH = 330; int WX => Math.Max(4, (W - PanelW - PaneW) / 2); static int WY => 22;
+    const int PaneW = 488, PaneH = 330; int WX => Math.Max(W < 880 ? 4 : 142, (W - PanelW - PaneW) / 2); static int WY => 22;
     void Panes()
     {
         int x = WX, y = WY;

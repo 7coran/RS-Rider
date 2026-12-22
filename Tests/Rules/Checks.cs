@@ -85,7 +85,7 @@ static class Checks
             Is(f.Level < 10 || rows.Max(r => r.Seconds) / rows.Min(r => r.Seconds) < 1.45f, $"{f.Name}: one style is far better than another");
         }
         Feet(); Tired(); Fighting(quests); Trade(); Said(quests, passers); Riddles(clues, riddles, quests); Leaves();
-        More.Run(Is, quests, diaries, folder, old);
+        More.Run(Is, quests, diaries, folder, old); Charms.Run(Is);
 
         var hero = Equal(99, 7, Style.Melee); hero.Seals = 3;
         Is(!new Adventure(hero, quests, 1).Begin(Foes.Of("gate8")), "the last boss opens without its seals");

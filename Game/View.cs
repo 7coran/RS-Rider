@@ -40,7 +40,7 @@ sealed class View
         _stage = new(Path.Combine(AppContext.BaseDirectory, "look"));
         if (foot != null) _foot = new(_stage, foot); _begin = begin;
         _renderer = new(gpu, _scene, inFlight) { Over = new(gpu, _stage, inFlight) };
-        _screen = new(gpu, _stage, _renderer.Over, play, _land, _town?.Folk, wants ?? new(), inFlight) { Emote = Emote, First = begin };
+        _screen = new(gpu, _stage, _renderer.Over, play, _land, _town?.Folk, wants ?? new(), inFlight) { Emote = Emote, First = begin }; if (_town != null) { var faces = new Old.Faces(Town.Find(play.Level, "gielinor")!, _town.Folk); (_screen.Head, _screen.Chart) = (faces.Of, faces.Land()); }
         if (_town != null)
         {
             // the light the place was made for
@@ -186,6 +186,14 @@ sealed class View
     {
         _town?.Folk.Begin(); _boxes.Begin(); if (_town != null) Rider(_play.Riding.Yaw, 0.02f); _boxes.End(); _town?.Folk.End(eye, 0.02f); _hours.Frame(Hour.Day, _play.Riding.At, _play.Riding.Ahead, 1 / 60f, true);
         var way = _way with { Interface = false, Fine = false, KeepSun = true }; _eye = Renderer.Camera(eye, look - eye, 60, 0.15f, (float)_play.Time); _renderer.Cut(); _renderer.Load(_eye, way, _looked ? 14 : 50); _looked = true;
+        for (int i = 0; i < 3; i++) _renderer.Draw(_eye, way, null);
+        return Picture();
+    }
+    /// <summary>A square of the ground from high above, north up, without anybody on it.</summary>
+    public byte[] Above(Vector3 mid, float side, float high)
+    {
+        _town?.Folk.Begin(); _boxes.Begin(); _boxes.End(); _town?.Folk.End(new(0, 9999, 0), 0.02f); _hours.Frame(Hour.Day, mid, Vector3.UnitZ, 1 / 60f, true);
+        var at = mid + Vector3.UnitY * high; var way = _way with { Interface = false, Fine = false, KeepSun = true }; _eye = Renderer.Camera(at, -Vector3.UnitY, 2 * MathF.Atan(side / 2 / high) * 180 / MathF.PI, 1, 0, Vector3.UnitZ); _renderer.Cut(); _renderer.Load(_eye, way, _looked ? 14 : 50); _looked = true;
         for (int i = 0; i < 3; i++) _renderer.Draw(_eye, way, null);
         return Picture();
     }

@@ -100,7 +100,7 @@ sealed partial class OldScreen
             Box(4, y, 132, all.Count * 15 + 26); for (int i = 0; i < all.Count; i++) { D.Text(D.Plain, all[i].Item1, 10, y + 5 + i * 15, Tint.White); D.Right(i == 0 ? D.Bold : D.Plain, all[i].Item2, 130, y + 5 + i * 15, i == 0 ? Tint.Yellow : Tint.White); }
             int by = y + all.Count * 15 + 8; float e = now.Effort; int zone = e < 0.55f ? 0x8A8A8A : e < 0.76f ? 0x3E7BD0 : e < 0.91f ? 0x35A045 : e < 1.06f ? 0xE0C020 : e < 1.21f ? 0xE07A20 : 0xD02A20; D.Bar(9, by, 122, 10, e / 1.6f, zone, 0x23201B); C.Fill(9 + (int)(122 / 1.6f), by, 1, 10, Tint.White, 160); y += all.Count * 15 + 30;
         }
-        Goal(y);
+        if (Pane == Pane.None && !P.Menu.Shown) Goal(y);
         int top = 6; var f = G.Fight;
         if (f != null) top = FoeBar(mid, f.Foe.Name, f.FoeHealth / f.Foe.Health, $"{MathF.Ceiling(f.FoeHealth * H[Skill.Hitpoints] / f.MaxHealth):0} / {f.Foe.Health * H[Skill.Hitpoints] / f.MaxHealth:0}", f.CanFinish ? "Sprint to finish it!" : f.Foe.Boss ? f.Foe.Says : $"{f.Style}: {Play.StyleHow(f.Style)}");
         else if (G.Doing == Doing.Hunted && G.Chase is { } c) top = FoeBar(mid, "Somebody wants your bags", c.Gap / Chase.Away, $"{(int)c.Gap} m behind you", "Ride!");
@@ -134,7 +134,7 @@ sealed partial class OldScreen
         var p = P; string name = p.GoalName, text = p.GoalText, far = G.Doing != Doing.Riding || p.Goal == null || p.Riding.Goal == null ? "" : p.Riding.GoalBehind ? "Behind you: Down turns round" : $"{(int)p.Riding.GoalFar / 10 * 10} m";
         if (p.Routes.Now is RouteRide.Stage.ToStart or RouteRide.Stage.Waits && p.Routes.Detour == null) (name, text, far) = (p.Routes.Now == RouteRide.Stage.ToStart ? "Way to the start" : "It waits for you", p.Routes.Track!.Route.Name, G.Doing != Doing.Riding ? "" : p.Riding.GoalBehind ? "Behind you: Down turns round" : $"{(int)p.Routes.ToGo / 10 * 10} m");
         else if (p.Routes.Now == RouteRide.Stage.On) far = "";
-        if (name == "" || G.Fight != null) return; const int w = 168; var head = D.Bold.Break(name, w - 14); var body = D.Plain.Break(text, w - 14); var riddle = p.Scroll is { } s ? D.Plain.Break(s, w - 14) : []; int h = head.Count * 14 + body.Count * 14 + (far != "" ? 16 : 0) + (riddle.Count > 0 ? riddle.Count * 13 + 20 : 0) + 11;
+        if (name == "" || G.Fight != null || p.Routes.Now == RouteRide.Stage.On && name == "Get stronger") return; const int w = 168; var head = D.Bold.Break(name, w - 14); var body = D.Plain.Break(text, w - 14); var riddle = p.Scroll is { } s ? D.Plain.Break(s, w - 14) : []; int h = head.Count * 14 + body.Count * 14 + (far != "" ? 16 : 0) + (riddle.Count > 0 ? riddle.Count * 13 + 20 : 0) + 11;
         Box(4, y, w, h); int ly = y + 5; foreach (string l in head) { D.Text(D.Bold, l, 11, ly, Tint.Orange); ly += 14; } foreach (string l in body) { D.Text(D.Plain, l, 11, ly, Tint.White); ly += 14; } if (far != "") { D.Text(D.Plain, far, 11, ly + 1, p.Riding.GoalBehind ? 0xFF6040 : Tint.Green); ly += 16; }
         if (riddle.Count > 0) { D.Text(D.Bold, "Clue scroll", 11, ly + 4, Tint.Orange); ly += 19; foreach (string l in riddle) { D.Text(D.Plain, l, 11, ly, 0xE8DCB8); ly += 13; } }
     }
@@ -203,10 +203,10 @@ sealed partial class OldScreen
 
     void Ways(int mid, int y, Turn[] ways)
     {
-        int n = Math.Min(4, ways.Length); int[] wide = new int[n]; int all = 0; for (int i = 0; i < n; i++) { wide[i] = Math.Max(54, D.Plain.Wide(P.Roads.Signs[P.Riding.Beyond(ways[i])]) + 14); all += wide[i] + 4; }
+        int n = Math.Min(4, ways.Length); int[] wide = new int[n]; int all = 0; for (int i = 0; i < n; i++) { wide[i] = Math.Max(54, D.Plain.Wide(P.Riding.Sign(ways[i])) + 14); all += wide[i] + 4; }
         int x = mid - all / 2; for (int i = 0; i < n; i++)
         {
-            var w = ways[i]; bool next = (w.Road, w.Forward) == (P.Riding.Next.Road, P.Riding.Next.Forward); Box(x, y, wide[i], 32); if (next) C.Edge(x, y, wide[i], 32, Tint.Yellow); D.Middle(D.Small, i == 0 ? "< Left" : i == ways.Length - 1 ? "Right >" : "Ahead", x, y + 4, wide[i], Tint.Orange); D.Middle(D.Plain, P.Roads.Signs[P.Riding.Beyond(w)], x, y + 16, wide[i], next ? Tint.Yellow : Tint.White); x += wide[i] + 4;
+            var w = ways[i]; bool next = (w.Road, w.Forward) == (P.Riding.Next.Road, P.Riding.Next.Forward); Box(x, y, wide[i], 32); if (next) C.Edge(x, y, wide[i], 32, Tint.Yellow); D.Middle(D.Small, i == 0 ? "< Left" : i == ways.Length - 1 ? "Right >" : "Ahead", x, y + 4, wide[i], Tint.Orange); D.Middle(D.Plain, P.Riding.Sign(w), x, y + 16, wide[i], next ? Tint.Yellow : Tint.White); x += wide[i] + 4;
         }
     }
 }

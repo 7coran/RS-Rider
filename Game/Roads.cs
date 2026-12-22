@@ -201,6 +201,16 @@ public sealed class Riding
     /// <summary>How far a hand has gone in leaving the route, 0 to 1.</summary>
     public float Leaving => Planned == null ? 0 : MathF.Min(1, _held / Held);
     public int Node => Forward ? _roads.All[Road].To : _roads.All[Road].From;
+    /// <summary>What stands on the sign of a way: where it comes out, or behind a plain fork the nearest place that has a name.</summary>
+    public string Sign(Turn t) => _signs.TryGetValue((t.Road, t.Forward), out var known) ? known : _signs[(t.Road, t.Forward)] = Read(t);
+    readonly Dictionary<(int, bool), string> _signs = [];
+    string Read(Turn t)
+    {
+        int at = Beyond(t); if (_roads.Signs[at] != "Fork") return _roads.Signs[at];
+        var far = new PriorityQueue<int, float>(); var been = new HashSet<int> { t.Forward ? _roads.All[t.Road].From : _roads.All[t.Road].To }; far.Enqueue(at, 0);
+        while (far.TryDequeue(out int n, out float d)) { if (!been.Add(n)) continue; if (_roads.Signs[n] != "Fork") return _roads.Signs[n]; foreach (var r in _roads.All) if (r.From == n) far.Enqueue(r.To, d + r.Length); else if (r.To == n) far.Enqueue(r.From, d + r.Length); }
+        return "Side road";
+    }
     public int Beyond(Turn t) => t.Forward ? _roads.All[t.Road].To : _roads.All[t.Road].From;
     float Left(Turn t) => _stop is { } s && s.Road == t.Road ? t.Forward ? s.Along : _roads.All[t.Road].Length - s.Along : Goal![Beyond(t)] + _roads.All[t.Road].Length;
     /// <summary>The goal lies behind: turning round now is clearly shorter.</summary>

@@ -11,6 +11,8 @@ return args.FirstOrDefault() switch
     "film-route" => Rides.FilmRoute(args),
     "film" => Rides.Film(args),
     "spots" => Rides.Spots(args),
+    "heads" => Look.Heads(args),
+    "chart" => Rides.Chart(args),
     "people" => Look.People(args),
     null or "ride" => Rides.Window(args),
     _ => Unknown(args[0]),

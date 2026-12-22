@@ -61,6 +61,20 @@ static class Rides
         return 0;
     }
 
+    /// <summary>`Rider chart -level DIR`: the level photographed from high above, for the minimap and the world map, south first. It goes into the level's folder, which never goes into git.</summary>
+    public static int Chart(string[] args)
+    {
+        const int Side = 64, Dots = 4; (Renderer.Width, Renderer.Height) = (Side * Dots * 2, Side * Dots * 2); using var gpu = new Gpu(false, Start.Option(args, "-card"), 0, 0); var play = Start.Game([.. args, "-plain"], new KeyLegs(), null); var view = new View(gpu, play, 0);
+        float x0 = MathF.Floor(play.Roads.At.Min(a => a.X) - 24), z0 = MathF.Floor(play.Roads.At.Min(a => a.Z) - 24); int nx = (int)MathF.Ceiling((play.Roads.At.Max(a => a.X) + 24 - x0) / Side), nz = (int)MathF.Ceiling((play.Roads.At.Max(a => a.Z) + 24 - z0) / Side), w = nx * Side * Dots, h = nz * Side * Dots; var all = new byte[w * h * 4];
+        for (int j = 0; j < nz; j++) for (int i = 0; i < nx; i++)
+        {
+            var mid = new Vector3(x0 + (i + 0.5f) * Side, 0, z0 + (j + 0.5f) * Side); var tile = view.Above(mid, Side, 420); int n = Side * Dots;
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) for (int c = 0; c < 4; c++) { int sum = 0; for (int s = 0; s < 4; s++) sum += tile[((y * 2 + s / 2) * n * 2 + x * 2 + s % 2) * 4 + c]; all[((j * n + n - 1 - y) * w + i * n + x) * 4 + c] = c == 3 ? (byte)255 : (byte)(sum / 4); }
+            if (i == 0) Console.WriteLine($"row {j + 1} of {nz}");
+        }
+        string level = play.Level!; (Renderer.Width, Renderer.Height) = ((uint)w, (uint)h); Save(Path.Combine(level, "map.png"), all); File.WriteAllText(Path.Combine(level, "map.txt"), $"{x0} {z0} {Dots}\n"); return 0;
+    }
+
     /// <summary>`Rider film-route OUT ID -at 5,20,50`: somebody rides one route, and the named percents of it become pictures. "list" and "end" are the list before it and the finish, "bag", "coins" and "mud" the first of them on the way. "-foot" jogs, "-twice" rides against a ghost.</summary>
     public static int FilmRoute(string[] args)
     {

@@ -35,7 +35,9 @@ sealed class Folk
     /// <summary>Whoever plays one body now: what it is busy with and for how long still.</summary>
     struct Act { public string? Key; public bool Used; public int Doing; public float Left, Yaw; public bool Hurt, Struck; }
 
-    public static IEnumerable<string> Foes => s_foes.Keys;
+    public static IEnumerable<string> Foes => s_foes.Keys; public IReadOnlyList<Person> People => _all;
+    /// <summary>The model of whoever the quests call by this name, or null.</summary>
+    public string? Model(string who) { string name = s_names.GetValueOrDefault(who, who); return (_all.FirstOrDefault(p => p.Who == name) ?? _all.FirstOrDefault(p => p.Who.Split(' ').Contains(name)))?.Model; }
     readonly People _people; readonly string _packs; readonly Ground _ground;
     readonly Person[] _all; readonly PersonModel[] _models; readonly Dictionary<Spot, Person?> _of = [];
     readonly Dictionary<string, PersonModel> _beasts = []; readonly Dictionary<string, Puppet> _puppets = []; readonly Act[] _slots = new Act[Moving]; float _dt;
