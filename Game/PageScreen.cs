@@ -11,15 +11,15 @@ namespace Rider.Game;
 /// </summary>
 sealed class PageScreen
 {
-    const int Columns = 4, Tabs = 5;
-    static readonly string[] s_tabs = ["Skills", "Gear and bags", "Quests and diaries", "Collection log", "Training"];
+    const int Columns = 4, Tabs = 6, Bounties = 4, Trainer = 5;
+    static readonly string[] s_tabs = ["Skills", "Gear and bags", "Quests and diaries", "Collection log", "Bounties", "Training"];
     readonly Play _play; readonly Screen _on; readonly Element[] _tab = new Element[Tabs], _body = new Element[Tabs]; readonly int[] _at = new int[Tabs]; int _now; double _next;
 
     readonly (Element Tile, Label Level, Bar Part)[] _skill = new (Element, Label, Bar)[Levels.Count]; readonly Label _total, _name, _level, _left, _brings, _also; readonly Bar _part; readonly Element _sign; readonly (Label Name, Label Now, Label Next)[] _numbers = new (Label, Label, Label)[7];
     readonly (Element Row, Label Name, Label Power)[] _gear = new (Element, Label, Label)[12]; readonly Label _gearName, _gearText, _seals, _load; readonly Label[] _bag = new Label[22];
     readonly (Label Name, Label Text)[] _quest = new (Label, Label)[6]; readonly Label _questsDone, _chapter, _boon; readonly (Element Row, Label Name, Label Have)[] _chapters; readonly (Label Says, Label Have)[] _errand = new (Label, Label)[12];
     readonly (Element Row, Label Name, Label Have)[] _pages = new (Element, Label, Label)[Log.Pages.Length]; readonly Label[] _entry = new Label[60]; readonly Label _logDone, _logNext, _logName, _keys;
-    readonly (Element Row, Label Name, Label Long)[] _workout; readonly Label _plan, _planText, _blocks, _pays, _form, _bests, _rides;
+    readonly (Element Row, Label Name, Label Long)[] _workout, _deal; Label? _deals; readonly Label _dealName, _dealText, _dealDoes, _contract, _plan, _planText, _blocks, _pays, _form, _bests, _rides;
 
     public PageScreen(Stage stage, Play play)
     {
@@ -56,9 +56,14 @@ sealed class PageScreen
         var things = Part(3, "log-things"); _logName = Ui.Text(things, "one-name"); _logNext = Ui.Text(things, "page-text"); var columns = Ui.Box(things, "log-columns");
         Element? column = null; for (int i = 0; i < _entry.Length; i++) { if (i % 20 == 0) column = Ui.Box(columns, "log-column"); _entry[i] = Ui.Text(column, "entry"); }
 
-        var list = Part(4, "workouts"); Ui.Text(list, "page-head", "Workouts"); _workout = [.. play.Training.All.Select(x => { var r = Row(list, "pick"); (r.Item2.Text, r.Item3.Text) = (x.Name, $"{x.Seconds / 60:0} min"); return r; })];
-        var plan = Part(4, "plan"); _plan = Ui.Text(plan, "one-name"); _planText = Ui.Text(plan, "page-text"); Ui.Text(plan, "page-head", "What you ride"); _blocks = Ui.Text(plan, "gear-text"); _pays = Ui.Text(plan, "one-brings");
-        var mine = Part(4, "form"); Ui.Text(mine, "page-head", "Your legs"); _form = Ui.Text(mine, "gear-text"); Ui.Text(mine, "page-head", "Best power"); _bests = Ui.Text(mine, "gear-text"); Ui.Text(mine, "page-head", "Last rides"); _rides = Ui.Text(mine, "gear-text");
+        var deals = Part(Bounties, "workouts"); _deal = new (Element, Label, Label)[s_stances.Length + Bounty.List.Length + Bounty.Blocks];
+        for (int i = 0; i < _deal.Length; i++) { if (i == 0) Ui.Text(deals, "page-head", "What a won fight teaches"); if (i == s_stances.Length) _deals = Ui.Text(deals, "page-head"); _deal[i] = Row(deals, "pick"); }
+        var deal = Part(Bounties, "plan"); _dealName = Ui.Text(deal, "one-name"); _dealText = Ui.Text(deal, "gear-text"); _dealDoes = Ui.Text(deal, "one-brings");
+        var hired = Part(Bounties, "form"); Ui.Text(hired, "page-head", "Your contract"); _contract = Ui.Text(hired, "gear-text");
+
+        var list = Part(Trainer, "workouts"); Ui.Text(list, "page-head", "Workouts"); _workout = [.. play.Training.All.Select(x => { var r = Row(list, "pick"); (r.Item2.Text, r.Item3.Text) = (x.Name, $"{x.Seconds / 60:0} min"); return r; })];
+        var plan = Part(Trainer, "plan"); _plan = Ui.Text(plan, "one-name"); _planText = Ui.Text(plan, "page-text"); Ui.Text(plan, "page-head", "What you ride"); _blocks = Ui.Text(plan, "gear-text"); _pays = Ui.Text(plan, "one-brings");
+        var mine = Part(Trainer, "form"); Ui.Text(mine, "page-head", "Your legs"); _form = Ui.Text(mine, "gear-text"); Ui.Text(mine, "page-head", "Best power"); _bests = Ui.Text(mine, "gear-text"); Ui.Text(mine, "page-head", "Last rides"); _rides = Ui.Text(mine, "gear-text");
     }
     static string Low(string s) => char.ToUpperInvariant(s[0]) + s[1..];
 
@@ -67,11 +72,12 @@ sealed class PageScreen
     /// <summary>What the rider pressed while the pages are open: true if it was meant for them.</summary>
     public bool Press(Press press)
     {
-        int most = _now switch { 0 => Levels.Count, 1 => 12, 2 => _chapters.Length, 3 => _pages.Length, _ => _workout.Length }, wide = _now == 0 ? Columns : 1;
+        int most = _now switch { 0 => Levels.Count, 1 => 12, 2 => _chapters.Length, 3 => _pages.Length, Bounties => _deal.Length, _ => _workout.Length }, wide = _now == 0 ? Columns : 1;
         switch (press)
         {
-            case Rider.Bike.Press.Ok when _now == 4: var t = _play.Training; if (t.Run != null) t.Leave(); else t.Begin(t.All[_at[4]]); _play.Sheet = false; break;
-            case Rider.Bike.Press.Ok: if (++_now == 4) _at[4] = Math.Max(0, _play.Training.All.ToList().IndexOf(_play.Training.Today)); break;
+            case Rider.Bike.Press.Ok when _now == Trainer: var t = _play.Training; if (t.Run != null) t.Leave(); else t.Begin(t.All[_at[Trainer]]); _play.Sheet = false; break;
+            case Rider.Bike.Press.Ok when _now == Bounties && Take(_at[Bounties]): break;
+            case Rider.Bike.Press.Ok: if (++_now == Trainer) _at[Trainer] = Math.Max(0, _play.Training.All.ToList().IndexOf(_play.Training.Today)); break;
             case Rider.Bike.Press.Left: _at[_now] = (_at[_now] + most - 1) % most; break;
             case Rider.Bike.Press.Right: _at[_now] = (_at[_now] + 1) % most; break;
             case Rider.Bike.Press.Up: if (_at[_now] >= wide) _at[_now] -= wide; break;
@@ -84,12 +90,12 @@ sealed class PageScreen
 
     public void Frame()
     {
-        _on.Shown = _play.Sheet; if (!_play.Sheet && _now == 4) _now = 0;       // Enter means something else on the last page, so it is never the one that opens
+        _on.Shown = _play.Sheet; if (!_play.Sheet && _now == Trainer) _now = 0;       // Enter means something else on the last page, so it is never the one that opens
         if (!_play.Sheet || _play.Time < _next && _play.Time > _next - 1) return;
         _next = _play.Time + 0.5;
         for (int i = 0; i < Tabs; i++) { Ui.On(_tab[i], "on", i == _now); Ui.On(_body[i], "gone", i != _now); }
         _keys.Text = "Lean or press the arrows to look about        Enter: next page        Tab: back to the road";
-        switch (_now) { case 0: Skills(); break; case 1: Gear(); break; case 2: Quests(); break; case 3: Collection(); break; default: Trains(); break; }
+        switch (_now) { case 0: Skills(); break; case 1: Gear(); break; case 2: Quests(); break; case 3: Collection(); break; case Bounties: Deals(); break; default: Trains(); break; }
     }
 
     void Skills()
@@ -169,10 +175,53 @@ sealed class PageScreen
         for (int i = 0; i < _entry.Length; i++) { _entry[i].Text = i < list.Length ? list[i].Name : ""; Ui.On(_entry[i], "got", i < list.Length && h.Got.Contains(list[i].Id)); }
     }
 
+    static readonly (Stance Stance, string Name, string Says)[] s_stances =
+    [
+        (Stance.Balanced, "Whatever is behind", "Each fight teaches the one of Attack, Strength and Defence that is furthest behind. You never have to think about it."), (Stance.Accurate, "Attack", "Swords teach Attack: more damage, and better swords to hold."),
+        (Stance.Aggressive, "Strength", "Swords teach Strength: harder hits."), (Stance.Defensive, "Defence", "Swords teach Defence. Bows and staffs teach half of it: smaller bites, and better armour to wear."),
+    ];
+    string? Unwanted(int i) => Bounty.Blocked(_play.Hero).ElementAtOrDefault(i - s_stances.Length - Bounty.List.Length);
+    /// <summary>Enter on the bounty page.</summary>
+    /// <returns>False when there is nothing to take here, and Enter goes on to the next page.</returns>
+    bool Take(int i)
+    {
+        var h = _play.Hero; int offer = i - s_stances.Length; _next = 0;
+        if (offer < 0) { if (h.Stance == s_stances[i].Stance) return false; h.Stance = s_stances[i].Stance; return true; }
+        if (offer >= Bounty.List.Length) return Unwanted(i) is { } foe && Bounty.Unblock(h, foe);
+        var o = Bounty.List[offer]; if (!Bounty.Buy(h, o.Id, o.OnFoe ? h.Contract : null)) return false;
+        _play.Note($"{o.Name}: yours", 1); _play.Keep(); return true;
+    }
+
+    void Deals()
+    {
+        var h = _play.Hero; int at = _at[Bounties], points = Bounty.Points(h); _deals!.Text = $"For contract points, you have {points}";
+        string? hired = h.Contract is { } c ? Foes.Of(c).Name : null;
+        for (int i = 0; i < _deal.Length; i++)
+        {
+            int k = i - s_stances.Length; string name, value; bool dim = false;
+            if (k < 0) (name, value) = (s_stances[i].Name, h.Stance == s_stances[i].Stance ? "Chosen" : "");
+            else if (k < Bounty.List.Length) { var o = Bounty.List[k]; bool has = !o.Again && Bounty.Has(h, o.Id); (name, value) = (o.Name, has ? "Yours" : $"{o.Price}"); dim = !has && !Bounty.May(h, o.Id, h.Contract); }
+            else { name = Unwanted(i) is { } no ? $"Never: {Foes.Of(no).Name}" : ""; value = ""; }
+            (_deal[i].Name.Text, _deal[i].Long.Text) = (name, value); Ui.On(_deal[i].Row, "on", i == at); Ui.On(_deal[i].Row, "none", dim);
+        }
+        int n = at - s_stances.Length; bool can = false;
+        if (n < 0) { (_dealName.Text, _dealText.Text) = (s_stances[at].Name, s_stances[at].Says); can = h.Stance != s_stances[at].Stance; _dealDoes.Text = can ? "" : "This is how you fight now."; }
+        else if (n < Bounty.List.Length)
+        {
+            var o = Bounty.List[n]; can = Bounty.May(h, o.Id, h.Contract);
+            (_dealName.Text, _dealText.Text) = (o.Name, o.Does + (o.OnFoe ? hired == null ? "\n\nIt is about the foe of your contract, and you have none now." : $"\n\nIt would be about your contract's foe: {hired}." : ""));
+            _dealDoes.Text = !o.Again && Bounty.Has(h, o.Id) ? "Yours for good." : points < o.Price ? $"{o.Price - points} points to go." : $"Costs {o.Price} of your {points} points.";
+        }
+        else (_dealName.Text, _dealText.Text, _dealDoes.Text, can) = Unwanted(at) is { } foe ? (Foes.Of(foe).Name, "Never named in a contract. Take it off the list for nothing.", "", true) : ("Nobody", "Who gets a restraining order stands here.", "", false);
+        int next = Bounty.Contracts(h) + 1;
+        _contract.Text = (hired != null ? $"{h.ContractLeft} more of {hired}. It pays {Bounty.Pays(Foes.Of(h.Contract!), next, Bounty.Has(h, "long"))} points." : "None. The bounty clerk has one for you.") + $"\n\nFinished: {Bounty.Contracts(h)}. Every fifth pays three times, every tenth five times.";
+        _keys.Text = $"Enter: {(can ? n < 0 ? "fight like this" : "take it" : "next page")}        Lean or press the arrows to look about        Tab: back to the road";
+    }
+
     void Trains()
     {
-        var t = _play.Training; var w = t.All[_at[4]]; var now = _play.Now; float ftp = _play.Bike.Rider.FtpInUse; var today = t.Today;
-        for (int i = 0; i < _workout.Length; i++) Ui.On(_workout[i].Row, "on", i == _at[4]);
+        var t = _play.Training; var w = t.All[_at[Trainer]]; var now = _play.Now; float ftp = _play.Bike.Rider.FtpInUse; var today = t.Today;
+        for (int i = 0; i < _workout.Length; i++) Ui.On(_workout[i].Row, "on", i == _at[Trainer]);
         _plan.Text = w.Name; _planText.Text = w.About + (w == today ? " Today's idea for you." : ""); _blocks.Text = string.Join("\n", Training.Told(w, ftp, now.OnFoot));
         _pays.Text = $"Ridden as asked it is worth {w.Seconds / 60 * Training.Pays:0} minutes of lessons in {string.Join(" and ", Training.Lessons)}, on top of the ride.";
         var form = t.Records.FormOn(DateTime.Today); int weeks = t.Records.WeeksInARow(DateTime.Today);
