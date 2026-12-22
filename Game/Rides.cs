@@ -128,7 +128,7 @@ static class Rides
         var legs = new KeyLegs(); var play = Start.Game(args, legs, save, person);
         using var foot = new OnFoot(play.Bike, Path.Combine(home, "jog.json"));
         using var note = Start.Option(args, "-note") is { } to ? new FootNote(to, foot, play.Bike) : null;
-        var begin = new Begin(play.Bike, foot, legs, person.Mode); begin.Show();
+        var begin = new Begin(play.Bike, foot, legs, person.Mode) { Grey = play.Level == null }; begin.Show();
         var view = new View(gpu, play, 1, foot, begin); play.Bike.Start();
         using var noise = new Noise(play, Path.Combine(Start.Content, "sound")); if (!args.Contains("-silent")) noise.Open();
         void Remember() => (person with { Kilograms = play.Bike.Rider.Kilograms, Ftp = play.Bike.Rider.Ftp, Mode = begin.At, Bike = play.Bike.Settings }).Save(self);

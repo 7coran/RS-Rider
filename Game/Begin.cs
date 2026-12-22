@@ -27,6 +27,8 @@ public enum Mode : byte { Bike, Foot, Keys }
 /// </summary>
 public sealed class Begin(BikeLink bike, OnFoot? foot, IPedals legs, Mode mode)
 {
+    /// <summary>The finished level was not found, so plain shapes are shown: said out loud, or it looks like the game.</summary>
+    public bool Grey;
     public Mode At { get; private set; } = mode;
     public bool Open { get; private set; } = true;
     /// <summary>The city stands. <see cref="Waiting"/>: a choice was made before it did.</summary>
@@ -97,7 +99,7 @@ sealed class BeginScreen
         _cards[0].Text.Text = _begin.HasBike ? $"{there.Name} is ready" + (_begin.Now.Watts > 0 ? $", {_begin.Now.Watts:0} watts" : ". Pedal and we go")
             : there.Name != null ? $"{there.Name}: {there.Words}" : offered != null ? $"{offered.Name}. Is this yours?" + (more > 0 ? $" Tab: {more} more" : "") : _begin.Trouble ?? "Looking for it. Turn the pedals once to wake it.";
         _cards[1].Text.Text = "Asks before the camera goes on. Two minutes to learn your steps."; _cards[2].Text.Text = "Nothing to set up";
-        _weight.Text = $"You weigh {_begin.Kilograms:0} kg";
+        _weight.Text = $"You weigh {_begin.Kilograms:0} kg" + (_begin.Grey ? "     The real Varrock is not on this computer, grey shapes stand in for it" : "");
         bool pair = _begin.At == Mode.Bike && !_begin.HasBike;
         Ui.On(_key, "gone", _begin.Waiting || pair && offered == null);
         _state.Text = _begin.Waiting || pair && offered == null && !_begin.Ready ? "Putting Varrock back where it was" + new string('.', (int)(_time * 2) % 4) : pair ? offered == null ? "Left and right: another way to ride" : "Yes, that's my bike" : "Ride";
