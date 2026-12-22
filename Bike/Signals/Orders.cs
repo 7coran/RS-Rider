@@ -53,7 +53,7 @@ public static class Machine
     public static void LevelLimits(ReadOnlySpan<byte> d, ref Reach reach)
     {
         var r = new Reading(d); float lo = r.S16() / 10f, hi = r.S16() / 10f;
-        if (r.Good && hi > lo) { reach.LeastLevel = Math.Max(0, lo); reach.MostLevel = Math.Min(hi, 25.5f); }
+        if (r.Good && hi > lo && hi > 1 && lo < 20) { reach.LeastLevel = Math.Max(0, lo); reach.MostLevel = Math.Min(hi, 25.5f); }
     }
 }
 

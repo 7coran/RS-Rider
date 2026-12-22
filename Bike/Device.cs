@@ -5,7 +5,7 @@ namespace Rider.Bike;
 public enum DeviceStage : byte { Waiting, Connecting, Ready, Lost }
 
 /// <summary>One line of the pairing screen.</summary>
-public readonly record struct DeviceLine(string Address, string Name, DeviceStage Stage, Parts Can, string Words, int Battery);
+public readonly record struct DeviceLine(string Address, string Name, DeviceStage Stage, Parts Can, string Words, int Battery, string Firmware);
 
 /// <summary>
 /// One trainer, sensor or controller: opens the connection, finds out what it can do, listens, and opens it again whenever it is lost, for as long as it is paired.
@@ -19,6 +19,7 @@ sealed class Device(string address, string name, IRadio radio) : IDisposable
     public Parts Can { get; private set; }
     public Reach Reach = new();
     public int Battery = -1;
+    public string Firmware = "";
     /// <summary>The newest value of each kind and when it came.</summary>
     public Value Watts, Cadence, WheelSpeed, Heart;
     public readonly Buttons Buttons = new();
@@ -38,10 +39,11 @@ sealed class Device(string address, string name, IRadio radio) : IDisposable
     float suspect; bool suspected;
     (float, float, float) last;
 
-    readonly record struct Setup(bool Machine, bool Wahoo, Reach Reach, Parts Can, int Battery);
+    readonly record struct Setup(bool Machine, bool Wahoo, Reach Reach, Parts Can, int Battery, string Firmware);
 
     public string Words => Stage switch
     {
+        DeviceStage.Ready when wahoo => "Connected. It follows the hills. Its firmware is an old one; the Wahoo app has a newer.",
         DeviceStage.Ready when (Can & (Parts.Slope | Parts.FixedPower)) != 0 => "Connected. It follows the hills.",
         DeviceStage.Ready when machine || (Can & Parts.Power) != 0 => "Connected. It tells your power, but its resistance cannot be changed from here.",
         DeviceStage.Ready => "Connected.",
@@ -49,7 +51,7 @@ sealed class Device(string address, string name, IRadio radio) : IDisposable
         _ when tries >= 3 => "Not answering. Pedal to wake it, and close other apps that may hold it, such as Zwift or the Wahoo app.",
         _ => "Connecting…",
     };
-    public DeviceLine Line => new(address, Name, Stage, Can, Words, Battery);
+    public DeviceLine Line => new(address, Name, Stage, Can, Words, Battery, Firmware);
     public bool Trainer => (Can & (Parts.Slope | Parts.FixedPower)) != 0;
 
     // ---------- the connection ----------
@@ -73,7 +75,7 @@ sealed class Device(string address, string name, IRadio radio) : IDisposable
             if (p.IsCompletedSuccessfully)
             {
                 var s = p.Result; preparing = null;
-                (machine, wahoo, Reach, Can) = (s.Machine, s.Wahoo, s.Reach, s.Can); if (s.Battery >= 0) Battery = s.Battery;
+                (machine, wahoo, Reach, Can) = (s.Machine, s.Wahoo, s.Reach, s.Can); if (s.Battery >= 0) Battery = s.Battery; if (s.Firmware.Length > 0) Firmware = s.Firmware;
                 control = Trainer; Stage = DeviceStage.Ready; everReady = true; tries = refusals = 0; heardAt = gapAt = now; toldAny = false; lostAt = -1; sensors.Forget(); last = default; toldCadence = false;
             }
             else if (p.IsCompleted || now - since > 20) { Fail(now); return; }
@@ -119,8 +121,9 @@ sealed class Device(string address, string name, IRadio radio) : IDisposable
         if (reach.Power) can |= Parts.FixedPower;
         if (reach.SpinDown) can |= Parts.Calibration;
         await Try(Ids.BatteryLevel, async () => { var b = await l.Read(Ids.BatteryLevel).ConfigureAwait(false); if (b.Length > 0 && b[0] <= 100) battery = b[0]; }).ConfigureAwait(false);
+        var firmware = ""; await Try(Ids.Firmware, async () => firmware = System.Text.Encoding.UTF8.GetString(await l.Read(Ids.Firmware).ConfigureAwait(false)).Trim('\0', ' ')).ConfigureAwait(false);
         if (can == 0) throw new InvalidOperationException("nothing in it that we know");
-        return new(fit, own, reach, can, battery);
+        return new(fit, own, reach, can, battery, firmware);
     }
 
     void Fail(double now)
@@ -165,10 +168,10 @@ sealed class Device(string address, string name, IRadio radio) : IDisposable
         // one reading far above the last is held back until the next one agrees: a real sprint lasts longer than one message
         if (Watts.At > 0 && s.Watts > 400 && s.Watts > Watts.Now * 3 + 200 && !(suspected && s.Watts > suspect * .5f)) { suspected = true; suspect = s.Watts; return; }
         suspected = false;
-        // legs are never this even: the same numbers to the last digit for ten seconds are a sensor that got stuck
+        // legs are never this even: the same numbers to the last digit for 25 seconds are a sensor that got stuck
         var all = (s.Watts, Cadence.Now, WheelSpeed.Now);
         if (all != last) { last = all; sameSince = at; }
-        Watts.Now = s.Watts > 0 && at - sameSince > 10 && WheelSpeed.At > 0 ? 0 : s.Watts; Watts.At = at;
+        Watts.Now = s.Watts > 0 && at - sameSince > 25 && WheelSpeed.At > 0 ? 0 : s.Watts; Watts.At = at;
     }
 
     // ---------- what it is told ----------

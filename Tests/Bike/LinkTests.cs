@@ -154,7 +154,7 @@ public static class LinkTests
 
     public static void StuckSensorIsSeenThrough()
     {
-        var t = Kickr("0.9 at 90 for 20 s, then stop"); var r = new Ride(Rider, t); r.Go(15); t.Mishaps.Stuck = true; r.Go(20); Check.That(r.Link.Now.Watts == 0, "no free watts: " + r.Link.Now.Watts);
+        var t = Kickr("0.9 at 90 for 20 s, then stop"); var r = new Ride(Rider, t); r.Go(15); t.Mishaps.Stuck = true; r.Go(35); Check.That(r.Link.Now.Watts == 0, "no free watts: " + r.Link.Now.Watts);
     }
 
     public static void EverySensorAloneIsEnough()
