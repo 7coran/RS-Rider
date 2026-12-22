@@ -199,7 +199,7 @@ public sealed class Desk
     public void Window(int x, int y, int w, int h, string name, Action? shut)
     {
         Only(); Cover(x, y, w, h); Framed(x, y, w, h); Rule(x + 6, y + 27, w - 12); Middle(Bold, name, x, y + 11, w, Tint.Orange);
-        if (shut != null) { bool on = Place(x + w - 29, y + 7, 21, 21, new Option("Close", "", shut)); C.Show(Art[on ? "close_lit" : "close"], x + w - 29, y + 7, 21, 21); }
+        if (shut != null) { bool on = Place(x + w - 29, y + 7, 21, 21, new Option("Close", "", shut)); C.Mid(Art[on ? "close_lit" : "close"], x + w - 29, y + 7, 21, 21); }
     }
     /// <summary>A line of stone across a panel.</summary>
     public void Rule(int x, int y, int w) { Stone(x, y, w, 5); C.Fill(x, y, w, 1, 0x0E0E0C); C.Fill(x, y + 1, w, 1, 0x7D705C); C.Fill(x, y + 3, w, 1, 0x2E281F); C.Fill(x, y + 4, w, 1, 0x0E0E0C); }

@@ -25,7 +25,7 @@ sealed partial class OldScreen
         {
             int c = i % 7, x = px + (c == 0 ? 0 : 38 + (c - 1) * 33), w = c is 0 or 6 ? 38 : 33, y = i < 7 ? py : py + 299; var t = (Tab)i; bool on = Tab == t;
             D.Raised(x, y, w, 36); if (on) { C.Fill(x + 2, y + 2, w - 4, 32, 0x8A2418, 215); C.Edge(x + 2, y + 2, w - 4, 32, 0xB04A30, 150); C.Edge(x + 1, y + 1, w - 2, 34, 0x2A0A06); }
-            C.Show(Art["tab_" + Low(t.ToString())], x, y, w, 36);
+            C.Mid(Art["tab_" + Low(t.ToString())], x, y, w, 36);
             if (D.Place(x, y, w, 36, new Option(s_tabs[i], "", () => Open(t)))) D.Tip(s_keys[i] == "" ? s_tabs[i] : $"{s_tabs[i]} ({s_keys[i]})");
             // a level, a new quest: the tab blinks until it is looked at
             if (!on && t == Tab.Skills && P.Time - P.Fireworks < 12 && (int)(_clock * 2) % 2 == 0) C.Fill(x + 2, y + 2, w - 4, 32, 0xFFD040, 90);
@@ -63,10 +63,10 @@ sealed partial class OldScreen
         for (int i = 0; i < 4; i++)
         {
             var (stance, names, kind, icon) = s_stances[i]; int bx = x + 8 + i % 2 * 90, by = y + 86 + i / 2 * 42; bool on = H.Stance == stance; Knob(bx, by, 84, 38, on);
-            C.Show(Art[icon], bx, by + 4, 84, 16); D.Middle(D.Small, names[(int)H.Style], bx, by + 22, 84, on ? Tint.White : Tint.Orange);
+            C.Mid(Art[icon], bx, by + 4, 84, 16); D.Middle(D.Small, names[(int)H.Style], bx, by + 22, 84, on ? Tint.White : Tint.Orange);
             if (D.Place(bx, by, 84, 38, new Option("Select", names[(int)H.Style], () => H.Stance = stance))) D.Tip($"({kind})\n({Teaches(stance)})");
         }
-        Knob(x + 8, y + 172, 174, 32, _wants.EatsAlone); C.Show(Art["food1"], x + 10, y + 172, 36, 32); D.Text(D.Plain, "Auto Eat", x + 54, y + 175, _wants.EatsAlone ? Tint.White : Tint.Orange); D.Text(D.Small, _wants.EatsAlone ? "(On)" : "(Off)", x + 54, y + 188, Tint.Orange);
+        Knob(x + 8, y + 172, 174, 32, _wants.EatsAlone); C.Mid(Art["food1"], x + 10, y + 172, 36, 32); D.Text(D.Plain, "Auto Eat", x + 54, y + 175, _wants.EatsAlone ? Tint.White : Tint.Orange); D.Text(D.Small, _wants.EatsAlone ? "(On)" : "(Off)", x + 54, y + 188, Tint.Orange);
         if (D.Place(x + 8, y + 172, 174, 32, new Option("Auto Eat", "", () => { _wants.EatsAlone = G.EatsAlone = !_wants.EatsAlone; Changed?.Invoke(); }))) D.Tip("Food is eaten by itself when it is needed.\nOff: F, or a click on the food.");
         float spirit = G.Fight?.Spirit ?? 0; D.Raised(x + 8, y + 212, 174, 40); D.Middle(D.Plain, "Special Attack: " + (int)(spirit * 100) + "%", x + 8, y + 216, 174, spirit >= 1 ? Tint.Yellow : Tint.Orange); D.Bar(x + 16, y + 233, 158, 13, spirit, 0x397D3B, 0x730606);
         if (D.Place(x + 8, y + 212, 174, 40, new Option("Use", "Special Attack", P.Special, Tint.Green))) D.Tip("Blows met well fill it.\nFull: one great hit (Up, or a click)");
@@ -93,7 +93,7 @@ sealed partial class OldScreen
                 if (D.Place(cx, cy, 62, 31, new Option("View", "Collection Log", () => Pane = Pane.Log))) D.Tip($"Total XP: {N(H.Points.Sum())}"); continue;
             }
             var s = Order[i]; int level = H[s], now = s == Skill.Prayer ? (int)MathF.Ceiling(H.PrayerLeft) : s == Skill.Hitpoints ? Health : s is Skill.Attack or Skill.Strength or Skill.Defence or Skill.Ranged or Skill.Magic && H.BoostLeft > 0 ? (int)(level * (1 + H.Boost)) : level;
-            C.Show(Art[Big1(s)], cx + 2, cy, 27, 31);
+            C.Mid(Art[Big1(s)], cx + 2, cy, 27, 31);
             int ink = now > level ? Tint.Green : now < level ? 0xFF3030 : Tint.Yellow; D.Middle(D.Small, now.ToString(), cx + 30, cy + 4, 16, ink); for (int k = 0; k < 9; k++) C.Dot(cx + 48 - k, cy + 11 + k, 0x8A7D68); D.Middle(D.Small, level.ToString(), cx + 44, cy + 16, 16, Tint.Yellow);
             if (!D.Place(cx, cy, 62, 31, new Option("View", $"<ff981f>{s}</> guide", () => { (_skill, Pane, _scroll) = (s, Pane.Guide, 0); }, Tint.White))) continue;
             double p = H.Points[(int)s]; D.Tip(level >= Levels.Most ? $"{s} XP: {N(p)}" : $"{s} XP: {N(p)}\nNext level at: {N(Levels.Total(level + 1))}\nRemaining XP: {N(Levels.Total(level + 1) - p)}");
@@ -111,7 +111,7 @@ sealed partial class OldScreen
     {
         for (int i = 0; i < 5; i++)
         {
-            int n = i, bx = x + i * 38; bool on = _sub == i; D.Raised(bx, y, 38, 22); if (on) C.Fill(bx + 2, y + 2, 34, 18, 0x8A2418, 200); C.Show(Art["sub_" + s_subs[i]], bx, y, 38, 22);
+            int n = i, bx = x + i * 38; bool on = _sub == i; D.Raised(bx, y, 38, 22); if (on) C.Fill(bx + 2, y + 2, 34, 18, 0x8A2418, 200); C.Mid(Art["sub_" + s_subs[i]], bx, y, 38, 22);
             if (D.Place(bx, y, 38, 22, new Option(s_subNames[i], "", () => _sub = n))) D.Tip(s_subNames[i]);
         }
         D.Middle(D.Bold, s_subNames[_sub], x, y + 27, 190, Tint.Orange);
@@ -122,7 +122,7 @@ sealed partial class OldScreen
     {
         void Cell(int i, string icon, string name, string value, string verb, Action does)
         {
-            int cx = x + 4 + i % 2 * 92, cy = y + i / 2 * 43; D.Raised(cx, cy, 90, 41, D.Over(cx, cy, 90, 41)); D.Middle(D.Small, name, cx, cy + 5, 90, Tint.Orange); C.Show(Art[icon], cx + 6, cy + 17, 16, 20); D.Middle(D.Small, value, cx + 14, cy + 22, 74, Tint.Yellow); D.Place(cx, cy, 90, 41, new Option(verb, name, does));
+            int cx = x + 4 + i % 2 * 92, cy = y + i / 2 * 43; D.Raised(cx, cy, 90, 41, D.Over(cx, cy, 90, 41)); D.Middle(D.Small, name, cx, cy + 5, 90, Tint.Orange); C.Mid(Art[icon], cx + 6, cy + 17, 16, 20); D.Middle(D.Small, value, cx + 14, cy + 22, 74, Tint.Yellow); D.Place(cx, cy, 90, 41, new Option(verb, name, does));
         }
         var (have, all) = Log.Done(H); int done = H.Quests.Count(q => q.Value < 0);
         Cell(0, "small_attack", "Combat Level", H.Combat.ToString(), "View", () => Open(Tab.Combat)); Cell(1, "skill_total", "Total Level", H.Total.ToString(), "View", () => Open(Tab.Skills));
@@ -214,6 +214,8 @@ sealed partial class OldScreen
             D.Thing(item, n, sx, sy, pile && item != "coins" && !item.StartsWith("scroll"), 255); if (_picked == item) C.Edge(sx, sy, 36, 32, Tint.White, 160);
             if (over && P.Sheet) D.Tip(Name(item));
         }
+        // lamps from diaries and seals lie in the last free places until somebody rubs them
+        for (int k = 27, l = 0; k >= 0 && l < H.Lamps.Length; k--) { while (l < H.Lamps.Length && H.Lamps[l] == 0) l++; if (l == H.Lamps.Length) break; if (_slots[k] != null) continue; int sx = x + 15 + k % 4 * 42, sy = y + 8 + k / 4 * 36, n = l++; C.Mid(Art["lamp" + n], sx, sy, 36, 32); if (H.Lamps[n] > 1) D.Text(D.Small, H.Lamps[n].ToString(), sx + 1, sy, Tint.Yellow); D.Place(sx, sy, 36, 32, new Option("Rub", Lamps.Names[n], () => (_lamp, _lampFor, Pane) = (n, null, Pane.Lamp)), new Option("Examine", Lamps.Names[n], () => P.Put($"I wonder what happens if I rub it. {Lamps.Minutes(n):0} minutes of lessons, probably."))); }
         if (H.Load > H.Room * 0.8f) D.Right(D.Small, $"{H.Load:0.0}/{H.Room:0} kg", x + 186, y + 249, H.Load > H.Room * 0.95f ? 0xFF4040 : Tint.Yellow);
         if (carried != null) { C.Whole(); D.Thing(carried, count, cx, cy, false, 160); }
     }
@@ -255,15 +257,15 @@ sealed partial class OldScreen
             if (i == 3)
             {
                 string? ammo = H.Style == Style.Melee ? null : Enumerable.Range(0, 8).Reverse().Select(t => (H.Style == Style.Ranged ? "arrow" : "rune") + t).FirstOrDefault(a => H.Has(a) > 0);
-                if (ammo == null) { C.Show(Art["slot_ammo"], sx, sy, 36, 36); D.Place(sx, sy, 36, 36, new Option(name)); } else { D.Thing(ammo, H.Has(ammo), sx, sy + 2, true); D.Place(sx, sy, 36, 36, new Option("Examine", Name(ammo), () => P.Put(Examine(ammo)))); }
+                if (ammo == null) { C.Mid(Art["slot_ammo"], sx, sy, 36, 36); D.Place(sx, sy, 36, 36, new Option(name)); } else { D.Thing(ammo, H.Has(ammo), sx, sy + 2, true); D.Place(sx, sy, 36, 36, new Option("Examine", Name(ammo), () => P.Put(Examine(ammo)))); }
                 continue;
             }
-            if (look != null && Art[look] != null) { C.Show(Art[look], sx, sy, 36, 36); D.Place(sx, sy, 36, 36, new Option("Remove", Name(look), () => H.Show(look)), new Option("Examine", Name(look), () => P.Put(Examine(look)))); }
+            if (look != null && Art[look] != null) { C.Mid(Art[look], sx, sy, 36, 36); D.Place(sx, sy, 36, 36, new Option("Remove", Name(look), () => H.Show(look)), new Option("Examine", Name(look), () => P.Put(Examine(look)))); }
             else if (g is { } piece) { Piece(piece, sx, sy + 2); if (D.Place(sx, sy, 36, 36, new Option("Examine", piece.Name, () => P.Put($"{piece.Name}. Power {piece.Power:0}.")), new Option("Next best", "", () => { (_slot, Pane) = (piece.Slot, Pane.Stats); }))) D.Tip($"{piece.Name}\nPower {piece.Power:0}"); }
-            else { C.Show(Art["slot_" + icon], sx, sy, 36, 36); var slot = i switch { 0 => Slot.Helm, 5 => Slot.Body, 7 => Slot.Frame, 8 => Slot.Wheels, 9 => Slot.Drivetrain, _ => Slot.Weapon }; D.Place(sx, sy, 36, 36, new Option(name, "", () => { if (icon is "head" or "body" or "frame" or "wheels" or "drivetrain" or "weapon") (_slot, Pane) = (slot, Pane.Stats); })); }
+            else { C.Mid(Art["slot_" + icon], sx, sy, 36, 36); var slot = i switch { 0 => Slot.Helm, 5 => Slot.Body, 7 => Slot.Frame, 8 => Slot.Wheels, 9 => Slot.Drivetrain, _ => Slot.Weapon }; D.Place(sx, sy, 36, 36, new Option(name, "", () => { if (icon is "head" or "body" or "frame" or "wheels" or "drivetrain" or "weapon") (_slot, Pane) = (slot, Pane.Stats); })); }
         }
         (string Icon, string Name, Action Does)[] four = [("small_defence", "View equipment stats", () => Pane = Pane.Stats), ("map_shop", "View guide prices", () => Pane = Pane.Prices), ("skull", "View items kept on death", () => Pane = Pane.Death), ("slot_pet", "Call follower", () => P.Put(H.Shown.TryGetValue("pet", out var pet) ? $"{Name(pet)} comes running." : "You do not have a follower."))];
-        for (int i = 0; i < 4; i++) { var (icon, name, does) = four[i]; int bx = x + 6 + i * 46; D.Raised(bx, y + 212, 40, 40, D.Over(bx, y + 212, 40, 40)); C.Show(Art[icon], bx, y + 212, 40, 40); if (D.Place(bx, y + 212, 40, 40, new Option(name, "", does))) D.Tip(name); }
+        for (int i = 0; i < 4; i++) { var (icon, name, does) = four[i]; int bx = x + 6 + i * 46; D.Raised(bx, y + 212, 40, 40, D.Over(bx, y + 212, 40, 40)); C.Mid(Art[icon], bx, y + 212, 40, 40); if (D.Place(bx, y + 212, 40, 40, new Option(name, "", does))) D.Tip(name); }
     }
     Slot _slot;
 
@@ -275,7 +277,7 @@ sealed partial class OldScreen
         for (int i = 0; i < Prayers.List.Length; i++)
         {
             var p = Prayers.List[i]; int px = x + 4 + i % 5 * 37, py = y + 6 + i / 5 * 38; bool may = level >= p.Level, on = H.Praying.Contains(p.Id); if (on) { C.Disc(px + 17, py + 17, 17, 0xC8B878, 150); C.Disc(px + 17, py + 17, 17, 0xF0E4A8, 200, 15.6f); }
-            C.Show(Art["prayer_" + p.Id + (may ? "" : "_off")], px, py, 34, 34); string id = p.Id;
+            C.Mid(Art["prayer_" + p.Id + (may ? "" : "_off")], px, py, 34, 34); string id = p.Id;
             if (D.Place(px, py, 34, 34, new Option(on ? "Deactivate" : "Activate", p.Name, () => P.Pray(id)))) D.Tip($"Level {p.Level}\n{p.Name}\n{string.Join("\n", D.Plain.Break(p.Says, 170))}");
         }
         string left = $"{(int)MathF.Ceiling(H.PrayerLeft)} / {level}"; int w = D.Plain.Wide(left) + 20; C.Show(Art["small_prayer"], x + (190 - w) / 2, y + 240); D.Text(D.Plain, left, x + (190 - w) / 2 + 20, y + 241, Tint.Orange);
@@ -287,7 +289,7 @@ sealed partial class OldScreen
         for (int i = 0; i < Spells.List.Length; i++)
         {
             var s = Spells.List[i]; int sx = x + 10 + i % 6 * 29, sy = y + 10 + i / 6 * 29; bool can = s.Kind == Casts.Strike ? H[Skill.Magic] >= s.Level : Spells.Lacks(H, s) == null;
-            C.Show(Art["spell_" + s.Id + (can ? "" : "_off")], sx, sy, 24, 24); bool chosen = _spell == s || s.Kind == Casts.Strike && H.Style == Style.Magic && H.Worn[2, 0]?.Tier == (int)s.Much; if (chosen) C.Edge(sx - 1, sy - 1, 26, 26, Tint.White);
+            C.Mid(Art["spell_" + s.Id + (can ? "" : "_off")], sx, sy, 24, 24); bool chosen = _spell == s || s.Kind == Casts.Strike && H.Style == Style.Magic && H.Worn[2, 0]?.Tier == (int)s.Much; if (chosen) C.Edge(sx - 1, sy - 1, 26, 26, Tint.White);
             if (D.Place(sx, sy, 24, 24, new Option(s.Kind == Casts.Strike ? "Autocast" : "Cast", s.Name, () => { if (s.Kind is Casts.Alchemy or Casts.Superheat) { if (Spells.Lacks(H, s) is { } why) P.Put(why); else { Open(Tab.Inventory); _spell = s; } } else P.Cast(s); }, Tint.Green))) over = s;
         }
         if (over == null) { D.Middle(D.Small, "Spells: point at one.", x, y + 240, 190, Tint.Grey); return; }
@@ -344,19 +346,19 @@ sealed partial class OldScreen
     }
     void Settings(int x, int y)
     {
-        Title("Settings", x, y); D.Raised(x + 6, y + 28, 178, 36); C.Show(Art[_wants.Volume > 0 ? "sound_on" : "sound_off"], x + 8, y + 28, 30, 36); D.Place(x + 8, y + 28, 30, 36, new Option(_wants.Volume > 0 ? "Mute" : "Unmute", "Sound", () => { _wants.Volume = _wants.Volume > 0 ? 0 : 1; Changed?.Invoke(); }));
+        Title("Settings", x, y); D.Raised(x + 6, y + 28, 178, 36); C.Mid(Art[_wants.Volume > 0 ? "sound_on" : "sound_off"], x + 8, y + 28, 30, 36); D.Place(x + 8, y + 28, 30, 36, new Option(_wants.Volume > 0 ? "Mute" : "Unmute", "Sound", () => { _wants.Volume = _wants.Volume > 0 ? 0 : 1; Changed?.Invoke(); }));
         C.Fill(x + 46, y + 45, 128, 3, 0x23201B); int at = (int)(_wants.Volume * 5 + 0.5f); for (int i = 0; i <= 5; i++) { int n = i, bx = x + 42 + i * 24; D.Raised(bx, y + 38, 10, 16, i == at); if (i == at) C.Fill(bx + 2, y + 40, 6, 12, Tint.Orange); D.Place(bx - 6, y + 32, 22, 28, new Option("Volume", $"{i * 20}%", () => { _wants.Volume = n / 5f; Changed?.Invoke(); })); }
         D.Text(D.Plain, "How hard the work is", x + 8, y + 72, Tint.Orange); (string, float)[] hard = [("Easier", 0.85f), ("As meant", 1), ("Harder", 1.1f)];
         for (int i = 0; i < 3; i++) { var (name, much) = hard[i]; bool on = MathF.Abs(_wants.Hard - much) < 0.01f; Knob(x + 6 + i * 60, y + 88, 58, 26, on); D.Middle(D.Small, name, x + 6 + i * 60, y + 95, 58, on ? Tint.White : Tint.Orange); D.Place(x + 6 + i * 60, y + 88, 58, 26, new Option("Select", name, () => { _wants.Hard = G.Hard = much; Changed?.Invoke(); })); }
         Tick(0, "Eats by itself", _wants.EatsAlone, () => _wants.EatsAlone = G.EatsAlone = !_wants.EatsAlone); Tick(1, "Transparent chatbox", _wants.ClearChat, () => _wants.ClearChat = !_wants.ClearChat); Tick(2, "Watts and rpm on screen", _wants.Numbers, () => _wants.Numbers = !_wants.Numbers);
         D.Wrapped(D.Small, "Mouse: left does the first thing, right shows all. Bike: Tab goes into this panel, the bars choose, Enter takes.", x + 8, y + 206, 176, Tint.Grey, true, false, 13);
-        void Tick(int i, string name, bool on, Action does) { int ly = y + 122 + i * 27; D.Raised(x + 6, ly, 178, 24, D.Over(x + 6, ly, 178, 24)); D.Sunk(x + 11, ly + 4, 16, 16); if (on) C.Show(Art["tick"], x + 11, ly + 4, 16, 16); D.Text(D.Plain, name, x + 34, ly + 6, Tint.Orange); D.Place(x + 6, ly, 178, 24, new Option("Toggle", name, () => { does(); Changed?.Invoke(); })); }
+        void Tick(int i, string name, bool on, Action does) { int ly = y + 122 + i * 27; D.Raised(x + 6, ly, 178, 24, D.Over(x + 6, ly, 178, 24)); D.Sunk(x + 11, ly + 4, 16, 16); if (on) C.Mid(Art["tick"], x + 11, ly + 4, 16, 16); D.Text(D.Plain, name, x + 34, ly + 6, Tint.Orange); D.Place(x + 6, ly, 178, 24, new Option("Toggle", name, () => { does(); Changed?.Invoke(); })); }
     }
     static readonly string[] s_emotes = ["yes", "no", "bow", "angry", "think", "wave", "shrug", "cheer", "beckon", "laugh", "jump", "yawn", "dance", "clap", "cry", "salute", "bell", "wheelie"];
     void Emotes(int x, int y)
     {
         int rows = (s_emotes.Length + 3) / 4, from = D.Scroll("emotes", ref _lists[6], x + 2, y + 4, 186, 252, rows * 50 + 6); C.Clip(x + 2, y + 4, 170, 252);
-        for (int i = 0; i < s_emotes.Length; i++) { string e = s_emotes[i]; int ex = x + 6 + i % 4 * 42, ey = y + 8 + i / 4 * 50 - from; C.Show(Art["emote_" + e], ex, ey, 40, 46); if (D.Row(ex, ey, 40, 46, y + 4, y + 256, new Option(Cap(e), "", () => { Emote?.Invoke(e); P.Put($"*{H.Name} {(e is "yes" or "no" ? $"says {e} to the road" : e is "bell" ? "rings the bell" : e is "angry" ? "shakes a fist" : e.EndsWith('y') ? e[..^1] + "ies" : e.EndsWith("ch") ? e + "es" : e + "s")}*", Channel.Public); }))) C.Edge(ex, ey, 40, 46, 0x7D705C); }
+        for (int i = 0; i < s_emotes.Length; i++) { string e = s_emotes[i]; int ex = x + 6 + i % 4 * 42, ey = y + 8 + i / 4 * 50 - from; C.Mid(Art["emote_" + e], ex, ey, 40, 46); if (D.Row(ex, ey, 40, 46, y + 4, y + 256, new Option(Cap(e), "", () => { Emote?.Invoke(e); P.Put($"*{H.Name} {(e is "yes" or "no" ? $"says {e} to the road" : e is "bell" ? "rings the bell" : e is "angry" ? "shakes a fist" : e.EndsWith('y') ? e[..^1] + "ies" : e.EndsWith("ch") ? e + "es" : e + "s")}*", Channel.Public); }))) C.Edge(ex, ey, 40, 46, 0x7D705C); }
         C.Clip(PX + 25, PY + 37, 190, 261);
     }
     void Workouts(int x, int y)

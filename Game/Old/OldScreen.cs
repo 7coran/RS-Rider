@@ -22,7 +22,6 @@ sealed partial class OldScreen
     readonly Play P; readonly Ground _land; readonly Glass _glass; public readonly Desk D; readonly Canvas C; readonly Folk? _folk; readonly Wants _wants;
     Hero H => P.Hero; Adventure G => P.Game; Sprites Art => D.Art;
     int W => C.W; int Tall => C.H;
-    public bool Hidden { get => !_glass.On.Shown; set => _glass.On.Shown = !value; }
     /// <summary>Back to the first page, and somebody makes a gesture.</summary>
     public Action? Leaves; public Action<string>? Emote; public Action? Changed;
 
@@ -58,6 +57,12 @@ sealed partial class OldScreen
         }
         _painted = -1; return true;
     }
+    /// <summary>One window straight away, for a picture of it.</summary>
+    public void Show(Pane pane, string? which)
+    {
+        _scroll = 0; if (pane == Pane.Routes) P.Menu.Open(); if (pane == Pane.Guide && which != null) _skill = Enum.Parse<Skill>(which, true); if (pane == Pane.Journal) _quest = which ?? G.Journal.Running.Select(r => r.Item1.Id).FirstOrDefault(""); if (pane == Pane.Diary) _chapter = which ?? G.Diaries!.All[0].Id; if (pane == Pane.Shop && which != null) _shopTab = int.Parse(which); if (pane == Pane.Workout) _workout = 6; if (pane == Pane.Lamp) _lamp = Math.Max(0, Array.FindIndex(H.Lamps, n => n > 0));
+        Pane = pane;
+    }
     public void Open(Tab t) { Tab = t; _picked = null; _spell = null; D.Forget(); }
     /// <summary>Esc: shuts what is open, or goes to the bags.</summary>
     /// <returns>False when there was nothing left to shut.</returns>
@@ -69,11 +74,10 @@ sealed partial class OldScreen
 
     public void Frame(in Eye eye, float dt, in Hand hand)
     {
-        _eye = eye; _clock += dt; _hand = _hand.With(hand); if (Hidden) { _hand = default; return; }
-        Learn(dt);
+        _eye = eye; _clock += dt; _hand = _hand.With(hand); bool first = First is { Open: true }; if (!first) Learn(dt);
         bool now = _hand.Pressed || _hand.Released || _hand.Right || _hand.Wheel != 0 || _hand.Down;
         if (_painted >= 0 && _clock - _painted < 1 / 50.0 && !now) return;
-        _painted = _clock; Paint(); _hand = new() { At = _hand.At, Down = _hand.Down }; _glass.Changed();
+        _painted = _clock; if (first) FirstPage(First!); else Paint(); _hand = new() { At = _hand.At, Down = _hand.Down }; _glass.Changed();
     }
 
     void Paint()

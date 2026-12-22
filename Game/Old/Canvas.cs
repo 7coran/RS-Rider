@@ -138,7 +138,7 @@ public sealed class Canvas(int w, int h)
             }
     }
     /// <summary>In the middle of a box.</summary>
-    public void Show(Sprite? s, int x, int y, int w, int h, int cover = 255, int shade = 255) { if (s != null) Show(s, x + (w - s.W) / 2, y + (h - s.H) / 2, cover, shade); }
+    public void Mid(Sprite? s, int x, int y, int w, int h, int cover = 255, int shade = 255) { if (s != null) Show(s, x + (w - s.W) / 2, y + (h - s.H) / 2, cover, shade); }
 
     /// <summary>A picture turned about a point of its own, in a round window: the map and the compass.</summary>
     /// <param name="cu">The point of the picture that lies in the middle.</param><param name="sin">Of the turn, clockwise.</param><param name="step">Pixels of the picture for one here.</param>

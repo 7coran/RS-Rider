@@ -94,13 +94,13 @@ sealed partial class OldScreen
         bool shows = _clock - _lastAt < 30;
         if (shows)
         {
-            C.Fill(x, 6, w, 30, 0x463D32, 190); C.Edge(x, 6, w, 30, 0x38302a); C.Edge(x + 1, 7, w - 2, 28, 0x5A5245); C.Show(Art[Small1(_last)], x + 5, 9, 16, 16); D.Right(D.Plain, N(p), x + w - 6, 10, Tint.White);
+            C.Fill(x, 6, w, 30, 0x463D32, 190); C.Edge(x, 6, w, 30, 0x38302a); C.Edge(x + 1, 7, w - 2, 28, 0x5A5245); C.Mid(Art[Small1(_last)], x + 5, 9, 16, 16); D.Right(D.Plain, N(p), x + w - 6, 10, Tint.White);
             D.Bar(x + 4, 26, w - 8, 7, (float)Levels.Part(p), 0x2F9A2F, 0x5A1A14); if (D.Over(x, 6, w, 30)) { D.Cover(x, 6, w, 30); D.Place(x, 6, w, 30, new Option("View", $"<ff981f>{_last}</> guide", () => { (_skill, Pane, _scroll) = (_last, Pane.Guide, 0); }, Tint.White)); D.Tip(level >= Levels.Most ? $"{_last}: as good as it gets" : $"{_last} level {level}\n{N(Levels.Total(level + 1) - p)} XP to level {level + 1}"); }
         }
         foreach (var (at, what) in _drops)
         {
             float t = (float)(_clock - at) / 2.4f; if (t is < 0 or > 1) continue; int y = 160 - (int)(120 * t), cover = t > 0.85f ? (int)(255 * (1 - t) / 0.15f) : 255; if (cover < 40) continue;
-            for (int i = 0; i < what.Length; i++) { var (s, n) = what[i]; string text = n.ToString("N0"); int iw = D.Plain.Wide(text); D.Text(D.Plain, text, right - 6 - iw, y + i * 17, Tint.White); C.Show(Art[Small1(s)], right - 26 - iw, y + i * 17 - 2, 16, 16, cover); }
+            for (int i = 0; i < what.Length; i++) { var (s, n) = what[i]; string text = n.ToString("N0"); int iw = D.Plain.Wide(text); D.Text(D.Plain, text, right - 6 - iw, y + i * 17, Tint.White); C.Mid(Art[Small1(s)], right - 26 - iw, y + i * 17 - 2, 16, 16, cover); }
         }
     }
 }

@@ -290,6 +290,15 @@ def herb(t):
     return m.icon((0, 0, -26 if t != 2 else -10), (28, 27))
 
 DRINK = [0xd8c828, 0x3c98d0, 0x9c1450, 0xe86818, 0x3a1c0c, 0x3c9c34, 0xd8d8d0, 0x7020a8]
+LAMP = [0xb87838, 0xc8a028, 0xe0b820, 0xe8d860]
+@draws("lamp*")
+def lamp(t): # the genie's, on its foot, with a spout and a handle
+    c = LAMP[t % 4]
+    m = Mesh().lathe([(1.2, 9), (2, 7.6), (1.4, 6.4), (5, 5), (9, 1.4), (9.4, -1), (6, -4.6), (2.4, -6), (2.4, -7.4), (6, -9.4)], c, 12)
+    m.tube(curve((7, -1), (13, 0), (15, 6)), 1.9, c, 7).ring((-10.4, 1, 0), 4, 1.1, c, 9, 5)
+    if t == 3: m.dot((15.4, 9, 3), GLOW, 1, 2).dot((-3, 3, 9), 0xffffff, 1, 2)
+    return m.icon((18, 0, 4), (32, 25))
+
 @draws("potion*")
 def potion(t):
     glass = 0x9ca8ac; c = DRINK[t]

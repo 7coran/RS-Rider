@@ -64,7 +64,7 @@ sealed partial class OldScreen
         if (P.Said is { } l)
         {
             bool me = l.Who == "You"; var head = Head?.Invoke(me ? "You" : l.Who); int tx = x + (head == null ? 40 : me ? 20 : 118), tw = head == null ? ChatW - 80 : ChatW - 138;
-            if (head != null) C.Show(head, x + (me ? ChatW - 108 : 12), y + 18, 96, 108);
+            if (head != null) C.Mid(head, x + (me ? ChatW - 108 : 12), y + 18, 96, 108);
             D.Middle(D.Bold, me ? H.Name : Cap(l.Who), tx, y + 16, tw, Tint.Name, false); var lines = D.Plain.Break(l.Says, tw - 10); int ly = y + 66 - lines.Count * 8;
             for (int i = 0; i < lines.Count; i++) D.Middle(D.Plain, lines[i], tx, ly + i * 16, tw, 0, false); Go(tx, tw); return;
         }

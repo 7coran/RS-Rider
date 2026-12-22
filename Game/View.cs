@@ -9,14 +9,16 @@ namespace Rider.Game;
 /// <summary>The world, the bodies, the camera and the screen of one running game.</summary>
 sealed class View
 {
-    readonly Play _play; readonly Dolls _dolls; readonly Boxes _boxes; readonly Stage _stage; readonly RideScreen _screen; readonly Ground _land; readonly Town? _town; readonly Bicycle? _bike; readonly RouteDolls _route; readonly Hours _hours; bool _cut;
+    readonly Play _play; readonly Dolls _dolls; readonly Boxes _boxes; readonly Stage _stage; readonly Old.OldScreen _screen; int _moved; readonly Ground _land; readonly Town? _town; readonly Bicycle? _bike; readonly RouteDolls _route; readonly Hours _hours; bool _cut;
     readonly Renderer _renderer; readonly FootScreen? _foot; readonly Way _way = new() { Sun = true, Corners = true, KeepSun = true, Interface = true, Fill = false };
     Vector3 _at, _look; bool _first = true; Vector3 _toWork; float _side, _pull, _tip, _still, _fell = -1; string? _foe; Vector3 _foeAt; float _foeYaw; int _spot; Line? _told; Folk.Person? _waved;
 
-    readonly Begin? _begin; readonly BeginScreen? _beginScreen; double _loading;
+    readonly Begin? _begin; double _loading;
+    /// <summary>The interface, and what the mouse and the keyboard do to it in this picture.</summary>
+    public Old.OldScreen Screen => _screen; public Old.Hand Hand;
     readonly Scene _scene; float _rise; Eye _eye;
 
-    public View(Gpu gpu, Play play, int inFlight, OnFoot? foot = null, Begin? begin = null)
+    public View(Gpu gpu, Play play, int inFlight, OnFoot? foot = null, Begin? begin = null, Old.Wants? wants = null)
     {
         _play = play;
         if (play.Level is { } level)
@@ -36,8 +38,9 @@ sealed class View
             _boxes = new(scene, 1100);
         }
         _stage = new(Path.Combine(AppContext.BaseDirectory, "look"));
-        _screen = new(_stage, play, _land); if (foot != null) _foot = new(_stage, foot); _begin = begin; if (begin != null) _beginScreen = new(_stage, begin);
+        if (foot != null) _foot = new(_stage, foot); _begin = begin;
         _renderer = new(gpu, _scene, inFlight) { Over = new(gpu, _stage, inFlight) };
+        _screen = new(gpu, _stage, _renderer.Over, play, _land, _town?.Folk, wants ?? new(), inFlight) { Emote = Emote, First = begin };
         if (_town != null)
         {
             // the light the place was made for
@@ -114,10 +117,10 @@ sealed class View
         if (_town != null) { var head = r.At + Vector3.UnitY * 1.5f; _at = head + (_at - head) * _town.Free(head, _at); People(dt); _town.Folk.End(_at, _still > 2.5f ? 0 : dt); }
         var camera = _eye = Renderer.Camera(_at, _look - _at, 58 + Math.Clamp(p.Speed - 6, 0, 8), 0.15f, (float)p.Time);
         _hours.Frame(p.Routes.Now == RouteRide.Stage.None ? Hour.Day : p.Routes.Track!.Route.Hour, r.At, ahead, dt, _cut); _cut = false;
-        _screen.Hidden = _begin is { Open: true }; _screen.Frame(camera, dt); _foot?.Frame();
+        _screen.Foe = g.Fight is { } now ? (_foeAt, Folk.Tall(now.Foe.Id)) : null; if (_moved != p.Moved) { _moved = p.Moved; Cut(); }
+        _screen.Frame(camera, dt, Hand); Hand = new() { At = Hand.At, Down = Hand.Down }; _foot?.Frame();
         // the first page goes once everything near stands; a slow disk doesn't hold it for more than a minute
         if (_begin is { Ready: false }) _begin.Ready = (_loading += dt) > 1 && (_scene.Stream is not { Settled: false } || _loading > 60);
-        _beginScreen?.Frame(dt);
         _stage.Frame(dt, (int)Renderer.Width, (int)Renderer.Height);
         _renderer.Draw(camera, _way, to);
     }
@@ -129,6 +132,8 @@ sealed class View
         if (p.Said != _told && (_told = p.Said) is { } line && line.Who != "You" && p.Here is { } here && folk.Of(here) is { } who) folk.Gesture(who, at, Hands(line.Says), 0);
         if (p.Said == null && folk.Near(at, 7) is { } by && by != _waved && p.Speed > 1) { _waved = by; if (by.Number % 3 == 0) folk.Gesture(by, at, by.Number % 2 == 0 ? "wave" : "cheer"); }
     }
+    /// <summary>The rider waves, bows or laughs, and whoever stands nearest answers.</summary>
+    void Emote(string what) { if (_town?.Folk is { } folk && folk.Near(_play.Riding.At, 12) is { } by) folk.Gesture(by, _play.Riding.At, what, 0); }
     static string Hands(string says)
     {
         string s = says.ToLowerInvariant(); bool Has(params string[] any) => any.Any(s.Contains);

@@ -19,7 +19,7 @@ def wanted():
     items, finds, skills = ((RULES / n).read_text(encoding="utf-8") for n in ("Items.cs", "Finds.cs", "Skills.cs")); make = items[items.index("Make()\n"):items.index("public static Item Of")]
     names = re.search(r"enum Skill[^{]*\{([^}]*)\}", skills)[1].replace(" ", "").split(",")
     ids = re.findall(r'new\("(\w+)", "', make) + [i + str(t) for i in re.findall(r'new\("(\w+)" \+ t', make) for t in range(4 if i == "scroll" else 8)] + re.findall(r'Look\("(\w+)"', make) + re.findall(r'new\("(find_\w+)"', finds)
-    ids += ["cape_" + s for s in names] + ["pet_" + s.lower() for s in names] + [f"pet_gate{b}" for b in range(1, 9)] + [f"coins_{n}" for n in (1, 2, 3, 4, 5, 25, 100, 250, 1000, 10000)]
+    ids += [f"lamp{t}" for t in range(4)] + ["cape_" + s for s in names] + ["pet_" + s.lower() for s in names] + [f"pet_gate{b}" for b in range(1, 9)] + [f"coins_{n}" for n in (1, 2, 3, 4, 5, 25, 100, 250, 1000, 10000)]
     return ids + [f"gear_{k}_{t}" for k in [f"{s}_{y}" for s in ("weapon", "body", "helm") for y in ("melee", "ranged", "magic")] + ["frame", "wheels", "drivetrain"] for t in range(8)]
 
 def contact(drawn, file, zoom=4, columns=16):

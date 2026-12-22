@@ -247,7 +247,7 @@ public sealed partial class Play
                 if (s.What == "smelt" && Best() is { } g) { Hero.Make(g); Tell("New: " + g.Name, 2); Shout(g.Name + "!"); Keep(); }
                 else if (Pickable(s.What) is { } j && Game.Begin(j)) Shout(j.Name, 1.5f);
                 break;
-            default: UseMore(s); break;
+            default: UseMore(s); if (s.Kind is "bank" or "exchange" && Speed < 2) Opens?.Invoke(s.Kind); break;
         }
     }
 
