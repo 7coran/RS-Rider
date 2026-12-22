@@ -8,7 +8,8 @@ public sealed record Line(string Who, string Says);
 /// <param name="Mark">Remembered for later lines ("if"), or nothing.</param>
 public sealed record Choice(string Says, string Mark, Line[] After);
 /// <param name="What">Somebody, a place, a foe, an item or a skill, by the aim.</param>
-public sealed record Step(Aim Aim, string What, int Count, string Short, Line[] Lines, Choice[] Choices);
+/// <param name="Hands">What the rider is given when the step is done, for the next one.</param>
+public sealed record Step(Aim Aim, string What, int Count, string Short, Line[] Lines, Choice[] Choices, (string Item, int Count)[] Hands);
 public sealed record Quest(string Id, string Name, string Giver, int Tier, (Skill Skill, int Level)[] Needs, string[] After, int Seals, Step[] Steps, (Skill Skill, int Minutes)[] Teaches, (string Item, int Count)[] Gives, Gear[] Wear);
 
 /// <summary>
@@ -22,7 +23,7 @@ public static class QuestText
     public static Quest Read(string id, string text)
     {
         string name = id, giver = ""; int tier = 0, seals = 0;
-        List<(Skill, int)> needs = [], teaches = []; List<string> after = []; List<(string, int)> gives = []; List<Gear> wear = []; List<Step> steps = [];
+        List<(Skill, int)> needs = [], teaches = []; List<string> after = []; List<(string, int)> gives = []; List<Gear> wear = []; List<Step> steps = []; List<(string, int)> hands = [];
         List<Line> lines = [], own = []; List<Choice> choices = [];
         (Aim aim, string what, int count, string goal)? open = null;
         string? says = null, mark = null;
@@ -34,8 +35,8 @@ public static class QuestText
         {
             EndChoice();
             if (open is not { } o) { if (lines.Count > 0 || choices.Count > 0) throw Bad("lines before the first step"); return; }
-            steps.Add(new(o.aim, o.what, o.count, o.goal, [.. lines], [.. choices]));
-            lines.Clear(); choices.Clear(); open = null;
+            steps.Add(new(o.aim, o.what, o.count, o.goal, [.. lines], [.. choices], [.. hands]));
+            lines.Clear(); choices.Clear(); hands.Clear(); open = null;
         }
         foreach (string raw in text.Split('\n'))
         {
@@ -50,6 +51,12 @@ public static class QuestText
                     EndChoice();
                     int arrow = s.LastIndexOf("->", StringComparison.Ordinal);
                     says = (arrow < 0 ? s[1..] : s[1..arrow]).Trim(); mark = arrow < 0 ? null : s[(arrow + 2)..].Trim();
+                    continue;
+                }
+                if (s[0] == '+')
+                {
+                    if (w.Length != 3 || !Items.All.ContainsKey(w[1])) throw Bad("'+' hands out an item: + raw0 6");
+                    hands.Add((w[1], Number(w[2])));
                     continue;
                 }
                 int colon = s.IndexOf(": ", StringComparison.Ordinal);
@@ -119,6 +126,7 @@ public sealed class Journal(Hero hero, IReadOnlyDictionary<string, Quest> all)
             if (aim == Aim.Bring) { if (!hero.Take(what, s.Count)) continue; }
             else if (had + count < s.Count) { hero.Counts[q.Id] = had + count; continue; }
             hero.Counts.Remove(q.Id);
+            foreach (var (item, n) in s.Hands) Hero.Add(hero.Bag, item, n);
             bool whole = hero.Quests[q.Id] + 1 == q.Steps.Length;
             hero.Quests[q.Id] = whole ? -1 : hero.Quests[q.Id] + 1;
             if (whole) Reward(q);

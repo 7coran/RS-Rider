@@ -18,7 +18,7 @@ public sealed class Hero
     public readonly SortedSet<string> Marks = [];
     public string? Contract; public int ContractLeft;
     public double Metres, Climbed, Seconds;
-    public string At = "varrock_square";
+    public string At = "";
 
     public Hero()
     {

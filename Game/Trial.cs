@@ -1,0 +1,48 @@
+using Rider.Bike.Sim;
+using Rider.Bike;
+using Rider.Rules;
+
+namespace Rider.Game;
+
+/// <summary>What every way of starting the game shares: the world, the quests, the rider and a bike that a script or the keyboard can stand in for.</summary>
+public static class Start
+{
+    public static string? Option(string[] args, string key) { int i = Array.IndexOf(args, key); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
+    public static string Content => Path.Combine(AppContext.BaseDirectory, "Content");
+    public static Play Game(string[] args, IPedals? legs, string? save)
+    {
+        var roads = new Roads(Option(args, "-world") ?? Path.Combine(Content, "world", "grey.world.json"));
+        var link = new BikeLink(new RiderProfile { Kilograms = 75, Ftp = float.TryParse(Option(args, "-ftp"), out float ftp) ? ftp : 0 }, new BikeSettings()) { Pretend = legs };
+        var hero = save != null && File.Exists(save) ? Save.Load(save) : new Hero();
+        return new(roads, hero, QuestText.Folder(Path.Combine(Content, "quests")), link, ulong.TryParse(Option(args, "-seed"), out ulong seed) ? seed : 1, save);
+    }
+}
+
+/// <summary>`Rider try`: rides the first hour by itself, without a picture, and says what happened when. Fails when something of it can't be done.</summary>
+public static class Trial
+{
+    public static int Run(string[] args)
+    {
+        string save = Path.Combine(Path.GetTempPath(), $"rider-try-{Environment.ProcessId}.save");
+        var legs = new KeyLegs(); var play = Start.Game(args, legs, save); var robot = new Robot(play, legs) { Did = s => Say(play, s) };
+        foreach (var w in new[] { ("mine", 10), ("smelt", 5), ("make", 1) }) robot.Wishes.Enqueue(w);
+        int seen = 0; double most = 60 * (double.TryParse(Start.Option(args, "-minutes"), out double m) ? m : 40);
+        const float dt = 1 / 60f;
+        while (play.Time < most && !(play.Game.Journal.Finished("five_a_day") && robot.Wishes.Count == 0))
+        {
+            play.Bike.Pump(play.Time); robot.Step(); play.Step(dt);
+            if (play.Notes.Count > 0) foreach (var n in play.Notes.Where(n => n.At == play.Time)) { Say(play, "  " + n.Text); seen++; }
+            if (play.Said is { } l && l != _said) { _said = l; Say(play, $"    {l.Who}: {l.Says}"); }
+        }
+        play.Keep();
+        var back = Save.Load(save); var h = play.Hero;
+        bool Good(string what, bool ok) { Console.WriteLine((ok ? "ok     " : "WRONG  ") + what); return ok; }
+        bool good = Good("the first quest is finished", play.Game.Journal.Finished("five_a_day")) & Good("a skill was trained", h[Skill.Mining] > 1) & Good("a creature was beaten", h.Killed.GetValueOrDefault("rat") >= 5)
+            & Good("better gear is worn", h.Worn.Cast<Gear?>().Any(g => g is { Slot: Slot.Body or Slot.Helm })) & Good("the save brings it all back", Save.Text(back) == Save.Text(h)) & Good("a route was ridden", h.Metres > 1000);
+        Console.WriteLine($"{play.Time / 60:0.0} minutes, {h.Metres / 1000:0.0} km, {h.Climbed:0} m up, levels together {h.Total}");
+        foreach (string f in Directory.GetFiles(Path.GetTempPath(), Path.GetFileName(save) + "*")) File.Delete(f);
+        return good ? 0 : 1;
+    }
+    static Line? _said;
+    static void Say(Play p, string what) => Console.WriteLine($"{(int)p.Time / 60,3}:{(int)p.Time % 60:00} {what}");
+}

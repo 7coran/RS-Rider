@@ -7,5 +7,7 @@ cd "$(dirname "$0")/.."
 rm -rf Engine.new && mkdir Engine.new
 git -C "$from" archive "$at" Engine ':!Engine/Tests' ':!Engine/-help' | tar x -C Engine.new --strip-components=1
 rm -rf Engine && mv Engine.new Engine
+# the one change: our program may see what the engine's own may see
+sed -i 's#<InternalsVisibleTo Include="Sapien" />#<InternalsVisibleTo Include="Sapien" /><InternalsVisibleTo Include="Rider" />#' Engine/Bake/Bake.csproj
 echo "$at" > Engine/TAKEN_FROM
 echo "Engine is Sapien's at $at"

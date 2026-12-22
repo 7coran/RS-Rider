@@ -64,7 +64,7 @@ static class Checks
             Is(f.Level < 10 || rows.Max(r => r.Seconds) / rows.Min(r => r.Seconds) < 1.45f, $"{f.Name}: one style is far better than another");
         }
         var hero = Equal(99, 7, Style.Melee); hero.Seals = 3;
-        Is(!new Adventure(hero, quests, 1).Begin(Foes.Of("chaos")), "the last boss opens without its seals");
+        Is(!new Adventure(hero, quests, 1).Begin(Foes.Of("gate8")), "the last boss opens without its seals");
         hero = new Hero(); Is(!hero.Give(new(Slot.Weapon, 5)) && hero.Attack < 10, "rune worn at level 1");
         hero.Points[(int)Skill.Strength] = Levels.Total(99); hero.WearBest(); Is(hero.Worn[0, 0]!.Value.Tier == 0, "rune worn without seals");
         hero.Seals = 4; hero.WearBest(); Is(hero.Worn[0, 0]!.Value.Tier == 5, "rune not worn with its seals");

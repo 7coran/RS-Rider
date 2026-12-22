@@ -12,6 +12,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="BakeTest" />
-    <InternalsVisibleTo Include="Sapien" />
+    <InternalsVisibleTo Include="Sapien" /><InternalsVisibleTo Include="Rider" />
   </ItemGroup>
 </Project>

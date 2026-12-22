@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- RS Rider, the program: ride, bake, show, pictures. README.md says what is where. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Rider</AssemblyName>
+    <RootNamespace>Rider.Game</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <TieredCompilationQuickJitForLoops>false</TieredCompilationQuickJitForLoops>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Silk.NET.Vulkan" Version="2.23.0" />
+    <PackageReference Include="Silk.NET.Vulkan.Extensions.EXT" Version="2.23.0" />
+    <PackageReference Include="Silk.NET.Vulkan.Extensions.KHR" Version="2.23.0" />
+    <PackageReference Include="StbImageWriteSharp" Version="1.16.7" />
+    <PackageReference Include="ppy.SDL3-CS" Version="2026.1217.0" />
+    <Compile Include="Game/**/*.cs" />
+    <!-- the engine's drawing is compiled in, as in Sapien's own program; what it leans on outside of Draw is named one by one -->
+    <Compile Include="Engine/Draw/**/*.cs;Engine/Trials/StreetCrowd.cs;Engine/Trials/Style/StyleTown.cs;Engine/Trials/City.cs;Engine/Trials/Cathedral.cs;Engine/Play/Window.cs;Engine/Play/Hud.cs;Engine/Game/LevelScene.cs;Engine/Game/Movables.cs;Engine/App/Show.cs;Engine/App/LevelShow.cs" />
+    <ProjectReference Include="Engine/Core/Core.csproj;Engine/Bake/Bake.csproj;Engine/World/World.csproj;Engine/Rules/Rules.csproj;Engine/Sound/Sound.csproj;Engine/Motion/Motion.csproj;Engine/Interface/Interface.csproj;Engine/Interface/Screens/Screens.csproj;Rules/Rider.Rules.csproj;Bike/Rider.Bike.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ShaderSource Include="Engine/Draw/**/*.comp;Engine/Draw/**/*.vert;Engine/Draw/**/*.mesh;Engine/Draw/**/*.frag" />
+    <ShaderShared Include="Engine/Draw/**/*.glsl" />
+    <Content Include="Content/**/*" Exclude="Content/look/**" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Content/look/**" Link="look/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="CompileShaders" BeforeTargets="PrepareForBuild" Inputs="%(ShaderSource.FullPath);@(ShaderShared->'%(FullPath)')" Outputs="$(IntermediateOutputPath)shaders/%(ShaderSource.Filename)%(ShaderSource.Extension).spv">
+    <MakeDir Directories="$(IntermediateOutputPath)shaders" />
+    <Exec Command="glslangValidator --quiet --target-env vulkan1.3 &quot;-I$(MSBuildProjectDirectory)/Engine/Draw/shaders&quot; -o &quot;$(IntermediateOutputPath)shaders/%(ShaderSource.Filename)%(ShaderSource.Extension).spv&quot; &quot;%(ShaderSource.FullPath)&quot;" />
+  </Target>
+  <Target Name="ShaderFiles" AfterTargets="CompileShaders" BeforeTargets="AssignTargetPaths">
+    <ItemGroup><Content Include="@(ShaderSource->'$(IntermediateOutputPath)shaders/%(Filename)%(Extension).spv')" Link="shaders/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" TargetPath="shaders/%(Filename)%(Extension).spv" /></ItemGroup>
+  </Target>
+</Project>

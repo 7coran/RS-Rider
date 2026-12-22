@@ -1,0 +1,192 @@
+using System.Numerics;
+using System.Text.Json;
+
+namespace Rider.Game;
+
+/// <summary>A place on the roads where something can be done.</summary>
+public sealed record Spot(string Id, string Kind, string What, Vector3 At, float Reach, string Say);
+
+/// <summary>One road, as a smooth line of points about a metre apart.</summary>
+public sealed class Road(int from, int to, float wide, Vector3[] points)
+{
+    public readonly int From = from, To = to; public readonly float Wide = wide; public readonly Vector3[] Points = points;
+    readonly float[] _along = Along(points);
+    static float[] Along(Vector3[] p) { var a = new float[p.Length]; for (int i = 1; i < p.Length; i++) a[i] = a[i - 1] + Vector3.Distance(p[i - 1], p[i]); return a; }
+    public float Length => _along[^1];
+    public (Vector3 At, Vector3 Ahead) Where(float along)
+    {
+        along = Math.Clamp(along, 0, Length);
+        int i = Array.BinarySearch(_along, along);
+        if (i < 0) i = ~i;
+        i = Math.Clamp(i, 1, Points.Length - 1);
+        float part = (along - _along[i - 1]) / MathF.Max(_along[i] - _along[i - 1], 1e-4f);
+        return (Vector3.Lerp(Points[i - 1], Points[i], part), Vector3.Normalize(Points[i] - Points[i - 1]));
+    }
+}
+
+/// <summary>
+/// Where one can ride: roads between places, and what waits at them. Content/world/NAME.world.json, made for one level. The rules know
+/// spots only by what they are, so another map needs another file and nothing else.
+/// </summary>
+public sealed class Roads
+{
+    public readonly string Name; public readonly string[] Nodes, Signs; public readonly Vector3[] At; public readonly Road[] All; public readonly Spot[] Spots; public readonly int Start;
+    readonly float _wildFrom, _wildStep; public float WildFrom => _wildFrom;
+
+    public Roads(string file)
+    {
+        using var text = JsonDocument.Parse(File.ReadAllText(file));
+        var w = text.RootElement;
+        Name = w.GetProperty("name").GetString()!;
+        var nodes = w.GetProperty("nodes").EnumerateObject().ToArray();
+        Nodes = Array.ConvertAll(nodes, n => n.Name); At = Array.ConvertAll(nodes, n => V(n.Value));
+        Signs = Array.ConvertAll(Nodes, n => w.TryGetProperty("signs", out var signs) && signs.TryGetProperty(n, out var sign) ? sign.GetString()! : n);
+        int Node(JsonElement e, string key) { string n = e.GetProperty(key).GetString()!; int i = Array.IndexOf(Nodes, n); return i >= 0 ? i : throw new InvalidDataException($"{file}: there is no node {n}"); }
+        All = [.. w.GetProperty("roads").EnumerateArray().Select(r =>
+        {
+            int a = Node(r, "from"), b = Node(r, "to");
+            Vector3[] via = r.TryGetProperty("via", out var v) ? [.. v.EnumerateArray().Select(V)] : [];
+            return new Road(a, b, r.TryGetProperty("wide", out var wide) ? wide.GetSingle() : 5, Smooth([At[a], .. via, At[b]]));
+        })];
+        Spots = [.. w.GetProperty("spots").EnumerateArray().Select(s => new Spot(s.GetProperty("id").GetString()!, s.GetProperty("kind").GetString()!, s.TryGetProperty("what", out var what) ? what.GetString()! : "",
+            s.TryGetProperty("at", out var at) ? V(at) : At[Node(s, "node")], s.TryGetProperty("reach", out var reach) ? reach.GetSingle() : 12, s.GetProperty("say").GetString()!))];
+        Start = Node(w, "start");
+        var wild = w.GetProperty("wild"); (_wildFrom, _wildStep) = (wild.GetProperty("from").GetSingle(), wild.GetProperty("step").GetSingle());
+        foreach (int i in Enumerable.Range(0, Nodes.Length)) if (!All.Any(r => r.From == i || r.To == i)) throw new InvalidDataException($"{file}: no road leads to {Nodes[i]}");
+    }
+    public int Nearest(Vector3 at) { int best = 0; for (int i = 1; i < At.Length; i++) if (Vector3.DistanceSquared(At[i], at) < Vector3.DistanceSquared(At[best], at)) best = i; return best; }
+
+    /// <summary>Metres by road from every node to this one.</summary>
+    public float[] Far(int to)
+    {
+        var far = new float[At.Length]; Array.Fill(far, float.MaxValue); far[to] = 0;
+        for (bool any = true; any;)
+        {
+            any = false;
+            foreach (var r in All)
+                foreach (var (a, b) in new[] { (r.From, r.To), (r.To, r.From) })
+                    if (far[b] < float.MaxValue && far[b] + r.Length < far[a] - 0.01f) { far[a] = far[b] + r.Length; any = true; }
+        }
+        return far;
+    }
+
+    static Vector3 V(JsonElement e) => new(e[0].GetSingle(), e[1].GetSingle(), e[2].GetSingle());
+
+    /// <summary>How deep in the Wilderness, 0 for not at all.</summary>
+    public int Depth(Vector3 at) => at.Z < _wildFrom ? 0 : Math.Min(56, 1 + (int)((at.Z - _wildFrom) / _wildStep));
+
+    public bool Wild(Vector3 at) => at.Z >= _wildFrom;
+
+    static Vector3[] Smooth(Vector3[] p)
+    {
+        var all = new List<Vector3>();
+        for (int i = 0; i + 1 < p.Length; i++)
+        {
+            Vector3 b = p[i], c = p[i + 1], a = i > 0 ? p[i - 1] : 2 * b - c, d = i + 2 < p.Length ? p[i + 2] : 2 * c - b;
+            int n = Math.Max(1, (int)Vector3.Distance(b, c));
+            for (int k = 0; k < n; k++) all.Add(Between(a, b, c, d, k / (float)n));
+        }
+        all.Add(p[^1]);
+        return [.. all];
+    }
+    static Vector3 Between(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float t) => 0.5f * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * (t * t) + (3 * b - a - 3 * c + d) * (t * t * t));
+}
+
+/// <summary>One turn that can be taken at the next junction.</summary>
+public readonly record struct Turn(int Road, bool Forward, float Angle);
+
+/// <summary>
+/// Somebody on the roads. The bike holds the road by itself; steering moves it across the road, and at a junction a hand to the left or right takes that way.
+/// Nobody who is out of breath has to steer to stay out of a wall.
+/// </summary>
+public sealed class Riding
+{
+    readonly Roads _roads;
+    public int Road; public float Along; public bool Forward = true;
+    /// <summary>Metres to the right of the middle.</summary>
+    public float Across;
+    public Vector3 At, Ahead; public float Slope, Lean;
+    float _yaw; bool _first = true;
+    public float Yaw => _yaw;
+    /// <summary>The way that will be taken at the junction ahead.</summary>
+    public Turn Next; public float ToNext;
+    int _wish;
+    /// <summary>Metres by road to where the rider wants to go (<see cref="Roads.Far"/>), or null. Junctions then take the short way unless a hand says otherwise.</summary>
+    public float[]? Goal;
+    public int Node => Forward ? _roads.All[Road].To : _roads.All[Road].From;
+    public int Beyond(Turn t) => t.Forward ? _roads.All[t.Road].To : _roads.All[t.Road].From;
+    float Left(Turn t) => Goal![Beyond(t)] + _roads.All[t.Road].Length;
+    /// <summary>The goal lies behind: turning round now is clearly shorter.</summary>
+    public bool GoalBehind
+    {
+        get
+        {
+            if (Goal == null) return false;
+            var r = _roads.All[Road]; float back = Forward ? Along : r.Length - Along;
+            return Goal[Forward ? r.From : r.To] + back + 25 < Goal[Node] + r.Length - back;
+        }
+    }
+
+    public Riding(Roads roads, int node)
+    {
+        _roads = roads;
+        Road = Array.FindIndex(roads.All, r => r.From == node || r.To == node);
+        Forward = roads.All[Road].From == node;
+        Along = Forward ? 0 : roads.All[Road].Length;
+        Move(0, 0, 0.05f);
+    }
+
+    public Turn[] Ways()
+    {
+        var r = _roads.All[Road]; int node = Forward ? r.To : r.From;
+        var (_, way) = r.Where(Forward ? r.Length : 0); if (!Forward) way = -way;
+        var all = new List<Turn>();
+        for (int i = 0; i < _roads.All.Length; i++)
+        {
+            if (i == Road) continue;
+            var o = _roads.All[i];
+            if (o.From == node) all.Add(new(i, true, Angle(way, o.Where(0).Ahead)));
+            if (o.To == node) all.Add(new(i, false, Angle(way, -o.Where(o.Length).Ahead)));
+        }
+        all.Sort((a, b) => a.Angle.CompareTo(b.Angle));
+        return all.Count > 0 ? [.. all] : [new(Road, !Forward, 180)];
+    }
+    /// <summary>Degrees to the right.</summary>
+    static float Angle(Vector3 a, Vector3 b) => MathF.Atan2(a.Z * b.X - a.X * b.Z, a.X * b.X + a.Z * b.Z) * 180 / MathF.PI;
+
+    public void Around() { Forward = !Forward; Across = -Across; _wish = 0; }
+
+    /// <param name="steer">-1 to 1.</param>
+    public void Move(float metres, float steer, float dt)
+    {
+        var ways = Ways();
+        var road = _roads.All[Road];
+        ToNext = Forward ? road.Length - Along : Along;
+        if (ToNext > 45) _wish = 0; else if (MathF.Abs(steer) > 0.5f) _wish = Math.Sign(steer);
+        // straight on or towards the goal, unless a hand says otherwise
+        Next = _wish < 0 ? ways[0] : _wish > 0 ? ways[^1] : Goal != null ? ways.MinBy(Left) : ways.MinBy(w => MathF.Abs(w.Angle));
+        Along += Forward ? metres : -metres;
+        float over = Forward ? Along - road.Length : -Along;
+        if (over >= 0)
+        {
+            (Road, Forward) = (Next.Road, Next.Forward);
+            road = _roads.All[Road];
+            Along = Forward ? over : road.Length - over;
+            _wish = 0;
+        }
+        float half = road.Wide / 2 - 0.6f;
+        Across = Math.Clamp(Across + steer * 3.2f * dt * MathF.Min(1, metres / MathF.Max(dt, 1e-3f) / 2), -half, half);
+        if (MathF.Abs(steer) < 0.1f) Across += (MathF.Min(1.1f, half) - Across) * dt * 0.25f;
+        var (at, ahead) = road.Where(Along); if (!Forward) ahead = -ahead;
+        float yaw = MathF.Atan2(ahead.X, ahead.Z), turn = _first ? 0 : MathF.IEEERemainder(yaw - _yaw, 2 * MathF.PI);
+        if (_first) _yaw = yaw; else _yaw += turn * MathF.Min(1, dt * 5);
+        _first = false;
+        Lean += (Math.Clamp(turn * 0.5f + steer * 0.22f, -0.45f, 0.45f) - Lean) * MathF.Min(1, dt * 4);
+        Slope += (ahead.Y / MathF.Max(0.2f, MathF.Sqrt(ahead.X * ahead.X + ahead.Z * ahead.Z)) - Slope) * MathF.Min(1, dt * 2);
+        Ahead = new(MathF.Sin(_yaw), 0, MathF.Cos(_yaw));
+        var to = at + new Vector3(ahead.Z, 0, -ahead.X) * Across;
+        At = Vector3.Distance(At, to) > 30 || metres == 0 ? to : Vector3.Lerp(At, to, MathF.Min(1, dt * 12));
+    }
+
+    public Spot? Near() { Spot? best = null; float near = float.MaxValue; foreach (var s in _roads.Spots) { float d = Vector3.Distance(s.At, At); if (d < s.Reach && d < near) (best, near) = (s, d); } return best; }
+}

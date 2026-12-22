@@ -52,7 +52,7 @@ public static class Jobs
             all.Add(new("smelt" + t, Skill.Smithing, m.Metal + " bar", l, 14 + t, [("ore" + t, 2)], ("bar" + t, 1)));
             all.Add(new("cook" + t, Skill.Cooking, Items.Of("food" + t).Name, l, 10, [("raw" + t, 1)], ("food" + t, 1)));
             all.Add(new("runes" + t, Skill.Runecraft, Items.Of("rune" + t).Name, l, 8, [("essence", 1)], ("rune" + t, 2 + t / 2)));
-            all.Add(new("steal" + t, Skill.Thieving, new[] { "Cake stall", "Drunk's pockets", "Silk stall", "Guard's sandwich", "Museum gift shop", "Bank queue", "Palace silver", "Zamorak's tip jar" }[t], l, 20, [], ("coins", (int)(14 * Math.Pow(1.75, t)))));
+            all.Add(new("steal" + t, Skill.Thieving, new[] { "Cake stall", "Drunk's pockets", "Silk stall", "Guard's sandwich", "Museum gift shop", "Bank queue", "Palace silver", "The cult's tip jar" }[t], l, 20, [], ("coins", (int)(14 * Math.Pow(1.75, t)))));
             all.Add(new("craft" + t, Skill.Crafting, m.Hide + " padding", l, 12, [("hide" + t, 1)], ("coins", (int)(10 * Math.Pow(1.7, t)))));
         }
         all.Add(new("bury0", Skill.Prayer, "Bones", 1, 6, [("bones", 1)], ("coins", 0)));

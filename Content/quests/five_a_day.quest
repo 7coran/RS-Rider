@@ -12,7 +12,7 @@ talk Cook Ask the palace cook why he is crying
   You: So. Rat.
   Cook: Say it with a French accent and it's forty coins a plate.
   ? Is this legal? -> cook_asked
-    Cook: It's Varrock. The health inspector IS a rat.
+    Cook: In this city? The health inspector IS a rat.
   ? I'll do it for the exposure -> cook_exposure
     Cook: Finally, someone who understands the restaurant business.
 
@@ -21,6 +21,8 @@ kill rat 5 Get five giant rats
 
 bring raw0 3 Bring the cook three cuts of rat
   Cook: Oh, that's marbled. Somebody's been living under a bakery.
+  Cook: Here's the rest of the family. My hands are shaking. You cook.
+  + raw0 10
 
 hold Cooking 60 Simmer the rat for a minute
   Cook: Gentle. GENTLE. You're simmering, not punishing it.

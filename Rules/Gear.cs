@@ -37,7 +37,7 @@ public static class Tiers
         new(2, "Steel", "Studded", "Dark", "Steel", 20),
         new(3, "Mithril", "Green dragonhide", "Mystic", "Mithril", 30),
         new(4, "Adamant", "Blue dragonhide", "Enchanted", "Adamant", 41),
-        new(5, "Rune", "Red dragonhide", "Infinity", "Rune", 52),
+        new(5, "Rune", "Red dragonhide", "Boundless", "Rune", 52),
         new(6, "Dragon", "Black dragonhide", "Ancestral", "Dragon", 64),
         new(7, "Hellforged", "Hellhide", "Abyssal", "Hellforged", 78),
     ];
