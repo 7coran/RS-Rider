@@ -1,0 +1,35 @@
+name Security Question
+kind job
+giver Banker
+tier 6
+seals 5
+needs Smithing 61
+after the_pen
+teaches Thieving 18
+teaches Hitpoints 14
+gives coins 13000
+
+talk Banker Ask the banker why your account's locked
+  Banker: It's for your safety. Somebody's been in here pretending to be you. They knew EVERYTHING.
+  You: That WAS me.
+  Banker: That's what they said. How many kilometres have you done?
+  You: About {km}?
+  Banker: They said "{km}". They didn't say "about".
+
+talk Clerk Get proof from the complaints window that you're you
+  Clerk: Name?
+  You: {name}.
+  Clerk: That's a lovely name. It's down here as "Oi".
+  Clerk: I can give you a form that says you were here. I can't say who was.
+
+kill champion 3 Beat three skeleton champions who are "also you"
+  Skeleton Champion: I am you! I'm just further ALONG!
+
+talk Banker Answer the last question
+  Banker: Last one. What was the name of your first pet?
+  You: I never had a pet.
+  Banker: The other one cried at that.
+  ? Then give them the account. -> bank_give
+    Banker: They left it to you. They said you'd be back for it. They said you always come back.
+  ? What did they look like? -> bank_look
+    Banker: Like you. But they said thank you.

@@ -1,0 +1,32 @@
+name The Reverse Heist
+kind job
+giver Katrine
+tier 5
+seals 4
+needs Mining 54
+after onboarding
+teaches Thieving 22
+gives coins 7000
+
+talk Katrine Ask Katrine about the job
+  Katrine: The bank. Midnight. In through the roof, past the guards, into the vault. And we leave forty thousand coins.
+  You: Leave?
+  Katrine: I've tried to open an account for twelve years. They want two proofs of address. I live in an ALLEY.
+
+hold Thieving 180 Practise quiet hands at the stalls
+  Katrine: Quiet hands. If you drop a bag, don't stop to pick it up. It's THEIRS now.
+
+kill black_knight 3 Beat three rivals who are breaking in to put in more
+  Black Knight: We were here first! We've got SAVINGS!
+
+talk Banker Visit the banker, and act natural
+  Banker: Terrible night. We've been robbed. Somebody came in and left forty thousand coins.
+  You: How's that robbed?
+  Banker: We'd got it to the exact PENNY. I'm going to have to call it "biscuits".
+
+talk Katrine Tell Katrine how it went
+  Katrine: Is it safe? Is it earning?
+  You: Half a percent. Minus the fee for coming through the roof.
+  Katrine: How much is the fee?
+  You: You owe them thirty coins.
+  Katrine: ... Right. Get the rope. We're breaking in to pay it.

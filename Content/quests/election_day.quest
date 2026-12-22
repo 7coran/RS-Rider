@@ -1,0 +1,37 @@
+name Election Day
+kind job
+giver Crier
+tier 5
+seals 4
+needs Smithing 47
+after good_boy bread
+teaches Agility 16
+teaches Slayer 14
+gives flag_vote 1
+gives coins 5600
+
+talk Crier Ask the town crier who's going to win
+  Town Crier: We're having a mayor! It's the Dog against the Duck, and it's TOO CLOSE TO CALL!
+  You: What do they stand for?
+  Town Crier: The Dog stands for anything, if you hold a biscuit up.
+
+talk Dog Ask the dog about his plans
+  Dog: I'd like everybody to be let out. And then I'd like everybody to be let back in.
+  You: That's all?
+  Dog: They scratched my ear. I said some things about tax.
+
+talk Duck Ask the duck about its plans
+  Duck: Bread.
+  You: And for the poor?
+  Duck: LESS bread.
+  Man: It knows what it wants, and it isn't us. I respect that.
+
+kill black_unicorn 3 Beat three black unicorns who can't decide who to vote for
+  Black Unicorn: I like the Dog's ears, but I like the Duck's silence. Must you raise the stick?
+
+talk Crier Cast your vote with the town crier
+  You: The unicorns are still undecided. They're just undecided and lying down.
+  ? The Dog. -> vote_dog
+    Town Crier: He's won! He promised to chase out every cart! ... He's caught one. He doesn't know what to do.
+  ? The Duck. -> vote_duck
+    Town Crier: You and four hundred others! It's won! It hasn't blinked! We're not allowed to stop clapping!

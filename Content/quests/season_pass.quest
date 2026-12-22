@@ -1,0 +1,31 @@
+name The Season Pass
+kind job
+giver Shilop
+tier 6
+seals 5
+needs Mining 61
+after mystery_box
+teaches Thieving 20
+teaches Slayer 14
+gives cape_season 1
+gives coins 9000
+
+talk Shilop Ask Shilop why he's wearing a suit
+  Shilop: Boxes were small. Now I sell the SEASON! Autumn's free, but the leaves only come down if you're a member!
+  You: You're nine.
+  Shilop: I'm nine and I've got a BOARD.
+
+bring coins 990 Bring Shilop nine hundred and ninety coins for the pass
+  Shilop: Level one! You've unlocked Tuesday!
+  You: I had Tuesday.
+  Shilop: You had the OLD Tuesday.
+
+kill hill_giant 4 Beat four hill giants to unlock the sun
+  Hill Giant: I'm a challenge! Do you want to skip me? It's only ninety coins!
+
+talk Shilop Tell Shilop you want to cancel
+  Shilop: You can cancel whenever you like! You just need to find the man who does it. He's a season pass exclusive.
+  ? I'm telling your mum. -> pass_mum
+    Shilop: Mum's on the BOARD. Winter was her idea.
+  ? What's at the end of it? -> pass_end
+    Shilop: Nobody knows! I didn't think anybody would keep going! ... What do YOU think it should be?

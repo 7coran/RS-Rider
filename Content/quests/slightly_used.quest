@@ -1,0 +1,31 @@
+name Slightly Used
+kind job
+giver Matt
+tier 6
+seals 5
+needs Mining 66
+teaches Magic 20
+teaches Agility 18
+gives coins 12000
+
+talk Matt Ask Murky Matt what's under the coat
+  Matt: Memories, mate. Second-hand. One careful owner. I've got "first kiss", "Dad laughing", "that dog".
+  Matt: I've got one here that's hardly been used. Nice bit of weather in it. Twelve hundred.
+
+bring coins 1200 Bring Murky Matt twelve hundred coins for the memory
+  You: Somebody's on a bike. They've no idea what they're doing. Their hands hurt. They're GRINNING.
+  Matt: Told you. Quality.
+
+hold Thieving 150 Search the stalls for whoever sold it
+  Matt: Ask anybody you like. Nobody'll remember. That's rather how it works.
+
+talk Matt Take the label back to Murky Matt
+  You: There's a name on the label. It's my writing.
+  You: That was my first day.
+  Matt: You swapped it. You wanted to go faster. You said you'd never need it.
+  You: What did I get for it?
+  Matt: Legs, mostly.
+  ? I'm keeping it this time. -> memory_keep
+    Matt: Put it somewhere you'll fall over it, then. Not somewhere safe. Safe's where I get my STOCK.
+  ? Sell it to somebody who needs it. -> memory_pass
+    Matt: There's a kid keeps coming round, looking at the bikes. I'll tell him it fell off a lorry.

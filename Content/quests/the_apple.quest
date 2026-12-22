@@ -1,0 +1,31 @@
+name Hold Still
+kind job
+giver Lowe
+tier 2
+seals 1
+needs Smithing 17
+teaches Ranged 8
+teaches Fletching 10
+gives hat_apple 1
+gives coins 480
+
+talk Lowe Ask Lowe about the man with an apple on his head
+  Lowe: Trick shot! I shoot the apple off his head. The crowd goes WILD.
+  You: And if you miss?
+  Lowe: The crowd goes wild.
+  + log1 5
+
+hold Fletching 60 Make Lowe some arrows. Straight ones, this time
+  Man: He's had forty goes. He's never hit the apple. He's never hit ME, mind. I've started to take it personally.
+
+talk Man Ask the man why he keeps doing it
+  Man: It's the only time anybody looks at me and holds their breath.
+  You: He's shut one eye, and it's the good one.
+  Man: I know. I tell him when it's time.
+
+talk Lowe Tell Lowe what you know
+  Lowe: He told you? I can't see the apple. I can't see the MAN. I aim at the breathing.
+  ? Stop doing this. -> apple_stop
+    Lowe: I did stop, once. He stood out there with an apple on his head till it was dark.
+  ? Use a bigger apple. -> apple_melon
+    Lowe: We tried a melon. He got neck trouble, and I got a baker.

@@ -1,0 +1,31 @@
+name Outstanding in His Field
+kind job
+giver Farmer
+tier 2
+seals 1
+needs Mining 22
+teaches Farming 10
+teaches Strength 7
+gives seed1 6
+gives coins 600
+
+talk Farmer Ask the farmer why the crows are laughing
+  Farmer: My scarecrow's gone soft. He WAVES at them. One of them's got his number.
+  You: He's straw.
+  Farmer: He's straw with a social life. I've got a wife who won't sit next to me.
+
+hold Hunter 75 Track down whoever's teaching the crows to talk
+  You: One of the crows just said "good evening". The one next to it corrected its grammar.
+
+talk Farmer Tell the farmer what the crows want
+  You: It's the scarecrow. He does an evening class. They don't even like corn.
+  Farmer: I've stood in that field for thirty years. Not one of them's ever asked me how I am.
+
+hold Woodcutting 60 Chop a second pole
+  Farmer: Make it about my height.
+
+talk Farmer See how the field looks now
+  You: Which one's you?
+  Farmer: The one on the left. Budge up, there's a rook wants a word.
+  You: What about your wife?
+  Farmer: She came out this morning, and told me everything. She thinks I'm the other one.

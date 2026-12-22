@@ -1,0 +1,30 @@
+name We Regret the Error
+kind job
+giver Benny
+tier 6
+seals 5
+needs Smithing 58
+teaches Magic 18
+teaches Crafting 14
+gives flag_correction 1
+gives coins 10000
+
+talk Benny Ask Benny what's wrong with his paper
+  Benny: The news is fine. It's the CORRECTIONS. We printed "Norman Smith is not a baker, as stated. He is a goose."
+  You: And?
+  Benny: He's sat outside. He's furious. Nobody can understand a word.
+
+talk Horvik Check the next correction with Horvik
+  Horvik: "Horvik has two daughters, not one." I've just met her. She's TWENTY. She's got my chin, and she's been cross with me for years.
+  You: What are you going to do?
+  Horvik: Go to her birthday! It's today! It says so!
+
+kill champion 3 Beat three skeleton champions, "previously described as extinct"
+  Skeleton Champion: We regret NOTHING! We've been brought back by a COMMA!
+
+talk Benny Stop Benny before the evening edition
+  Benny: There's room for one more. One line. You could have anything put right. What was wrong with you, to start with?
+  ? Nothing. Turn Norman back. -> correct_harold
+    Benny: "Norman is a baker." There. ... He's asked if he can keep the feet.
+  ? "The rider was never tired." -> correct_tired
+    Benny: I'll print it, but nobody'll believe it. They've SEEN you on the hill.

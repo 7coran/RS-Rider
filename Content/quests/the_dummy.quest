@@ -1,0 +1,30 @@
+name The Dummy
+kind job
+giver Thessalia
+tier 2
+seals 2
+needs Mining 19
+teaches Crafting 10
+teaches Defence 7
+gives coins 520
+
+talk Thessalia Ask Thessalia about the dummy in her window
+  Thessalia: He's sold more trousers than I have. People say he's got sad eyes.
+  You: He blinked.
+  Thessalia: Yes. Well. I haven't had the heart to ask.
+
+talk Man Have a word with the dummy
+  Man: Shh. I came in for a shirt. She turned me to the light, and I didn't want to be rude.
+  You: How long ago was that?
+  Man: What's the fashion now?
+  You: Flares.
+  Man: Oh, God. AGAIN?
+
+hold Crafting 75 Make a real dummy to take his place
+  Thessalia: Give it kind eyes, darling. Those eyes shifted a lot of trousers.
+
+talk Thessalia Swap the dummies when nobody's looking
+  Thessalia: He's gone home, then. He left a note. "Thank you for the socks."
+  Thessalia: The new one's not the same. It just stands there.
+  You: So did he.
+  Thessalia: No, darling. He was WAITING. You can't get that in wood.

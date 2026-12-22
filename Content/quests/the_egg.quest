@@ -1,0 +1,37 @@
+name The Egg
+kind job
+giver Guildmaster
+tier 5
+seals 4
+needs Mining 49
+after chicken
+teaches Defence 18
+teaches Firemaking 14
+gives hat_egg 1
+gives coins 5200
+
+talk Guildmaster Ask the guildmaster why the guild's so quiet
+  Guildmaster: The champion's sitting on one. She's never sat on one before. Seven heroes are knitting.
+  You: What's in it?
+  Guildmaster: We think it might be Harald.
+  + log5 8
+
+hold Firemaking 90 Keep the fire going for the egg
+  Guildmaster: Not too hot! We're HATCHING, not poaching! Sven, put the toast down.
+
+kill black_knight 4 Beat four black knights who want an omelette
+  Black Knight: Hand over the heir!
+  You: It's an EGG.
+  Black Knight: That's what they said about our KING!
+
+talk Chicken Go to the champion and watch the egg hatch
+  You: It's cracking. There's a little beak, and a tiny, tiny axe.
+  Chicken: ...
+  You: He looks just like you.
+
+talk Guildmaster Tell the heroes the news
+  Guildmaster: Well? Is it Harald?
+  ? He's got Harald's eyes. -> egg_harald
+    Guildmaster: Then he owes me nine coins. ... Hello, Harald. Hello, little man. You owe me nine coins.
+  ? It's a chicken. -> egg_chicken
+    Guildmaster: Oh. ... Then somebody tell Harald's wife. She's brought his slippers.

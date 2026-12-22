@@ -1,0 +1,32 @@
+name Genuine Fur
+kind job
+giver Baraek
+tier 2
+seals 1
+needs Mining 14
+teaches Hunter 8
+teaches Slayer 6
+gives cape_fur 1
+gives coins 420
+
+talk Baraek Ask Baraek why his furs are so cheap
+  Baraek: Genuine fur! Warm, thick, never been near an animal!
+  You: Then where does it come from?
+  Baraek: The north. It was ever so brave about it.
+
+hold Hunter 60 Follow the trail of hair out of the city
+  You: No blood. No bones. Just wax.
+
+talk Gunthor Ask Gunthor what happened to his chest
+  Gunthor: Once a month Baraek comes, with hot wax. He says "on three". It has NEVER been on three.
+  You: He sells it. As fur.
+  Gunthor: Somebody WEARS me?
+  Gunthor: Who? Are they nice?
+
+talk Baraek Tell Baraek the barbarians know
+  Baraek: Do they want a share?
+  You: They want to meet the customers.
+  ? You should be ashamed. -> fur_shame
+    Baraek: I am. Every month I look eleven crying men in the eye, and I say "back and sides?"
+  ? I'll take one. -> fur_buy
+    Baraek: That's Olaf. Don't dry-clean him.

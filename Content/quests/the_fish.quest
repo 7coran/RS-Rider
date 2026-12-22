@@ -1,0 +1,28 @@
+name The One That Got Away
+kind job
+giver Barman
+tier 4
+seals 3
+needs Mining 43
+teaches Fishing 18
+gives dish4 8
+gives coins 2500
+
+talk Barman Ask the barman about the big fish on the wall
+  Barman: There's no fish. That's just the hook. The fish gets longer every time somebody tells it.
+  Barman: It's nine metres now. We've had to knock through.
+
+hold Fishing 120 Go and catch the biggest fish there is
+  Barman: Take the strong line. And be polite. He's had a lot of people shout numbers at him.
+
+talk Barman Tell the bar about the fish that walked in
+  You: I caught a boot. Then it WALKED. There's a fish in it, about this long, and he wants a pint.
+  Barman: That's him! That's HIM! He's sat at the end there, telling everybody about a MAN.
+  Barman: He had him this close. Then the line broke. He says the man was ENORMOUS.
+
+talk Man Find the man who got away
+  Man: There was a pie on a hook, and a fish holding the rod. I knew what it was. I wanted to be wanted.
+  ? What was it like? -> fish_wanted
+    Man: He cried when I went. I tell everybody he was nine metres.
+  ? You're a very odd man. -> fish_odd
+    Man: I'm a very odd man who's had a free pie.
