@@ -28,7 +28,7 @@ public sealed class RouteRobot : IBody
         else
         {
             // people push a little more uphill and rest going down
-            if (Environment.GetEnvironmentVariable("NOPUSH") == null) want *= 1 + Math.Clamp(r.Slope * 2.5f, -0.3f, 0.2f);
+            want *= 1 + Math.Clamp(r.Slope * 2.5f, -0.3f, 0.2f);
             if (r.Asking != _asked) { _asked = r.Asking; _heeds = _dice.NextDouble() < _who.Care; }
             if (r.Asking >= 0 && _heeds)
                 switch (r.Track!.Asks[r.Asking].Part.What)
@@ -103,8 +103,8 @@ public static class RouteTrial
             var l = play.Routes.Last!;
             if (!l.Clean || off > 0) Wrong($"{r.Id}: {who.Name} lost the way for {off:0} s: {play.Routes.Why}");
             if (l.Coins <= 0 || l.Lesson <= 0 || play.Hero.Counts["route " + r.Id] != 1) Wrong($"{r.Id}: {who.Name} got no pay");
-            // somebody at the easy pace has to come in about when the screen said they would; a lost fight costs its time
-            if (who.Usual == 0.72f && Math.Abs(l.Seconds - easy) > easy * 0.16 + 20 + 45 * down) Wrong($"{r.Id}: {who.Name} took {RouteRide.Time(l.Seconds)}, promised was {RouteRide.Time(easy)}");
+            // somebody at the easy pace has to come in about when the screen said they would; a lost fight costs its time, and being chased wins some
+            if (who.Usual == 0.72f && Math.Abs(l.Seconds - easy) > easy * 0.16 + 20 + 45 * down + hard) Wrong($"{r.Id}: {who.Name} took {RouteRide.Time(l.Seconds)}, promised was {RouteRide.Time(easy)}");
             said[(r.Id, who.Name)] = $"{RouteRide.Time(l.Seconds),8} {" BSG"[l.Medal]} {l.Met}/{l.Asked} {l.Found,3}/{play.Routes.Finds.Length,-3} {down}x down {(play.Hero.Points[(int)Skill.Agility] - before) / Levels.Rate(r.Agility) / (l.Seconds / 60),4:0.00}";
         });
         Console.WriteLine($"\n{"ridden by",-20} time, medal, asks met, bags found, falls, Agility against other work" ); Console.WriteLine($"{"",-20} " + string.Join(" | ", People.Select(p => $"{p.Name,-38}")));

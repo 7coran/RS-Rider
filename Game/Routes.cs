@@ -214,8 +214,8 @@ public sealed class Track
     public const float Most = 0.09f;
     /// <summary>The land's own slope in the direction ridden.</summary>
     public float Ground(float metres) { metres = Math.Clamp(metres, 0, Length); var l = Legs[LegAt(metres)]; var road = _roads.All[l.Road]; float along = (metres - l.Start) * Play.Pace; return l.Forward ? road.Slope(along) : -road.Slope(road.Length - along); }
-    /// <summary>Metres to either side of the middle in which one can ride there.</summary>
-    public float Room(float metres) => _roads.All[Legs[LegAt(Math.Clamp(metres, 0, Length))].Road].Room;
+    /// <summary>Metres to the left and right of the middle in which one can ride there.</summary>
+    public (float Left, float Right) Room(float metres) { metres = Math.Clamp(metres, 0, Length); var l = Legs[LegAt(metres)]; var road = _roads.All[l.Road]; float along = (metres - l.Start) * Play.Pace; if (l.Forward) return road.Room(along); var (a, b) = road.Room(road.Length - along); return (b, a); }
     public float Slope(float metres) => Felt(metres, Ground(metres));
     public float Cart(float metres) => On(Lies.Cart, metres)?.Much[0] ?? 0;
     /// <summary>Metres a second in the face, below 0 from behind.</summary>

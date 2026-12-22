@@ -103,7 +103,10 @@ public sealed class RouteRide
         {
             float at = (i + 0.2f + 0.6f * Roll()) * Track.Length / n, side = Roll() < 0.65f ? -1.2f : 1.2f;
             // not right before a junction: leaning there means turning off
-            var leg = Track.Legs[Track.LegAt(at)]; float room = MathF.Min(Riding.Choosing / Play.Pace + 4, (leg.End - leg.Start) * 0.6f); at = MathF.Min(at, leg.End - room); side = Math.Clamp(side, -Track.Room(at), Track.Room(at));
+            var leg = Track.Legs[Track.LegAt(at)]; float room = MathF.Min(Riding.Choosing / Play.Pace + 4, (leg.End - leg.Start) * 0.6f); at = MathF.Min(at, leg.End - room);
+            // where the street is wide enough to steer for it, if that is anywhere near
+            float best = at, most = -1; for (int k = 0; k < 12; k++) { float a = at - k * 4; if (a <= leg.Start) break; var (left, right) = Track.Room(a); float there = MathF.Min(1.2f, side < 0 ? left : right); if (there > most + 0.05f) (best, most) = (a, there); }
+            at = best; side = side < 0 ? -most : most;
             bool thing = r.Finds.Length > 0 && Roll() < 0.3f; int count = Math.Max(1, _purse / n);
             Finds[i] = thing ? new(at, side, r.Finds[(int)(Roll() * r.Finds.Length) % r.Finds.Length] + r.Tier, 1 + (int)(Roll() * 2)) : new(at, side, "coins", count);
         }
@@ -159,6 +162,8 @@ public sealed class RouteRide
             if (g.Doing != Doing.Working && OnLeg(_leg) && Detour == null) { float local = Local; if (local >= wait && (_before >= 0 && _before <= wait || local < wait + 12 && moved > 0)) { Resume(MathF.Max(local, wait)); return; } _before = local; }
             else _before = -1;
             Away(dt);
+            // the signs already belong to the road just entered: without this they say for a moment that the way lies behind
+            Steer();
         }
     }
 
@@ -260,8 +265,9 @@ public sealed class RouteRide
         while (_nextFind < Finds.Length && Metres >= Finds[_nextFind].At)
         {
             var f = Finds[_nextFind++];
-            float room = Track!.Room(f.At); // on a path nobody can swerve on, every bag is in the way
-            if (room > 0.3f && MathF.Abs(_play.Riding.Across - f.Across) > MathF.Min(0.8f, room)) continue;
+            // on a path nobody can swerve on, every bag is in the way; elsewhere it takes more than riding along
+            float off = MathF.Abs(MathF.Min(Riding.Mine, Track!.Room(f.At).Right) - f.Across);
+            if (off > 0.4f && MathF.Abs(_play.Riding.Across - f.Across) > MathF.Min(0.8f, off * 0.6f)) continue;
             // straight to the bank: a bag that grows would make every lap slower than the one before
             Hero.Add(_play.Hero.Bank, f.Item, f.Count); Found++; _play.Note($"+{f.Count} {Items.Of(f.Item).Name}"); _play.Cheer();
         }

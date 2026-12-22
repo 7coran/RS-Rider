@@ -7,7 +7,7 @@ namespace Rider.Game;
 public sealed record Spot(string Id, string Kind, string What, Vector3 At, float Reach, string Say);
 
 /// <summary>One road, as a smooth line of points about a metre apart.</summary>
-public sealed class Road(int from, int to, float wide, Vector3[] points)
+public sealed class Road(int from, int to, float wide, Vector3[] points, float[]? left = null, float[]? right = null)
 {
     public readonly int From = from, To = to; public readonly float Wide = wide; public readonly Vector3[] Points = points;
     readonly float[] _along = Along(points);
@@ -22,8 +22,14 @@ public sealed class Road(int from, int to, float wide, Vector3[] points)
         float part = (along - _along[i - 1]) / MathF.Max(_along[i] - _along[i - 1], 1e-4f);
         return (Vector3.Lerp(Points[i - 1], Points[i], part), Vector3.Normalize(Points[i] - Points[i - 1]));
     }
-    /// <summary>Metres to either side of the middle in which one can ride.</summary>
-    public float Room => MathF.Max(0, Wide / 2 - 0.6f);
+    readonly float[]? _left = left, _right = right;
+    /// <summary>Metres to the left and to the right of the middle in which one can ride there, looking forwards.</summary>
+    public (float Left, float Right) Room(float along)
+    {
+        if (_left == null || _right == null) { float half = MathF.Max(0, Wide / 2 - 0.6f); return (half, half); }
+        along = Math.Clamp(along, 0, Length); int i = Array.BinarySearch(_along, along); if (i < 0) i = ~i; i = Math.Clamp(i, 1, _along.Length - 1);
+        float part = (along - _along[i - 1]) / MathF.Max(_along[i] - _along[i - 1], 1e-4f); return (_left[i - 1] + (_left[i] - _left[i - 1]) * part, _right[i - 1] + (_right[i] - _right[i - 1]) * part);
+    }
     /// <summary>How steep it is forwards, over the length of a few bikes: single stones and steps are not for the legs.</summary>
     public float Slope(float along)
     {
@@ -58,7 +64,9 @@ public sealed class Roads
         {
             int a = Node(r, "from"), b = Node(r, "to");
             Vector3[] via = r.TryGetProperty("via", out var v) ? [.. v.EnumerateArray().Select(V)] : [];
-            return new Road(a, b, r.TryGetProperty("wide", out var wide) ? wide.GetSingle() : 5, Smooth([At[a], .. via, At[b]]));
+            Vector3[] along = [At[a], .. via, At[b]], points = Smooth(along);
+            float[]? Side(string name) => r.TryGetProperty(name, out var free) ? Sides(along, points, [.. free.EnumerateArray().Select(m => m.GetSingle())]) : null;
+            return new Road(a, b, r.TryGetProperty("wide", out var wide) ? wide.GetSingle() : 5, points, Side("left"), Side("right"));
         })];
         Spots = [.. w.GetProperty("spots").EnumerateArray().Select(s => new Spot(s.GetProperty("id").GetString()!, s.GetProperty("kind").GetString()!, s.TryGetProperty("what", out var what) ? what.GetString()! : "",
             s.TryGetProperty("at", out var at) ? V(at) : At[Node(s, "node")], s.TryGetProperty("reach", out var reach) ? reach.GetSingle() : 12, s.GetProperty("say").GetString()!))];
@@ -112,12 +120,26 @@ public sealed class Roads
         for (int i = 0; i + 1 < p.Length; i++)
         {
             Vector3 b = p[i], c = p[i + 1], a = i > 0 ? p[i - 1] : 2 * b - c, d = i + 2 < p.Length ? p[i + 2] : 2 * c - b;
-            int n = Math.Max(1, (int)Vector3.Distance(b, c));
+            int n = Steps(b, c);
             for (int k = 0; k < n; k++) all.Add(Between(a, b, c, d, k / (float)n));
         }
         all.Add(p[^1]);
         return [.. all];
     }
+    static int Steps(Vector3 b, Vector3 c) => Math.Max(1, (int)Vector3.Distance(b, c));
+    /// <summary>The free metres to one side, for every smoothed point: less the rider's own half, and closing in gently before a narrow place.</summary>
+    static float[] Sides(Vector3[] along, Vector3[] points, float[] free)
+    {
+        if (free.Length != along.Length) throw new InvalidDataException($"A road with {along.Length} points has room written for {free.Length}");
+        var all = new List<float>();
+        for (int i = 0; i + 1 < along.Length; i++) { int n = Steps(along[i], along[i + 1]); for (int k = 0; k < n; k++) all.Add(free[i] + (free[i + 1] - free[i]) * k / n); }
+        all.Add(free[^1]); float[] room = [.. all.Select(m => MathF.Max(0, m - Half))];
+        for (int i = 1; i < room.Length; i++) room[i] = MathF.Min(room[i], room[i - 1] + Closes * Vector3.Distance(points[i - 1], points[i]));
+        for (int i = room.Length - 2; i >= 0; i--) room[i] = MathF.Min(room[i], room[i + 1] + Closes * Vector3.Distance(points[i + 1], points[i]));
+        return room;
+    }
+    /// <summary>Half a rider's width, and metres of room lost or won with every metre ridden at most.</summary>
+    const float Half = 0.4f, Closes = 0.3f;
     static Vector3 Between(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float t) => 0.5f * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * (t * t) + (3 * b - a - 3 * c + d) * (t * t * t));
 }
 
@@ -152,6 +174,8 @@ public sealed class Riding
     /// <summary>Metres before a junction in which a hand is listened to on a route, and how many of them it has to be held for.</summary>
     public const float Choosing = 18, Held = 12;
     float _held;
+    /// <summary>Metres to the right of the middle where the bike rides by itself, if there is room.</summary>
+    public const float Mine = 1.1f;
     /// <summary>-1 or 1 when something worth steering for lies on that side just ahead: a hand that way is after it, and doesn't mean to leave the route.</summary>
     public int Lure;
     /// <summary>How far a hand has gone in leaving the route, 0 to 1.</summary>
@@ -220,9 +244,9 @@ public sealed class Riding
             Along = Forward ? over : road.Length - over;
             _wish = 0;
         }
-        float half = road.Room;
-        Across = Math.Clamp(Across + steer * 3.2f * dt * MathF.Min(1, metres / MathF.Max(dt, 1e-3f) / 2), -half, half);
-        if (MathF.Abs(steer) < 0.1f) Across += (MathF.Min(1.1f, half) - Across) * dt * 0.25f;
+        var (left, right) = road.Room(Along); if (!Forward) (left, right) = (right, left);
+        Across = Math.Clamp(Across + steer * 3.2f * dt * MathF.Min(1, metres / MathF.Max(dt, 1e-3f) / 2), -left, right);
+        if (MathF.Abs(steer) < 0.1f) Across += (MathF.Min(Mine, right) - Across) * dt * 0.25f;
         var (at, ahead) = road.Where(Along); if (!Forward) ahead = -ahead;
         float yaw = MathF.Atan2(ahead.X, ahead.Z), turn = _first ? 0 : MathF.IEEERemainder(yaw - _yaw, 2 * MathF.PI);
         if (_first) _yaw = yaw; else _yaw += turn * MathF.Min(1, dt * 5);
