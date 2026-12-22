@@ -49,7 +49,7 @@ sealed class RouteScreen
     readonly Label _doneName, _doneTime, _doneMedal; readonly Label[] _doneLines = new Label[6];
     static readonly string[] Medals = ["", "Bronze", "Silver", "Gold"];
 
-    public RouteScreen(Stage stage, Screen on, Play play)
+    public RouteScreen(Stage stage, Element on, Play play)
     {
         _play = play;
         _strip = Ui.Box(on, "route");

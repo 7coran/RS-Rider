@@ -87,6 +87,7 @@ sealed class View
         if (g.Doing == Doing.Hunted && g.Chase is { } c) { var at = r.At - ahead * MathF.Min(c.Gap, 30); at.Y = OnRoad(at); Foe("black_knight", 1, at, yaw, (float)p.Time * 12, 5, 0, false); }
         if (g.Hunt is { } hunt) { var at = r.At + ahead * MathF.Min(hunt.Gap + 2.5f, 40) + right * 0.5f; at.Y = OnRoad(at); Foe("prey" + hunt.Prey.Id[^1], 2, at, yaw, (float)p.Time * 11, 5, 0, false); }
         _route.Frame(_boxes, p);
+        if (p.Goal != null && p.Routes.Now == RouteRide.Stage.None && g.Doing == Doing.Riding && !r.GoalBehind) Trail(r);
         if (p.Goal != null && (p.Routes.Now == RouteRide.Stage.None || p.Routes.Detour != null) && g.Doing == Doing.Riding && Vector3.Distance(p.Goal.At, r.At) < 120) _dolls.Beacon(_boxes, p.Goal.At, (float)p.Time);
         _boxes.End();
 
@@ -146,6 +147,27 @@ sealed class View
         _bike!.Put(new(A(Vector3.UnitX), A(Vector3.UnitY), A(Vector3.UnitZ), at), p.Turned, p.Wheel, p.Hero);
         float push = Math.Clamp(p.Now.Effort - 0.4f, 0, 1);
         folk.Rides(Bicycle.Sit(folk.Body, p.Turned, push, (float)p.Time, p.Now.Effort > 1.5f), at, yaw, tilt);
+    }
+    /// <summary>Small gold strokes on the road, the way to the goal: some paths are hard to tell from the grass beside them.</summary>
+    void Trail(Riding r)
+    {
+        const float Every = 3; var road = _play.Roads.All[r.Road]; float along = r.Along, gone = -((float)_play.Riding.ToNext % Every); bool forward = r.Forward, turned = false;
+        for (int i = 0; i < 9; i++)
+        {
+            float step = i == 0 ? 6 + Every + gone : Every; along += forward ? step : -step; float over = forward ? along - road.Length : -along;
+            if (over > 0) { if (turned) return; turned = true; road = _play.Roads.All[r.Next.Road]; forward = r.Next.Forward; along = forward ? over : road.Length - over; }
+            if (_play.Riding.GoalFar < 6 + i * Every) return;
+            var (at, ahead) = road.Where(along); if (!forward) ahead = -ahead; at += new Vector3(ahead.Z, 0, -ahead.X) * MathF.Min(Riding.Mine, road.Room(along).Right) * 0.8f; at.Y = OnRoad(at) - 0.07f;
+            _boxes.Put(Pose.Yaw(MathF.Atan2(ahead.X, ahead.Z) * 180 / MathF.PI, at), new(0.09f, 0.02f, 0.7f - i * 0.04f), _dolls.Ring);
+        }
+    }
+    /// <summary>One picture from anywhere, of the place without the screen.</summary>
+    public byte[] From(Vector3 eye, Vector3 look)
+    {
+        _town?.Folk.Begin(); _boxes.Begin(); if (_town != null) Rider(_play.Riding.Yaw, 0.02f); _boxes.End(); _town?.Folk.End(eye, 0.02f); _hours.Frame(Hour.Day, _play.Riding.At, _play.Riding.Ahead, 1 / 60f, true);
+        var way = _way with { Interface = false, Fine = false, KeepSun = true }; _eye = Renderer.Camera(eye, look - eye, 60, 0.15f, (float)_play.Time); _renderer.Cut(); _renderer.Load(_eye, way, 400);
+        for (int i = 0; i < 3; i++) _renderer.Draw(_eye, way, null);
+        return Picture();
     }
     float OnRoad(Vector3 at) => _land.Height(at.X, at.Z) + 0.12f;
 

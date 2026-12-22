@@ -9,7 +9,7 @@ sealed class SmallMap
 {
     /// <summary>Half its width on the screen, and what it shows of the world.</summary>
     const float Half = 112, Metres = 62, Scale = Half / Metres;
-    readonly Play _play; readonly Element _box, _north, _way; readonly Element[] _roads = new Element[140]; readonly (Element Dot, string Kind)[] _dots;
+    readonly Play _play; readonly Element _box, _north, _way; readonly Element[] _roads = new Element[300]; readonly (Element Dot, string Kind)[] _dots;
     readonly (Vector2 A, Vector2 B, float Wide)[] _parts;
 
     public SmallMap(Element on, Play play)

@@ -1,0 +1,163 @@
+using Rider.Rules;
+using Rider.Bike;
+using Sapien.Interface;
+
+namespace Rider.Game;
+
+/// <summary>
+/// The rider's own pages (Tab): skills with what the next level brings, gear and what the next piece costs, quests with the diaries, and the collection log.
+/// The handlebar or the arrows look about, Enter goes to the next page. The ride goes on behind it.
+/// </summary>
+sealed class PageScreen
+{
+    const int Columns = 4;
+    static readonly string[] s_tabs = ["Skills", "Gear and bags", "Quests and diaries", "Collection log"];
+    readonly Play _play; readonly Screen _on; readonly Element[] _tab = new Element[4], _body = new Element[4]; readonly int[] _at = new int[4]; int _now; double _next;
+
+    readonly (Element Tile, Label Level, Bar Part)[] _skill = new (Element, Label, Bar)[Levels.Count]; readonly Label _total, _name, _level, _left, _brings, _also; readonly Bar _part; readonly Element _sign; readonly (Label Name, Label Now, Label Next)[] _numbers = new (Label, Label, Label)[7];
+    readonly (Element Row, Label Name, Label Power)[] _gear = new (Element, Label, Label)[12]; readonly Label _gearName, _gearText, _seals, _load; readonly Label[] _bag = new Label[22];
+    readonly (Label Name, Label Text)[] _quest = new (Label, Label)[6]; readonly Label _questsDone, _chapter, _boon; readonly (Element Row, Label Name, Label Have)[] _chapters; readonly (Label Says, Label Have)[] _errand = new (Label, Label)[12];
+    readonly (Element Row, Label Name, Label Have)[] _pages = new (Element, Label, Label)[Log.Pages.Length]; readonly Label[] _entry = new Label[60]; readonly Label _logDone, _logNext, _logName;
+
+    public PageScreen(Stage stage, Play play)
+    {
+        _play = play; play.Page = Press; _on = stage.Screen(20, "Hud", "Rider"); _on.Shown = false;
+        var w = Ui.Window(_on, "page", null, out _); var tabs = Ui.Box(w, "tabs");
+        for (int i = 0; i < 4; i++) { _tab[i] = Ui.Box(tabs, "tab"); Ui.Text(_tab[i], "tab-text", s_tabs[i]); _body[i] = Ui.Box(w, "page-row"); }
+        Ui.Text(w, "page-keys", "Lean or press the arrows to look about        Enter: next page        Tab: back to the road");
+        Element Part(int page, string classes) => Ui.Box(_body[page], "page-part " + classes);
+        (Element, Label, Label) Row(Element to, string classes = "") { var l = Ui.Box(to, "page-line " + classes); return (l, Ui.Text(l, "page-name"), Ui.Text(l, "page-value")); }
+
+        var grid = Part(0, "grid"); Element? row = null;
+        for (int i = 0; i < Levels.Count; i++)
+        {
+            if (i % Columns == 0) row = Ui.Box(grid, "grid-row");
+            var t = Ui.Box(row, "skill"); Ui.Box(Ui.Box(t, "learn-ring"), "sign sign-" + ((Skill)i).ToString().ToLowerInvariant()); var words = Ui.Box(t, "skill-words"); var top = Ui.Box(words, "learn-top"); Ui.Text(top, "skill-name", ((Skill)i).ToString());
+            _skill[i] = (t, Ui.Text(top, "learn-level"), new("bar-learn")); words.Add(_skill[i].Part);
+        }
+        _total = Ui.Text(Ui.Box(row, "skill skill-total"), "page-total");
+        var one = Part(0, "one"); var head = Ui.Box(one, "one-head"); _sign = Ui.Box(Ui.Box(head, "one-ring"), "sign"); var title = Ui.Box(head, "one-title"); _name = Ui.Text(title, "one-name"); _level = Ui.Text(title, "one-level");
+        _part = new("bar-learn one-bar"); one.Add(_part); _left = Ui.Text(one, "page-text"); Ui.Text(one, "page-head", "Next"); _brings = Ui.Text(one, "one-brings"); _also = Ui.Text(one, "page-text");
+        var table = Ui.Box(one, "one-table"); var names = Ui.Box(table, "one-line"); Ui.Text(names, "one-what page-head", "What a level does"); Ui.Text(names, "one-now page-head", "Now"); Ui.Text(names, "one-next page-head", "Next");
+        for (int i = 0; i < _numbers.Length; i++) { var l = Ui.Box(table, "one-line"); _numbers[i] = (Ui.Text(l, "one-what"), Ui.Text(l, "one-now"), Ui.Text(l, "one-next")); }
+
+        var worn = Part(1, "worn");
+        for (int i = 0; i < 12; i++) { if (i % 3 == 0) Ui.Text(worn, "page-head", i == 9 ? "The bike" : ((Style)(i / 3)) + ": " + Play.StyleHow((Style)(i / 3))); _gear[i] = Row(worn, "pick"); }
+        var next = Part(1, "gear-next"); _gearName = Ui.Text(next, "one-name"); _gearText = Ui.Text(next, "gear-text"); _seals = Ui.Text(next, "page-text");
+        var bags = Part(1, "bags"); _load = Ui.Text(bags, "page-head"); for (int i = 0; i < _bag.Length; i++) _bag[i] = Ui.Text(bags, "bag-line");
+
+        var quests = Part(2, "quests"); Ui.Text(quests, "page-head", "Quests"); for (int i = 0; i < _quest.Length; i++) _quest[i] = (Ui.Text(quests, "quest-name"), Ui.Text(quests, "quest-text")); _questsDone = Ui.Text(quests, "page-text");
+        var chapters = Part(2, "chapters"); Ui.Text(chapters, "page-head", "Diaries"); _chapters = [.. play.Game.Diaries!.All.Select(c => { var r = Row(chapters, "pick"); r.Item2.Text = $"{Low(c.Area)}, {Chapter.Kinds[c.Kind]}"; return r; })];
+        var errands = Part(2, "errands"); _chapter = Ui.Text(errands, "one-name"); _boon = Ui.Text(errands, "one-brings"); for (int i = 0; i < _errand.Length; i++) { var l = Ui.Box(errands, "errand"); _errand[i] = (Ui.Text(l, "errand-says"), Ui.Text(l, "errand-have")); }
+
+        var pages = Part(3, "log-pages"); _logDone = Ui.Text(pages, "page-head"); for (int i = 0; i < _pages.Length; i++) { _pages[i] = Row(pages, "pick"); _pages[i].Name.Text = Log.Pages[i].Name; }
+        var things = Part(3, "log-things"); _logName = Ui.Text(things, "one-name"); _logNext = Ui.Text(things, "page-text"); var columns = Ui.Box(things, "log-columns");
+        Element? column = null; for (int i = 0; i < _entry.Length; i++) { if (i % 20 == 0) column = Ui.Box(columns, "log-column"); _entry[i] = Ui.Text(column, "entry"); }
+    }
+    static string Low(string s) => char.ToUpperInvariant(s[0]) + s[1..];
+
+    public void Open(int tab) => (_now, _next) = (tab, 0);
+
+    /// <summary>What the rider pressed while the pages are open: true if it was meant for them.</summary>
+    public bool Press(Press press)
+    {
+        int most = _now switch { 0 => Levels.Count, 1 => 12, 2 => _chapters.Length, _ => _pages.Length }, wide = _now == 0 ? Columns : 1;
+        switch (press)
+        {
+            case Rider.Bike.Press.Ok: _now = (_now + 1) % 4; break;
+            case Rider.Bike.Press.Left: _at[_now] = (_at[_now] + most - 1) % most; break;
+            case Rider.Bike.Press.Right: _at[_now] = (_at[_now] + 1) % most; break;
+            case Rider.Bike.Press.Up: if (_at[_now] >= wide) _at[_now] -= wide; break;
+            case Rider.Bike.Press.Down or Rider.Bike.Press.UTurn: if (_at[_now] + wide < most) _at[_now] += wide; break;
+            default: return false;
+        }
+        _next = 0;
+        return true;
+    }
+
+    public void Frame()
+    {
+        _on.Shown = _play.Sheet;
+        if (!_play.Sheet || _play.Time < _next && _play.Time > _next - 1) return;
+        _next = _play.Time + 0.5;
+        for (int i = 0; i < 4; i++) { Ui.On(_tab[i], "on", i == _now); Ui.On(_body[i], "gone", i != _now); }
+        switch (_now) { case 0: Skills(); break; case 1: Gear(); break; case 2: Quests(); break; default: Collection(); break; }
+    }
+
+    void Skills()
+    {
+        var h = _play.Hero; int at = _at[0];
+        for (int i = 0; i < Levels.Count; i++) { _skill[i].Level.Text = Ui.Number(h[(Skill)i]); _skill[i].Part.Set((float)Levels.Part(h.Points[i])); Ui.On(_skill[i].Tile, "on", i == at); }
+        _total.Text = $"{h.Total} together";
+        var s = (Skill)at; int level = h[s]; for (int i = 0; i < Levels.Count; i++) Ui.On(_sign, "sign-" + ((Skill)i).ToString().ToLowerInvariant(), i == at);
+        _name.Text = s.ToString(); _level.Text = $"Level {level} of {Levels.Most}"; _part.Set((float)Levels.Part(h.Points[at]));
+        _left.Text = level == Levels.Most ? $"{h.Points[at]:#,0} points" : $"{Levels.Total(level + 1) - h.Points[at]:#,0} points to level {level + 1}, about {MathF.Max(1, (float)(Levels.Minutes(level) * (1 - Levels.Part(h.Points[at])))):0} minutes of riding for it";
+        var (when, what) = Unlocks.Next(h, s); _brings.Text = when > 0 ? $"Level {when}: {what}" : "Nothing left to learn";
+        _also.Text = when > level + 1 ? $"Level {level + 1}: {string.Join(". ", Unlocks.At(s, level + 1).Take(2))}" : "";
+        var rows = Unlocks.Numbers(h, s);
+        for (int i = 0; i < _numbers.Length; i++) (_numbers[i].Name.Text, _numbers[i].Now.Text, _numbers[i].Next.Text) = i < rows.Count ? rows[i] : ("", "", "");
+    }
+
+    void Gear()
+    {
+        var h = _play.Hero;
+        static (Slot Slot, Style Style) At(int i) => i >= 9 ? ((Slot)(i - 6), Style.Melee) : ((Slot)(i % 3), (Style)(i / 3));
+        for (int i = 0; i < 12; i++)
+        {
+            var (slot, style) = At(i); var g = h.Worn[(int)style, (int)slot];
+            _gear[i].Name.Text = g?.Name ?? $"No {slot.ToString().ToLowerInvariant()} yet"; _gear[i].Power.Text = g == null ? "" : $"{g.Value.Power:0}"; Ui.On(_gear[i].Row, "on", i == _at[1]); Ui.On(_gear[i].Row, "none", g == null);
+        }
+        {
+            var (slot, style) = At(_at[1]); var g = h.Worn[(int)style, (int)slot]; int tier = g is { } has ? has.Tier + 1 : 0;
+            if (tier >= Tiers.All.Length) (_gearName.Text, _gearText.Text) = (g!.Value.Name, "There is nothing better than this.");
+            else
+            {
+                var to = new Gear(slot, tier, style); var (parts, skill) = Jobs.Recipe(to); var gate = slot switch { Slot.Weapon => Hero.Gate(style), Slot.Body or Slot.Helm => Skill.Defence, _ => Skill.Agility };
+                string Tick(bool ok, string what) => (ok ? "Done: " : "Still: ") + what;
+                var all = new List<string> { Tick(h[gate] >= Tiers.All[tier].Level, $"{gate} {Tiers.All[tier].Level} to wear it (you have {h[gate]})"), Tick(h[skill] >= Jobs.Makes(to), $"{skill} {Jobs.Makes(to)} to make it (you have {h[skill]})") };
+                if (Tiers.Seals(tier) > 0) all.Add(Tick(h.Seals >= Tiers.Seals(tier), $"{Tiers.Seals(tier)} seals (you have {h.Seals})"));
+                foreach (var (item, n) in parts) all.Add(Tick(h.Has(item) >= n, $"{n} {Items.Of(item).Name.ToLowerInvariant()} (you have {h.Has(item)})"));
+                (_gearName.Text, _gearText.Text) = (to.Name, $"Power {to.Power:0}{(g is { } old ? $", {to.Power - old.Power:0} more than now" : "")}\n\n" + string.Join("\n", all));
+            }
+        }
+        var boss = Foes.List.FirstOrDefault(f => f.Seal == h.Seals + 1);
+        _seals.Text = boss == null ? "All eight seals are yours." : $"Seal {boss.Seal} of 8 is held by {boss.Name}, fighting level {boss.Level}. {boss.Weak} hurts most. Yours is {(int)h.Best}.";
+        _load.Text = $"Bags: {h.Load:0.0} of {h.Room:0} kg";
+        var bag = h.Bag.Where(b => b.Value > 0).OrderByDescending(b => Items.Of(b.Key).Weight * b.Value).Take(_bag.Length).ToArray();
+        for (int i = 0; i < _bag.Length; i++) _bag[i].Text = i < bag.Length ? $"{bag[i].Value:#,0}  {Items.Of(bag[i].Key).Name}" : "";
+    }
+
+    void Quests()
+    {
+        var h = _play.Hero; var j = _play.Game.Journal; int n = 0;
+        void Put(string name, string text) { if (n < _quest.Length) (_quest[n].Name.Text, _quest[n++].Text.Text) = (name, text); }
+        foreach (var (q, s, _) in j.Running) Put(q.Name, s.Short);
+        foreach (var q in j.Offers.Where(q => !h.Quests.ContainsKey(q.Id)).Take(3)) Put(q.Name, $"{q.Giver} has something to ask you");
+        if (j.Lacks is { } l) Put(l.Quest.Name, $"Opens at {l.Skill} {l.Level}, you have {h[l.Skill]}");
+        while (n < _quest.Length) Put("", "");
+        _questsDone.Text = $"{h.Quests.Count(q => q.Value < 0)} of {j.All.Count} done.  {h.Metres / 1000:0.0} km, {h.Climbed:0} m up, {h.Seconds / 3600:0.0} hours, {h.Killed.Values.Sum():#,0} foes.";
+        int quests = h.Quests.Count(q => q.Value < 0);
+        for (int i = 0; i < _chapters.Length; i++)
+        {
+            var c = _play.Game.Diaries!.All[i]; int have = c.Errands.Count(e => Diaries.State(h, c, e, quests).Done); _chapters[i].Have.Text = Diaries.Done(h, c) ? "All" : $"{have}/{c.Errands.Length}";
+            Ui.On(_chapters[i].Row, "on", i == _at[2]); Ui.On(_chapters[i].Row, "none", have == 0);
+        }
+        var page = _play.Game.Diaries!.All[_at[2]]; _chapter.Text = page.Title; _boon.Text = "All of it: " + page.Does;
+        for (int i = 0; i < _errand.Length; i++)
+        {
+            if (i >= page.Errands.Length) { (_errand[i].Says.Text, _errand[i].Have.Text) = ("", ""); continue; }
+            var (have, of, done) = Diaries.State(h, page, page.Errands[i], quests); _errand[i].Says.Text = page.Errands[i].Says; _errand[i].Have.Text = done ? "Done" : of > 1 ? $"{have}/{of}" : ""; Ui.On(_errand[i].Says, "done", done);
+        }
+    }
+
+    void Collection()
+    {
+        var h = _play.Hero; var (have, all) = Log.Done(h); int rank = Log.RankOf(h);
+        _logDone.Text = $"{have} of {all}" + (rank > 0 ? ", " + Log.Ranks[rank - 1].Title : "");
+        for (int i = 0; i < _pages.Length; i++) { var (n, of) = Log.Done(h, Log.Pages[i]); _pages[i].Have.Text = $"{n}/{of}"; Ui.On(_pages[i].Row, "on", i == _at[3]); Ui.On(_pages[i].Row, "none", n == 0); }
+        var page = Log.Pages[_at[3]]; var first = page.Entries.FirstOrDefault(e => !h.Got.Contains(e.Id)); _logName.Text = page.Name; _logNext.Text = first == null ? "Complete" : $"Still missing, for one: {first.Name}. {first.How}";
+        // what has been found stands first; a long page shows as much as fits
+        var list = page.Entries.OrderBy(e => !h.Got.Contains(e.Id)).Take(_entry.Length).ToArray();
+        for (int i = 0; i < _entry.Length; i++) { _entry[i].Text = i < list.Length ? list[i].Name : ""; Ui.On(_entry[i], "got", i < list.Length && h.Got.Contains(list[i].Id)); }
+    }
+}

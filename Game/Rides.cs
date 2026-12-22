@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Diagnostics;
 using Rider.Bike;
 using Rider.Rules;
@@ -17,7 +18,7 @@ static class Rides
         if (Start.Option(args, "-size")?.Split('x').Select(uint.Parse).ToArray() is { } size) (Renderer.Width, Renderer.Height) = (size[0], size[1]);
         if (args.Contains("-foot")) return FilmFeet(dir, args);
         using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0);
-        var legs = new KeyLegs(); var play = Start.Game(args, legs, null); var robot = new Robot(play, legs);
+        var legs = new KeyLegs(); var play = Start.Game(args, legs, Copy(args)); var robot = new Robot(play, legs);
         foreach (var w in new[] { ("mine", 10), ("smelt", 5), ("make", 1) }) robot.Wishes.Enqueue(w);
         var view = new View(gpu, play, 0);
         var moments = (Start.Option(args, "-moments") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(double.Parse).ToList();
@@ -30,9 +31,9 @@ static class Rides
             string? name = moments.FirstOrDefault(t => t <= play.Time, -1) is > 0 and var at ? at.ToString("0000") : when.FirstOrDefault(w => Is(w, play));
             if (name == null) continue;
             moments.RemoveAll(t => t <= play.Time); when.Remove(name);
-            bool page = name == "page"; play.Sheet = page;
+            bool page = name.StartsWith("page"); play.Sheet = page; for (int i = page && name.Length > 4 ? name[4] - '0' : 0; i > 0; i--) play.Page?.Invoke(Rider.Bike.Press.Ok);
             view.Cut();
-            for (int i = 0; i < 40; i++) { play.Bike.Pump(play.Time); robot.Step(); play.Step(dt); if (i > 36 || i % 8 == 0 && play.Level == null) view.Frame(i > 36 ? dt : 8 * dt, null); }
+            for (int i = 0; i < 40; i++) { play.Bike.Pump(play.Time); robot.Step(); play.Step(dt); if (i > 36 || i % 8 == 0 && play.Level == null) view.Frame(i > 36 ? 0.3f : 8 * dt, null); }
             var clock = Stopwatch.StartNew(); view.Load(); double loaded = clock.Elapsed.TotalSeconds; for (int i = 0; i < view.Settles; i++) view.Frame(1e-4f, null);
             if (play.Level != null) Console.WriteLine($"  there after {loaded:0} s, at rest after {clock.Elapsed.TotalSeconds - loaded:0} s more");
             Save(Path.Combine(dir, name + ".png"), view.Picture());
@@ -41,6 +42,21 @@ static class Rides
         }
         foreach (string w in when) Console.WriteLine($"Never came: {w}");
         return when.Count == 0 ? 0 : 1;
+    }
+
+    /// <summary>`Rider spots OUT -level DIR [-what mine,smelt]`: every place with something to do, seen from above and behind, to check that what the button says is really there.</summary>
+    public static int Spots(string[] args)
+    {
+        string dir = args[1]; Directory.CreateDirectory(dir); string[]? what = Start.Option(args, "-what")?.Split(',');
+        if (Start.Option(args, "-size")?.Split('x').Select(uint.Parse).ToArray() is { } size) (Renderer.Width, Renderer.Height) = (size[0], size[1]);
+        using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0);
+        var play = Start.Game([.. args, "-plain"], new KeyLegs(), null); var view = new View(gpu, play, 0); int n = 0;
+        foreach (var s in play.Roads.Spots.Where(s => what == null ? s.Kind is not ("talk" or "foe") : what.Contains(s.What) || what.Contains(s.Kind)))
+        {
+            var (road, along) = play.Roads.On(s.At); (play.Riding.Road, play.Riding.Along) = (road, along); play.Riding.Move(0.01f, 0, 1 / 60f); var at = play.Riding.At; var ahead = play.Riding.Ahead;
+            string name = $"{n++:00}-{s.Kind}-{s.What}"; Save(Path.Combine(dir, name + ".png"), view.From(at - ahead * 13 + Vector3.UnitY * 13, at + ahead * 3)); Console.WriteLine($"{name}: road at {at:0.0}, ahead {ahead:0.00}, from {play.Roads.Nodes[play.Roads.All[road].From]} to {play.Roads.Nodes[play.Roads.All[road].To]}");
+        }
+        return 0;
     }
 
     /// <summary>`Rider film-route OUT ID -at 5,20,50`: somebody rides one route, and the named percents of it become pictures. "list" and "end" are the list before it and the finish. "-foot" jogs, "-twice" rides against a ghost.</summary>
@@ -83,10 +99,13 @@ static class Rides
         return shots.Count == 0 ? 0 : 1;
     }
 
+    /// <summary>`-save FILE` in pictures: that rider, from a copy, so that the picture changes nobody's life.</summary>
+    static string? Copy(string[] args) { if (Start.Option(args, "-save") is not { } from) return null; string to = Path.Combine(Path.GetTempPath(), $"rider-film-{Environment.ProcessId}.save"); File.Copy(from, to, true); return to; }
+
     static bool Is(string what, Play p) => what switch
     {
         "ride" => p.Time > 6, "talk" => p.Said != null, "choice" => p.Choices.Length > 0, "junction" => p.Riding.ToNext < 20 && p.Game.Doing == Doing.Riding && p.Speed > 5, "offer" => p.Offer != null && p.Said == null,
-        "fight" => p.Game.Fight is { Until: > 0.9f and < 1.7f }, "work" => p.Game.Work is { Time: > 25 }, "smith" => p.Game.Work is { Job.Skill: Skill.Smithing, Time: > 10 }, "page" => p.Time > 240,
+        "fight" => p.Game.Fight is { Until: > 0.9f and < 1.7f }, "work" => p.Game.Work is { Time: > 25 }, "smith" => p.Game.Work is { Job.Skill: Skill.Smithing, Time: > 10 }, "page" or "page1" or "page2" or "page3" => p.Time > 10,
         "wild" => p.Game.Depth > 5, "gear" => p.Hero.Worn[0, (int)Slot.Helm] != null && p.Speed > 5 || p.Hero.Worn[0, (int)Slot.Body] != null && p.Speed > 5, _ => throw new ArgumentException("No such moment: " + what),
     };
 

@@ -10,7 +10,7 @@ namespace Rider.Game;
 sealed class RideScreen
 {
     readonly Stage _stage; readonly Play _play; readonly Ground _land;
-    readonly Screen _on;
+    readonly Element _on;
     readonly Label _watts, _wattsName, _rpm, _rpmName, _speed, _heart, _call, _under, _over, _goalName, _goal, _far, _food, _style, _foeName, _foeSaid, _word, _big, _offer, _who, _says, _coins, _load, _deep;
     readonly Element _heartBox, _gauge, _band, _needle, _body, _foe, _callBox, _offerBox, _said, _saidBox, _choices, _ways;
     readonly Bar _groove = new("bar-groove"), _health = new("bar-health"), _spirit = new("bar-spirit"), _foeBar = new("bar-foe"), _callBar = new("bar-call");
@@ -18,7 +18,7 @@ sealed class RideScreen
     readonly (Element Box, Label Turn, Label Name)[] _way = new (Element, Label, Label)[4];
     readonly Label[] _notes = new Label[7], _tags = new Label[4];
     readonly Dictionary<Spot, Vector3> _stand = [];
-    readonly PageScreen _page; readonly RouteScreen _routes;
+    readonly Element _paged; readonly PageScreen _page; readonly RouteScreen _routes;
     readonly SmallMap _map; readonly Label _scroll; readonly Gains _gains; readonly Element _zone, _loadBox; readonly Bar _effort = new("bar-effort"), _bagBar = new("bar-bag"); int _zoneIs = -1;
     float _met;
     /// <summary>The gauge reaches from nothing to this effort.</summary>
@@ -27,14 +27,14 @@ sealed class RideScreen
     public RideScreen(Stage stage, Play play, Ground land)
     {
         (_stage, _play, _land) = (stage, play, land);
-        _on = stage.Screen(10, "Hud", "Rider");
+        var screen = stage.Screen(10, "Hud", "Rider"); _on = _paged = Ui.Box(screen, "all");
         for (int i = 0; i < _tags.Length; i++) _tags[i] = Ui.Text(_on, "tag gone");
 
         Ui.Box(_on, "shade-top"); Ui.Box(_on, "shade-legs");
         _zone = Ui.Box(_on, "zone"); _zone.Add(_effort); for (int i = 1; i < 5; i++) Ui.Box(_zone, "zone-mark zone-mark" + i);
         var legs = Ui.Box(_on, "legs");
         (Element Box, Label Value, Label Name) Number(string name, string more = "") { var b = Ui.Box(legs, "legs-one " + more); var n = Ui.Text(b, "legs-number", "0"); return (b, n, Ui.Text(b, "legs-name", name)); }
-        (_, _watts, _wattsName) = Number("watts", "legs-main"); (_, _rpm, _rpmName) = Number("rpm"); (_, _speed, _) = Number("km/h"); (_heartBox, _heart, _) = Number("pulse");
+        (_, _watts, _wattsName) = Number("watts", "legs-main"); (_, _rpm, _rpmName) = Number("rpm", "legs-side"); (_, _speed, _) = Number("km/h", "legs-side"); (_heartBox, _heart, _) = Number("pulse", "legs-side");
 
         _gauge = Ui.Box(_on, "gauge");
         _call = Ui.Text(_gauge, "gauge-call");
@@ -154,7 +154,7 @@ sealed class RideScreen
         Ui.On(_scroll, "gone", p.Scroll == null || g.Fight != null); if (p.Scroll is { } riddle) _scroll.Text = riddle;
         _map.Frame(); _gains.Frame();
         Tags(eye);
-        _page.Frame(); _routes.Frame();
+        Ui.On(_paged, "paged", p.Sheet); _page.Frame(); _routes.Frame();
         _met += dt;
     }
 
@@ -170,42 +170,5 @@ sealed class RideScreen
             var (_, s, on) = _seen[i];
             _tags[i].Text = s.Kind switch { "talk" or "contract" => s.What, "bank" => "Bank", "patch" => s.Say[0..1].ToUpperInvariant() + s.Say[1..], "foe" => Foes.Of(s.What).Name, _ => s.Say }; _tags[i].Left = on.X / _stage.Scale; _tags[i].Top = on.Y / _stage.Scale; Ui.On(_tags[i], "wanted", s == _play.Goal);
         }
-    }
-}
-
-/// <summary>Skills, gear, bags and quests on one page (Tab). The ride goes on behind it.</summary>
-sealed class PageScreen
-{
-    readonly Play _play; readonly Screen _on;
-    readonly (Label Level, Bar Part)[] _skills = new (Label, Bar)[Levels.Count];
-    readonly Label[] _gear = new Label[6], _bag = new Label[12]; readonly Label _quests, _totals, _style;
-    double _next;
-
-    public PageScreen(Stage stage, Play play)
-    {
-        _play = play; _on = stage.Screen(20, "Hud", "Rider"); _on.Shown = false;
-        var w = Ui.Window(_on, "page", "The rider", out _); var row = Ui.Box(w, "page-row");
-        Element Part(string name) { var p = Ui.Box(row, "page-part"); Ui.Text(p, "page-head", name); return p; }
-        (Label Name, Label Value) Line(Element to, string name) { var l = Ui.Box(to, "page-line"); return (Ui.Text(l, "", name), Ui.Text(l, "page-value")); }
-        var a = Part("Skills");
-        for (int i = 0; i < Levels.Count; i++) { _skills[i] = (Line(a, ((Skill)i).ToString()).Value, new("bar-learn")); a.Add(_skills[i].Part); }
-        var b = Part("Worn"); _style = Ui.Text(b, "page-text"); for (int i = 0; i < 6; i++) _gear[i] = Line(b, ((Slot)i).ToString()).Value;
-        Ui.Text(b, "page-head", "Quests"); _quests = Ui.Text(b, "page-text"); Ui.Text(b, "page-head", "So far"); _totals = Ui.Text(b, "page-text");
-        var c = Part("On the bike"); for (int i = 0; i < _bag.Length; i++) _bag[i] = Ui.Text(c, "page-text");
-    }
-
-    public void Frame()
-    {
-        _on.Shown = _play.Sheet;
-        if (!_play.Sheet || _play.Time < _next && _play.Time > _next - 1) return;
-        _next = _play.Time + 0.5;
-        var h = _play.Hero;
-        for (int i = 0; i < Levels.Count; i++) { _skills[i].Level.Text = Ui.Number(h[(Skill)i]); _skills[i].Part.Set((float)Levels.Part(h.Points[i])); }
-        _style.Text = $"Fighting with {h.Style}: {Play.StyleHow(h.Style)}. Up changes it.";
-        for (int i = 0; i < 6; i++) _gear[i].Text = h.Worn[i >= 3 ? 0 : (int)h.Style, i]?.Name ?? "nothing";
-        _quests.Text = string.Join("\n", _play.Game.Journal.Running.Select(q => $"{q.Quest.Name}: {q.Step.Short}").DefaultIfEmpty("None running")) + $"\n{h.Quests.Count(q => q.Value < 0)} done";
-        _totals.Text = $"{h.Metres / 1000:0.0} km, {h.Climbed:0} m up, {h.Seconds / 3600:0.0} hours, {h.Killed.Values.Sum()} foes, {h.Seals} of 8 seals";
-        var bag = h.Bag.Take(_bag.Length).ToArray();
-        for (int i = 0; i < _bag.Length; i++) _bag[i].Text = i < bag.Length ? $"{bag[i].Value} {Items.Of(bag[i].Key).Name}" : "";
     }
 }

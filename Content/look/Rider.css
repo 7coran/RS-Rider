@@ -98,7 +98,7 @@
 .deep { position: absolute; right: 300px; top: 40px; font-size: 26px; color: #FF7A5C; -unity-font-definition: var(--font-title); text-shadow: 0 2px 5px rgba(0, 0, 0, 1); }
 
 /* soft shade under the corners, so that words stand on any wall */
-.shade-top { position: absolute; left: 0; right: 0; top: 0; height: 210px; background-image: linear-gradient(to bottom, rgba(6, 7, 10, 0.50), rgba(6, 7, 10, 0)); }
+.shade-top { position: absolute; left: 0; right: 0; top: 0; height: 210px; background-image: linear-gradient(to bottom, rgba(6, 7, 10, 0.26), rgba(6, 7, 10, 0)); }
 .shade-legs { position: absolute; left: 0; right: 0; bottom: 0; height: 290px; background-image: linear-gradient(to top, rgba(6, 7, 10, 0.62), rgba(6, 7, 10, 0)); }
 
 /* how hard it is, in the colours every trainer game has */
@@ -142,7 +142,7 @@
 .learn-top { flex-direction: row; justify-content: space-between; align-items: flex-end; height: 26px; }
 .learn-name { font-size: 19px; -unity-font-definition: var(--font-strong); text-shadow: 0 1px 4px rgba(0, 0, 0, 1); }
 .learn-level { font-size: 25px; -unity-font-definition: var(--font-number); color: var(--metal-bright); text-shadow: 0 1px 4px rgba(0, 0, 0, 1); }
-.learn-left { font-size: 15px; color: var(--text-soft); margin-top: -2px; text-shadow: 0 1px 3px rgba(0, 0, 0, 1); }
+.learn-left { font-size: 18px; color: var(--text-soft); margin-top: -2px; text-shadow: 0 1px 3px rgba(0, 0, 0, 1); }
 .learn-words > .bar-learn { height: 8px; margin-top: 4px; margin-bottom: 4px; }
 .drop { position: absolute; right: 300px; width: 200px; top: 400px; flex-direction: row; align-items: center; justify-content: flex-end; }
 .drop > .sign { width: 28px; height: 28px; margin-right: 9px; }
@@ -150,18 +150,88 @@
 .tag { position: absolute; width: 300px; margin-left: -150px; font-size: 22px; -unity-text-align: middle-center; text-shadow: 0 2px 5px rgba(0, 0, 0, 1); -unity-font-definition: var(--font-strong); }
 .tag.wanted { color: #FFD96B; }
 
-/* the rider's own page */
-.page { flex-direction: column; position: absolute; left: 50%; top: 90px; width: 1320px; margin-left: -660px; height: 860px; }
+/* the rider's own pages, and what makes room for them */
+.all { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.paged > .goal { display: none; }
+.paged > .scroll { display: none; }
+.paged > .map { display: none; }
+.paged > .purse { display: none; }
+.paged > .learns { display: none; }
+.paged > .drop { display: none; }
+.paged > .notes { display: none; }
+.paged > .offer { display: none; }
+.paged > .ways { display: none; }
+.paged > .tag { display: none; }
+.paged > .deep { display: none; }
+.paged > .said { display: none; }
+.paged > .legs > .legs-side { display: none; }
+.page { flex-direction: column; position: absolute; left: 50%; top: 70px; width: 1500px; margin-left: -750px; height: 900px; padding: 22px 34px; }
+.tabs { flex-direction: row; height: 58px; margin-bottom: 18px; border-bottom-width: 1px; border-color: rgba(176, 141, 82, 0.55); }
+.tab { height: 58px; margin-right: 44px; justify-content: center; border-bottom-width: 3px; border-color: rgba(0, 0, 0, 0); }
+.tab-text { font-size: 29px; -unity-font-definition: var(--font-title); color: rgba(226, 214, 190, 0.55); }
+.tab.on { border-color: #FFD96B; }
+.tab.on > .tab-text { color: var(--metal-bright); }
 .page-row { flex-direction: row; flex-grow: 1; }
-.page-part { flex-direction: column; width: 410px; margin-right: 28px; }
-.page-line { flex-direction: row; justify-content: space-between; height: 34px; align-items: center; }
-.page-line > .unity-label { font-size: 21px; }
-.page-line > .page-value { -unity-font-definition: var(--font-number); font-size: 24px; color: var(--metal-bright); }
-.bar-learn { height: 5px; margin-bottom: 5px; }
+.page-keys { font-size: 20px; color: var(--text-soft); height: 30px; -unity-text-align: middle-center; }
+.page-part { flex-direction: column; }
+.page-head { font-size: 21px; color: var(--metal); margin-bottom: 8px; margin-top: 12px; -unity-font-definition: var(--font-strong); }
+.page-text { font-size: 21px; white-space: normal; margin-bottom: 6px; color: var(--text-soft); }
+.page-line { flex-direction: row; justify-content: space-between; height: 36px; align-items: center; padding: 0 12px; }
+.page-name { font-size: 22px; }
+.page-value { -unity-font-definition: var(--font-number); font-size: 25px; color: var(--metal-bright); }
+.pick { border-width: 1px; border-color: rgba(0, 0, 0, 0); border-radius: 4px; }
+.pick.none > .page-name { color: rgba(214, 206, 192, 0.5); }
+.pick.on { background-color: rgba(255, 217, 107, 0.13); border-color: rgba(255, 217, 107, 0.6); }
+.bar-learn { height: 6px; }
 .bar-learn > .bar-clip > .bar-fill { background-image: linear-gradient(to right, #C98A2B, #FFD96B); }
 .bar-learn > .bar-rim { display: none; }
-.page-head { font-size: 19px; color: var(--metal); margin-bottom: 8px; margin-top: 6px; }
-.page-text { font-size: 20px; white-space: normal; margin-bottom: 6px; color: var(--text-soft); }
+
+.grid { width: 912px; }
+.grid-row { flex-direction: row; height: 114px; margin-bottom: 8px; }
+.skill { flex-direction: row; align-items: center; width: 220px; height: 114px; margin-right: 8px; padding: 0 14px; border-radius: 6px; border-width: 1px; border-color: rgba(176, 141, 82, 0.22); background-color: rgba(255, 244, 214, 0.045); }
+.skill.on { background-color: rgba(255, 217, 107, 0.15); border-color: #FFD96B; }
+.skill-words { flex-direction: column; flex-grow: 1; margin-left: 12px; }
+.skill-name { font-size: 18px; color: var(--text-soft); margin-bottom: 4px; }
+.skill .learn-top { height: 36px; margin-bottom: 6px; }
+.skill .learn-level { font-size: 34px; }
+.skill-total { justify-content: center; }
+.page-total { font-size: 27px; color: var(--metal-bright); -unity-font-definition: var(--font-number); }
+
+.one { flex-grow: 1; width: 480px; margin-left: 26px; }
+.one-head { flex-direction: row; align-items: center; height: 92px; }
+.one-ring { width: 82px; height: 82px; border-radius: 41px; border-width: 3px; border-color: #B08D52; background-color: rgba(12, 12, 15, 0.84); }
+.one-ring > .sign { position: absolute; left: 15px; top: 15px; width: 46px; height: 46px; }
+.one-title { flex-direction: column; margin-left: 18px; }
+.one-name { font-size: 36px; -unity-font-definition: var(--font-title); color: var(--metal-bright); white-space: normal; }
+.one-level { font-size: 23px; color: var(--text-soft); }
+.one-bar { height: 9px; margin-top: 12px; margin-bottom: 10px; }
+.one-brings { font-size: 24px; white-space: normal; color: #FFD96B; margin-bottom: 8px; }
+.one-table { flex-direction: column; margin-top: 10px; }
+.one-line { flex-direction: row; height: 38px; align-items: center; border-bottom-width: 1px; border-color: rgba(176, 141, 82, 0.18); }
+.one-what { width: 302px; font-size: 19px; }
+.one-now { width: 82px; font-size: 21px; -unity-text-align: middle-right; -unity-font-definition: var(--font-number); }
+.one-next { width: 90px; font-size: 21px; -unity-text-align: middle-right; -unity-font-definition: var(--font-number); color: #9FE08A; }
+
+.worn { width: 460px; }
+.gear-next { width: 500px; margin-left: 40px; margin-right: 40px; }
+.gear-text { font-size: 23px; white-space: normal; margin-top: 10px; margin-bottom: 34px; }
+.bags { flex-grow: 1; width: 380px; }
+.bag-line { font-size: 21px; height: 31px; }
+.quests { width: 450px; }
+.quest-name { font-size: 25px; color: var(--metal-bright); white-space: normal; }
+.quest-text { font-size: 20px; color: var(--text-soft); white-space: normal; margin-bottom: 14px; }
+.chapters { width: 340px; margin-left: 30px; margin-right: 34px; }
+.errands { flex-grow: 1; width: 560px; }
+.errand { flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 9px; }
+.errand-says { width: 470px; font-size: 20px; white-space: normal; }
+.errand-says.done { color: #9FE08A; }
+.errand-have { width: 90px; font-size: 23px; -unity-text-align: middle-right; -unity-font-definition: var(--font-number); color: var(--metal-bright); }
+.log-pages { width: 380px; }
+.log-things { flex-grow: 1; width: 1010px; margin-left: 40px; }
+.log-columns { flex-direction: row; margin-top: 10px; }
+.log-column { flex-direction: column; width: 336px; }
+.entry { font-size: 20px; height: 32px; color: rgba(214, 206, 192, 0.45); }
+.entry.got { color: #FFD96B; }
 
 /* running in front of the camera: the setup page, and the sign that the camera is on */
 .foot { flex-direction: column; position: absolute; left: 50%; top: 130px; width: 1280px; margin-left: -640px; height: 790px; }
