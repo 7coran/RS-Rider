@@ -242,6 +242,8 @@ public sealed class Riding
     /// <summary>Degrees to the right.</summary>
     static float Angle(Vector3 a, Vector3 b) => MathF.Atan2(a.Z * b.X - a.X * b.Z, a.X * b.X + a.Z * b.Z) * 180 / MathF.PI;
 
+    /// <summary>Somewhere else at once, at a junction.</summary>
+    public void Put(int node) { Road = Array.FindIndex(_roads.All, r => r.From == node || r.To == node); Forward = _roads.All[Road].From == node; Along = Forward ? 0 : _roads.All[Road].Length; (Across, _wish, _held, _first) = (0, 0, 0, true); Move(0, 0, 0.05f); }
     public void Around() { Forward = !Forward; Across = -Across; _wish = 0; }
 
     /// <param name="steer">-1 to 1.</param>

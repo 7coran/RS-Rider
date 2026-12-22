@@ -1,0 +1,133 @@
+using System.Numerics;
+using Rider.Rules;
+using Sapien.Engine;
+using Sapien.Interface;
+
+namespace Rider.Game.Old;
+
+/// <summary>What the rider set in the settings tab. Kept with the person, not with the character.</summary>
+public sealed class Wants { public float Volume { get; set; } = 1; public float Hard { get; set; } = 1; public bool EatsAlone { get; set; } = true; public bool ClearChat { get; set; } public bool Numbers { get; set; } = true; }
+
+/// <summary>The fourteen tabs of the side panel, as they lie in two rows.</summary>
+public enum Tab { Combat, Skills, Quests, Inventory, Worn, Prayer, Magic, Company, People, Rider, Logout, Settings, Emotes, Workouts }
+public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, Prices, Routes, Bounties, Map, Workout, Lamp }
+
+/// <summary>
+/// The whole interface over the ride, built and working as Old School RuneScape's: the stone panel with its tabs, the chatbox, the minimap with its orbs, a
+/// menu under the right mouse button. It paints on a <see cref="Desk"/> of 540 lines and decides nothing of the game itself. Parts: Side (the tabs), Chat, Round
+/// (minimap and orbs), Over (what lies over the world), Panes (windows).
+/// </summary>
+sealed partial class OldScreen
+{
+    readonly Play P; readonly Ground _land; readonly Glass _glass; public readonly Desk D; readonly Canvas C; readonly Folk? _folk; readonly Wants _wants;
+    Hero H => P.Hero; Adventure G => P.Game; Sprites Art => D.Art;
+    int W => C.W; int Tall => C.H;
+    public bool Hidden { get => !_glass.On.Shown; set => _glass.On.Shown = !value; }
+    /// <summary>Back to the first page, and somebody makes a gesture.</summary>
+    public Action? Leaves; public Action<string>? Emote; public Action? Changed;
+
+    public Tab Tab = Tab.Inventory; public Pane Pane; Hand _hand; double _clock, _painted = -1; Eye _eye; int _seen = -1;
+    /// <summary>Where the foe of a fight stands and how tall they are, told by whoever draws them.</summary>
+    public (Vector3 At, float Tall)? Foe;
+
+    public OldScreen(Gpu gpu, Stage stage, Flats flats, Play play, Ground land, Folk? folk, Wants wants, int inFlight)
+    {
+        (P, _land, _folk, _wants) = (play, land, folk, wants);
+        int high = 540, wide = (int)(high * Renderer.Width / Renderer.Height) & ~1;
+        D = new(Path.Combine(AppContext.BaseDirectory, "look", "osrs"), wide, high); C = D.C;
+        _glass = new(gpu, stage, flats, C, 10, inFlight);
+        foreach (var s in play.Roads.Spots) _stand[s] = land.Beside(s).At + Vector3.UnitY * land.Tall(s);
+        play.Page = Press; play.Opens = k => { Pane = k == "bank" ? Pane.Bank : Pane.Shop; (Tab, _scroll) = (Tab.Inventory, 0); };
+        Roads2();
+        play.Put("Welcome to RS Rider.");
+    }
+
+    /// <summary>What the bars and the buttons of the bike do while they are in the panel instead of on the road.</summary>
+    bool Press(Bike.Press press)
+    {
+        switch (press)
+        {
+            case Bike.Press.Left: D.Step(-1, 0); break;
+            case Bike.Press.Right: D.Step(1, 0); break;
+            case Bike.Press.Up: D.Step(0, -1); break;
+            case Bike.Press.Down or Bike.Press.UTurn: D.Step(0, 1); break;
+            case Bike.Press.Ok: D.Take(); break;
+            case Bike.Press.Map: Pane = Pane.None; Open((Tab)(((int)Tab + 1) % 14)); break;
+            case Bike.Press.Back: if (Pane == Pane.None) return false; Pane = Pane.None; D.Forget(); break;
+            default: return false;
+        }
+        _painted = -1; return true;
+    }
+    public void Open(Tab t) { Tab = t; _picked = null; _spell = null; D.Forget(); }
+    /// <summary>Esc: shuts what is open, or goes to the bags.</summary>
+    /// <returns>False when there was nothing left to shut.</returns>
+    public bool Escape()
+    {
+        if (D.MenuOpen) D.Dismiss(); else if (_spell != null) _spell = null; else if (P.Menu.Shown) P.Menu.Close(); else if (Pane != Pane.None) Pane = Pane.None; else if (P.Sheet) P.Sheet = false; else if (Tab != Tab.Inventory) Open(Tab.Inventory); else return false;
+        return true;
+    }
+
+    public void Frame(in Eye eye, float dt, in Hand hand)
+    {
+        _eye = eye; _clock += dt; _hand = _hand.With(hand); if (Hidden) { _hand = default; return; }
+        Learn(dt);
+        bool now = _hand.Pressed || _hand.Released || _hand.Right || _hand.Wheel != 0 || _hand.Down;
+        if (_painted >= 0 && _clock - _painted < 1 / 50.0 && !now) return;
+        _painted = _clock; Paint(); _hand = new() { At = _hand.At, Down = _hand.Down }; _glass.Changed();
+    }
+
+    void Paint()
+    {
+        if (P.Menu.Shown) Pane = Pane.Routes; else if (Pane == Pane.Routes) Pane = Pane.None;
+        if (Pane is Pane.Bank or Pane.Shop && P.Here?.Kind is not ("bank" or "exchange") && P.Speed > 1) Pane = Pane.None;
+        D.Walks = (P.Sheet || P.Menu.Shown) && G.Doing is Doing.Riding or Doing.Working && !P.Menu.Shown;
+        D.Begin(_hand, _clock);
+        D.Aside = true;
+        World(); Over(); Round(); Chat();
+        D.Aside = false;
+        if (Pane == Pane.None || !D.Walks) Side(); else { D.Aside = true; Side(); D.Aside = false; }
+        if (Pane != Pane.None) Panes();
+        D.Aside = true; Done(); D.Aside = false;
+        if (_spell != null) { D.C.Show(Art["spell_" + _spell.Id], D.X - 12, D.Y - 12); }
+        D.End();
+        if (D.Clicked) _painted = -1;
+    }
+
+    // ---- small things used everywhere
+
+    static string Low(string s) => s.ToLowerInvariant();
+    static string Cap(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
+    static string Small1(Skill s) => "small_" + Low(s.ToString());
+    static string Big1(Skill s) => "skill_" + Low(s.ToString());
+    static string N(double n) => ((long)n).ToString("N0");
+    static string Name(string item) => Items.Of(item).Name;
+    static bool Stacks(string item) => Items.Of(item).Kind is Kind.Coin or Kind.Rune or Kind.Ammo or Kind.Seed or Kind.Token or Kind.Find || item is "feather";
+    /// <summary>The picture of a piece of gear. Prizes have the same, with a glow.</summary>
+    static string Picture(in Gear g) => g.Slot switch { Slot.Weapon => $"gear_weapon_{Low(g.Style.ToString())}_{g.Tier}", Slot.Body => $"gear_body_{Low(g.Style.ToString())}_{g.Tier}", Slot.Helm => $"gear_helm_{Low(g.Style.ToString())}_{g.Tier}", _ => $"gear_{Low(g.Slot.ToString())}_{g.Tier}" };
+    void Piece(in Gear g, int x, int y, int shade = 255) { if (g.Prize) { for (int i = 0; i < 4; i++) C.Disc(x + 18, y + 16, 15 - i * 3, 0xB01818, 40); } C.Show(Art[Picture(g)], x, y, 255, shade); }
+
+    /// <summary>What there is to say about a thing.</summary>
+    static string Examine(string item)
+    {
+        var i = Items.Of(item); string n = Low(i.Name);
+        return i.Kind switch
+        {
+            Kind.Coin => "Lovely money!", Kind.Food => $"It looks {(i.Heals > 30 ? "very " : "")}edible. Heals {i.Heals}.", Kind.Potion => "Not on any list. Yet.", Kind.Rune => "One of the many small stones that shops take seriously.", Kind.Ammo => "Pointy at one end. That is the end.",
+            Kind.Loot => "Worth nothing until it's in a bank.", Kind.Token => "Somebody hid something, and wrote a poem about it.", Kind.Seed => "Give it earth, and time you spend elsewhere.", Kind.Load => $"{i.Weight:0} kilograms of plan.", Kind.Find => "It rattles.", Kind.Look => "You'd look good in this. You'd look.",
+            _ when item.StartsWith("ore") => $"This needs refining. So do you.", _ when item.StartsWith("log") => "A number of wooden logs.", _ when item.Contains("bones") => "Ew. Somebody used to be this.", _ when item.StartsWith("raw") || item.StartsWith("fish") => "I should try cooking this.", _ when item.StartsWith("bar") => $"It's a {n}.", _ => $"It's {n}. What else did you expect?",
+        };
+    }
+
+    // ---- what is learnt, for the drops of experience beside the minimap
+
+    readonly double[] _was = new double[Levels.Count], _owed = new double[Levels.Count]; bool _met; double _beat; Skill _last = Skill.Agility; double _lastAt = -100;
+    readonly List<(double At, (Skill Skill, long Points)[] What)> _drops = [];
+    void Learn(float dt)
+    {
+        for (int i = 0; i < Levels.Count; i++) { double p = H.Points[i]; if (_met && p > _was[i]) _owed[i] += p - _was[i]; _was[i] = p; }
+        _met = true; if (_clock < _beat) return;
+        // one tick of old is six tenths of a second; two of them make drops worth a look
+        _beat = _clock + 1.2; var all = Enumerable.Range(0, Levels.Count).Where(i => _owed[i] >= 1 && (i != (int)Skill.Agility || _owed[i] >= 12 || _clock - _lastAt > 6)).OrderByDescending(i => _owed[i]).Take(4).Select(i => ((Skill)i, (long)_owed[i])).ToArray(); if (all.Length == 0) return;
+        foreach (var (s, n) in all) _owed[(int)s] -= n; _drops.Add((_clock, all)); if (all[0].Item1 != Skill.Agility || all.Length == 1) (_last, _lastAt) = (all[0].Item1, _clock); _drops.RemoveAll(d => _clock - d.At > 4);
+    }
+}

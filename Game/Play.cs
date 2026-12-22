@@ -59,7 +59,7 @@ public sealed partial class Play
     public void Note(string text, byte weight = 0) => Tell(text, weight);
     public void Loud(string text, float seconds) => Shout(text, seconds);
     /// <summary>Something small went well.</summary>
-    public double CheeredAt = -10; public void Cheer() => CheeredAt = Time;
+    public double CheeredAt = -10, Fireworks = -10; public void Cheer() => CheeredAt = Time;
     /// <summary>The goal is looked for again at once.</summary>
     public void Fresh() => _goalAt = -10;
     readonly Dictionary<int, float[]> _far = [];
@@ -67,7 +67,7 @@ public sealed partial class Play
     public float[] Far(Spot s) => Far(Roads.Nearest(s.At));
     public void Rode(string route) { Game.News.Clear(); Game.Tell(Aim.Ride, route); foreach (var e in Game.News.ToArray()) Hear(e); Game.News.Clear(); Keep(); }
 
-    void Tell(string text, byte weight = 0) { Notes.Add(new(text, weight, Time)); if (Notes.Count > 40) Notes.RemoveAt(0); }
+    void Tell(string text, byte weight = 0) { Put(text + (char.IsLetterOrDigit(text[^1]) ? "." : ""), Channel.Game, "", weight == 2 ? Good : -1); Notes.Add(new(text, weight, Time)); if (Notes.Count > 40) Notes.RemoveAt(0); }
     void Shout(string text, float seconds = 2.5f) => (Big, BigUntil) = (text, Time + seconds);
     void Say(IEnumerable<Line> lines, Choice[]? after = null) { foreach (var l in _voices.Say(lines)) _lines.Enqueue(l); if (after is { Length: > 0 }) _after = after; }
 
@@ -77,7 +77,7 @@ public sealed partial class Play
         Now = Bike.Now;
         Presses();
         Talk(dt);
-        if (_voices.Step(this, dt) is { } heard) Say([heard]);
+        if (_voices.Step(this, dt) is { } heard) Passing(heard); Reads(dt);
 
         bool stands = Game.Doing == Doing.Working || Sheet && Game.Doing == Doing.Riding && !Now.Pedalling;
         Routes.Steer();
@@ -138,7 +138,7 @@ public sealed partial class Play
             if (Sheet && Game.Doing is Doing.Riding or Doing.Working && Page?.Invoke(press) == true) continue;
             switch (press)
             {
-                case Press.Ok: if (Game.Doing is Doing.Fighting) _ok = true; else if (Offer != null) Use(); else if (Said != null) _saidFor = 0; break;
+                case Press.Ok: if (Game.Doing is Doing.Fighting) _ok = true; else if (Said != null) _saidFor = 0; else if (Finished != null) Finished = null; else if (Offer != null) Use(); else if (Grown != null) Read(); break;
                 case Press.Back: if (Sheet) Sheet = false; else if (Said != null) { _lines.Clear(); Said = null; Choices = _after; _after = []; _chooseFor = 10; } else if (Game.Doing is Doing.Working or Doing.Fighting or Doing.Hunting) { _left = Here; Game.Leave(); } else if (Game.Doing == Doing.Riding) Menu.Open(); break;
                 case Press.Action3: Menu.Open(); break;
                 case Press.UTurn or Press.Down: if (Game.Doing != Doing.Working) Riding.Around(); break;
@@ -161,7 +161,7 @@ public sealed partial class Play
         }
         _saidFor -= dt;
         if (Said != null && _saidFor > 0) return;
-        if (_lines.TryDequeue(out var line)) { Said = line; _saidFor = 1.4f + 0.33f * line.Says.Split(' ').Length; _spokeAt = Time; return; }
+        if (_lines.TryDequeue(out var line)) { Said = line; Put(line.Says, Channel.Private, line.Who); _saidFor = 1.4f + 0.33f * line.Says.Split(' ').Length; _spokeAt = Time; return; }
         Said = null;
         if (_after.Length > 0) { Choices = _after; _after = []; _chooseFor = 10; }
     }
@@ -274,9 +274,13 @@ public sealed partial class Play
         Heard?.Invoke(e);
         switch (e.What)
         {
-            case What.Made: if (e.Who != "coins" || e.Count > 0) Tell($"+{e.Count} {Items.Of(e.Who).Name}"); break;
-            case What.Drop: Tell(Items.All.TryGetValue(e.Who, out var item) ? $"+{e.Count} {item.Name}" : e.Who, (byte)(item == null ? 2 : 0)); break;
-            case What.Level: Tell($"{e.Skill} {e.Count}", 2); Shout($"{e.Skill} level {e.Count}"); break;
+            case What.Made: if (e.Who != "coins" || e.Count > 0) Put(Worked(e.Who, e.Count)); break;
+            case What.Drop:
+                var item = Items.All.GetValueOrDefault(e.Who); string drop = item == null || e.Count == 1 ? item?.Name ?? e.Who : $"{e.Count:N0} x {item.Name}";
+                if (e.Worth) { Put("Valuable drop: " + drop, Channel.Game, "", Loot); Put($"{Hero.Name} received a drop: {drop}", Channel.Clan); Notes.Add(new("+" + drop, 2, Time)); } else Put("You find: " + drop + "."); break;
+            case What.Level:
+                Put($"Congratulations, you've just advanced your {e.Skill} level. You are now level {e.Count}.", Channel.Game, "", 0x0000B0); Put($"{Hero.Name} has reached {e.Skill} level {e.Count}.", Channel.Clan);
+                _grown.Enqueue(new(e.Skill, e.Count, string.Join(". ", Unlocks.At(e.Skill, e.Count).Take(2)))); Fireworks = Time; break;
             case What.Ran_Out: Tell("Nothing left to work with", 1); _left = Here; break;
             case What.Full: if (!_full) Tell("The bags are full. Find a bank", 1); _full = true; _left = Here; break;
             case What.Won: var foe = Foes.Of(e.Who); _beaten = 0; FellAt = Time; Tell($"{foe.Name} is down", 1); _again = foe.Boss ? null : foe; _againUntil = Time + 12; break;
@@ -292,7 +296,7 @@ public sealed partial class Play
                 bool told = e.Step!.Aim is Aim.Talk or Aim.Bring;
                 // people talk when they are met; for everything else they have a word on the way there
                 if (told) Say(e.Step.Lines, e.Step.Choices); else Tell("Done: " + e.Step.Short, 1);
-                if (e.What == What.QuestDone) { Tell("Quest done: " + e.Quest!.Name, 2); Shout(e.Quest.Name + ": done", 4); Keep(); }
+                if (e.What == What.QuestDone) { Tell("Quest done: " + e.Quest!.Name, 2); (Finished, FinishedUntil) = (e.Quest, Time + 12); Keep(); }
                 else if (e.Quest!.Steps[Hero.Quests[e.Quest.Id]] is { Aim: not (Aim.Talk or Aim.Bring) } next) { if (_after.Length > 0) _later.AddRange(next.Lines); else Say(next.Lines, next.Choices); }
                 _goalAt = -10;
                 break;

@@ -22,11 +22,12 @@ public sealed partial class Adventure
         var h = Hero; bool hired = h.Contract == f.Id, hand = h.Style == Style.Melee;
         return new()
         {
-            Spirit = h.Gift(Skill.Attack, Gift.Spirit), Weak = h.Gift(Skill.Attack, Gift.Weak), Opens = h.Gift(Skill.Attack, Gift.Opens),
+            Spirit = h.Gift(Skill.Attack, Gift.Spirit) * (1 + Prayers.Of(h, Helps.Spirit)), Weak = h.Gift(Skill.Attack, Gift.Weak), Opens = h.Gift(Skill.Attack, Gift.Opens),
             Great = h.Gift(Skill.Strength, Gift.Great), Finish = h.Gift(Skill.Strength, Gift.Finish),
             Bites = h.Gift(Skill.Defence, Gift.Bites) + (h.Style == Style.Ranged ? h.Gift(Skill.Ranged, Gift.Bites) : 0), Struck = h.Gift(Skill.Defence, Gift.Struck), Grab = h.Gift(Skill.Defence, Gift.Grab),
             Harder = hired ? h.Gift(Skill.Slayer, Gift.Bounty) + (Bounty.Has(h, "mask") ? Bounty.Mask : 0) : 0,
-            Breath = h.Gift(Skill.Prayer, Gift.Breath), Back = hand ? 0 : h.Gift(Hero.Of(h.Style), Gift.Back),
+            Breath = h.Gift(Skill.Prayer, Gift.Breath) * (1 + Prayers.Of(h, Helps.Breath)), Back = hand ? 0 : h.Gift(Hero.Of(h.Style), Gift.Back),
+            Sweeps = Prayers.Of(h, Helps.Sweeps), Over = Prayers.Of(h, Helps.Over), Grabs = Prayers.Of(h, Helps.Grabs), Smites = Prayers.Of(h, Helps.Smites),
         };
     }
 
@@ -143,6 +144,7 @@ public sealed partial class Adventure
         var job = w.Job; var skill = job.Skill; float each = job.Each;
         float saves = Hero.Saves(skill); bool free = saves > 0 && Roll() < saves;
         if (!free) foreach (var (i, n) in job.In) Hero.Take(i, n);
+        if (skill == Skill.Prayer) Prayers.Fill(Hero, job.In.Length == 0 ? Prayers.Altar : Prayers.Bone * (1 + job.Id[^1] - '0'));
         if (skill == Skill.Firemaking) Hero.Warm = Math.Min(Hero.WarmMost, Hero.Warm + Hero.Gift(skill, Gift.Warms));
         int count = job.Out.Count; string item = job.Out.Item;
         if (item == "coins") count = _site != null ? 0 : (int)(count * (1 + Hero.Gift(skill, Gift.Purse)));

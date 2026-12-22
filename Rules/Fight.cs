@@ -12,6 +12,8 @@ public sealed record Edge
     public float Bites, Struck, Grab = 2;
     /// <summary>What is given harder (a contract), what the last breath gives back, and how often an arrow or rune is kept.</summary>
     public float Harder, Breath = 0.1f, Back;
+    /// <summary>What prayers do: a share off a sweep, off a blow to ease under and off a grab that hit, and what a blow met takes off the foe's health.</summary>
+    public float Sweeps, Over, Grabs, Smites;
 }
 
 public enum Told : byte { Nothing, Coming, Dodged, Broke, Struck, Ate, Finisher, Won, Lost, Prayed }
@@ -59,7 +61,7 @@ public sealed class Fight
     /// <summary>What the next bite gives back.</summary>
     public float Heal;
 
-    float _hit, _hurt; readonly float _grudge; readonly int _prayer; readonly Edge _edge;
+    float _hit, _hurt; readonly float _grudge; readonly int _prayer; Edge _edge;
     float _steady, _mean, _sprint, _eased, _eatIn;
     bool _pressed;
     ulong _dice;
@@ -89,6 +91,9 @@ public sealed class Fight
     }
     /// <summary>A potion in the middle of it: the new strength, and a little health at once.</summary>
     public void Sip(float attack, float defence) { Arm(attack, defence); Health = MathF.Min(MaxHealth, Health + MaxHealth * 0.12f); }
+
+    /// <summary>A prayer begun or ended in the middle of it.</summary>
+    public void Change(float attack, float defence, Edge edge) { _edge = edge; Arm(attack, defence); }
 
     public static float Hp(float level) => 20 + level * 1.6f;
 
@@ -166,8 +171,8 @@ public sealed class Fight
             met = Next switch { Blow.SweepLeft => p.Steer > Lane, Blow.SweepRight => p.Steer < -Lane, _ => _eased >= 0.4f } || _pressed;
         }
         // the button saves the skin, but only legs and steering earn spirit
-        if (met) { Met++; if (!_pressed) Spirit = MathF.Min(1, Spirit + _edge.Spirit); Say(Next == Blow.Break ? Told.Broke : Told.Dodged); }
-        else { Missed++; Bleed(_hurt * (Foe.Boss ? 0.34f : 0.22f) * (1 - _edge.Struck)); Say(Told.Struck); }
+        if (met) { Met++; if (!_pressed) Spirit = MathF.Min(1, Spirit + _edge.Spirit); Say(Next == Blow.Break ? Told.Broke : Told.Dodged); if (_edge.Smites > 0) Hurt(Foe.Health * _edge.Smites * (Foe.Boss ? 0.5f : 1)); }
+        else { Missed++; Bleed(_hurt * (Foe.Boss ? 0.34f : 0.22f) * (1 - _edge.Struck) * (1 - (Next switch { Blow.Ease => _edge.Over, Blow.Break => _edge.Grabs, _ => _edge.Sweeps }))); Say(Told.Struck); }
         Next = Pick();
         // a boss gets angrier, but there is always time to breathe
         Until = MathF.Max(9, Foe.Every * (0.85f + 0.3f * Roll()) * (Foe.Boss && FoeHealth < Foe.Health * 0.35f ? 0.85f : 1));

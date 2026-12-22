@@ -6,6 +6,8 @@ public enum What : byte { Made, Level, Ran_Out, Blow, Won, Lost, Seal, Drop, Hun
     Learned,
     /// <summary>Something turned up (Who, an item to open), or a pet did (Who, its item).</summary>
     Find, Pet,
+    /// <summary>The last prayer point is gone.</summary>
+    Drained,
     /// <summary>A new entry of the collection log (Who), Count of them now. And a rank of it (Who is the title).</summary>
     Logged, Rank,
     /// <summary>An errand of a diary is done (Who is what it said), or a whole page (Who is its title).</summary>
@@ -80,7 +82,7 @@ public sealed partial class Adventure
     float Guard => Hero.Defence + Hero[Skill.Prayer] * Hero.Prayed;
     string? _ammo; int _drawn;
     string? Meal() { foreach (string m in Items.Meals) if (Hero.Bag.ContainsKey(m)) return m; return null; }
-    float Bite() => Meal() is { } m ? Items.Of(m).Heals * (1 + Hero.Gift(Skill.Hitpoints, Gift.Heals) + Hero.Gift(Skill.Cooking, Gift.Heals)) : 0;
+    float Bite() => Meal() is { } m ? Items.Of(m).Heals * (1 + Hero.Gift(Skill.Hitpoints, Gift.Heals) + Hero.Gift(Skill.Cooking, Gift.Heals) + Prayers.Of(Hero, Helps.Bites)) : 0;
     /// <summary>The best arrows or runes for the weapon in hand. Runes that a robe and a hat will ask for are left alone.</summary>
     string? Quiver()
     {
@@ -102,6 +104,24 @@ public sealed partial class Adventure
         News.Add(new(What.Drank, p));
         Fight?.Sip(Hero.Attack, Guard);
         return true;
+    }
+
+    /// <summary>Begins or ends a prayer, also in the middle of a fight.</summary>
+    public bool Pray(string id) { if (!Prayers.Switch(Hero, id)) return false; Prayed(); return true; }
+    void Prayed() { if (Fight is { Over: false } f) { f.Change(Hero.Attack, Guard, Edge(f.Foe)); f.Heal = Bite(); } }
+
+    /// <summary>A spell cast by hand. Null when it can't be.</summary>
+    public (string Item, int Count)? Cast(Spell s, string on = "")
+    {
+        double lesson = Spells.Teaches(Hero, s); if (Spells.Cast(Hero, s, on) is not { } made) return null;
+        if (lesson > 0) { News.Clear(); Learn(Skill.Magic, lesson); Say((int)Skill.Magic); }
+        return made;
+    }
+    /// <summary>One bone, by hand and at once. An altar and the legs teach far more.</summary>
+    public bool Bury(string bone)
+    {
+        int k = Array.IndexOf(["bones", "big_bones", "dragon_bones"], bone); if (k < 0 || !Hero.Bag.ContainsKey(bone)) return false;
+        Hero.Add(Hero.Bag, bone, -1); News.Clear(); Learn(Skill.Prayer, Levels.Pays(new[] { 1, 30, 55 }[k], Hero[Skill.Prayer]) * 0.05); Say((int)Skill.Prayer); Prayers.Fill(Hero, Prayers.Bone * (1 + k)); return true;
     }
 
     /// <summary>Every fight lost to somebody makes the next against them a little easier. A boss forgets it all by falling, others a step with each defeat.</summary>
@@ -127,7 +147,7 @@ public sealed partial class Adventure
     /// <summary>At a bank: all goes in but the best twelve bites (<see cref="Hero.Bites"/>) and planks, which no bank wants. Loot turns into coins, and only now is it anybody's.</summary>
     public int PutAway()
     {
-        int sold = 0, stay = Hero.Bites;
+        int sold = 0, stay = Hero.Bites; Prayers.Fill(Hero);
         foreach (string m in Items.Meals)
         {
             int n = Hero.Bag.GetValueOrDefault(m), keeps = Math.Min(stay, n); stay -= keeps;
@@ -243,7 +263,7 @@ public sealed partial class Adventure
         Session.Step(p);
         Hero.Seconds += Ride.Dt; Hero.Metres += metres; Hero.Climbed += climbed;
         if (Hero.Warm > 0) Hero.Warm -= Ride.Dt;
-        if (Hero.BoostLeft > 0) Hero.BoostLeft -= Ride.Dt;
+        if (Hero.BoostLeft > 0) Hero.BoostLeft -= Ride.Dt * (1 - Prayers.Of(Hero, Helps.Lasts));
         if (Session.Enough && !_toldEnough) { _toldEnough = true; News.Add(new(What.Enough)); }
         float worth = Session.Worth(p.Effort);
         // the road itself teaches Agility, hills twice over
@@ -298,7 +318,7 @@ public sealed partial class Adventure
     const double Paid = 2.4;
     void Battle(in Pedal p, float worth)
     {
-        var f = Fight!; float had = f.Dealt; int food = f.Food, shot = f.Ammo;
+        var f = Fight!; float had = f.Dealt; if (Prayers.Drain(Hero, Ride.Dt)) { Prayed(); News.Add(new(What.Drained)); } int food = f.Food, shot = f.Ammo;
         var told = f.Step(p with { Eat = p.Eat || EatsAlone && f.Health < f.MaxHealth * 0.45f }, worth);
         if (f.Food < food) { if (Meal() is { } m) Hero.Add(Hero.Bag, m, -1); f.Heal = Bite(); }
         if (f.Ammo < shot) { Hero.Take(_ammo!, 1); if (f.Ammo == 0) { _ammo = Quiver(); Load(); } }

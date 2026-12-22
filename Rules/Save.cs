@@ -11,13 +11,14 @@ public static class Save
     sealed record File1(int Version, string Name, Dictionary<string, double> Points, SortedDictionary<string, int> Bag, SortedDictionary<string, int> Bank, List<Kit> Owned, Style Style, int Seals,
         SortedDictionary<string, int> Killed, SortedDictionary<string, int> Quests, SortedDictionary<string, int> Counts, SortedSet<string> Marks, string? Contract, int ContractLeft, double Metres, double Climbed, double Seconds, string At,
         Stance Stance, double Warm, double BoostLeft, float Boost, Scroll? Scroll, SortedDictionary<string, int>? Bought, int BoughtIn, SortedDictionary<string, string>? Shown,
-        SortedDictionary<string, Plot>? Patches = null, SortedDictionary<string, int>? Home = null, SortedDictionary<string, int>? Laid = null, SortedSet<string>? Got = null, SortedDictionary<string, int>? Diary = null, int[]? Lamps = null, string? Called = null);
+        SortedDictionary<string, Plot>? Patches = null, SortedDictionary<string, int>? Home = null, SortedDictionary<string, int>? Laid = null, SortedSet<string>? Got = null, SortedDictionary<string, int>? Diary = null, int[]? Lamps = null, string? Called = null,
+        float PrayerLeft = -1, SortedSet<string>? Praying = null, double HomeAt = 0);
 
     public static string Text(Hero h)
     {
         string body = JsonSerializer.Serialize(new File1(Version, h.Name, Enum.GetValues<Skill>().ToDictionary(s => s.ToString(), s => h.Points[(int)s]), h.Bag, h.Bank, h.Owned.ConvertAll(g => new Kit(g.Slot, g.Tier, g.Style, g.Prize)), h.Style, h.Seals,
             h.Killed, h.Quests, h.Counts, h.Marks, h.Contract, h.ContractLeft, h.Metres, h.Climbed, h.Seconds, h.At,
-            h.Stance, h.Warm, h.BoostLeft, h.Boost, h.Scroll, h.Bought, h.BoughtIn, h.Shown, h.Patches, h.Home, h.Laid, h.Got, h.Diary, h.Lamps, h.Called));
+            h.Stance, h.Warm, h.BoostLeft, h.Boost, h.Scroll, h.Bought, h.BoughtIn, h.Shown, h.Patches, h.Home, h.Laid, h.Got, h.Diary, h.Lamps, h.Called, h.PrayerLeft, h.Praying, h.HomeAt));
         return Sum(body) + "\n" + body;
     }
     static string Sum(string body) => Convert.ToHexString(Crc32.Hash(System.Text.Encoding.UTF8.GetBytes(body)));
@@ -29,7 +30,7 @@ public static class Save
         var f = JsonSerializer.Deserialize<File1>(text[(line + 1)..]) ?? throw new InvalidDataException("The save is empty");
         if (f.Version > Version) throw new InvalidDataException($"The save is from a newer game ({f.Version})");
         var h = new Hero { Name = f.Name, Style = f.Style, Seals = f.Seals, Contract = f.Contract, ContractLeft = f.ContractLeft, Metres = f.Metres, Climbed = f.Climbed, Seconds = f.Seconds, At = f.At,
-            Stance = f.Stance, Warm = f.Warm, BoostLeft = f.BoostLeft, Boost = f.Boost, Scroll = f.Scroll, BoughtIn = f.BoughtIn, Called = f.Called };
+            Stance = f.Stance, Warm = f.Warm, BoostLeft = f.BoostLeft, Boost = f.Boost, Scroll = f.Scroll, BoughtIn = f.BoughtIn, Called = f.Called, HomeAt = f.HomeAt };
         h.Bag.Clear();
         // a skill or thing this game no longer knows is left out rather than losing the rider
         foreach (var (s, p) in f.Points) if (Enum.TryParse(s, out Skill skill)) h.Points[(int)skill] = p;
@@ -45,6 +46,9 @@ public static class Save
         for (int i = 0; i < h.Lamps.Length && i < f.Lamps?.Length; i++) h.Lamps[i] = f.Lamps[i];
         // riders from before there was a log have what they still own in it
         h.Sweep();
+        // a rider from before there were prayers begins with all of them
+        if (f.PrayerLeft < 0) Prayers.Fill(h); else h.PrayerLeft = MathF.Min(f.PrayerLeft, h[Skill.Prayer]);
+        foreach (string id in f.Praying ?? []) if (Prayers.Knows(id)) h.Praying.Add(id);
         return h;
     }
 

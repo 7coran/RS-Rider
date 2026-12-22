@@ -34,6 +34,8 @@ public sealed class Hero
     public string At = "";
     /// <summary>Seconds of warmth left from a fire, and of what a potion does and how much (a share on top of Attack and Defence).</summary>
     public double Warm, BoostLeft; public float Boost;
+    /// <summary>Prayer points left, what is being prayed for (<see cref="Prayers"/>), and the riding second of the last free way home.</summary>
+    public float PrayerLeft = 1; public readonly SortedSet<string> Praying = []; public double HomeAt;
     /// <summary>The clue scroll that is being followed.</summary>
     public Scroll? Scroll;
     /// <summary>What was bought on the Exchange in these four hours, and which four hours they are.</summary>
@@ -112,10 +114,12 @@ public sealed class Hero
     public float Load { get { float w = 0; foreach (var (i, n) in Bag) w += Items.Of(i).Weight * n; return w; } }
     public int Loot { get { int v = 0; foreach (var (i, n) in Bag) if (Items.Of(i).Kind == Kind.Loot) v += Items.Of(i).Value * n; return v; } }
 
+    /// <summary>How many single things stay with whoever falls in the Wilderness.</summary>
+    public int Keeps => 3 + (int)Has(Boon.Keeps) + (int)Prayers.Of(this, Helps.Keeps);
     /// <summary>Beaten in the Wilderness: the three most valuable single things stay in the bag, all else in it is gone. What it was worth comes back.</summary>
     public int Fall()
     {
-        long gone = 0; int stay = 3 + (int)Has(Boon.Keeps);
+        long gone = 0; int stay = Keeps;
         foreach (var (i, n) in Bag.OrderByDescending(b => Items.Of(b.Key).Value).ToArray())
         {
             int keeps = Math.Min(stay, n); stay -= keeps;
@@ -156,8 +160,8 @@ public sealed class Hero
     public void WearBest() { foreach (var g in Owned) Wear(g); }
 
     float Boosted => BoostLeft > 0 ? 1 + Boost : 1;
-    public float Attack => (Fights(Style) + (Worn[(int)Style, (int)Slot.Weapon]?.Power ?? 0)) * Boosted;
-    public float Defence => (this[Skill.Defence] + ((Worn[(int)Style, (int)Slot.Body]?.Power ?? 1) * 0.6f + (Worn[(int)Style, (int)Slot.Helm]?.Power ?? 1) * 0.4f)) * Boosted;
+    public float Attack => (Fights(Style) + (Worn[(int)Style, (int)Slot.Weapon]?.Power ?? 0)) * Boosted * (1 + (Style == Style.Melee ? (Prayers.Of(this, Helps.Attack) + Prayers.Of(this, Helps.Strength)) / 2 : Prayers.Of(this, Style == Style.Ranged ? Helps.Ranged : Helps.Magic)));
+    public float Defence => (this[Skill.Defence] + ((Worn[(int)Style, (int)Slot.Body]?.Power ?? 1) * 0.6f + (Worn[(int)Style, (int)Slot.Helm]?.Power ?? 1) * 0.4f)) * Boosted * (1 + Prayers.Of(this, Helps.Defence));
     /// <summary>What warm legs add to health, a share of it. Better at fires, better warmed.</summary>
     public float Warmth => Warm > 0 ? (float)Warms(this[Skill.Firemaking]) : 0;
     /// <summary>The best potion there is, in the bag or the bank.</summary>

@@ -1,0 +1,106 @@
+using System.Numerics;
+using Rider.Rules;
+
+namespace Rider.Game.Old;
+
+/// <summary>The minimap with its compass and orbs, and the experience beside it.</summary>
+sealed partial class OldScreen
+{
+    const int Round1 = 74; int MX => W - 84; int MY => 82; float _zoom = 2; bool _xp = true;
+    /// <summary>The level from above, if there is one: a picture, the place of its corner, and pixels a metre.</summary>
+    public (Sprite Picture, float X, float Z, float Scale)? Chart;
+    (Vector2 A, Vector2 B, float Wide, bool Wild)[] _roads = [];
+    void Roads2() => _roads = [.. P.Roads.All.SelectMany(r => Enumerable.Range(1, r.Points.Length - 1).Select(i => (new Vector2(r.Points[i - 1].X, r.Points[i - 1].Z), new Vector2(r.Points[i].X, r.Points[i].Z), r.Wide, P.Roads.Wild(r.Points[i]))))];
+
+    /// <summary>The sign of a place on a map.</summary>
+    static string? Sign(Spot s) => s.Kind switch
+    {
+        "bank" => "map_bank", "exchange" => "map_exchange", "home" => "map_house", "sawmill" => "map_saw", "patch" => "map_farm", "contract" => "map_slayer", "foe" => Foes.Of(s.What).Boss ? "map_boss" : null, "talk" => null,
+        "job" => s.What switch { "mine" or "mine_essence" => "map_mine", "chop" => "map_wood", "smelt" => "map_furnace", var w when w.StartsWith("cook") => "map_cook", "runes" => "map_rune", "steal" => "map_mask", var w when w.StartsWith("craft") => "map_craft", "fish" => "map_fish", "fire" => "map_furnace", "fletch" => "map_bow", "brew" or "herbpick" => "map_herb", "hunt" => "map_hunt", var w when w.StartsWith("bury") => "map_altar", _ => null }, _ => null,
+    };
+
+    void Round()
+    {
+        int mx = MX, my = MY; var r = P.Riding; float yaw = r.Yaw, c = MathF.Cos(yaw), s = MathF.Sin(yaw); Vector2 me = new(r.At.X, r.At.Z);
+        bool on = (D.X - mx) * (D.X - mx) + (D.Y - my) * (D.Y - my) < Round1 * Round1; if (on) { D.Cover(mx - Round1, my - Round1, Round1 * 2, Round1 * 2); if (D.Hand.Wheel != 0) _zoom = Math.Clamp(_zoom * MathF.Pow(1.2f, D.Hand.Wheel), 0.8f, 5); }
+        // ahead is up, and up is less on a screen
+        Vector2 To(Vector2 at) { var d = at - me; return new(mx + (d.X * c - d.Y * s) * _zoom, my - (d.X * s + d.Y * c) * _zoom); }
+        bool In(int x, int y) => (x - mx) * (x - mx) + (y - my) * (y - my) <= Round1 * Round1;
+        // the land
+        if (Chart is { } chart)
+        {
+            C.Disc(mx, my, Round1 + 0.5f, 0); float k = chart.Scale / _zoom;
+            for (int y = -Round1; y <= Round1; y++) { int half = (int)MathF.Sqrt(Round1 * Round1 - y * y); for (int x = -half; x <= half; x++) { float wx = me.X + (x * c - y * s) / _zoom, wz = me.Y + (-x * s - y * c) / _zoom; int u = (int)((wx - chart.X) * chart.Scale), v = (int)((wz - chart.Z) * chart.Scale); if (u >= 0 && v >= 0 && u < chart.Picture.W && v < chart.Picture.H) { uint p = chart.Picture[u, v]; C.Dot(mx + x, my + y, (int)(p & 255) << 16 | (int)(p & 0xFF00) | (int)(p >> 16 & 255)); } } }
+        }
+        else
+        {
+            for (int y = -Round1; y <= Round1; y++) { int half = (int)MathF.Sqrt(Round1 * Round1 + 20 - y * y); for (int x = -half; x <= half; x++) { float wx = me.X + (x * c - y * s) / _zoom, wz = me.Y + (-x * s - y * c) / _zoom; int g = ((int)MathF.Floor(wx) * 73 ^ (int)MathF.Floor(wz) * 151) & 7; C.Dot(mx + x, my + y, wz > P.Roads.WildFrom ? 0x5A4C34 + g * 0x010101 : 0x4F6B2C + g * 0x010201); } }
+            foreach (var (a, b, wide, wild) in _roads) { Vector2 p = To(a), q = To(b), mid = (p + q) / 2; if (Vector2.Distance(mid, new(mx, my)) > Round1 + Vector2.Distance(p, q) / 2 + 4) continue; C.Line(p, q, MathF.Max(3, wide * _zoom), wild ? 0x7A6748 : 0x9A8C70, In); }
+        }
+        foreach (var spot in P.Roads.Spots)
+        {
+            var at = To(new(spot.At.X, spot.At.Z)); int x = (int)at.X, y = (int)at.Y; if (!In(x, y)) continue; bool gives = spot.Kind == "talk" && _gives.Contains(spot.What);
+            if (gives) Icon("map_quest", x, y); else if (Sign(spot) is { } sign) Icon(sign, x, y); else if (spot.Kind is "talk" or "foe") { var dot = Art["dot_npc"]; C.Show(dot, x - 2, y - 2); }
+        }
+        void Icon(string sign, int x, int y) { if (Art[sign] is { } a && (x - mx) * (x - mx) + (y - my) * (y - my) < (Round1 - 6) * (Round1 - 6)) C.Show(a, x - a.W / 2, y - a.H / 2); }
+        if (P.Goal is { } goal)
+        {
+            var at = To(new(goal.At.X, goal.At.Z)); var d = at - new Vector2(mx, my); bool far = d.Length() > Round1 - 6; if (far) at = new Vector2(mx, my) + Vector2.Normalize(d) * (Round1 - 6);
+            if (!far) { if (P.Wish != null) C.Show(Art["map_flag"], (int)at.X - 1, (int)at.Y - 13); else if ((int)(_clock * 2) % 4 != 0) C.Show(Art["hint_arrow"], (int)at.X - 7, (int)at.Y - 21); }
+            else { var dir = Vector2.Normalize(d); for (int i = 0; i < 9; i++) for (int j = -i; j <= i; j++) { var p = at - dir * i * 0.9f + new Vector2(-dir.Y, dir.X) * j * 0.6f; C.Dot((int)p.X, (int)p.Y, i > 6 || Math.Abs(j) == i ? 0x5A4A00 : (int)(_clock * 2) % 4 == 0 ? 0xB0A000 : Tint.Yellow); } }
+        }
+        C.Fill(mx - 1, my - 1, 3, 3, Tint.White);
+        // its frame of dressed stone
+        for (int y = -86; y <= 86; y++) for (int x = -86; x <= 86; x++) { float d = MathF.Sqrt(x * x + y * y); if (d < Round1 || d > 83) continue; float light = (-x - y) / (d * 1.42f); int g = ((x * 7 + y * 13) & 3) * 2; float shade = d < Round1 + 1.2f || d > 82 ? 0.15f : d < Round1 + 2.6f ? 0.75f - light * 0.4f : d > 80.4f ? 1 + light * 0.55f : 1 + light * 0.12f; int R(int v) => Math.Clamp((int)((v + g) * shade), 0, 255); C.Dot(mx + x, my + y, R(0x5C) << 16 | R(0x51) << 8 | R(0x40)); }
+        if (on)
+        {
+            float dx = (D.X - mx) / _zoom, dy = (D.Y - my) / _zoom; var to = new Vector3(me.X + dx * c - dy * s, r.At.Y, me.Y - dx * s - dy * c);
+            D.Place(mx - Round1, my - Round1, Round1 * 2, Round1 * 2, new Option("Ride here", "", () => P.Lead(to))); if (P.Wish != null) D.Also(new("Forget", "the way", () => P.Lead((Spot?)null)));
+            var near = P.Roads.Spots.MinBy(a => Vector2.DistanceSquared(To(new(a.At.X, a.At.Z)), new(D.X, D.Y))); if (near != null && Vector2.Distance(To(new(near.At.X, near.At.Z)), new(D.X, D.Y)) < 8) D.Tip(Called(near));
+        }
+
+        // the compass
+        int cx = mx - 78, cy = 20; C.Disc(cx, cy, 19, 0x0E0E0C); C.Disc(cx, cy, 18, 0x6E6250); if (Art["compass"] is { } rose) C.Turned(rose, cx, cy, 16, rose.W / 2f, rose.H / 2f, s, c, rose.W / 35f, 0x3E3529);
+        if (D.Over(cx - 18, cy - 18, 36, 36)) { D.Cover(cx - 18, cy - 18, 36, 36); D.Place(cx - 18, cy - 18, 36, 36, new Option("Turn round", "", r.Around)); }
+
+        int ox = mx - 134; var f = G.Fight; int most = H[Skill.Hitpoints];
+        if (Orb(ox + 0, 44, Health, most, 0xA01414, "orb_heart", "Hitpoints", null)) { }
+        Orb(ox - 2, 78, (int)MathF.Ceiling(H.PrayerLeft), H[Skill.Prayer], 0x1E8A9E, "orb_prayer", H.Praying.Count > 0 ? "Deactivate" : "Prayer", () => { if (H.Praying.Count > 0) foreach (string p in H.Praying.ToArray()) P.Pray(p); else Open(Tab.Prayer); }, H.Praying.Count > 0 ? "prayers" : "");
+        Orb(ox + 8, 110, (int)MathF.Round(P.Now.Effort * 100), 100, 0xB8892A, "orb_boot", "Rider", () => Open(Tab.Rider), "", $"Effort: {P.Now.Effort * 100:0}% of what you can hold for an hour");
+        Orb(ox + 30, 138, (int)((f?.Spirit ?? 0) * 100), 100, f?.Spirit >= 1 ? 0x2FA0C8 : 0x2A6A80, "orb_sword", "Use", P.Special, "Special Attack", "Special Attack: " + (int)((f?.Spirit ?? 0) * 100) + "%");
+        // the world map and the experience
+        int gx = W - 22, gy = 152; C.Disc(gx, gy, 16, 0x0E0E0C); C.Disc(gx, gy, 15, D.Over(gx - 15, gy - 15, 30, 30) ? 0x8F826C : 0x6E6250); C.Disc(gx, gy, 12, 0x2A3A55); C.Show(Art["orb_globe"], gx - 8, gy - 8); if (D.Over(gx - 15, gy - 15, 30, 30)) { D.Cover(gx - 15, gy - 15, 30, 30); D.Place(gx - 15, gy - 15, 30, 30, new Option("World Map", "", () => Pane = Pane == Pane.Map ? Pane.None : Pane.Map)); }
+        int xx = ox - 0, xy = 20; C.Disc(xx + 12, xy, 13, 0x0E0E0C); C.Disc(xx + 12, xy, 12, _xp ? 0x7A8A3A : 0x6E6250); C.Disc(xx + 12, xy, 9.5f, 0x3E3529); C.Show(Art["orb_xp"], xx + 4, xy - 5); if (D.Over(xx, xy - 12, 25, 25)) { D.Cover(xx, xy - 12, 25, 25); D.Place(xx, xy - 12, 25, 25, new Option(_xp ? "Hide" : "Show", "XP drops", () => _xp = !_xp)); }
+        if (_xp) Drops(ox - 6);
+        if (G.Depth > 0) { C.Show(Art["skull"], W - 62, 172); D.Middle(D.Plain, $"Level: {G.Depth}", W - 90, 190, 74, Tint.Yellow); }
+    }
+    /// <summary>How a place is called when it is pointed at.</summary>
+    static string Called(Spot s) => s.Kind switch { "talk" or "contract" => Cap(s.What), "bank" => "Bank", "foe" => Foes.Of(s.What).Name, "exchange" => "Grand Exchange", "home" => "Your home", "sawmill" => "Sawmill", _ => Cap(s.Say) };
+
+    bool Orb(int x, int y, int now, int most, int colour, string icon, string verb, Action? does, string what = "", string? tip = null)
+    {
+        bool over = D.Over(x, y, 57, 28); D.Raised(x, y + 3, 34, 22, over); C.Fill(x + 3, y + 6, 26, 16, 0x23201B); C.Edge(x + 3, y + 6, 26, 16, 0x0E0E0C);
+        int cx = x + 42, cy = y + 14; C.Disc(cx, cy, 15, 0x0E0E0C); C.Disc(cx, cy, 14, over ? 0x8F826C : 0x6E6250); C.Disc(cx, cy, 11.6f, 0x14120E); float part = most == 0 ? 0 : Math.Clamp(now / (float)most, 0, 1);
+        C.Disc(cx, cy, 11, colour, 255, 0, cy + 11 - (int)(22 * part)); C.Show(Art[icon], cx - 8, cy - 8);
+        // green when full, through yellow to red
+        int ink = part >= 0.5f ? (int)(255 * (2 - 2 * part)) << 16 | 0xFF00 : 0xFF0000 | (int)(510 * part) << 8; D.Middle(D.Small, now.ToString(), x + 3, y + 9, 26, ink);
+        if (!over) return false; D.Cover(x, y, 57, 28); if (does != null) D.Place(x, y, 57, 28, new Option(verb, what, does, Tint.Green)); if (tip != null) D.Tip(tip); return true;
+    }
+
+    /// <summary>The counter with the skill at hand, and every gain rising up to it.</summary>
+    void Drops(int right)
+    {
+        int w = 118, x = right - w; double p = H.Points[(int)_last]; int level = H[_last];
+        bool shows = _clock - _lastAt < 30;
+        if (shows)
+        {
+            C.Fill(x, 6, w, 30, 0x463D32, 190); C.Edge(x, 6, w, 30, 0x38302a); C.Edge(x + 1, 7, w - 2, 28, 0x5A5245); C.Show(Art[Small1(_last)], x + 5, 9, 16, 16); D.Right(D.Plain, N(p), x + w - 6, 10, Tint.White);
+            D.Bar(x + 4, 26, w - 8, 7, (float)Levels.Part(p), 0x2F9A2F, 0x5A1A14); if (D.Over(x, 6, w, 30)) { D.Cover(x, 6, w, 30); D.Place(x, 6, w, 30, new Option("View", $"<ff981f>{_last}</> guide", () => { (_skill, Pane, _scroll) = (_last, Pane.Guide, 0); }, Tint.White)); D.Tip(level >= Levels.Most ? $"{_last}: as good as it gets" : $"{_last} level {level}\n{N(Levels.Total(level + 1) - p)} XP to level {level + 1}"); }
+        }
+        foreach (var (at, what) in _drops)
+        {
+            float t = (float)(_clock - at) / 2.4f; if (t is < 0 or > 1) continue; int y = 160 - (int)(120 * t), cover = t > 0.85f ? (int)(255 * (1 - t) / 0.15f) : 255; if (cover < 40) continue;
+            for (int i = 0; i < what.Length; i++) { var (s, n) = what[i]; string text = n.ToString("N0"); int iw = D.Plain.Wide(text); D.Text(D.Plain, text, right - 6 - iw, y + i * 17, Tint.White); C.Show(Art[Small1(s)], right - 26 - iw, y + i * 17 - 2, 16, 16, cover); }
+        }
+    }
+}
