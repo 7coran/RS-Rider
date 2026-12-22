@@ -100,7 +100,7 @@ sealed partial class OldScreen
         foreach (var (at, what) in _drops)
         {
             float t = (float)(_clock - at) / 2.4f; if (t is < 0 or > 1) continue; int y = 160 - (int)(120 * t), cover = t > 0.85f ? (int)(255 * (1 - t) / 0.15f) : 255; if (cover < 40) continue;
-            for (int i = 0; i < what.Length; i++) { var (s, n) = what[i]; string text = n.ToString("N0"); int iw = D.Plain.Wide(text); D.Text(D.Plain, text, right - 6 - iw, y + i * 17, Tint.White); C.Mid(Art[Small1(s)], right - 26 - iw, y + i * 17 - 2, 16, 16, cover); }
+            for (int i = 0; i < what.Length && y + i * 17 < PY - 14; i++) { var (s, n) = what[i]; string text = n.ToString("N0"); int iw = D.Plain.Wide(text); D.Text(D.Plain, text, right - 6 - iw, y + i * 17, Tint.White); C.Mid(Art[Small1(s)], right - 26 - iw, y + i * 17 - 2, 16, 16, cover); }
         }
     }
 }
