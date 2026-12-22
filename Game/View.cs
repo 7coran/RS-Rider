@@ -117,7 +117,7 @@ sealed class View
         _at.Y = MathF.Max(_at.Y, _land.Height(_at.X, _at.Z) + 0.8f); _first = false;
         if (_town != null) { var head = r.At + Vector3.UnitY * 1.5f; _at = head + (_at - head) * _town.Free(head, _at); People(dt); _town.Folk.End(_at, _still > 2.5f ? 0 : dt); }
         var camera = _eye = Renderer.Camera(_at, _look - _at, 58 + Math.Clamp(p.Speed - 6, 0, 8), 0.15f, (float)p.Time);
-        _hours.Frame(p.Routes.Now == RouteRide.Stage.None ? Hour.Day : p.Routes.Track!.Route.Hour, r.At, ahead, dt, _cut); _cut = false;
+        _hours.Frame(p.Routes.Now == RouteRide.Stage.None ? Hour.Day : p.Routes.Track!.Route.HourAt(p.Routes.Metres / p.Routes.Track.Length), r.At, ahead, dt, _cut); _cut = false;
         _screen.Foe = g.Fight is { } now ? (_foeAt, Folk.Tall(now.Foe.Id)) : null; if (_moved != p.Moved) { _moved = p.Moved; Cut(); }
         _screen.Frame(camera, dt, Hand); Hand = new() { At = Hand.At, Down = Hand.Down }; _foot?.Frame();
         // the first page goes once everything near stands; a slow disk doesn't hold it for more than a minute

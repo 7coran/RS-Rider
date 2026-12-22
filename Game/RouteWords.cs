@@ -15,8 +15,9 @@ static class RouteWords
         string asked = Tasks(t); float cart = r.Parts.Where(p => p.What == Lies.Cart).Select(p => p.Much[0]).DefaultIfEmpty().Max();
         yield return Km(t.Length, foot) + (t.LapEnds.Length > 1 ? $" in {t.LapEnds.Length} laps" : ""); yield return t.Climb < 15 ? "Flat" : $"{t.Climb:0} m up, steepest {steep * 100:0}%";
         if (r.Parts.Any(p => p.What == Lies.Hill) && t.Share < 1) yield return $"Hills cut to your legs: {t.Share * 100:0}%";
-        if (asked != "") yield return "Tasks: " + asked; if (foes != "") yield return "In the way: " + foes; if (r.Wind.Speed > 0) yield return $"Wind {r.Wind.Speed * 3.6f:0} km/h from the {From(r.Wind.From)}"; if (cart > 0) yield return $"A cart of {cart:0} kg";
-        if (r.Hour != Hour.Day) yield return r.Hour == Hour.Dawn ? "At first light" : r.Hour == Hour.Dusk ? "At dusk" : "In the dark";
+        if (asked != "") yield return "Tasks: " + asked; if (foes != "") yield return "In the way: " + foes; if (r.Wind.Speed > 0) yield return $"Wind {r.Wind.Speed * 3.6f:0} km/h from the {Track.From(r.Wind.From)}"; if (cart > 0) yield return $"A cart of {cart:0} kg";
+        if (t.Happens.Count(h => h.What != Luck.None) is > 0 and var other) yield return $"Something else on {(other == 1 ? "one lap" : other + " laps")}: wind, rain or market day";
+        if (r.Hours.Length > 0) yield return "From " + string.Join(" to ", r.Hours.Where((h, i) => i == 0 || h != r.Hours[i - 1]).Select(h => h.ToString().ToLowerInvariant())); else if (r.Hour != Hour.Day) yield return r.Hour == Hour.Dawn ? "At first light" : r.Hour == Hour.Dusk ? "At dusk" : "In the dark";
     }
     static string Tasks(Track t)
     {
@@ -35,7 +36,6 @@ static class RouteWords
         if (best != null) yield return $"Best time {RouteRide.Time(best.Seconds)}"; if (best is { Lap: < 1e6f } && t.LapEnds.Length > 1) yield return $"Best lap {RouteRide.Time(best.Lap)}";
         yield return RoutePrizes.Next(h) is { } next ? $"All routes: {RoutePrizes.Medals(h)} of {next.Medals} medals to the {Items.Of(next.Item).Name}" : $"All routes: {RoutePrizes.Medals(h)} medals"; if (r.Both && routes.Finishes(r.Id) == 0) yield return "Finish it to ride it backwards";
     }
-    static string From(float d) => new[] { "north", "north east", "east", "south east", "south", "south west", "west", "north west" }[(int)MathF.Round(d / 45) % 8];
     public static string Minutes(float s) => s < 5400 ? $"{MathF.Max(1, MathF.Round(s / 60)):0} minutes" : $"{s / 3600:0.0} hours";
     /// <summary>One word for time and hills together.</summary>
     public static string Hard(float seconds, float climb) => (seconds / 600 + climb / 70) switch { < 1.5f => "Easy", < 4 => "Fair", < 8 => "Hard", < 15 => "Very hard", _ => "Brutal" };

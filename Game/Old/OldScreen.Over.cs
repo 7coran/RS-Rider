@@ -194,7 +194,7 @@ sealed partial class OldScreen
             else
             {
                 float next = float.MaxValue; string says = ""; void Soon(float at, string what) { if (at > me && at < next && at < me + 400) (next, says) = (at, what); }
-                foreach (var q in t.Route.Parts) if (q.What is Lies.Hill or Lies.Mud) Soon(q.From * t.Length, q.Name); foreach (var (q, a, _) in t.Asks) Soon(a, q.What == Lies.Foe ? Foes.Of(q.Name).Name : q.Name); float wind = t.Wind(P.Riding.Ahead) * 3.6f;
+                foreach (var q in t.Route.Parts) if (q.What is Lies.Hill or Lies.Mud) Soon(q.From * t.Length, q.Name); foreach (var (q, a, _) in t.Asks) Soon(a, q.What == Lies.Foe ? Foes.Of(q.Name).Name : q.Name); float wind = t.Wind(me, P.Riding.Ahead) * 3.6f;
                 said += says != "" ? $"In {(int)((next - me) / 10) * 10} m: {says}" : MathF.Abs(wind) > 7 ? $"Wind {MathF.Abs(wind):0} km/h {(wind > 0 ? "in your face" : "at your back")}" : t.On(Lies.Cart, me) is { } cart ? $"{cart.Name}: {cart.Much[0]:0} kg behind you" : "";
             }
         }

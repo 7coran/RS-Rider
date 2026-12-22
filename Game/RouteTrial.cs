@@ -85,6 +85,11 @@ public static class RouteTrial
             Console.WriteLine($"{r.Id,-20} {(r.Seals > 0 ? $"{r.Agility} + {r.Seals}s" : r.Agility),9} {t.Length / 1000,5:0.0} {t.LapEnds.Length,4} {t.Climb,5:0} {steep * 100,4:0}% {t.Asks.Count(a => a.Part.What != Lies.Foe),4} {t.Asks.Count(a => a.Part.What == Lies.Foe),4} | {RouteRide.Time(told.Easy),8} {RouteRide.Time(told.Silver),8} {RouteRide.Time(told.Gold),8} | {told.Pay.Lesson / Levels.Rate(r.Agility),4:0.0} min {told.Pay.Coins,7}  {told.Pay.First / Levels.Rate(r.Agility):0} min{(r.Prize is { } p ? $", {p.Count} {Items.Of(p.Item).Name}" : "")}");
             if (t.Asks.Length > 31) Wrong(r.Id + " asks for more than 31 things"); if (MathF.Abs(t.Length / 1000 - r.Km) > MathF.Max(0.6f, r.Km * 0.15f)) Wrong($"{r.Id} is {t.Length / 1000:0.0} km, not {r.Km}");
             if (!(told.Gold < told.Silver && told.Silver < told.Easy)) Wrong(r.Id + ": medals out of order");
+            for (int lap = 1; lap < t.LapEnds.Length && r.Km >= 3; lap++)
+            {
+                var (was, now) = (t.Legs.Where(l => l.Lap == lap - 1).Select(l => (l.Road, l.Forward)).ToHashSet(), t.Legs.Where(l => l.Lap == lap).ToArray()); float same = now.Where(l => was.Contains((l.Road, l.Forward))).Sum(l => l.End - l.Start) / now.Sum(l => l.End - l.Start);
+                if (same > 0.7f) Wrong($"{r.Id}: lap {lap + 1} is {same:P0} the lap before");
+            }
             for (int i = 1; i < t.Legs.Length; i++) { var (a, b) = (t.Legs[i - 1], t.Legs[i]); var (x, y) = (first.Roads.All[a.Road], first.Roads.All[b.Road]); if ((a.Forward ? x.To : x.From) != (b.Forward ? y.From : y.To)) Wrong(r.Id + ": a gap in the road"); }
         }
         if (args.Contains("-table")) { lines.ForEach(Console.WriteLine); return bad; }

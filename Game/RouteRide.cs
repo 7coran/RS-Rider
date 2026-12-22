@@ -110,6 +110,9 @@ public sealed class RouteRide
             bool thing = r.Finds.Length > 0 && Roll() < 0.3f; int count = Math.Max(1, _purse / n);
             Finds[i] = thing ? new(at, side, r.Finds[(int)(Roll() * r.Finds.Length) % r.Finds.Length] + r.Tier, 1 + (int)(Roll() * 2)) : new(at, side, "coins", count);
         }
+        // on market day somebody drops something behind every stall
+        for (int lap = 0; lap < Track.LapEnds.Length; lap++) if (Track.Happens[lap].What == Luck.Market)
+            Finds = [.. Finds, .. Finds.Where(f => Track.LapAt(f.At) == lap && Track.LapAt(f.At + 14) == lap).Select(f => f with { At = f.At + 14, Across = MathF.Sign(f.Across) * MathF.Min(MathF.Abs(f.Across), f.Across < 0 ? Track.Room(f.At + 14).Left : Track.Room(f.At + 14).Right), Item = "coins", Count = Math.Max(1, _purse / n) })];
         Array.Sort(Finds, (a, b) => a.At.CompareTo(b.At));
     }
 
@@ -200,7 +203,7 @@ public sealed class RouteRide
             string more = _bestLap < float.MaxValue && Clean && Track.SameLaps ? took < _bestLap ? $", {_bestLap - took:0.0} s faster" : $", {took - _bestLap:0.0} s slower" : "";
             if (Track.Route.Laps.Length > 1) more = "";
             _bestLap = MathF.Min(_bestLap, took);
-            if (_lap < ends.Length) Say($"Lap {_lap} of {ends.Length}: {Time(took)}{more}");
+            if (_lap < ends.Length) Say($"Lap {_lap} of {ends.Length}: {Time(took)}{more}{(Track.Happens[_lap].Says is { Length: > 0 } says ? ". " + says : "")}");
         }
     }
 

@@ -87,10 +87,16 @@ sealed class RouteDolls(Scene scene, Dolls dolls, Ground land, Moved moved, Folk
             _things.Cart(On(ride.At - Vector3.Normalize(way with { Y = 0 }) * far, high), way, kilos, p.Wheel, at => On(at, 0).Y);
         }
 
-        float wind = t.Route.Wind.Speed;
+        var luck = t.Now(r.Metres);
+        if (luck.What == Luck.Rain) for (int i = 0; i < 90; i++)
+        {
+            float at = time * 1.7f + i * 0.618f, part = at - MathF.Floor(at), seed = MathF.Floor(at) * 13 + i; var side = new Vector3(way.Z, 0, -way.X);
+            var c = ride.At + way * (MathF.Abs(MathF.Sin(seed * 12.9f)) * 14 - 2) + side * (MathF.Sin(seed * 7.7f) * 8) + Vector3.UnitY * (4.6f - part * 4.8f); b.Stick(c, c + new Vector3(0.03f, -0.42f, 0.02f), 0.006f, _air);
+        }
+        float wind = luck.Wind.Speed;
         if (wind > 0)
         {
-            float from = t.Route.Wind.From * MathF.PI / 180; var blows = -new Vector3(MathF.Sin(from), 0, MathF.Cos(from));
+            float from = luck.Wind.From * MathF.PI / 180; var blows = -new Vector3(MathF.Sin(from), 0, MathF.Cos(from));
             for (int i = 0; i < 16; i++)
             {
                 // each streak crosses the view, vanishes and begins again somewhere else

@@ -2,6 +2,8 @@
 #
 # route ID            name, says (at most 26 words), km, agility (level it opens at), seals, hour (day, dawn, dusk, night)
 # lap A B C           places to go through, joined by the shortest road; it closes by itself. Several laps follow one another and begin again
+# loop NAME A B C       before any route: places under one name, for laps as @NAME
+# hours dawn day dusk   instead of hour: one after another over the whole way
 # km                  as many whole laps as come closest
 # both                can also be ridden backwards once it is finished
 # wind 6 north        metres a second, and where it blows from
