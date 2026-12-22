@@ -1,0 +1,32 @@
+name Thoughts and Prayers Plus
+giver Lawrence
+tier 0
+teaches Prayer 12
+teaches Hitpoints 4
+gives food0 4
+gives coins 50
+
+talk Lawrence Ask Father Lawrence about the turnstile in the church
+  Lawrence: Prayer's a subscription now. The free one has adverts.
+  Lawrence: "Saradomin will be with you after this word from Lowe's Archery."
+  You: What do you get with premium?
+  Lawrence: He listens.
+
+bring bones 5 Bring Father Lawrence five bones. Rats are full of them
+  Lawrence: Perfect. From today these are the knuckles of Saint Barnaby.
+  You: One of them's got a tail.
+  Lawrence: He was a very HUMBLE saint. Here, bury the rest of him.
+  + bones 18
+
+hold Prayer 60 Pray at the church for a minute
+  Lawrence: Slowly. He can hear you panting, and He's asked me who it is.
+  Lawrence: And don't ask for better legs. It's all anybody asks for. Nobody mentions peace.
+
+talk Lawrence Ask Father Lawrence if anybody answered
+  Lawrence: We got a reply! "Your prayer is important to us."
+  You: Is that good?
+  Lawrence: You're ninth in the queue. Number eight's a crusade.
+  ? Cancel my subscription. -> prayer_cancelled
+    Lawrence: You have to do that in person. With Him. Most people wait till they're dead.
+  ? Upgrade me. -> prayer_premium
+    Lawrence: Bless you. The communion wine isn't going to replace itself. I've been thorough.

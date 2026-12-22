@@ -1,8 +1,11 @@
 namespace Rider.Rules;
 
 /// <summary>What the rider does in one tick. Effort is power divided by what this rider can hold for an hour, so 1 is equally hard for everybody.</summary>
+/// <param name="Cadence">Turns of the pedals a minute; on foot strides a minute, which is two steps each and so about the same number.</param>
 /// <param name="Steer">-1 left to 1 right.</param>
-public readonly record struct Pedal(float Effort, float Cadence, float Steer = 0, bool Eat = false, bool Special = false, bool Ok = false);
+/// <param name="OnFoot">Jogging in front of a camera rather than on the bike.</param>
+/// <param name="Knees">How high the knees come up on foot, 0 to 1: a jog is about 0.25, thighs level with the ground 1.</param>
+public readonly record struct Pedal(float Effort, float Cadence, float Steer = 0, bool Eat = false, bool Special = false, bool Ok = false, bool OnFoot = false, float Knees = 0);
 
 /// <summary>How hard riders are asked to work. The one place for these numbers.</summary>
 public static class Ride
@@ -16,6 +19,11 @@ public static class Ride
     public const float Push = 1.15f, PushMost = 40f;
     /// <summary>Hard minutes (effort of 0.95 and more) in one ride that count in full. After that harder pays no more than steady.</summary>
     public const float HardMinutes = 25f;
+
+    /// <summary>What feet do instead of heavy or quick pedals: knees at least this high, or at least so many strides a minute.</summary>
+    public const float HighKnees = 0.55f, QuickStrides = 85f;
+    /// <summary>A camera guesses effort more roughly than a trainer measures it, so every band is this much wider on foot at both ends.</summary>
+    public const float Rough = 0.04f;
 
     /// <summary>
     /// What an effort is worth. Rises less and less: a talk-while-you-ride 0.6 is worth 0.73 of an hour's best, 1.2 is worth 1.11.

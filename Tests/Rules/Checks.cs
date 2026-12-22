@@ -7,19 +7,21 @@ static class Checks
     static void Is(bool good, string what) { if (good) return; s_bad++; Console.WriteLine("WRONG  " + what); }
 
     /// <summary>Somebody of these levels and gear against a foe; how often they win.</summary>
-    public static (float Won, double Seconds, float Left) Try(Foe f, int level, int tier, Style style, Person who, int times = 40, int lost = 0)
+    public static int Prayers;
+    public static (float Won, double Seconds, float Left) Try(Foe f, int level, int tier, Style style, Person who, int times = 40, int lost = 0, bool all = false)
     {
         int won = 0; double time = 0; float left = 0;
         for (int i = 0; i < times; i++)
         {
             var h = Equal(level, tier, style); h.Seals = f.Needs; h.Counts["grudge " + f.Id] = lost;
+            if (all) { h.Warm = 1800; Hero.Add(h.Bank, "potion" + tier, 1); }
             var a = new Adventure(h, new Dictionary<string, Quest>(), (ulong)i * 77 + 5);
             a.Session.Seconds = 600;
             if (!a.Begin(f)) return (0, 0, 0);
             var fight = a.Fight!;
             while (a.Doing == Doing.Fighting && a.Session.Seconds < 6000) a.Step(who.Next(a));
             if (fight.Won) { won++; left += fight.Health / fight.MaxHealth; }
-            time += fight.Time;
+            time += fight.Time; if (fight.Prayed) Prayers++;
         }
         return (won / (float)times, time / times, left / Math.Max(1, won));
     }
@@ -33,10 +35,17 @@ static class Checks
         return h;
     }
 
-    public static int Run(IReadOnlyDictionary<string, Quest> quests)
+    public static int Run(IReadOnlyDictionary<string, Quest> quests, Clues clues, string riddles)
     {
         // levels
         for (int l = 1; l <= 99; l++) { Is(Levels.Of(Levels.Total(l)) == l, $"level {l}"); if (l > 1) Is(Levels.Of(Levels.Total(l) - 1) == l - 1, $"just short of level {l}"); }
+        Is(Levels.Total(2) == 83 && Levels.Total(10) == 1154 && Levels.Total(92) == 6_517_253 && Levels.Total(99) == 13_034_431, "not RuneScape's own curve");
+        for (int l = 1; l < 99; l++)
+        {
+            double takes = (Levels.Total(l + 1) - Levels.Total(l)) / Levels.Rate(l);
+            Is(Math.Abs(takes / Levels.Minutes(l) - 1) < 0.02, $"level {l} takes {takes:0.0} minutes and not {Levels.Minutes(l):0.0}");
+            Is(Levels.Rate(l + 1) / Levels.Rate(l) is > 1 and < 1.08 && Levels.Pays(l + 1, 50) > Levels.Pays(l, 50), $"what level {l} pays jumps");
+        }
         Is(Levels.Of(0) == 1 && Levels.Of(1e15) == 99, "ends of the levels");
         for (float e = 0.1f; e < 2; e += 0.1f) Is(Ride.Worth(e) > Ride.Worth(e - 0.1f), "harder is worth more");
         Is(Ride.Worth(1.2f) / Ride.Worth(0.6f) < 1.6f, "twice as hard must not be worth twice as much");
@@ -47,8 +56,20 @@ static class Checks
             float mean = w.Round.Sum(s => (s.Low + s.High) / 2 * s.Seconds) / w.Seconds;
             Is(mean < 0.92f, $"{w.Name}: {mean:0.00} on average is no way to spend an evening");
             foreach (var s in w.Round) Is(s.Low < 1.1f || s.Seconds <= 15, $"{w.Name}: {s.Call} is too hard for {s.Seconds} s");
+            foreach (var s in w.Round)
+            {
+                Is((s.Low + s.High) / 2 <= Ride.Push || s.Seconds <= Ride.PushMost, $"{w.Name}: {s.Call} asks too much for too long");
+                Is(s.Call.Split(' ').Length <= 3 && s.CallOnFoot.Split(' ').Length <= 3, $"{w.Name}: {s.Call} is too long to read");
+                Is(!Bikish(s.CallOnFoot + s.Ask(true)), $"{w.Name}: '{s.CallOnFoot}, {s.Ask(true)}' says nothing to feet");
+            }
+            Is(!Bikish(w.HowOnFoot), $"{w.Name}: '{w.HowOnFoot}' says nothing to feet");
             Is(w.Round.Any(s => s.Low <= 0.5f) || w.Round.All(s => s.High < 0.95f), $"{w.Name} has no rest");
         }
+
+        // no two of them feel the same: what legs are asked for, how long at a time and how hard
+        foreach (var a in Ways.All) foreach (var b in Ways.All) if (a.Skill < b.Skill) Is(Apart(a, b) > 0.09f, $"{a.Name} and {b.Name} are the same ride ({Apart(a, b):0.000})");
+        foreach (var j in Jobs.List) Is(Ways.All.Any(w => w.Skill == j.Skill) && j.In.All(i => Items.All.ContainsKey(i.Item)) && Items.All.ContainsKey(j.Out.Item), $"{j.Id} has no way of riding, or items that there are not");
+        Is(Jobs.List.Select(j => j.Id).Distinct().Count() == Jobs.List.Length, "two jobs of one name");
 
         // each style, ridden as asked, is worth about the same; equals win, those a step behind do not
         var usual = new Person("ordinary", 0.72f, 0.9f, 9);
@@ -57,25 +78,29 @@ static class Checks
             int tier = Tiers.For(f.Level); while (f.Boss && tier > 0 && Tiers.Seals(tier) > f.Needs) tier--;
             var rows = Enum.GetValues<Style>().Select(s => Try(f, f.Level, tier, s, usual)).ToArray();
             int low = Math.Max(1, Tiers.All[Math.Max(0, tier - 1)].Level);
-            var under = Try(f, low, Math.Max(0, tier - 1), Style.Melee, usual, 40, 99);
+            var under = Try(f, low, Math.Max(0, tier - 1), Style.Melee, usual, 40, 99, true);
             Console.WriteLine($"{f.Name,-28} level {f.Level,2}  equal: {string.Join("  ", rows.Select(r => $"{r.Won,4:P0} in {r.Seconds,3:0} s, {r.Left:P0} left"))}   a tier short (level {low}): {under.Won:P0} in {under.Seconds:0} s");
             Is(rows.All(r => r.Won >= (f.Boss ? 0.5f : 0.85f)), $"{f.Name} is too much for an equal");
-            if (f.Boss && f.Seal > 1) Is(under.Won <= 0.02f, $"{f.Name} falls to somebody a tier short");
+            if (f.Boss && f.Seal > 1) foreach (var style in Enum.GetValues<Style>()) { var u = Try(f, low, Math.Max(0, tier - 1), style, usual, 40, 99, true); Is(u.Won <= 0.02f, $"{f.Name} falls to somebody a tier short with {style}: {u.Won:P0}"); }
             Is(f.Level < 10 || rows.Max(r => r.Seconds) / rows.Min(r => r.Seconds) < 1.45f, $"{f.Name}: one style is far better than another");
         }
+        Feet(); Tired(); Fighting(quests); Trade(); Riddles(clues, riddles, quests); Leaves();
+
         var hero = Equal(99, 7, Style.Melee); hero.Seals = 3;
         Is(!new Adventure(hero, quests, 1).Begin(Foes.Of("gate8")), "the last boss opens without its seals");
         hero = new Hero(); Is(!hero.Give(new(Slot.Weapon, 5)) && hero.Attack < 10, "rune worn at level 1");
-        hero.Points[(int)Skill.Strength] = Levels.Total(99); hero.WearBest(); Is(hero.Worn[0, 0]!.Value.Tier == 0, "rune worn without seals");
+        hero.Points[(int)Skill.Attack] = Levels.Total(99); hero.WearBest(); Is(hero.Worn[0, 0]!.Value.Tier == 0, "rune worn without seals");
         hero.Seals = 4; hero.WearBest(); Is(hero.Worn[0, 0]!.Value.Tier == 5, "rune not worn with its seals");
 
         // the same pedalling, the same game
-        string Once() { var h = Equal(40, 3, Style.Magic); var a = new Adventure(h, quests, 42) { Depth = 30 }; var w = new Person("x", 0.75f, 0.9f, 4); for (int i = 0; i < 40000; i++) { if (a.Doing == Doing.Riding && i % 400 == 0) a.Begin(Foes.Of("bear")); a.Step(w.Next(a), 0.4f, 0.004f); } return Save.Text(h); }
+        string Once() { var h = Equal(40, 3, Style.Magic); foreach (var (i, n) in new[] { ("rune3", 900), ("potion3", 5), ("scroll1", 3) }) Hero.Add(h.Bank, i, n); var a = new Adventure(h, quests, 42, clues) { Depth = 30 }; a.Open(1); var w = new Person("x", 0.75f, 0.9f, 4); for (int i = 0; i < 40000; i++) { if (a.Doing == Doing.Riding && i % 400 == 0) a.Begin(Foes.Of("bear")); a.Step(w.Next(a), 0.4f, 0.004f); } return Save.Text(h); }
         Is(Once() == Once(), "two identical rides gave two games");
 
         // saving
         var kept = Equal(55, 5, Style.Ranged); kept.Marks.Add("x"); kept.Quests["a"] = 3; kept.Contract = "rat";
+        kept.Stance = Stance.Defensive; kept.Warm = 12.5; kept.BoostLeft = 300; kept.Boost = 0.04f; kept.Scroll = clues.Write(1, kept, () => 0.3f) with { Count = 2 }; kept.Bought["ore1"] = 7; kept.BoughtIn = 3; Hero.Add(kept.Bank, "hat_cone", 1); kept.Show("hat_cone");
         Is(Save.Text(Save.Read(Save.Text(kept))) == Save.Text(kept), "a save changes when it is read");
+        Is(Save.Read(Save.Text(kept)) is { Stance: Stance.Defensive, Warm: 12.5, BoostLeft: 300, Boost: 0.04f, BoughtIn: 3, Scroll: { Kind: 1, Count: 2 } } read && read.Shown["hat"] == "hat_cone" && read.Bought["ore1"] == 7, "a save forgets something");
         string dir = Directory.CreateTempSubdirectory().FullName, file = Path.Combine(dir, "me.rider");
         Is(Save.Load(file) == null, "no save is no save");
         for (int i = 1; i <= 5; i++) { kept.Metres = i; Save.Write(file, kept); }
@@ -93,7 +118,179 @@ static class Checks
             for (int i = 0; i < 100 && !a.Journal.Finished(q.Id); i++) { var (_, s, _) = a.Journal.Running.First(); if (s.Aim == Aim.Bring) Hero.Add(h.Bank, s.What, s.Count); a.Tell(s.Aim, s.What, s.Count); }
             Is(a.Journal.Finished(q.Id), $"{q.Id} cannot be finished");
         }
+        var points = QuestText.Read("a", "giver Cook\ntier 4\nteaches Fishing 10\n\ntalk Cook Hello\n"); Is(points.Points == 3 && QuestText.Read("b", "points 5\n\ntalk Cook Hello\n").Points == 5, "quest points");
+        var done = new Hero(); done.Quests["a"] = -1; Is(new Journal(done, new Dictionary<string, Quest> { ["a"] = points }).Points == 3, "finished quests give no points");
         Console.WriteLine(s_bad == 0 ? $"All good, {quests.Count} quests" : $"{s_bad} wrong");
         return s_bad == 0 ? 0 : 1;
+    }
+
+    static bool Bikish(string s) { string l = s.ToLowerInvariant(); return new[] { "rpm", "gear", "pedal", "seat", "saddle", "wheel", "slow legs" }.Any(l.Contains); }
+    /// <summary>How differently two ways are ridden over ten minutes, in effort and legs.</summary>
+    static float Apart(Way a, Way b)
+    {
+        float sum = 0;
+        static float Spin(Stretch s) => s.Legs switch { Legs.Heavy => -0.3f, Legs.Quick => 0.3f, _ => 0 };
+        for (int t = 0; t < 600; t++) { var (x, y) = (a.At(t), b.At(t)); sum += MathF.Abs((x.Low + x.High - y.Low - y.High) / 2) + MathF.Abs(Spin(x) - Spin(y)); }
+        return sum / 600;
+    }
+
+    /// <summary>Everything that can be ridden can be jogged, and neither pays clearly better.</summary>
+    static void Feet()
+    {
+        double Learns(Job j, bool feet)
+        {
+            double sum = 0;
+            for (int seed = 0; seed < 4; seed++)
+            {
+                var h = Equal(j.Level, 0, Style.Melee); foreach (var (i, n) in j.In) Hero.Add(h.Bank, i, 9999 * n);
+                var a = new Adventure(h, new Dictionary<string, Quest>(), 5); a.Session.Seconds = 600; a.Begin(j);
+                var who = new Person("", 0.72f, 0.9f, 20 + seed, feet);
+                for (int i = 0; i < 20 * 60 * 15; i++) { if (a.Doing != Doing.Working) { a.PutAway(); a.Begin(j); } a.Step(who.Next(a)); if (a.Work is { } w) sum += w.In ? 1 : 0; }
+                s_points += h.Points[(int)j.Skill] - Levels.Total(j.Level);
+            }
+            return sum / (4 * 20 * 60 * 15);
+        }
+        foreach (var w in Ways.All)
+        {
+            var job = Jobs.List.First(j => j.Skill == w.Skill && j.Level == 1);
+            s_points = 0; double inBike = Learns(job, false), bike = s_points; s_points = 0; double inFeet = Learns(job, true), feet = s_points;
+            Console.WriteLine($"{w.Name,-20} in it {inBike:P0} on the bike, {inFeet:P0} on foot; feet learn {feet / bike:0.00} of what wheels do");
+            Is(feet / bike is > 0.88 and < 1.12 && inFeet > 0.6 && inBike > 0.6, $"{w.Name}: feet and wheels are not paid alike");
+        }
+        var runs = new Person("", 0.72f, 0.9f, 9, true); var rides = new Person("", 0.72f, 0.9f, 9);
+        double most = 0, least = 9;
+        foreach (var f in Foes.List) foreach (var style in Enum.GetValues<Style>())
+        {
+            int tier = Tiers.For(f.Level); while (f.Boss && tier > 0 && Tiers.Seals(tier) > f.Needs) tier--;
+            var (a, b) = (Try(f, f.Level, tier, style, rides, 20), Try(f, f.Level, tier, style, runs, 20));
+            Is(b.Won >= (f.Boss ? 0.5f : 0.85f), $"{f.Name} is too much for an equal on foot with {style}: {b.Won:P0}");
+            if (f.Level < 5) continue;
+            double takes = b.Seconds / a.Seconds; most = Math.Max(most, takes); least = Math.Min(least, takes);
+            Is(takes is > 0.85 and < 1.18, $"{f.Name}, {style}: on foot it takes {takes:0.00} times as long");
+        }
+        Console.WriteLine($"Fights on foot take {least:0.00} to {most:0.00} of the bike's time");
+        // and feet have to do it, not just be there
+        var heavy = Ways.Mine.Round[0]; var quick = Ways.Craft.Round[0];
+        Is(!heavy.Fits(new(0.8f, 80, OnFoot: true, Knees: 0.25f)) && heavy.Fits(new(0.8f, 80, OnFoot: true, Knees: 0.7f)) && !heavy.Fits(new(0.8f, 90)) && heavy.Fits(new(0.8f, 60)), "heavy work doesn't mind the knees");
+        Is(!quick.Fits(new(0.65f, 78, OnFoot: true)) && quick.Fits(new(0.65f, 88, OnFoot: true)) && !quick.Fits(new(0.65f, 85)) && quick.Fits(new(0.65f, 100)), "quick work doesn't mind the feet");
+    }
+    static double s_points;
+
+    /// <summary>A tired evening is no lost evening, and what helps then does nothing for those who do without.</summary>
+    static void Tired()
+    {
+        var tired = new Person("", 0.62f, 0.75f, 4); var usual = new Person("", 0.72f, 0.9f, 9);
+        float worst = 1; string to = "";
+        foreach (var f in Foes.List.Where(f => !f.Boss)) { var t = Try(f, f.Level, Tiers.For(f.Level), Style.Melee, tired, 40); if (t.Won < worst) (worst, to) = (t.Won, f.Name); Is(t.Won >= 0.8f, $"{f.Name} beats a tired equal: {t.Won:P0}"); }
+        Prayers = 0; int n = 0; foreach (var f in Foes.List.Where(f => !f.Boss)) { Try(f, f.Level, Tiers.For(f.Level), Style.Melee, usual, 40); n += 40; }
+        Console.WriteLine($"Tired equals win at least {worst:P0}{(to == "" ? "" : " (" + to + ")")}; ordinary ones needed a prayer in {Prayers} of {n} fights");
+        Is(Prayers < n / 20, "prayer wins ordinary riders their fights");
+        foreach (var f in Foes.List.Where(f => f.Boss)) { int tier = Math.Min(Tiers.For(f.Level), f.Needs + 1); var t = Try(f, f.Level, tier, Style.Melee, tired, 20, 5, true); Is(t.Won >= 0.5f, $"{f.Name} never falls to a tired equal, whatever they learn: {t.Won:P0}"); }
+    }
+
+    static void Fighting(IReadOnlyDictionary<string, Quest> quests)
+    {
+        Is(new Hero().Combat == 3 && Equal(99, 7, Style.Melee).Combat == 126, $"combat levels go from {new Hero().Combat} to {Equal(99, 7, Style.Melee).Combat}");
+        // the stance says who learns, and Hitpoints always get their third
+        foreach (var style in Enum.GetValues<Style>()) foreach (var stance in Enum.GetValues<Stance>())
+        {
+            var h = Equal(30, 3, style); h.Stance = stance; var before = (double[])h.Points.Clone();
+            var a = new Adventure(h, quests, 9); var who = new Person("", 0.72f, 0.9f, 1); a.Begin(Foes.Of("bear"));
+            while (a.Doing == Doing.Fighting) a.Step(who.Next(a));
+            var got = Enum.GetValues<Skill>().Where(s => s != Skill.Agility && h.Points[(int)s] > before[(int)s]).ToHashSet();
+            Skill[] wants = style == Style.Melee ? [stance switch { Stance.Accurate => Skill.Attack, Stance.Aggressive => Skill.Strength, _ => Skill.Defence }] : stance == Stance.Defensive ? [Hero.Of(style), Skill.Defence] : [Hero.Of(style)];
+            Is(got.SetEquals([.. wants, Skill.Hitpoints]), $"{style}, {stance} teaches {string.Join(", ", got)}");
+            if (style == Style.Melee) Is(Math.Abs((h.Points[(int)Skill.Hitpoints] - before[(int)Skill.Hitpoints]) / (h.Points[(int)wants[0]] - before[(int)wants[0]]) - 1 / 3.0) < 0.02, "Hitpoints don't learn a third");
+        }
+        // attack is the gate, strength alone is not enough
+        var arm = new Hero { Seals = 8 }; arm.Learn(Skill.Strength, 1e9); Is(!arm.MayWear(new(Slot.Weapon, 1)), "strength opens a sword"); arm.Learn(Skill.Attack, 1e9); Is(arm.MayWear(new(Slot.Weapon, 7)), "attack doesn't");
+        Is(arm.Has("cape_Attack") == 1 && arm.Has("cape_Magic") == 0 && arm.Show("cape_Attack") && arm.Shown["cape"] == "cape_Attack" && !arm.Show("cape_Magic"), "no cape at 99");
+        // a potion and a fire: felt, and not needed
+        var plain = Equal(50, 4, Style.Melee); float was = plain.Attack; Hero.Add(plain.Bag, "potion4", 1); Is(plain.Drink() && plain.Attack / was is > 1.02f and < 1.08f && plain.Potion == null, "a potion does nothing or too much");
+        var warm = Equal(1, 0, Style.Melee); Hero.Add(warm.Bank, "log0", 3); var w = new Adventure(warm, quests, 1); w.Begin(Jobs.Of("fire0")); var legs = new Person("", 0.72f, 0.9f, 1);
+        for (int i = 0; i < 20 * 120 && w.Doing == Doing.Working; i++) w.Step(legs.Next(w)); Is(warm.Warm > 200 && warm.Warmth > 0 && warm.Has("log0") == 0, "a fire doesn't warm");
+        // arrows are used up and are worth it
+        var bow = Equal(50, 4, Style.Ranged); Hero.Add(bow.Bank, "arrow4", 500); var shoots = new Adventure(bow, quests, 9); shoots.Begin(Foes.Of("bear")); while (shoots.Doing == Doing.Fighting) shoots.Step(legs.Next(shoots)); Is(bow.Has("arrow4") is < 500 and > 400, $"{500 - bow.Has("arrow4")} arrows for one bear");
+        // falling where it counts: three things stay, the rest is gone, and what is worn never
+        var falls = Equal(20, 2, Style.Melee); falls.Bag.Clear(); foreach (var (i, n) in new[] { ("relic2", 2), ("relic1", 2), ("ore2", 9), ("coins", 5000), ("food2", 4) }) Hero.Add(falls.Bag, i, n); Hero.Add(falls.Bank, "ore2", 50);
+        int worn = falls.Owned.Count, lost = falls.Fall(); Is(falls.Bag.Count == 2 && falls.Bag["relic2"] == 2 && falls.Bag["relic1"] == 1 && falls.Owned.Count == worn && falls.Bank["ore2"] == 50 && lost > 5000, $"falling leaves {string.Join(", ", falls.Bag)}");
+        // contracts can be bought out of
+        var clerk = Equal(40, 3, Style.Melee); clerk.Bank["coins"] = 100_000; var c = new Adventure(clerk, quests, 3); c.NewContract(); int price = c.SwapPrice; Is(price > 0 && c.SwapContract() && clerk.Has("coins") == 100_000 - price && clerk.Contract != null, "a contract can't be swapped");
+    }
+
+    static void Trade()
+    {
+        foreach (var i in Items.All.Values.Where(Exchange.Trades)) Is(Exchange.Bid(i.Id) < Exchange.Ask(i.Id) && i.Value > 0, $"{i.Id} is bought at {Exchange.Ask(i.Id)} and sold at {Exchange.Bid(i.Id)}");
+        // nothing above anybody's level or seals, whatever they pay
+        foreach (int level in new[] { 1, 15, 35, 55, 80, 99 }) for (int seals = 0; seals <= 8; seals += 2)
+        {
+            var h = Equal(level, 0, Style.Melee); h.Seals = seals; h.Bank["coins"] = 1_000_000_000;
+            int best = Tiers.For(level); while (Tiers.Seals(best) > seals) best--;
+            foreach (var i in Items.All.Values) if (i.Kind != Kind.Look && Exchange.Left(h, i.Id) > 0) Is(Tiers.For(i.Level) <= best || i.Level <= level && Tiers.Seals(Tiers.For(i.Level)) <= seals, $"level {level} with {seals} seals can buy {i.Id}");
+            foreach (var slot in Enum.GetValues<Slot>()) foreach (var style in Enum.GetValues<Style>()) for (int t = 0; t < 8; t++) if (Exchange.Offers(h, new Gear(slot, t, style))) Is(t <= best && t < 7, $"level {level} with {seals} seals can buy tier {t}");
+        }
+        var rich = Equal(60, 0, Style.Melee); rich.Bank["coins"] = 1_000_000_000;
+        int n = Exchange.Left(rich, "ore3"); Is(n == 30 && Exchange.Buy(rich, "ore3", n) && !Exchange.Buy(rich, "ore3"), "the limit doesn't hold"); rich.Seconds += 4 * 3600; Is(Exchange.Left(rich, "ore3") == 30, "the limit never ends");
+        Is(Exchange.Buy(rich, new Gear(Slot.Weapon, 5)) && rich.Worn[0, 0]!.Value.Tier == 5 && !Exchange.Buy(rich, new Gear(Slot.Body, 5)), "more than one piece of gear in four hours"); Is(!Exchange.Buy(rich, "relic3") && !Exchange.Buy(rich, "scroll1") && !Exchange.Buy(rich, "hat_cone"), "what is found can be bought");
+        var poor = new Hero(); Is(!Exchange.Buy(poor, "ore0") && !Exchange.Sell(poor, "ore0") && Exchange.Sell(poor, "food0", 2) && poor.Has("coins") == 2 * Exchange.Bid("food0"), "a poor rider trades wrongly");
+        // no loop of buying, working and selling pays better than going to the rocks
+        for (int t = 0; t < 8; t++)
+        {
+            float Wage(Job j) { float m = j.Out.Item == "coins" ? j.Out.Count : Exchange.Bid(j.Out.Item) * j.Out.Count; foreach (var (i, c) in j.In) m -= Exchange.Ask(i) * c; return m / j.Each * 60; }
+            float rock = Wage(Jobs.Of("mine" + t));
+            foreach (var j in Jobs.List.Where(j => j.Level == Tiers.All[t].Level && j.Skill != Skill.Prayer)) Is(Wage(j) < rock * 2.2f, $"{j.Id} pays {Wage(j):0} coins a minute, the rocks {rock:0}");
+        }
+    }
+
+    static void Riddles(Clues clues, string text, IReadOnlyDictionary<string, Quest> quests)
+    {
+        ulong dice = 99; float Roll() { dice ^= dice << 13; dice ^= dice >> 7; dice ^= dice << 17; return (dice >> 40) / (float)(1 << 24); }
+        int looks = 0, all = 0; long coins = 0;
+        foreach (int level in new[] { 1, 25, 50, 90 }) for (int kind = 0; kind < 4; kind++) for (int i = 0; i < 50; i++)
+        {
+            var h = Equal(level, Tiers.For(level), Style.Melee); h.Seals = Math.Clamp(level / 12, 0, 8);
+            var a = new Adventure(h, quests, (ulong)(i * 31 + kind), clues); Hero.Add(h.Bag, "scroll" + kind, 2);
+            Is(a.Open(kind) && !a.Open(kind), "two scrolls at once"); var s = h.Scroll!;
+            Is(s.Steps.Length is >= 3 and <= 5 && s.Steps.Distinct().Count() == s.Steps.Length, $"a scroll of {string.Join(", ", s.Steps)}");
+            for (int k = 0; k < 6 && a.Riddle is { } r; k++)
+            {
+                Is(r.From <= kind && (r.Aim != Aim.Kill || a.MayFight(Foes.Of(r.What)) && Foes.Of(r.What).Level <= h.Best + 3), $"{r.Id} is too much for level {level}");
+                if (r.Place != null && r.Aim != Aim.Ride) { for (int x = 0; x < r.Count; x++) a.Tell(r.Aim, r.What); Is(a.Riddle == r, $"{r.Id} can be done anywhere"); }
+                if (r.Place != null) a.Arrive(r.Place);
+                if (r.Aim != Aim.Ride) for (int x = 0; x < r.Count; x++) a.Tell(r.Aim, r.What);
+                a.Arrive("");
+            }
+            Is(h.Scroll == null && h.Counts["caskets"] == 1, $"a scroll has no end: {string.Join(", ", s.Steps)}");
+            foreach (var e in a.News.Where(e => e.What == What.Drop)) { Is(Items.All.ContainsKey(e.Who) && h.Has(e.Who) > 0, $"no such thing in a casket: {e.Who}"); if (Items.Of(e.Who).Kind == Kind.Look) looks++; if (e.Who == "coins") coins += e.Count; }
+            all++;
+        }
+        Is(looks / (float)all is > 0.14f and < 0.27f, $"{looks} of {all} caskets hold something to be seen in");
+        // another world: only what it has is asked for. A scroll with a riddle that is gone goes on without it
+        var other = new Clues(text, ["harbour"]); Is(other.All.Values.All(r => r.Place == null), "riddles about places that aren't there");
+        var old = new Hero { Scroll = new(0, ["gone", "up"]) }; var b = new Adventure(old, quests, 1, clues); Is(b.Riddle?.Id == "up", "a forgotten riddle stops everything"); b.Tell(Aim.Climb, "any", 15); Is(old.Scroll == null, "climbing isn't counted");
+        foreach (string bad in new[] { "a kill nobody 3\n  Hm", "a hold Smithing 60\n  Hm", "a talk Cook\n  Hm", "a ride square\n", "a climb any x\n  Hm", "a climb any 5\n  Hm\na climb any 6\n  Hm" }) try { Clues.Read(bad); Is(false, $"'{bad}' is taken for a riddle"); } catch (InvalidDataException) { }
+        Console.WriteLine($"{all} scrolls solved, {looks} looks, {coins / all} coins each; {clues.All.Count} riddles for this world");
+    }
+
+    static void Leaves()
+    {
+        foreach (var f in Foes.List)
+        {
+            var t = Drops.Of(f.Id);
+            foreach (var d in t.Often.Concat(t.Seldom)) Is(Items.All.ContainsKey(d.Item) && d.Count > 0 && d.Chance is > 0 and <= 1, $"{f.Id} leaves {d.Count} {d.Item}");
+            Is(t.Often.Length > 0 && t.Seldom.Length > 1 && (t.Rare != null ^ t.Wear != null) && (t.Rare == null || Items.Of(t.Rare).Kind == Kind.Look), $"{f.Id} has nothing to stay for");
+            if (t.Wear is { } g) Is(g.Tier <= Tiers.For(f.Level) && g.Prize, $"{f.Id} leaves gear from further on: {g.Name}");
+        }
+        Is(Drops.List.Select(t => t.Rare ?? t.Wear!.Value.Name).Distinct().Count() == Foes.List.Length, "two foes have the same rare thing");
+        // how long somebody waits for a rat's rare one, at worst
+        var waits = new List<int>();
+        for (int i = 0; i < 60; i++)
+        {
+            var h = Equal(60, 5, Style.Melee); var a = new Adventure(h, new Dictionary<string, Quest>(), (ulong)i * 7 + 1); int n = 0;
+            while (h.Has("bell_rat") == 0 && n < 1000) { a.Begin(Foes.Of("rat")); while (a.Doing == Doing.Fighting) a.Step(new(1, 90)); n++; }
+            waits.Add(n);
+        }
+        waits.Sort(); Console.WriteLine($"A squeaky rat takes {waits.Average():0} rats, for the unluckiest of 60 {waits[^1]}");
+        Is(waits.Average() is > 25 and < 65 && waits[^1] < 220, "rare things are too rare, or not");
     }
 }

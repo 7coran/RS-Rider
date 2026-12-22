@@ -10,7 +10,7 @@ public sealed record Choice(string Says, string Mark, Line[] After);
 /// <param name="What">Somebody, a place, a foe, an item or a skill, by the aim.</param>
 /// <param name="Hands">What the rider is given when the step is done, for the next one.</param>
 public sealed record Step(Aim Aim, string What, int Count, string Short, Line[] Lines, Choice[] Choices, (string Item, int Count)[] Hands);
-public sealed record Quest(string Id, string Name, string Giver, int Tier, (Skill Skill, int Level)[] Needs, string[] After, int Seals, Step[] Steps, (Skill Skill, int Minutes)[] Teaches, (string Item, int Count)[] Gives, Gear[] Wear);
+public sealed record Quest(string Id, string Name, string Giver, int Tier, (Skill Skill, int Level)[] Needs, string[] After, int Seals, Step[] Steps, (Skill Skill, int Minutes)[] Teaches, (string Item, int Count)[] Gives, Gear[] Wear, int Points = 1);
 
 /// <summary>
 /// Quests are text files (Content/quests, how to write one: its README). Riders hear the lines while they ride, nobody has to stop,
@@ -22,7 +22,7 @@ public static class QuestText
 
     public static Quest Read(string id, string text)
     {
-        string name = id, giver = ""; int tier = 0, seals = 0;
+        string name = id, giver = ""; int tier = 0, seals = 0, points = 0;
         List<(Skill, int)> needs = [], teaches = []; List<string> after = []; List<(string, int)> gives = []; List<Gear> wear = []; List<Step> steps = []; List<(string, int)> hands = [];
         List<Line> lines = [], own = []; List<Choice> choices = [];
         (Aim aim, string what, int count, string goal)? open = null;
@@ -71,6 +71,7 @@ public static class QuestText
                 case "name": name = s[5..]; break;
                 case "giver": giver = w[1]; break;
                 case "tier": tier = Number(w[1]); break;
+                case "points": points = Number(w[1]); break;
                 case "seals": seals = Number(w[1]); break;
                 case "after": after.AddRange(w[1..]); break;
                 case "needs": needs.Add((Enum.Parse<Skill>(w[1]), Number(w[2]))); break;
@@ -92,7 +93,7 @@ public static class QuestText
         }
         EndStep();
         if (steps.Count == 0) throw Bad("no steps");
-        return new(id, name, giver, tier, [.. needs], [.. after], seals, [.. steps], [.. teaches], [.. gives], [.. wear]);
+        return new(id, name, giver, tier, [.. needs], [.. after], seals, [.. steps], [.. teaches], [.. gives], [.. wear], points > 0 ? points : 1 + tier / 2);
     }
 
     /// <summary>All quests of a folder, checked against each other.</summary>
@@ -110,6 +111,8 @@ public sealed class Journal(Hero hero, IReadOnlyDictionary<string, Quest> all)
     public IReadOnlyDictionary<string, Quest> All => all;
     public bool Finished(string id) => hero.Quests.TryGetValue(id, out int s) && s < 0;
     public bool Open(Quest q) => !hero.Quests.ContainsKey(q.Id) && hero.Seals >= q.Seals && q.After.All(Finished) && q.Needs.All(n => hero[n.Skill] >= n.Level);
+    /// <summary>Quest points of all that is finished.</summary>
+    public int Points => all.Values.Where(q => Finished(q.Id)).Sum(q => q.Points);
     public IEnumerable<(Quest Quest, Step Step, int Count)> Running
     {
         get { foreach (var (id, s) in hero.Quests) if (s >= 0 && all.TryGetValue(id, out var q)) yield return (q, q.Steps[s], hero.Counts.GetValueOrDefault(id)); }
@@ -139,7 +142,7 @@ public sealed class Journal(Hero hero, IReadOnlyDictionary<string, Quest> all)
     /// <summary>Lessons are written in minutes of riding, so a quest is worth the same whenever it is done.</summary>
     void Reward(Quest q)
     {
-        foreach (var (skill, minutes) in q.Teaches) hero.Learn(skill, minutes * Levels.Rate(Math.Max(Tiers.All[q.Tier].Level, 1)));
+        foreach (var (skill, minutes) in q.Teaches) hero.Learn(skill, minutes * Levels.Pays(Tiers.All[q.Tier].Level, hero[skill]));
         foreach (var (item, n) in q.Gives) Hero.Add(hero.Bank, item, n);
         foreach (var g in q.Wear) hero.Give(g);
     }

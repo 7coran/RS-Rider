@@ -9,12 +9,14 @@ public static class Save
     const int Version = 1, Kept = 3;
     sealed record Kit(Slot Slot, int Tier, Style Style, bool Prize);
     sealed record File1(int Version, string Name, Dictionary<string, double> Points, SortedDictionary<string, int> Bag, SortedDictionary<string, int> Bank, List<Kit> Owned, Style Style, int Seals,
-        SortedDictionary<string, int> Killed, SortedDictionary<string, int> Quests, SortedDictionary<string, int> Counts, SortedSet<string> Marks, string? Contract, int ContractLeft, double Metres, double Climbed, double Seconds, string At);
+        SortedDictionary<string, int> Killed, SortedDictionary<string, int> Quests, SortedDictionary<string, int> Counts, SortedSet<string> Marks, string? Contract, int ContractLeft, double Metres, double Climbed, double Seconds, string At,
+        Stance Stance, double Warm, double BoostLeft, float Boost, Scroll? Scroll, SortedDictionary<string, int>? Bought, int BoughtIn, SortedDictionary<string, string>? Shown);
 
     public static string Text(Hero h)
     {
         string body = JsonSerializer.Serialize(new File1(Version, h.Name, Enum.GetValues<Skill>().ToDictionary(s => s.ToString(), s => h.Points[(int)s]), h.Bag, h.Bank, h.Owned.ConvertAll(g => new Kit(g.Slot, g.Tier, g.Style, g.Prize)), h.Style, h.Seals,
-            h.Killed, h.Quests, h.Counts, h.Marks, h.Contract, h.ContractLeft, h.Metres, h.Climbed, h.Seconds, h.At));
+            h.Killed, h.Quests, h.Counts, h.Marks, h.Contract, h.ContractLeft, h.Metres, h.Climbed, h.Seconds, h.At,
+            h.Stance, h.Warm, h.BoostLeft, h.Boost, h.Scroll, h.Bought, h.BoughtIn, h.Shown));
         return Sum(body) + "\n" + body;
     }
     static string Sum(string body) => Convert.ToHexString(Crc32.Hash(System.Text.Encoding.UTF8.GetBytes(body)));
@@ -25,12 +27,14 @@ public static class Save
         if (line < 0 || Sum(text[(line + 1)..]) != text[..line]) throw new InvalidDataException("The save is damaged");
         var f = JsonSerializer.Deserialize<File1>(text[(line + 1)..]) ?? throw new InvalidDataException("The save is empty");
         if (f.Version > Version) throw new InvalidDataException($"The save is from a newer game ({f.Version})");
-        var h = new Hero { Name = f.Name, Style = f.Style, Seals = f.Seals, Contract = f.Contract, ContractLeft = f.ContractLeft, Metres = f.Metres, Climbed = f.Climbed, Seconds = f.Seconds, At = f.At };
+        var h = new Hero { Name = f.Name, Style = f.Style, Seals = f.Seals, Contract = f.Contract, ContractLeft = f.ContractLeft, Metres = f.Metres, Climbed = f.Climbed, Seconds = f.Seconds, At = f.At,
+            Stance = f.Stance, Warm = f.Warm, BoostLeft = f.BoostLeft, Boost = f.Boost, Scroll = f.Scroll, BoughtIn = f.BoughtIn };
         h.Bag.Clear();
         // a skill or thing this game no longer knows is left out rather than losing the rider
         foreach (var (s, p) in f.Points) if (Enum.TryParse(s, out Skill skill)) h.Points[(int)skill] = p;
         foreach (var (from, to) in new[] { (f.Bag, h.Bag), (f.Bank, h.Bank) }) foreach (var (i, n) in from) if (Items.All.ContainsKey(i)) to[i] = n;
-        foreach (var (from, to) in new[] { (f.Killed, h.Killed), (f.Quests, h.Quests), (f.Counts, h.Counts) }) foreach (var (i, n) in from) to[i] = n;
+        foreach (var (from, to) in new[] { (f.Killed, h.Killed), (f.Quests, h.Quests), (f.Counts, h.Counts), (f.Bought ?? [], h.Bought) }) foreach (var (i, n) in from) to[i] = n;
+        foreach (var (at, look) in f.Shown ?? []) if (Items.All.ContainsKey(look)) h.Shown[at] = look;
         foreach (string m in f.Marks) h.Marks.Add(m);
         foreach (var k in f.Owned) if (k.Tier < Tiers.All.Length) h.Give(new(k.Slot, k.Tier, k.Style, k.Prize));
         return h;

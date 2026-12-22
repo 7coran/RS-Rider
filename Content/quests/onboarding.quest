@@ -1,0 +1,35 @@
+name Knives Are Week Three
+giver Katrine
+tier 1
+needs Defence 4
+teaches Thieving 14
+teaches Strength 8
+gives coins 300
+
+talk Katrine Ask Katrine about joining the Black Arm gang
+  Katrine: Welcome to organised crime. Here's your lanyard.
+  You: I thought there'd be knives.
+  Katrine: Knives are week three. Week one is values. We have five, and one of them's "candour".
+  Katrine: Let's break the ice. Rob the market, then tell us a fun fact about yourself.
+
+hold Thieving 75 Steal from the stalls in the square
+  Katrine: Log every theft by Friday. If it's not in the ledger, it's just stealing.
+  You: What's the fun fact for?
+  Katrine: Blackmail, mostly.
+
+kill thug 4 Beat four muggers
+  Katrine: Those muggers are freelance. No training, no pension, stabbing at half our rate.
+  Katrine: Break something small. Then give them a leaflet, we're hiring.
+
+talk Baraek Ask Baraek why two gangs have half a shield each
+  Baraek: That's no feud. It's a TIMESHARE. The Phoenix gang get odd weekends.
+  You: What good is half a shield?
+  Baraek: Twelve men found out.
+  Baraek: The lawyers have a whole one each.
+
+talk Katrine Tell Katrine about the shield
+  Katrine: They want both halves together? After what they called me in the group chat?
+  ? Merge. Fire half of everyone. -> gang_merged
+    Katrine: Two hundred families, right before winter. God, and it's LEGAL.
+  ? Keep the feud going. -> gang_feud
+    Katrine: Quite right. Without an enemy people start asking about the accounts.

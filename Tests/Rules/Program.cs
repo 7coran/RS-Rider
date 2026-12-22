@@ -5,20 +5,40 @@ using Rider.Tests;
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 string root = AppContext.BaseDirectory; while (!Directory.Exists(Path.Combine(root, "Content"))) root = Path.GetDirectoryName(root)!;
 var quests = QuestText.Folder(Path.Combine(root, "Content/quests"));
+// the places of any world will do: the riddles are asked by their ids, and nothing here knows a map
+var nodes = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Directory.GetFiles(Path.Combine(root, "Content/world"), "*.world.json").Order(StringComparer.Ordinal).First())).RootElement.GetProperty("nodes").EnumerateObject().Select(n => n.Name).ToArray();
+string riddles = File.ReadAllText(Path.Combine(root, "Content/clues/riddles.txt"));
+var clues = new Clues(riddles, nodes);
+int seed = args.Length > 1 && int.TryParse(args[^1], out int own) ? own : 5;     // "pace 7" plays the same riders with other luck
 if (args.Contains("pace"))
 {
-    var riders = new[] { new Person("relaxed, half watching a film", 0.62f, 0.75f, 1), new Person("ordinary", 0.72f, 0.9f, 2), new Person("trains hard", 0.82f, 0.97f, 3) };
-    Parallel.ForEach(riders, w =>
+    var riders = new (Person, Style)[]
     {
-        var p = new Pace(w, quests, 45, 5); p.Play(400);
+        (new Person("relaxed, half watching a film", 0.62f, 0.75f, 1), Style.Melee), (new Person("ordinary", 0.72f, 0.9f, 2), Style.Melee), (new Person("trains hard", 0.82f, 0.97f, 3), Style.Melee),
+        (new Person("ordinary, on foot", 0.72f, 0.9f, 2, true), Style.Melee), (new Person("ordinary, with a bow", 0.72f, 0.9f, 2), Style.Ranged), (new Person("ordinary, with a staff", 0.72f, 0.9f, 2), Style.Magic),
+    };
+    int bad = 0;
+    Parallel.ForEach(args.Contains("one") ? riders[1..2] : riders, r =>
+    {
+        var (w, style) = r;
+        var p = new Pace(w, quests, clues, 45, seed, style); p.Play(400);
+        double hours = p.Hours; string skills = string.Join(", ", Enum.GetValues<Skill>().Select(s => $"{s} {p.Hero[s]}")), head =
+            $"\n{w.Name}: {hours:0} hours, {p.Rides} rides of 45 minutes, {p.Hero.Metres / 1000:0} km, {p.Hero.Climbed:0} m up, hard {p.Hard / Math.Max(p.All, 1):P0} of the time, {p.Tried} tries at bosses, {p.Lost} of {p.Fought} fights lost"
+            + $"\n  most often to {string.Join(", ", p.LostTo.OrderByDescending(l => l.Value).Take(5).Select(l => $"{l.Key} {l.Value}"))}"
+            + $"\n  sold for {p.Earned:N0}, bought {p.Bought} things for {p.Paid:N0}, {p.Hero.Has("coins"):N0} coins left, {p.Hero.Counts.GetValueOrDefault("caskets")} caskets, {p.Hero.Owned.Count(g => g.Prize)} cursed pieces, combat {p.Hero.Combat}"
+            + "\n  " + string.Join(", ", p.Spent.OrderByDescending(s => s.Value).Select(s => $"{s.Key} {s.Value:0.0} h"));
+        bool good = p.Hero.Seals == 8 && hours >= 90 && p.Hard / p.All < 0.25 && (w.Usual != 0.72f || hours is >= 100 and <= 130);
+        p.Spent.Clear(); double more = p.Everything(70, 700);
         lock (riders)
         {
-            Console.WriteLine($"\n{w.Name}: {p.Hours:0} hours, {p.Rides} rides of 45 minutes, {p.Hero.Metres / 1000:0} km, {p.Hero.Climbed:0} m up, hard {p.Hard / Math.Max(p.All, 1):P0} of the time, {p.Tried} tries at bosses, {p.Lost} fights lost");
+            if (!good) bad++;
+            Console.WriteLine((good ? "" : "\nWRONG") + head);
             foreach (var (h, what) in p.Diary) Console.WriteLine($"  {h,6:0.0} h  {what}");
+            Console.WriteLine("  " + skills);
+            Console.WriteLine($"  then every skill to 70: {more:0} h more, and all {quests.Count} quests about {Pace.Quests(quests.Values):0.0} h: {hours + more + Pace.Quests(quests.Values):0} h in all{string.Concat(Enum.GetValues<Skill>().Where(s => p.Hero[s] < 70).Select(s => $", {s} only {p.Hero[s]}"))}");
             Console.WriteLine("  " + string.Join(", ", p.Spent.OrderByDescending(s => s.Value).Select(s => $"{s.Key} {s.Value:0.0} h")));
-            Console.WriteLine("  " + string.Join(", ", Enum.GetValues<Skill>().Select(s => $"{s} {p.Hero[s]}")));
         }
     });
-    return 0;
+    return bad;
 }
-return Checks.Run(quests);
+return Checks.Run(quests, clues, riddles);

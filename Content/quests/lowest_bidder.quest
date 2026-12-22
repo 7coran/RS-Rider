@@ -1,0 +1,42 @@
+name The Lowest Bidder
+giver Rovin
+tier 4
+seals 3
+after exact_change
+teaches Defence 18
+teaches Strength 16
+teaches Thieving 14
+gives coins 3400
+wear Drivetrain 4
+
+talk Rovin Ask Captain Rovin why the guards are packing
+  Rovin: We've been outsourced. The Black Knights put in a lower bid.
+  You: You guard the city AGAINST the Black Knights.
+  Rovin: Yes. They call it cutting out the middleman. I'm the middleman.
+
+talk Roald Ask King Roald about his new guards
+  Roald: Crime's down by half! They've stopped counting their own.
+  You: Your Grace, two of them are carrying your throne out.
+  Roald: That's the service charge.
+  Roald: And if I'm stabbed, somebody rings back within five working days.
+
+kill black_knight 5 End five black knights' contracts early
+  Rovin: Give them their notice. Pointy end first.
+  Black Knight: You can't hit me, I'm agency! I'm not even insured for this HAT!
+
+hold Thieving 180 Steal the knights' contract from the stalls, page by page
+  Rovin: It's four hundred pages. His Grace signed it because they gave him a pen.
+  Rovin: Page ninety says we have to train our replacements. I taught one to lean.
+
+talk Roald Read King Roald the small print
+  You: "The contractor shall own the walls, the wells, and the king's left foot."
+  Roald: The LEFT one? That's the one I kick people with!
+  ? Hire the old guards back. -> guards_back
+    Roald: On half pay, naturally. They've proved they can live without it.
+  ? Outsource the king. -> king_outsourced
+    Roald: Ha! Who'd be king for less than... Rovin, put your hand down.
+
+talk Rovin Tell Captain Rovin he's got his job back
+  Rovin: My own job, and I had to interview. "Where do you see yourself in five years?"
+  You: What did you say?
+  Rovin: "Over there." I pointed at the wall. They said I lacked ambition.

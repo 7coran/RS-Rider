@@ -21,6 +21,8 @@ public sealed record Foe(string Id, string Name, int Level, float Seconds, float
 {
     public float Health => Fight.Dps(Fight.Par(Level)) * Seconds;
     public bool Boss => Seal > 0;
+    /// <summary>The combat level to show over its head: a rider with the same number is about its equal.</summary>
+    public int Combat => 1 + (int)(Level * 1.15f);
 }
 
 public static class Foes
@@ -52,7 +54,7 @@ public static class Foes
         new("champion", "Skeleton champion", 70, 90, 0.45f, 12, All, Style.Melee),
         new("gate6", "Bruin, Off His Meds", 74, 330, 0.95f, 12, All, Style.Melee, 6, 5, "RAWR. Sorry. Reflex."),
         new("foreman", "Giant foreman", 79, 95, 0.45f, 12, All, Style.Ranged),
-        new("gate7", "The Triplets", 84, 380, 1.0f, 11, All, Style.Ranged, 7, 6, "Mum says it's OUR turn on the bike."),
+        new("gate7", "The Triplets", 84, 400, 1.06f, 11, All, Style.Ranged, 7, 6, "Mum says it's OUR turn on the bike."),
         new("gate8", "The Headwind", 92, 440, 1.05f, 11, All, Style.Magic, 8, 7, "I have been in your face since the day you started."),
     ];
     static readonly Dictionary<string, Foe> s_by = List.ToDictionary(f => f.Id);

@@ -1,0 +1,34 @@
+name On the Money
+giver Roald
+tier 1
+needs Defence 8
+teaches Strength 12
+teaches Defence 10
+gives food1 8
+gives coins 400
+
+talk Roald Ask King Roald about the toll booth
+  Roald: I put a toll on the road to the Wilderness. People pay ME to go and get murdered!
+  Roald: Then the man charged me. ME! I said, that's my face on the coin.
+  You: What did he say?
+  Roald: "Then you'll have one on you." I'd never touched one! I had to be held.
+
+bring coins 60 Bring King Roald sixty coins in change
+  Roald: Look how SMALL they are. Is that really my chin?
+  You: You could just sack him.
+  Roald: He asked for that in writing, and then he charged me for the ink.
+
+talk Rovin Ask Captain Rovin for some guards
+  Rovin: My lads face dragons. They're not facing a man with a clipboard.
+  Rovin: He did a funeral last week. Charged the coffin as a caravan.
+  Rovin: Swings the barrier like a club, too. When it comes down, stop pedalling.
+
+kill gate1 1 Beat the Toll Collector at the edge of the Wilderness
+  Toll Collector: One bicycle. Two wheels. That'll be two vehicles.
+  You: Do you take teeth?
+  Toll Collector: Only in multiples of five.
+
+talk Roald Tell King Roald the road is free
+  You: It's done. Anybody can use the road now.
+  Roald: ANYBODY? For nothing? Good god, no. Put a smaller man in the booth.
+  Roald: And keep the sixty coins somewhere safe. I've licked most of them.
