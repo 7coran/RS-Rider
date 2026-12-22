@@ -31,7 +31,7 @@ sealed partial class OldScreen
         if (P.Time - _gave > 2) { _gave = P.Time; _gives.Clear(); foreach (var q in G.Journal.Offers) _gives.Add(q.Giver); }
         // the ground: a click on it rides there
         float down = 0; Vector3 ground = default; { float px = D.X / (float)W * 2 - 1, py = 1 - D.Y / (float)Tall * 2; var ray = Vector3.Normalize(_eye.Ahead + _eye.Right * (px / _eye.Fx) + _eye.Up * (py / _eye.Fy)); down = ray.Y; if (ray.Y < -0.03f) ground = _eye.At + ray * MathF.Min(90, (P.Riding.At.Y - _eye.At.Y) / ray.Y); }
-        List<Option> all = []; if (P.Offer != null && P.Said == null) all.Add(new(P.Offer, "", P.Go));
+        List<Option> all = []; if (P.Offer != null && P.Said == null) all.Add(P.Offer.StartsWith("Talk to ") ? new("Talk-to", Cap(P.Offer[8..]), P.Go, Tint.Person) : new(P.Offer, "", P.Go));
         // whoever and whatever stands under the mouse
         bool busy = G.Fight != null; foreach (var (s, at) in busy ? [] : _stand)
         {
@@ -59,7 +59,7 @@ sealed partial class OldScreen
         }
     }
     /// <summary>Whether a name there would lie under one of the interface's own parts.</summary>
-    bool Under(int x, int y, int wide) => y < 40 || y > Tall - 40 || x - wide / 2 < 174 && y < 214 || x + wide / 2 > W - 176 && y < 178 || x + wide / 2 > PX && y > PY - 4 || x - wide / 2 < ChatW && y > Tall - 168 || Pane != Pane.None && x > WX - 30 && x < WX + PaneW + 30;
+    bool Under(int x, int y, int wide) => y < 40 || y > Tall - 40 || x - wide / 2 < 174 && y < 214 || x + wide / 2 > PX - 64 && y < 210 || Math.Abs(x - (W / 2 - 40)) < 150 + wide / 2 && y < 148 || x + wide / 2 > PX && y > PY - 4 || x - wide / 2 < ChatW && y > Tall - 168 || Pane != Pane.None && x > WX - 30 && x < WX + PaneW + 30;
     (int X, int Y, double At, bool Thing) _click = (0, 0, -10, false);
     string Look(Spot s) => s.Kind switch { "foe" => Foes.Of(s.What) is var f && f.Says != "" ? f.Says : $"Fighting level {Foes.Of(s.What).Level}. It hasn't noticed you. Yet.", "talk" => $"It's {s.What}. {(_gives.Contains(s.What) ? "They have something on their mind." : "They look busy looking busy.")}", "bank" => "Your money is safe here. So they say.", _ => s.Say + "." };
 

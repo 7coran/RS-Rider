@@ -61,8 +61,9 @@ sealed partial class OldScreen
     public void Show(Pane pane, string? which)
     {
         _scroll = 0; if (pane == Pane.Routes) P.Menu.Open(); if (pane == Pane.Guide && which != null) _skill = Enum.Parse<Skill>(which, true); if (pane == Pane.Journal) _quest = which ?? G.Journal.Running.Select(r => r.Item1.Id).FirstOrDefault(""); if (pane == Pane.Diary) _chapter = which ?? G.Diaries!.All[0].Id; if (pane == Pane.Shop && which != null) _shopTab = int.Parse(which); if (pane == Pane.Workout) _workout = 6; if (pane == Pane.Lamp) _lamp = Math.Max(0, Array.FindIndex(H.Lamps, n => n > 0));
-        Pane = pane;
+        (Pane, _posed) = (pane, true);
     }
+    bool _posed;
     public void Open(Tab t) { Tab = t; _picked = null; _spell = null; D.Forget(); }
     /// <summary>Esc: shuts what is open, or goes to the bags.</summary>
     /// <returns>False when there was nothing left to shut.</returns>
@@ -83,7 +84,7 @@ sealed partial class OldScreen
     void Paint()
     {
         if (P.Menu.Shown) Pane = Pane.Routes; else if (Pane == Pane.Routes) Pane = Pane.None;
-        if (Pane is Pane.Bank or Pane.Shop && P.Here?.Kind is not ("bank" or "exchange") && P.Speed > 1) Pane = Pane.None;
+        if (Pane is Pane.Bank or Pane.Shop && P.Here?.Kind is not ("bank" or "exchange") && P.Speed > 1 && !_posed) Pane = Pane.None;
         D.Walks = (P.Sheet || P.Menu.Shown) && G.Doing is Doing.Riding or Doing.Working && !P.Menu.Shown;
         D.Begin(_hand, _clock);
         D.Aside = true;

@@ -140,7 +140,7 @@ sealed partial class OldScreen
         for (int i = Math.Max(0, from / line - 1); i < all.Count && i * line - from < h; i++)
         {
             var (text, colour, does, right) = all[i]; int ly = y + 3 + i * line - from; if (ly < y - line) continue; bool on = does.Length > 0 && D.Row(x + 3, ly, 167, line, y + 1, y + h - 1, does);
-            D.Text(D.Plain, text, x + 6, ly + 1, on ? Tint.White : colour); if (right != null) D.Right(D.Small, right, x + 168, ly + 1, on ? Tint.White : Tint.Yellow);
+            D.Text(D.Plain, text, x + 6, ly + 1, on ? Tint.White : colour); if (right != null) D.Right(D.Small, right, x + 168, ly + 3, on ? Tint.White : Tint.Yellow);
         }
         C.Clip(PX + 25, PY + 37, 190, 261);
     }
@@ -303,7 +303,7 @@ sealed partial class OldScreen
     void Company(int x, int y)
     {
         Title("Company", x, y); var r = P.Routes; D.Sunk(x + 2, y + 26, 186, 178); int ly = y + 31;
-        void Say(string who, string far, bool there) { D.Text(D.Plain, who, x + 7, ly, Tint.White); D.Right(D.Small, far, x + 183, ly, there ? Tint.Green : Tint.Red); ly += 16; }
+        void Say(string who, string far, bool there) { D.Text(D.Plain, who, x + 7, ly, Tint.White); D.Right(D.Small, far, x + 183, ly + 2, there ? Tint.Green : Tint.Red); ly += 16; }
         if (r.Now == RouteRide.Stage.On && r.Clean)
         {
             void Gap(string who, float? s) { if (s is { } g) Say(who, g >= 0 ? $"{g:0} s behind you" : $"{-g:0} s ahead", g >= 0); }

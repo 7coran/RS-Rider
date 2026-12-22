@@ -38,7 +38,7 @@ sealed partial class OldScreen
     {
         var all = H.Bank.Where(b => s_bank[_bankTab].Holds(Items.Of(b.Key))).OrderByDescending(b => b.Key == "coins").ThenBy(b => Items.Of(b.Key).Kind).ThenBy(b => b.Key.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7')).ThenBy(b => b.Key).ToArray(); double worth = H.Bank.Sum(b => b.Key == "coins" ? b.Value : (double)Exchange.Bid(b.Key) * b.Value);
         D.Window(x, y, PaneW, PaneH, $"The Bank of Varrock <ffffff>({N(worth)} gp)</>", Shut);
-        for (int i = 0; i < s_bank.Length; i++) { int n = i, tx = x + 46 + i * 44; bool on = i == _bankTab; D.Raised(tx, y + 36, 41, 38, D.Over(tx, y + 36, 41, 38)); if (on) C.Fill(tx + 2, y + 38, 37, 36, 0x6A5C48); if (i == 0) D.Middle(D.Large, "All", tx, y + 45, 41, Tint.Orange); else C.Mid(Art[s_bank[i].Icon], tx, y + 36, 41, 38); D.Place(tx, y + 36, 41, 38, new Option("View", s_bank[i].Name, () => (_bankTab, _scroll) = (n, 0))); }
+        for (int i = 0; i < s_bank.Length; i++) { int n = i, tx = x + 46 + i * 44; bool on = i == _bankTab; D.Raised(tx, y + 36, 41, 38, D.Over(tx, y + 36, 41, 38)); if (on) C.Fill(tx + 2, y + 38, 37, 36, 0x6A5C48); if (i == 0) D.Middle(D.Bold, "All", tx, y + 48, 41, Tint.Orange); else C.Mid(Art[s_bank[i].Icon], tx, y + 36, 41, 38); D.Place(tx, y + 36, 41, 38, new Option("View", s_bank[i].Name, () => (_bankTab, _scroll) = (n, 0))); }
         int top = y + 78, h = 200; D.Sunk(x + 9, top, PaneW - 18, h); int rows = (all.Length + 7) / 8; D.Scroll("bank", ref _scroll, x + 11, top + 2, PaneW - 22, h - 4, rows * 38 + 6); C.Clip(x + 11, top + 2, PaneW - 40, h - 4);
         for (int i = 0; i < all.Length; i++)
         {
@@ -47,7 +47,7 @@ sealed partial class OldScreen
             D.Row(ix, iy, 36, 32, top + 2, top + h - 2, [.. does]);
         }
         C.Whole(); D.Text(D.Plain, $"{all.Length} kinds", x + 14, y + 290, Tint.Orange); D.Text(D.Plain, $"Bags: {H.Load:0.0} of {H.Room:0} kg", x + 14, y + 304, Tint.Orange);
-        D.Button(x + 214, y + 286, 126, 32, "Deposit inventory", false, "Deposit", "inventory", () => { foreach (var (id, n) in H.Bag.ToArray()) Deposit(id, n); }); D.Button(x + 346, y + 286, 126, 32, "Pack something to eat", false, "Withdraw", "food", () => G.Pack());
+        D.Button(x + 214, y + 286, 126, 32, "Deposit inventory", false, "Deposit", "inventory", () => { foreach (var (id, n) in H.Bag.ToArray()) Deposit(id, n); }); D.Button(x + 346, y + 286, 126, 32, "Pack food", false, "Withdraw", "food", () => G.Pack());
     }
 
     int _shopTab; static readonly string[] s_shops = ["Goods", "Gear", "Looks"];
@@ -63,7 +63,7 @@ sealed partial class OldScreen
         }
         else
         {
-            var goods = Items.All.Keys.Where(i => Exchange.Offers(H, i) && Items.Of(i).Kind == Kind.Look == (_shopTab == 2)).OrderBy(i => Items.Of(i).Kind).ThenBy(i => i).ToArray(); D.Scroll("shop", ref _scroll, x + 11, top + 2, PaneW - 22, h - 4, (goods.Length + 7) / 8 * 47 + 6); C.Clip(x + 11, top + 2, PaneW - 40, h - 4);
+            var goods = Items.All.Keys.Where(i => Exchange.Offers(H, i) && Items.Of(i).Kind == Kind.Look == (_shopTab == 2)).OrderBy(i => Items.Of(i).Kind).ThenBy(i => i).ToArray(); D.Scroll("shop", ref _scroll, x + 11, top + 2, PaneW - 22, h - 4, (goods.Length + 7) / 8 * 47 + 6); C.Clip(x + 11, top + 2, PaneW - 40, h - 4); if (goods.Length == 0) D.Middle(D.Plain, "You own everything they have. Congratulations?", x, top + 90, PaneW - 20, Tint.Orange);
             for (int i = 0; i < goods.Length; i++)
             {
                 int ix = x + 38 + i % 8 * 50, iy = top + 6 + i / 8 * 47 - _scroll; if (iy < top - 44 || iy > top + h) continue; string id = goods[i]; int left = Exchange.Left(H, id), ask = Exchange.Ask(id); D.Thing(id, 1, ix, iy, false, 255, left > 0 ? 255 : 110); D.Middle(D.Small, D_Pile(ask), ix - 6, iy + 32, 48, left > 0 ? Tint.Yellow : Tint.Red);
@@ -82,7 +82,7 @@ sealed partial class OldScreen
         var s = _skill; int level = H[s]; D.Window(x, y, PaneW, PaneH, $"{s}", Shut); C.Show(Art[Big1(s)], x + 12, y + 5); D.Text(D.Plain, $"Level {level}", x + 44, y + 11, Tint.Yellow);
         int bx = x + PaneW - 128, by = y + 36; D.Text(D.Bold, "Skills", bx, by, Tint.Orange); for (int i = 0; i < Order.Length; i++) { var k = Order[i]; int px = bx + i % 4 * 28, py = by + 18 + i / 4 * 28; D.Raised(px, py, 27, 27, D.Over(px, py, 27, 27)); if (k == s) C.Fill(px + 2, py + 2, 23, 23, 0x8A2418, 200); C.Mid(Art[Small1(k)], px, py, 27, 27); D.Place(px, py, 27, 27, new Option("View", $"{k}", () => (_skill, _scroll) = (k, 0))); }
         // the numbers a level moves, now and at the next one
-        var rows = Unlocks.Numbers(H, s); int ny = by + 194; D.Text(D.Small, "What it does", bx, ny, Tint.Orange); D.Right(D.Small, "now, next", x + PaneW - 14, ny, Tint.Orange); foreach (var (name, now, next) in rows.Take(5)) { ny += 14; string v = next == "" || next == now ? now : $"{now}, {next}"; D.Right(D.Small, v, x + PaneW - 14, ny, Tint.White); string cut = name; while (D.Small.Wide(cut) > 108 - D.Small.Wide(v) && cut.Length > 3) cut = cut[..^1]; D.Text(D.Small, cut == name ? name : cut.TrimEnd() + ".", bx, ny, 0xC8B898); }
+        var rows = Unlocks.Numbers(H, s); int ny = by + 194; D.Text(D.Small, "Effect", bx, ny, Tint.Orange); D.Right(D.Small, "now, next", x + PaneW - 14, ny, Tint.Orange); foreach (var (named, now, next) in rows.Take(5)) { ny += 14; string name = named.StartsWith("Points a minute") ? "XP a minute" : named.StartsWith("Hours of it") ? "Hours to pet" : named; string v = next == "" || next == now ? now : $"{now}, {next}"; D.Right(D.Small, v, x + PaneW - 14, ny, Tint.White); string cut = name; while (D.Small.Wide(cut) > 108 - D.Small.Wide(v) && cut.Length > 3) cut = cut[..^1]; D.Text(D.Small, cut == name ? name : cut.TrimEnd() + ".", bx, ny, 0xC8B898); }
         int top = y + 36, h = PaneH - 46, w = PaneW - 148; D.Sunk(x + 9, top, w, h); List<(int Level, string Text)> all = []; for (int l = 1; l <= Levels.Most; l++) foreach (string t in Unlocks.At(s, l)) all.Add((l, t));
         List<(int Level, string[] Lines)> lines = [.. all.Select(a => (a.Level, D.Plain.Break(a.Text, w - 66).ToArray()))]; int high = lines.Sum(l => l.Lines.Length * 14 + 8) + 4;
         if (_scroll == 0 && _guide != s) { int at = 0; foreach (var l in lines) { if (l.Level > level) break; at += l.Lines.Length * 14 + 8; } _scroll = Math.Max(0, at - 80); } _guide = s;
@@ -180,7 +180,7 @@ sealed partial class OldScreen
         if (tier >= Tiers.All.Length) { D.Wrapped(D.Plain, $"{now!.Value.Name}. There is nothing better than this.", rx, ry, rw, Tint.White); return; }
         var to = new Gear(_slot, tier, style); var (parts, skill) = Jobs.Recipe(to); var gate = _slot switch { Slot.Weapon => Hero.Gate(style), Slot.Body or Slot.Helm => Skill.Defence, _ => Skill.Agility }; Piece(to, rx, ry); D.Wrapped(D.Plain, to.Name, rx + 44, ry + 2, rw - 44, Tint.Yellow); D.Text(D.Small, $"Power {to.Power:0}{(now is { } old ? $", {to.Power - old.Power:0} more" : "")}", rx + 44, ry + 18 + (D.Plain.Wide(to.Name) > rw - 44 ? 10 : 0), Tint.White); ry += 44;
         void Need(string icon, string what, bool ok) { C.Mid(Art[icon], rx, ry - 2, 18, 16); D.Text(D.Plain, what, rx + 22, ry, ok ? Tint.Green : 0xFF5030); ry += 17; }
-        Need(Small1(gate), $"{gate} {Tiers.All[tier].Level} to wear it", H[gate] >= Tiers.All[tier].Level); Need(Small1(skill), $"{skill} {Jobs.Makes(to)} to make it", H[skill] >= Jobs.Makes(to)); if (Tiers.Seals(tier) > 0) Need("skull", $"{Tiers.Seals(tier)} seals", H.Seals >= Tiers.Seals(tier));
+        Need(Small1(gate), $"{gate} {Tiers.All[tier].Level} to wear it", H[gate] >= Tiers.All[tier].Level); Need(Small1(skill), $"{skill} {Jobs.Makes(to)} to make it", H[skill] >= Jobs.Makes(to)); if (Tiers.Seals(tier) > 0) Need("skull", $"{Tiers.Seals(tier)} seal{(Tiers.Seals(tier) == 1 ? "" : "s")}", H.Seals >= Tiers.Seals(tier));
         ry += 4; int kx = rx; foreach (var (item, m) in parts) { C.Show(Art[item], kx, ry); D.Text(D.Small, $"{Math.Min(9999, H.Has(item))}/{m}", kx, ry + 33, H.Has(item) >= m ? Tint.Green : 0xFF5030); if (D.Place(kx, ry, 44, 46, new Option("Find", Name(item), () => { if (Jobs.Making(item) is { } j && Where(j) is { } at) { P.Lead(at); P.Put($"{Name(item)}: {j.Skill}. The way is on your map."); } else P.Put($"{Name(item)}: somebody carries it. Ask them firmly."); }))) D.Tip(Name(item)); kx += 56; } ry += 54;
         bool may = H.CanMake(to); D.Wrapped(D.Small, may ? "Ride to the smithy: it is ready to be made." : $"The Exchange would want {N(Exchange.Ask(H, to))} coins for one.", rx, ry, rw, Tint.Grey, true, false, 13);
     }
@@ -217,7 +217,7 @@ sealed partial class OldScreen
         var t = P.Training; var w = t.All[Math.Clamp(_workout, 0, t.All.Count - 1)]; float ftp = P.Bike.Rider.FtpInUse; D.Window(x, y, PaneW, PaneH, w.Name, Shut); D.Sunk(x + 9, y + 36, PaneW - 18, 90); float whole = w.Seconds, most = 1.3f; int gx = x + 16, gw = PaneW - 32, gy = y + 120; float at = 0;
         // the workout as a picture: how long, how hard
         foreach (var b in w.Blocks) { int a = gx + (int)(at / whole * gw), z = gx + (int)((at + b.Seconds) / whole * gw); for (int px = a; px < z; px++) { float e = b.Free ? 1.1f : b.At((px - a + 0.5f) / Math.Max(1, z - a) * b.Seconds); int bh = (int)(Math.Min(e, most) / most * 76), ink = b.Free ? 0xB040B0 : e < 0.55f ? 0x8A8A8A : e < 0.76f ? 0x3E7BD0 : e < 0.91f ? 0x35A045 : e < 1.06f ? 0xE0C020 : e < 1.21f ? 0xE07A20 : 0xD02A20; C.Fill(px, gy - bh, px == z - 1 && z - a > 3 ? 0 : 1, bh, ink); } at += b.Seconds; }
-        int ly = y + 134 + D.Wrapped(D.Plain, w.About + (w == t.Today ? " Today's idea for you." : ""), x + 16, y + 134, PaneW - 32, Tint.White) + 6; var told = Training.Told(w, ftp, P.Now.OnFoot); for (int i = 0; i < told.Count && ly + i / 2 * 14 < y + 270; i++) D.Text(D.Plain, told[i], x + 16 + i % 2 * 234, ly + i / 2 * 14, Tint.Orange);
+        int ly = y + 134 + D.Wrapped(D.Plain, w.About + (w == t.Today ? " Today's idea for you." : ""), x + 16, y + 134, PaneW - 32, Tint.White) + 6; var told = Training.Told(w, ftp, P.Now.OnFoot); bool two = told.Count > 9 && told.All(t => D.Plain.Wide(t) < 226); for (int i = 0; i < told.Count; i++) { int ty = ly + (two ? i / 2 : i) * 14; if (ty < y + 268) D.Text(D.Plain, told[i], x + 16 + (two ? i % 2 * 234 : 0), ty, Tint.Orange); }
         D.Middle(D.Small, $"{whole / 60:0} minutes. Ridden as asked it is worth {whole / 60 * Training.Pays:0} minutes of lessons in {string.Join(" and ", Training.Lessons)}, on top.", x, y + 278, PaneW, Tint.Yellow); D.Button(x + 164, y + 294, 160, 26, t.Run != null ? "Stop the workout" : "Ride it", false, t.Run != null ? "Stop" : "Start", w.Name, () => { if (t.Run != null) t.Leave(); else t.Begin(w); Shut(); P.Sheet = false; });
     }
     void Routes1(int x, int y)
@@ -236,7 +236,7 @@ sealed partial class OldScreen
     Vector2 _mapAt; float _mapZoom = 2.4f; bool _mapOpen; (int X, int Y)? _pullFrom; Vector2 _pullAt;
     void Map()
     {
-        int x = 20, y = 14, w = W - PanelW - 40, h = Tall - 28; D.Window(x, y, w, h, P.Roads.Name == "gielinor" ? "World Map: Varrock and the Wilderness" : "World Map", Shut); int mx = x + 9, my = y + 36, mw = w - 18, mh = h - 46; C.Fill(mx, my, mw, mh, 0x3E4F24); C.Clip(mx, my, mw, mh);
+        int x = 4, y = 4, w = PX - 8, h = Tall - 8; D.Window(x, y, w, h, P.Roads.Name == "gielinor" ? "World Map: Varrock and the Wilderness" : "World Map", Shut); int mx = x + 9, my = y + 36, mw = w - 18, mh = h - 46; C.Fill(mx, my, mw, mh, 0x3E4F24); C.Clip(mx, my, mw, mh);
         if (!_mapOpen) { _mapAt = new(P.Riding.At.X, P.Riding.At.Z); _mapOpen = true; } bool over = D.Over(mx, my, mw, mh); if (over && D.Hand.Wheel != 0) _mapZoom = Math.Clamp(_mapZoom * MathF.Pow(1.2f, D.Hand.Wheel), 1, 7);
         if (over && D.Hand.Pressed) (_pullFrom, _pullAt) = ((D.X, D.Y), _mapAt); if (!D.Hand.Down && !D.Hand.Pressed) _pullFrom = null; if (_pullFrom is { } pf && D.Hand.Down) _mapAt = _pullAt - new Vector2(D.X - pf.X, -(D.Y - pf.Y)) / _mapZoom;
         float cx = mx + mw / 2f, cy = my + mh / 2f; Vector2 To(Vector2 a) => new(cx + (a.X - _mapAt.X) * _mapZoom, cy - (a.Y - _mapAt.Y) * _mapZoom); bool In(int px, int py) => px >= mx && py >= my && px < mx + mw && py < my + mh;
@@ -249,10 +249,10 @@ sealed partial class OldScreen
             var at = To(new(s.At.X, s.At.Z)); int px = (int)at.X, py = (int)at.Y; if (!In(px, py)) continue; string? sign = s.Kind == "talk" ? _gives.Contains(s.What) ? "map_quest" : null : Sign(s) ?? "map_foe"; if (sign != null) C.Mid(Art[sign], px - 8, py - 8, 16, 16); else C.Show(Art["dot_npc"], px - 2, py - 2); var spot = s;
             if (D.Place(px - 7, py - 7, 14, 14, new Option("Lead me to", Called(s), () => P.Lead(spot), s.Kind is "talk" or "foe" ? Tint.Person : Tint.Object))) D.Tip(s.Kind == "foe" ? $"{Called(s)} (level-{Foes.Of(s.What).Combat})" : _gives.Contains(s.What) ? $"{Called(s)}\nhas something for you" : Called(s)); else if (_mapZoom > 3.4f && s.Kind != "talk") D.Middle(D.Small, Called(s), px - 60, py + 9, 120, Tint.White);
         }
-        if (_mapZoom > 1.8f) for (int i = 0; i < P.Roads.At.Length; i++) { var at = To(new(P.Roads.At[i].X, P.Roads.At[i].Z)); string sign = P.Roads.Signs[i]; if (In((int)at.X, (int)at.Y) && (i % 3 == 0 || _mapZoom > 3)) D.Middle(D.Small, sign, (int)at.X - 60, (int)at.Y - 16, 120, 0xF0E0B0); }
+        if (_mapZoom > 1.8f) for (int i = 0; i < P.Roads.At.Length; i++) { var at = To(new(P.Roads.At[i].X, P.Roads.At[i].Z)); string sign = P.Roads.Signs[i]; if (sign != "Fork" && In((int)at.X, (int)at.Y) && (i % 3 == 0 || _mapZoom > 3)) D.Middle(D.Small, sign, (int)at.X - 60, (int)at.Y - 16, 120, 0xF0E0B0); }
         if (P.Goal is { } g) { var at = To(new(g.At.X, g.At.Z)); C.Show(Art[P.Wish != null ? "map_flag" : "hint_arrow"], (int)at.X - (P.Wish != null ? 1 : 7), (int)at.Y - (P.Wish != null ? 13 : 26)); }
         { var at = To(new(P.Riding.At.X, P.Riding.At.Z)); var d = new Vector2(MathF.Sin(P.Riding.Yaw), -MathF.Cos(P.Riding.Yaw)); C.Disc((int)at.X, (int)at.Y, 5, 0); C.Disc((int)at.X, (int)at.Y, 4, Tint.White); C.Line(at, at + d * 10, 2, Tint.White); }
-        C.Whole(); C.Edge(mx - 1, my - 1, mw + 2, mh + 2, 0x0E0E0C); if (over && D.Hand.Right) { } D.Text(D.Small, "Drag to look about, wheel to come closer, click a place to be led there", x + 60, y + h - 9, Tint.White);
+        C.Whole(); C.Edge(mx - 1, my - 1, mw + 2, mh + 2, 0x0E0E0C); { const string how = "Drag to look about, wheel to come closer, click a place to be led there"; int hw = D.Small.Wide(how) + 12; C.Fill(mx + (mw - hw) / 2, my + mh - 18, hw, 15, 0, 150); D.Middle(D.Small, how, mx, my + mh - 16, mw, Tint.White); }
         if (P.Wish != null) D.Button(x + 12, y + 6, 90, 20, "Forget the way", false, "Forget", "the way", () => P.Lead((Spot?)null), D.Small);
     }
 }
