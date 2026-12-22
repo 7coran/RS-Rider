@@ -1,7 +1,7 @@
-const {chromium}=require('playwright'),fs=require('fs');const S=__dirname+'/../../dist/',X='/tmp/t/gpx';fs.rmSync(X,{recursive:true,force:true});fs.cpSync(S+'KICKR rides',X,{recursive:true});
+const {chromium}=require('playwright'),fs=require('fs');const S=__dirname+'/../../dist/',X='/tmp/t/gpx';fs.rmSync(X,{recursive:true,force:true});fs.cpSync(S+'RS Rider',X,{recursive:true});
 const m=JSON.parse(fs.readFileSync(X+'/manifest.json'));m.host_permissions=['<all_urls>'];m.permissions.push('tabs');fs.writeFileSync(X+'/manifest.json',JSON.stringify(m)); // test copy only: a toolbar press cannot be simulated
 (async()=>{const c=await chromium.launchPersistentContext('/tmp/t/gpp'+process.pid,{channel:'chromium',headless:true,viewport:{width:1100,height:650},args:['--disable-extensions-except='+X,'--load-extension='+X]});
-const html=fs.readFileSync(S+'KICKR rides/test.html','utf8');await c.route('**/*',r=>r.fulfill({contentType:'text/html',headers:{'content-security-policy':"script-src 'unsafe-inline'; style-src 'unsafe-inline'"},body:html}));
+const html=fs.readFileSync(S+'RS Rider/test.html','utf8');await c.route('**/*',r=>r.fulfill({contentType:'text/html',headers:{'content-security-policy':"script-src 'unsafe-inline'; style-src 'unsafe-inline'"},body:html}));
 const p=await c.newPage();p.on('pageerror',e=>console.log('ERR',e.message));const sw=c.serviceWorkers()[0]||await c.waitForEvent('serviceworker');
 const press=()=>sw.evaluate(async()=>{const [t]=await chrome.tabs.query({active:true,currentWindow:true});await toggle(t);return chrome.action.getBadgeText({tabId:t.id})});const ax=()=>p.evaluate(()=>navigator.getGamepads()[0]?.axes.map(v=>+v.toFixed(3)));const W=n=>p.waitForTimeout(n);
 for(const u of['https://play.runescape.com/','https://oldschool.runescape.com/x','https://www.jagex.com/']){await p.goto(u);console.log('blocked',u,await press(),'panel',await p.evaluate(()=>!!window.__kickrPad))}

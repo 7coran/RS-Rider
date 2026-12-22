@@ -23,7 +23,7 @@ class Race {
     if (this.told) return; this.told = true; return back ? 'You are riding the route backwards. Press U to turn around, or Back to route.' : 'You have left the route. Ride where you like, or press Back to route.';
   }
   place(prog) { this.pos.i = this.climbs.prev = prog; }
-  keyNow() { const s = this.session; return Ghost.key(s.name, this.set.scale, s.source, this.set.climbs && this.climbs.list.length); }
+  keyNow() { const s = this.session; return Ghost.key(s.name, (this.ride.tile || this.set.scale), s.source, this.set.climbs && this.climbs.list.length); }
   find() { const t = this.ride.trail; this.key = this.keyNow(); const g = t && this.ghosts[this.key]; this.ghost = g && g.n === t.n ? new Ghost(g) : null; }
   update(dt, prog, idle) { // returns a message for the rider, or nothing
     const r = this.ride, t = r.trail, s = this.session, set = this.set; if (!t || !s) return; const key = this.keyNow(); if (this.key !== key) { const rest = k => k.replace(/\|(trainer|test)(?=\||$)/, ''); s.mixed = rest(this.key) !== rest(key) || s.mixed; this.find(); } // changing the map scale or the climbs mid-ride spoils the time
@@ -47,9 +47,9 @@ class Race {
   line() { // the large line at the top: goblin, then climb, then ghost, then pace rider, then cabbages
     const c = this.chase, m = this.climbs.now, say = g => { const a = Math.abs(g); return a < .5 ? 'Level with your best' : a.toFixed(a < 10 ? 1 : 0) + ' s ' + (g < 0 ? 'ahead of' : 'behind') + ' your best'; }, t = this.ride.trail; if (!this.session || !t) return null; const step = t.length / t.n, haul = this.haul(), join = (...a) => a.filter(Boolean).join('. ');
     if (c.on) return { text: 'Goblin ' + Math.max(1, Math.round(c.gap)) + ' m ahead', small: c.effort < c.target * 1.1 ? 'Push past ' + Math.round(c.target * 1.25) + ' watts to catch it' : 'You are catching it', part: clampN(1 - c.gap / 35, 0, 1) };
-    if (m) { const g = this.climbs.gap(this.pos.i, this.time), n = m.c.b - m.c.a; return { text: m.c.name + ', ' + Math.max(1, Math.round((m.c.b - this.pos.i) * step * this.set.scale)) + ' m to go', small: g === null ? 'First time up: set the time to beat' : say(g) + ' climb', part: clampN((this.pos.i - m.c.a) / n, 0, 1), good: g !== null && g < -.5 }; }
+    if (m) { const g = this.climbs.gap(this.pos.i, this.time), n = m.c.b - m.c.a; return { text: m.c.name + ', ' + Math.max(1, Math.round((m.c.b - this.pos.i) * step * (this.ride.tile || this.set.scale))) + ' m to go', small: g === null ? 'First time up: set the time to beat' : say(g) + ' climb', part: clampN((this.pos.i - m.c.a) / n, 0, 1), good: g !== null && g < -.5 }; }
     if (this.ghost && this.set.ghost && this.time >= 3) { const g = this.ghost.gap(this.pos.i, this.time); return { text: say(g), small: join('Best ' + clock(this.ghost.best.total), haul), good: g <= -.5 }; }
-    if (this.pacer && this.time >= 3) { const d = Math.round((this.pacer.i - this.pos.i) * step * this.set.scale); return { text: Math.abs(d) < 2 ? 'Beside the pace rider' : 'Pace rider ' + Math.abs(d) + ' m ' + (d > 0 ? 'ahead' : 'behind'), small: join(this.mode === 1 ? 'Riding along with you' : 'Holding ' + this.mode + ' watts', haul), good: d < -1 }; }
+    if (this.pacer && this.time >= 3) { const d = Math.round((this.pacer.i - this.pos.i) * step * (this.ride.tile || this.set.scale)); return { text: Math.abs(d) < 2 ? 'Beside the pace rider' : 'Pace rider ' + Math.abs(d) + ' m ' + (d > 0 ? 'ahead' : 'behind'), small: join(this.mode === 1 ? 'Riding along with you' : 'Holding ' + this.mode + ' watts', haul), good: d < -1 }; }
     return haul ? { text: haul, small: 'Steer into them' } : null;
   }
 }

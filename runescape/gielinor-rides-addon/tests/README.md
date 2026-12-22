@@ -1,4 +1,4 @@
-# Checks for the KICKR rides add-on
+# Checks for the RS Rider add-on
 Run `python3 runescape/build.py` first, then each file with node. The browser ones use Playwright (if it is installed globally, set NODE_PATH to its folder) and write scratch files and screenshots to /tmp/t, so create that folder first. All use a stand-in page (mock.html) and simulated pedalling, never a real trainer or the real map page.
 
 - ride-core.js: ride, trigger and trainer code. Expect 18 lines starting "ok".
@@ -12,3 +12,4 @@ Run `python3 runescape/build.py` first, then each file with node. The browser on
 - race.js: ghost, chase and recording in the add-on. Expect no FAIL. Its connect step uses a stand-in for Bluetooth.
 - trainer-first.js: trainer connected before choosing a route, and a new ride after End ride. Expect 3 "ok".
 - extras-core.js and extras.js: cabbages, pace rider and boss climbs. Expect no FAIL.
+- long.js: rides every route start to finish without a browser, with checkpoints and climbs. Expect 8 "ok".

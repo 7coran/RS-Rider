@@ -1,4 +1,4 @@
-const {chromium}=require('playwright'),fs=require('fs');const S=__dirname+'/../../dist/',X='/tmp/t/rdx';fs.rmSync(X,{recursive:true,force:true});fs.cpSync(S+'KICKR rides',X,{recursive:true});
+const {chromium}=require('playwright'),fs=require('fs');const S=__dirname+'/../../dist/',X='/tmp/t/rdx';fs.rmSync(X,{recursive:true,force:true});fs.cpSync(S+'RS Rider',X,{recursive:true});
 const m=JSON.parse(fs.readFileSync(X+'/manifest.json'));m.host_permissions=['<all_urls>'];m.permissions.push('tabs');fs.writeFileSync(X+'/manifest.json',JSON.stringify(m));
 (async()=>{const c=await chromium.launchPersistentContext('/tmp/t/rdp'+process.pid,{channel:'chromium',headless:true,viewport:{width:640,height:480},args:['--disable-extensions-except='+X,'--load-extension='+X,'--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
 await c.route('**/*',r=>r.fulfill({contentType:'text/html',body:fs.readFileSync(__dirname+'/mock.html','utf8')}));const p=await c.newPage();p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',e=>console.log('C',e.text()));const sw=c.serviceWorkers()[0]||await c.waitForEvent('serviceworker');
