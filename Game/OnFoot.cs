@@ -55,6 +55,22 @@ public sealed class OnFoot : IDisposable
     public void Dispose() => Jogger.Dispose();
 }
 
+/// <summary>`-note FILE`: one line a second of a try-out, in numbers only. Says how well the camera follows and what it costs in frames.</summary>
+public sealed class FootNote(string file, OnFoot foot, BikeLink bike) : IDisposable
+{
+    readonly StreamWriter _to = new(file) { AutoFlush = true }; double _since; float _longest; int _frames, _pictures; string _trouble = ""; bool _begun; int _second;
+    public void Frame(float dt)
+    {
+        if (!_begun) { _begun = true; _to.WriteLine($"{Environment.ProcessorCount} threads, {Environment.OSVersion}\nsecond fps longest-ms camera pictures ms-each sight people light page step steps effort watts-kg cadence steer"); }
+        _since += dt; _frames++; _longest = Math.Max(_longest, dt); if (_since < 1) return;
+        var j = foot.Jogger; var s = j.Shown; var n = bike.Now; int seen = Math.Max(0, j.Pictures - _pictures); _pictures = j.Pictures;
+        if ((j.Trouble ?? "") != _trouble) { _trouble = j.Trouble ?? ""; _to.WriteLine("trouble: " + (_trouble == "" ? "over" : _trouble)); }
+        _to.WriteLine($"{++_second} {_frames / _since:0} {_longest * 1000:0} {(j.Watching ? "on" : "off")} {seen} {j.Took:0.0} {s.Sight} {s.People} {s.Light:0.00} {foot.Now} {j.Setup?.Part.ToString() ?? "-"} {j.Count} {n.Effort:0.00} {j.Working:0.0} {n.Cadence:0} {n.Steer:0.00}");
+        (_since, _frames, _longest) = (0, 0, 0);
+    }
+    public void Dispose() => _to.Dispose();
+}
+
 /// <summary>The setup on one screen, and while jogging the red dot with a small stick figure. The camera's picture itself is never shown or handed to the screen.</summary>
 sealed class FootScreen
 {

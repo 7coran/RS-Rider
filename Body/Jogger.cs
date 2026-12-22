@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Rider.Bike;
 using Rider.Body.Eyes;
 using Rider.Body.Gait;
@@ -34,6 +35,9 @@ public sealed class Jogger : IBody, IDisposable
     public string? Trouble { get { lock (gate) return trouble; } }
     /// <summary>Steps since the camera went on.</summary>
     public int Count { get { lock (gate) return counted; } }
+    /// <summary>Pictures looked at since the camera went on, and how long the last ones took, in milliseconds: for the diary of a try-out.</summary>
+    public int Pictures { get; private set; }
+    public float Took { get; private set; }
     /// <summary>Work in watts a kilogram just now, for the setup.</summary>
     public float Working { get { lock (gate) return work; } }
     /// <summary>The setup that runs, or null.</summary>
@@ -45,7 +49,7 @@ public sealed class Jogger : IBody, IDisposable
     public void Watch(Func<ICamera> open, string folder)
     {
         if (thread is { IsAlive: true }) return;
-        run = true; lock (gate) trouble = null;
+        run = true; (Pictures, Took) = (0, 0); lock (gate) trouble = null;
         thread = new(() =>
         {
             try
@@ -57,7 +61,7 @@ public sealed class Jogger : IBody, IDisposable
                     lock (gate) trouble = camera.Trouble;
                     if (!camera.Read(p)) { if (camera.Now - was > 1 && was >= 0) See(false, default, p, camera.Now, eyes); Thread.Sleep(4); continue; }
                     if (p.Time - was < .024 && p.Time >= was) continue; // thirty pictures a second are plenty
-                    was = p.Time; var ok = eyes.Look(p, out var s); s.Time = p.Time; See(ok, s, p, camera.Now, eyes);
+                    was = p.Time; var from = Stopwatch.GetTimestamp(); var ok = eyes.Look(p, out var s); Took += ((float)Stopwatch.GetElapsedTime(from).TotalMilliseconds - Took) * .1f; Pictures++; s.Time = p.Time; See(ok, s, p, camera.Now, eyes);
                 }
             }
             catch (Exception e) { lock (gate) trouble = "The camera part stopped: " + e.Message; }
