@@ -127,6 +127,7 @@ public sealed partial class Play
             case What.Bagged: Shout("Got the " + s_preys[e.Who[^1] - '0'], 2.5f); break;
             case What.Away: Tell("It got away. It'll tell its friends", 1); break;
             case What.Drained: Put("You have run out of prayer points. Bury bones, find an altar or a bank.", Channel.Game, "", Loot); break;
+            case What.Superior: var better = Foes.Better(Foes.Of(e.Who)); Shout("A superior foe has appeared!", 4); Put($"A superior foe has appeared: {better.Name}.", Channel.Game, "", 0xA00000); Put(better.Cry, Channel.Public, better.Name); break;
             case What.Points: Tell($"+{e.Count} bounty points", 1); break;
         }
     }

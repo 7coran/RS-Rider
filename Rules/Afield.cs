@@ -101,13 +101,13 @@ public sealed partial class Adventure
     {
         float one = Hero.Gift(s, Gift.Find) * (s == Skill.Mining && seconds < 10 ? 3 : 1);     // essence comes by the handful
         if (one is > 0 and < 1) one = 1 / one;
-        if (one > 0) { var f = Finds.Of(s); if (Lucky(f.Id + " " + s, one, Hero.Luck)) { Hero.Add(Hero.Bag, f.Id, 1); News.Add(new(What.Find, f.Id, 1, Skill: s, Worth: true)); Note(f.Id); Did(Deed.Find, "any"); } }
+        if (one > 0) { var f = Finds.Of(s); if (Lucky(f.Id + " " + s, one, Luck)) { Hero.Add(Hero.Bag, f.Id, 1); News.Add(new(What.Find, f.Id, 1, Skill: s, Worth: true)); Note(f.Id); Did(Deed.Find, "any"); } }
         if (seconds > 0) Pets1(s, seconds);
     }
     void Pets1(Skill s, double seconds) => Meets(Pets.Id(s), (float)(Pets.Hours(Hero[s]) * 3600 / (1 + Hero.Perk(Does.Pets))), Math.Max(1, (int)seconds));
     void Meets(string pet, float oneIn, int by)
     {
-        if (Hero.Got.Contains(pet) || !Lucky(pet, oneIn, Hero.Luck, by)) return;
+        if (Hero.Got.Contains(pet) || !Lucky(pet, oneIn, Luck, by)) return;
         Hero.Add(Hero.Bank, pet, 1); News.Add(new(What.Pet, pet, 1, Worth: true)); Note(pet);
     }
     void PetsAfter(Fight f, bool hired)
@@ -191,7 +191,7 @@ public sealed partial class Adventure
     bool Begin2(Job j) { var (patch, site) = (_patch, _site); if (Hero[j.Skill] < j.Level) return false; Leave(); (_patch, _site) = (patch, site); Work = Set(j); Doing = Doing.Working; return true; }
     /// <summary>What was worked at last.</summary>
     public Job? Last { get; private set; }
-    Work Set(Job j) => new(Last = j, Ways.Of(j), Hard, Hero[j.Skill]) { Groove = Hero.Perk(Does.Start, j.Skill), Wider = Hero.Perk(Does.Wide, j.Skill) };
+    Work Set(Job j) => new(Last = j, Ways.Of(j), Hero[j.Skill]) { Most = Held ? 0.75f : 1, Groove = Hero.Perk(Does.Start, j.Skill), Wider = Hero.Perk(Does.Wide, j.Skill) };
 
     void Dug(Job job)
     {
@@ -221,7 +221,7 @@ public sealed partial class Adventure
 
     bool Stalks(Job prey)
     {
-        Leave(); Hunt = new(Last = prey, Hard, Hero[Skill.Hunter], Hero.Gift(Skill.Hunter, Gift.Stalk)) { Wider = Hero.Perk(Does.Wide, Skill.Hunter) }; Doing = Doing.Hunting;
+        Leave(); Hunt = new(Last = prey, Hero[Skill.Hunter], Hero.Gift(Skill.Hunter, Gift.Stalk)) { Wider = Hero.Perk(Does.Wide, Skill.Hunter) }; Doing = Doing.Hunting;
         return true;
     }
     void Stalking(in Pedal p, float worth)

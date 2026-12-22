@@ -8,7 +8,8 @@ namespace Rider.Game.Old;
 /// <summary>What the rider set in the settings tab. Kept with the person, not with the character.</summary>
 public sealed class Wants
 {
-    public float Volume { get; set; } = 1; public float Hard { get; set; } = 1; public bool EatsAlone { get; set; } = true; public bool BanksAlone { get; set; } = true; public bool Sorts { get; set; } = true; /// <summary>The world shows through the chatbox and through the side panel.</summary>
+    public float Volume { get; set; } = 1; /// <summary>How hard the whole game is.</summary>
+    public Difficulty Level { get; set; } = Difficulty.Elite; public bool EatsAlone { get; set; } = true; public bool BanksAlone { get; set; } = true; public bool Sorts { get; set; } = true; /// <summary>The world shows through the chatbox and through the side panel.</summary>
     public bool SeeChat { get; set; } = true; public bool SeePanel { get; set; } = true;
     /// <summary>How large the interface is: 0 small, 1 as meant, 2 large.</summary>
     public int Size { get; set; } = 1; public bool Numbers { get; set; } = true; public bool Whole { get; set; } = true;
@@ -16,7 +17,7 @@ public sealed class Wants
 
 /// <summary>The tabs of the side panel, thirteen in a row; Logout hides behind the cross beside the minimap.</summary>
 public enum Tab { Combat, Skills, Quests, Inventory, Worn, Prayer, Magic, Company, People, Rider, Logout, Settings, Emotes, Workouts }
-public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, Prices, Routes, Bounties, Map, Workout, Lamp }
+public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, Prices, Routes, Bounties, Map, Workout, Lamp, Trainer, Loot }
 
 /// <summary>
 /// The whole interface over the ride, built and working as Old School RuneScape's today, in its "Resizable, modern" shape: one row of tabs at the bottom right with
@@ -82,7 +83,7 @@ sealed partial class OldScreen
     /// <summary>One window straight away, for a picture of it.</summary>
     public void Show(Pane pane, string? which)
     {
-        _scroll = 0; if (pane == Pane.Routes) P.Menu.Open(); if (pane == Pane.Guide && which != null) _skill = Enum.Parse<Skill>(which, true); if (pane == Pane.Journal) _quest = which ?? G.Journal.Running.Select(r => r.Item1.Id).FirstOrDefault(""); if (pane == Pane.Diary) _chapter = which ?? G.Diaries!.All[0].Id; if (pane == Pane.Shop && which != null) _shopTab = int.Parse(which); if (pane == Pane.Workout) _workout = 6; if (pane == Pane.Lamp) _lamp = Math.Max(0, Array.FindIndex(H.Lamps, n => n > 0));
+        _scroll = 0; if (pane == Pane.Routes) P.Menu.Open(); if (pane == Pane.Guide && which != null) _skill = Enum.Parse<Skill>(which, true); if (pane == Pane.Journal) _quest = which ?? G.Journal.Running.Select(r => r.Item1.Id).FirstOrDefault(""); if (pane == Pane.Diary) _chapter = which ?? G.Diaries!.All[0].Id; if (pane == Pane.Shop && which != null) _shopTab = int.Parse(which); if (pane == Pane.Workout) _workout = 6; if (pane == Pane.Loot && which != null) _foe = which; if (pane == Pane.Lamp) _lamp = Math.Max(0, Array.FindIndex(H.Lamps, n => n > 0));
         (Pane, _posed) = (pane, true);
     }
     bool _posed;

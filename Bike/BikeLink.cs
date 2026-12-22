@@ -19,6 +19,15 @@ public sealed record BikeSettings
     public string CadenceFrom { get; set; } = "";
     public string HeartFrom { get; set; } = "";
     public float WheelMetres { get; set; } = 2.105f;
+    /// <summary>At work the trainer holds the power and the rider only turns the legs.</summary>
+    public bool Holds { get; set; }
+    /// <summary>The gear levers answer questions and choose roads: harder is right, easier is left.</summary>
+    public bool LeversChoose { get; set; }
+    /// <summary>When the trainer's zero was last set from here.</summary>
+    public DateTime? Calibrated { get; set; }
+    public float HillFeel { get; set; } = .5f;
+    public float SteepestFelt { get; set; } = .10f;
+    public float MostWatts { get; set; } = 600;
 }
 
 /// <summary>
@@ -32,7 +41,7 @@ public sealed class BikeLink : IAsyncDisposable
     readonly Dictionary<string, (Found found, IRadio radio, double at)> seen = [];
     readonly Lock gate = new(); // held for a few microseconds, by the pump and by whoever reads
     readonly Queue<Press> presses = new();
-    readonly Guard guard = new();
+    readonly Guard guard = new(); readonly Match match = new(); readonly Levers levers = new(); float warm;
     public Gears Gears { get; } = new();
     public FtpLearner Learner { get; }
     public BikeSettings Settings { get; }
@@ -55,6 +64,11 @@ public sealed class BikeLink : IAsyncDisposable
     public void Press(Press press) { lock (gate) Pressed(press); }
     /// <summary>The same for steering and braking by keys or a stick.</summary>
     public void Steer(float steer, float brake = 0) { lock (gate) { keySteer = RideModel.Clean(steer, -1, 1); keyBrake = RideModel.Clean(brake, 0, 1); } }
+    RiderProfile Limits(RiderProfile r) => r with { HillFeel = RideModel.Clean(Settings.HillFeel, 0, 1), SteepestFelt = RideModel.Clean(Settings.SteepestFelt, 0, .15f), MostWatts = Math.Clamp(RideModel.Clean(Settings.MostWatts, 0, 1500), 80, 1500) };
+    /// <summary>The rider changed how much of a hill they want to feel, or their limits.</summary>
+    public void Felt() { lock (gate) rider = Limits(rider); }
+    /// <summary>The trainer is warm and hasn't been set to zero for two weeks, which a KICKR of 2018 to 2020 wants now and then.</summary>
+    public bool WantsCalibration { get { lock (gate) return warm > 600 && Boss()?.Reach.SpinDown == true && !calibration.Running && !(Settings.Calibrated is { } on && DateTime.Now - on < TimeSpan.FromDays(14)); } }
     public RiderProfile Rider { get { lock (gate) return rider; } set { lock (gate) { rider = value; Learner.Set(value); } } }
     /// <summary>The rider's own stop: the pedals stay light until <see cref="Resume"/>, whatever the game asks.</summary>
     public void Stop() { lock (gate) stopped = true; }
@@ -176,10 +190,17 @@ public sealed class BikeLink : IAsyncDisposable
 
             var legs = new Legs { Signal = signal, Watts = w, Cadence = c, Heart = h, Still = (float)Math.Min(time - pedalledAt, 1e6) };
             var wish = body != null ? ask with { Ease = true } : ask; // nobody is on the trainer
+            float rolls = body == null && pretend == null && wheel != null ? wheel.WheelSpeed.Now : 0, real = rolls > 0 && cadence != null ? Gears.Real : 0;
+            if (pedalling && body == null) warm += dt;
+            if (boss != null && !boss.Told.Fixed) match.Learn(dt, estimated ? 0 : w, cadence != null ? c : 0, rolls, boss.Told.Slope, rider.Mass);
+            if (wish.Aim > 0 && wish.FixedEffort <= 0 && real > 0 && boss != null && boss.Reach.Slope) wish = wish with { Slope = match.Slope(wish.Aim * ftp, wish.AimCadence, real, Settings.WheelMetres, rider.Mass, rider.SteepestFelt), ExtraSlope = 0, Surface = Surface.Paved, Exact = true };
+            else match.Rest();
+            var lever = levers.Step(dt, real, c > 45 && w > 20); if (lever != 0 && !Gears.On) Pressed(lever > 0 ? Bike.Press.ShiftUp : Bike.Press.ShiftDown);
             var reach = boss?.Reach ?? new Reach { Power = pretend != null, Slope = pretend != null };
             var order = guard.Step(time, wish, askedAt, stopped, legs, rider, reach);
-            if (!order.Fixed && Gears.On && guard.Easing == Easing.None) order = order with { Slope = Gears.Slope(order.Slope, c, rider.Mass, Settings.WheelMetres, reach) };
+            if (!order.Fixed && !wish.Exact && Gears.On && guard.Easing == Easing.None) order = order with { Slope = Gears.Slope(order.Slope, c, rider.Mass, Settings.WheelMetres, reach) };
             boss?.Tell(order, time, hurry: guard.Easing != Easing.None);
+            if (calibration.Stage != CalibrationStage.Done && boss?.Calibration.Stage == CalibrationStage.Done) Settings.Calibrated = DateTime.Now;
             calibration = boss?.Calibration ?? default;
             if (boss != null) live |= boss.Can & (Parts.Slope | Parts.FixedPower | Parts.Calibration);
 
@@ -196,7 +217,7 @@ public sealed class BikeLink : IAsyncDisposable
             {
                 Connected = signal, Live = live, PowerEstimated = estimated, Watts = w, Cadence = c, Heart = h, Effort = smooth < .005f ? 0 : smooth, Push = w / ftp, Ftp = ftp,
                 Zone = pedalling ? Zones.Of(smooth) : 0, Reserve = guard.Reserve, Steer = steer, Brake = brake, Gear = Gears.On ? Gears.Gear : 0, Pedalling = pedalling, Delay = gap,
-                FeltSlope = order.Slope, FixedWatts = order.Fixed ? order.Watts : 0, Easing = calibration.Running ? Easing.Calibrating : body != null && guard.Easing == Easing.GameAsked ? Easing.None : guard.Easing,
+                RealGear = real, WheelSpeed = rolls, Shift = match.Shift, FeltSlope = order.Slope, FixedWatts = order.Fixed ? order.Watts : 0, Easing = calibration.Running ? Easing.Calibrating : body != null && guard.Easing == Easing.GameAsked ? Easing.None : guard.Easing,
                 OnFoot = body != null, Knees = feet.Seen ? RideModel.Clean(feet.Knees, 0, 1) : 0,
             };
             List();

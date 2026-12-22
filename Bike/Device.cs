@@ -168,10 +168,11 @@ sealed class Device(string address, string name, IRadio radio) : IDisposable
         // one reading far above the last is held back until the next one agrees: a real sprint lasts longer than one message
         if (Watts.At > 0 && s.Watts > 400 && s.Watts > Watts.Now * 3 + 200 && !(suspected && s.Watts > suspect * .5f)) { suspected = true; suspect = s.Watts; return; }
         suspected = false;
-        // legs are never this even: the same numbers to the last digit for 25 seconds are a sensor that got stuck
+        // legs are never this even: the same numbers to the last digit for 25 seconds are a sensor that got stuck.
+        // while it holds a power the watts stand still as they should, so only legs and wheel tell and it gets longer
         var all = (s.Watts, Cadence.Now, WheelSpeed.Now);
         if (all != last) { last = all; sameSince = at; }
-        Watts.Now = s.Watts > 0 && at - sameSince > 25 && WheelSpeed.At > 0 ? 0 : s.Watts; Watts.At = at;
+        Watts.Now = s.Watts > 0 && at - sameSince > (toldAny && told.Fixed ? 90 : 25) && WheelSpeed.At > 0 ? 0 : s.Watts; Watts.At = at;
     }
 
     // ---------- what it is told ----------

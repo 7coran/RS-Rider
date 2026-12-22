@@ -2,7 +2,7 @@ using Rider.Rules;
 namespace Rider.Tests;
 
 /// <summary>Plays the whole game, ride by ride, by the real rules. What it says about hours is what the numbers really give, not what they were meant to.</summary>
-sealed class Pace(Person who, IReadOnlyDictionary<string, Quest> quests, Clues clues, Diaries diaries, float minutes, int seed, Style style = Style.Melee)
+sealed class Pace(Person who, IReadOnlyDictionary<string, Quest> quests, Clues clues, Diaries diaries, float minutes, int seed, Style style = Style.Melee, Difficulty level = Difficulty.Elite)
 {
     public readonly Hero Hero = new() { Style = style };
     public readonly List<(double Hours, string What)> Diary = [];
@@ -14,7 +14,7 @@ sealed class Pace(Person who, IReadOnlyDictionary<string, Quest> quests, Clues c
     Adventure _a = null!; int _seal; double _tired;
 
     Dictionary<string, double> _was = [];
-    void Fresh() { _a = new(Hero, quests, (ulong)(seed * 1000 + Rides), clues, diaries); Rides++; }
+    void Fresh() { _a = new(Hero, quests, (ulong)(seed * 1000 + Rides), clues, diaries) { Grade = Grade.Of(level) }; Rides++; }
     /// <summary>One tick; when the evening is over it ends with three minutes of easy legs and the next one begins.</summary>
     void Tick(string at)
     {

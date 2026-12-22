@@ -71,7 +71,7 @@ sealed partial class OldScreen
         Knob(x + 8, y + 172, 174, 32, _wants.EatsAlone); C.Mid(Art["food1"], x + 10, y + 172, 36, 32); D.Text(D.Plain, "Auto Eat", x + 54, y + 175, _wants.EatsAlone ? Tint.White : Tint.Orange); D.Text(D.Small, _wants.EatsAlone ? "(On)" : "(Off)", x + 54, y + 188, Tint.Orange);
         if (D.Place(x + 8, y + 172, 174, 32, new Option("Auto Eat", "", () => { _wants.EatsAlone = G.EatsAlone = !_wants.EatsAlone; Changed?.Invoke(); }))) D.Tip("Food is eaten by itself when it is needed.\nOff: F, or a click on the food.");
         float spirit = G.Fight?.Spirit ?? 0; D.Raised(x + 8, y + 212, 174, 40); D.Middle(D.Plain, "Special Attack: " + (int)(spirit * 100) + "%", x + 8, y + 216, 174, spirit >= 1 ? Tint.Yellow : Tint.Orange); D.Bar(x + 16, y + 233, 158, 13, spirit, 0x397D3B, 0x730606);
-        if (D.Place(x + 8, y + 212, 174, 40, new Option("Use", "Special Attack", P.Special, Tint.Green))) D.Tip("Blows met well fill it.\nFull: one great hit (Up, or a click)");
+        if (D.Place(x + 8, y + 212, 174, 40, new Option("Use", "Special Attack", P.Special, Tint.Green))) D.Tip($"Blows met well fill it. Full: Up, or a click.\n{Fight.Special(H.Style)}");
     }
     /// <summary>A stone button that stays red while it is chosen.</summary>
     void Knob(int x, int y, int w, int h, bool on) { D.Raised(x, y, w, h, D.Over(x, y, w, h)); if (on) { C.Fill(x + 2, y + 2, w - 4, h - 4, 0x8A2418, 215); C.Edge(x + 1, y + 1, w - 2, h - 2, 0x2A0A06); } }
@@ -337,9 +337,10 @@ sealed partial class OldScreen
         void Number(string name, string value, Action<int> by) { D.Raised(x + 4, ly, 182, 28); D.Text(D.Plain, name, x + 10, ly + 8, Tint.Orange); D.Right(D.Plain, value, x + 138, ly + 8, Tint.White); Step(x + 144, "button_minus", "Less", -1); Step(x + 164, "button_plus", "More", 1); ly += 31; void Step(int bx, string icon, string verb, int d) { C.Show(Art[icon], bx, ly + 6); D.Place(bx, ly + 6, 16, 16, new Option(verb, name, () => { by(d); Changed?.Invoke(); })); } }
         Number("Weight", $"{b.Rider.Kilograms:0} kg", d => b.Rider = b.Rider with { Kilograms = Math.Clamp(MathF.Round(b.Rider.Kilograms) + d, 30, 200) });
         Number("One hour", $"{b.Rider.FtpInUse:0} watts", d => b.Rider = b.Rider with { Ftp = Math.Clamp(MathF.Round(b.Rider.FtpInUse / 5) * 5 + d * 5, 50, 500) });
-        D.Sunk(x + 4, ly, 182, 62); D.Text(D.Small, P.Now.OnFoot ? "Camera" : "Devices", x + 10, ly + 4, Tint.Orange); var there = b.Devices;
+        D.Sunk(x + 4, ly, 182, 62); D.Text(D.Small, P.Now.OnFoot ? "Camera" : "Devices (click for more)", x + 10, ly + 4, Tint.Orange); var there = b.Devices;
         if (there.Length == 0) D.Wrapped(D.Small, P.Now.OnFoot ? "You run on your own two feet." : "None. You ride with the keyboard. The first page finds trainers.", x + 10, ly + 18, 170, Tint.White, true, false, 13);
         for (int i = 0; i < Math.Min(3, there.Length); i++) { D.Text(D.Small, there[i].Name, x + 10, ly + 18 + i * 14, there[i].Stage == DeviceStage.Ready ? Tint.Green : Tint.Yellow); D.Right(D.Small, there[i].Stage == DeviceStage.Ready ? "ready" : there[i].Words, x + 182, ly + 18 + i * 14, Tint.Grey); }
+        if (!P.Now.OnFoot && D.Place(x + 4, ly, 182, 62, new Option("Open", "Trainer", () => { Pane = Pane.Trainer; }))) { C.Edge(x + 4, ly, 182, 62, Tint.Orange); D.Tip("How it feels, calibration, and a check\nthat it does what the game asks."); }
         ly += 68; var form = P.Training.Records.FormOn(DateTime.Today); int weeks = P.Training.Records.WeeksInARow(DateTime.Today); var best = P.Training.Records.Best();
         void Fact(string name, string value) { D.Text(D.Small, name, x + 8, ly, Tint.Orange); D.Right(D.Small, value, x + 183, ly, Tint.Green); ly += 14; }
         if (P.ByKeys) Fact("World's pace", $"{P.Quick * 100:0}%"); Fact("Today", $"{G.Session.Seconds / 60:0} min"); Fact("Form", P.Training.Records.Rides.Count == 0 ? "first ride" : form.Freshness < -20 ? "tired" : form.Freshness > 8 ? "fresh" : "in training"); if (weeks > 1) Fact("In a row", $"{weeks} weeks");
@@ -354,10 +355,11 @@ sealed partial class OldScreen
     {
         Title("Settings", x, y); D.Raised(x + 6, y + 28, 178, 36); C.Mid(Art[_wants.Volume > 0 ? "sound_on" : "sound_off"], x + 8, y + 28, 30, 36); D.Place(x + 8, y + 28, 30, 36, new Option(_wants.Volume > 0 ? "Mute" : "Unmute", "Sound", () => { _wants.Volume = _wants.Volume > 0 ? 0 : 1; Changed?.Invoke(); }));
         C.Fill(x + 46, y + 45, 128, 3, 0x23201B); int at = (int)(_wants.Volume * 5 + 0.5f); for (int i = 0; i <= 5; i++) { int n = i, bx = x + 42 + i * 24; D.Raised(bx, y + 38, 10, 16, i == at); if (i == at) C.Fill(bx + 2, y + 40, 6, 12, Tint.Orange); D.Place(bx - 6, y + 32, 22, 28, new Option("Volume", $"{i * 20}%", () => { _wants.Volume = n / 5f; Changed?.Invoke(); })); }
-        D.Text(D.Plain, "How hard the work is", x + 8, y + 72, Tint.Orange); (string, float)[] hard = [("Easier", 0.85f), ("As meant", 1), ("Harder", 1.1f)];
-        for (int i = 0; i < 3; i++) { var (name, much) = hard[i]; bool on = MathF.Abs(_wants.Hard - much) < 0.01f; Knob(x + 6 + i * 60, y + 88, 58, 26, on); D.Middle(D.Small, name, x + 6 + i * 60, y + 95, 58, on ? Tint.White : Tint.Orange); D.Place(x + 6 + i * 60, y + 88, 58, 26, new Option("Select", name, () => { _wants.Hard = G.Hard = much; Changed?.Invoke(); })); }
-        D.Text(D.Plain, "Size of all this", x + 8, y + 120, Tint.Orange); string[] sizes = ["Small", "Normal", "Large"];
-        for (int i = 0; i < 3; i++) { int n = i; bool on = _wants.Size == i; Knob(x + 6 + i * 60, y + 136, 58, 24, on); D.Middle(D.Small, sizes[i], x + 6 + i * 60, y + 142, 58, on ? Tint.White : Tint.Orange); D.Place(x + 6 + i * 60, y + 136, 58, 24, new Option("Select", sizes[n], () => { _wants.Size = n; Changed?.Invoke(); })); }
+        D.Text(D.Plain, "Difficulty of everything", x + 8, y + 69, Tint.Orange);
+        for (int i = 0; i < 4; i++) { var g = Grade.All[i]; bool on = _wants.Level == g.Is; Knob(x + 5 + i * 45, y + 84, 44, 22, on); D.Middle(D.Small, g.Name, x + 5 + i * 45, y + 89, 44, on ? Tint.White : Tint.Orange); if (D.Place(x + 5 + i * 45, y + 84, 44, 22, new Option("Select", g.Name, () => Choose(g)))) D.Tip(Pays(g)); }
+        D.Middle(D.Small, Pays(G.Grade, true), x, y + 108, 190, 0xD8D0B0);
+        D.Text(D.Plain, "Size of all this", x + 8, y + 122, Tint.Orange); string[] sizes = ["Small", "Normal", "Large"];
+        for (int i = 0; i < 3; i++) { int n = i; bool on = _wants.Size == i; Knob(x + 6 + i * 60, y + 138, 58, 22, on); D.Middle(D.Small, sizes[i], x + 6 + i * 60, y + 143, 58, on ? Tint.White : Tint.Orange); D.Place(x + 6 + i * 60, y + 138, 58, 22, new Option("Select", sizes[n], () => { _wants.Size = n; Changed?.Invoke(); })); }
         List<(string Name, bool On, Action Does)> ticks =
         [
             ("Eats by itself", _wants.EatsAlone, () => _wants.EatsAlone = G.EatsAlone = !_wants.EatsAlone), ("Banks by itself", _wants.BanksAlone, () => _wants.BanksAlone = !_wants.BanksAlone), ("Bag sorts itself", _wants.Sorts, () => { _wants.Sorts = !_wants.Sorts; _sorted = 0; }),
@@ -372,6 +374,9 @@ sealed partial class OldScreen
         }
         C.Clip(IX, IY, 190, 261);
     }
+    void Choose(Grade g) { _wants.Level = g.Is; G.Grade = g; Changed?.Invoke(); P.Put($"Difficulty: {g.Name}. {Pays(g, true)}."); }
+    /// <summary>What a difficulty asks and gives, against Easy.</summary>
+    static string Pays(Grade g, bool brief = false) => (brief ? "" : $"{g.Says}\nAsks for {g.Asks * 100:0}% of the full power.\n") + (g.More == 0 ? "Plain experience and drops" : $"+{g.More * 100:0}% XP and coins, rare drops x{g.Finds:0.##}") + (brief || g.Superior == 0 ? "" : $"\nOne foe in {1 / g.Superior:0} is a superior one with\nbetter drops, and bosses leave more.");
     static readonly string[] s_emotes = ["yes", "no", "bow", "angry", "think", "wave", "shrug", "cheer", "beckon", "laugh", "jump", "yawn", "dance", "clap", "cry", "salute", "bell", "wheelie"];
     void Emotes(int x, int y)
     {

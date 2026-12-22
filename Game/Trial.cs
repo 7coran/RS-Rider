@@ -1,3 +1,4 @@
+using Rider.Bike.Signals;
 using Rider.Bike.Sim;
 using Rider.Bike;
 using Rider.Rules;
@@ -9,14 +10,15 @@ public static class Start
 {
     public static string? Option(string[] args, string key) { int i = Array.IndexOf(args, key); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
     public static string Content => Path.Combine(AppContext.BaseDirectory, "Content");
-    public static Play Game(string[] args, IPedals? legs, string? save, Person? person = null, string? rides = null)
+    public static Play Game(string[] args, IPedals? legs, string? save, Person? person = null, string? rides = null, IRadio? radio = null)
     {
         // the finished level when it is there, the plain one otherwise: the same game on both
         string? asked = Option(args, "-world"), level = asked != null && asked != "gielinor" || args.Contains("-grey") ? null : Town.Find(Option(args, "-level"), "gielinor");
         var roads = new Roads(asked != null && asked != "gielinor" ? asked : Path.Combine(Content, "world", (level != null || asked != null ? "gielinor" : "grey") + ".world.json"));
         // only somebody's own ride looks for real devices: scripts have theirs made up
         var link = new BikeLink(new RiderProfile { Kilograms = float.TryParse(Option(args, "-kilograms"), out float kilograms) ? kilograms : person?.Kilograms ?? 75, Ftp = float.TryParse(Option(args, "-ftp"), out float ftp) ? ftp : person?.Ftp ?? 0 },
-            person?.Bike ?? new BikeSettings(), person != null ? Radios.All() : []) { Pretend = person != null ? null : legs };
+            person?.Bike ?? new BikeSettings(), person != null ? Radios.All() : radio != null ? [radio] : []) { Pretend = person != null || radio != null ? null : legs };
+        if (person != null) link.Felt();
         var hero = save != null && File.Exists(save) ? Save.Load(save) : new Hero();
         return new(roads, hero, QuestText.Folder(Path.Combine(Content, "quests")), link, ulong.TryParse(Option(args, "-seed"), out ulong seed) ? seed : 1, save, new Clues(File.ReadAllText(Path.Combine(Content, "clues", Directory.GetFiles(Path.Combine(Content, "clues"))[0])), roads.Nodes), Diaries.Folder(Path.Combine(Content, "diary"), roads.Nodes), rides ?? (person != null ? Path.Combine(Path.GetDirectoryName(save!)!, "Rides") : null)) { Level = level, Plain = args.Contains("-plain") };
     }
@@ -53,7 +55,7 @@ public static class Trial
         double Rides(bool master)
         {
             var legs = new KeyLegs(); var play = Start.Game(args, legs, null); play.ByKeys = play.BanksAlone = true; if (master) for (int i = 0; i < Levels.Count; i++) play.Hero.Points[i] = Levels.Total(Levels.Most);
-            bool Until(Func<bool> done, double most) { double end = play.Time + most; while (!done() && play.Time < end) { (legs.Alone, legs.From, legs.To) = play.Legs(); play.Bike.Pump(play.Time); play.Step(1 / 60f); } return done(); }
+            bool Until(Func<bool> done, double most) { double end = play.Time + most; while (!done() && play.Time < end) { (legs.Alone, legs.From, legs.To) = play.Unmoved(); play.Bike.Pump(play.Time); play.Step(1 / 60f); } return done(); }
             Until(() => false, 5); float still = play.Speed; string who = master ? "a master: " : "a beginner: ";
             Spot mine = play.Roads.Spots.First(s => s.What == "mine"), rat = play.Roads.Spots.First(s => s.What == "rat"); double began = play.Time; play.Do(mine);
             Good(who + $"stands until clicked ({still:0.0})", still < 0.1f); Good(who + "rides to the mine and digs by itself", Until(() => play.Game.Work?.Job.Skill == Skill.Mining, 1500)); double there = play.Time; Good(who + $"two pieces of ore", Until(() => play.Game.Work?.Made >= 2, 900));

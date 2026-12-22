@@ -37,7 +37,7 @@ sealed partial class OldScreen
         {
             if (Vector3.DistanceSquared(at, P.Riding.At) > 70 * 70 || !On(at, out int x, out int y, out float far)) continue; float tall = _land.Tall(s); int h = (int)Math.Clamp(tall * _eye.Fy * Tall / 2 / MathF.Max(far, 1), 14, 240), w = Math.Max(16, h / 2);
             if (D.X < x - w / 2 || D.X > x + w / 2 || D.Y < y - 6 || D.Y > y + h) continue; var spot = s; bool here = P.Here == s && P.Offer != null;
-            all.Insert(here ? 0 : all.Count, new(Verb(s), Named(s), () => { if (P.Here == spot && spot.Kind is "bank" or "exchange") P.Opens?.Invoke(spot.Kind); else P.Do(spot); }, s.Kind is "talk" or "contract" or "foe" ? Tint.Person : Tint.Object)); all.Add(new("Lead me to", Named(s), () => P.Lead(spot), s.Kind is "talk" or "foe" ? Tint.Person : Tint.Object)); all.Add(new("Examine", Named(s), () => P.Put(Look(spot)), s.Kind is "talk" or "foe" ? Tint.Person : Tint.Object));
+            all.Insert(here ? 0 : all.Count, new(Verb(s), Named(s), () => { if (P.Here == spot && spot.Kind is "bank" or "exchange") P.Opens?.Invoke(spot.Kind); else P.Do(spot); }, s.Kind is "talk" or "contract" or "foe" ? Tint.Person : Tint.Object)); all.Add(new("Lead me to", Named(s), () => P.Lead(spot), s.Kind is "talk" or "foe" ? Tint.Person : Tint.Object)); if (s.Kind == "foe") all.Add(new("Drops", Named(s), () => { (_foe, _scroll) = (spot.What, 0); Pane = Pane.Loot; }, Tint.Person)); all.Add(new("Examine", Named(s), () => P.Put(Look(spot)), s.Kind is "talk" or "foe" ? Tint.Person : Tint.Object));
         }
         if (down < -0.03f) all.Add(new("Ride here", "", () => { P.Lead(ground); }));
         if (all.Count > 0 && _spell == null) D.Place(0, 0, W, Tall, all.ToArray()); else D.Place(0, 0, W, Tall);
@@ -59,9 +59,10 @@ sealed partial class OldScreen
         }
     }
     /// <summary>Whether a name there would lie under one of the interface's own parts.</summary>
-    bool Under(int x, int y, int wide) => y < 40 || y > Tall - 40 || x - wide / 2 < 176 && y < 226 || x + wide / 2 > MX - (_xp ? 200 : 140) && y < 210 || Math.Abs(x - Mid) < 150 + wide / 2 && y < 148 || !_away && x + wide / 2 > PX && y > PY - 4 || x - wide / 2 < ChatW && y > Tall - 168 || Pane != Pane.None && x > WX - 30 && x < WX + PaneW + 30;
+    bool Under(int x, int y, int wide) => y < 40 || y > Tall - 40 || x - wide / 2 < 176 && y < 226 || x + wide / 2 > MX - (_xp ? 200 : 140) && y < 210 || Math.Abs(x - Mid) < PushW / 2 + wide / 2 && y < _low || !_away && x + wide / 2 > PX && y > PY - 4 || x - wide / 2 < ChatW && y > Tall - 168 || Pane != Pane.None && x > WX - 30 && x < WX + PaneW + 30;
     /// <summary>The middle of what is told over the ride: the picture's own, unless the canvas is so narrow that the minimap is in the way.</summary>
-    int Mid => W < 1100 ? W / 2 - 40 : W / 2;
+    int _low = 148;
+    int Mid => Math.Min(W / 2, W - 347 - PushW / 2);
     (int X, int Y, double At, bool Thing) _click = (0, 0, -10, false);
     string Look(Spot s) => s.Kind switch { "foe" => Foes.Of(s.What) is var f && f.Says != "" ? f.Says : $"Fighting level {Foes.Of(s.What).Level}. It hasn't noticed you. Yet.", "talk" => $"It's {s.What}. {(_gives.Contains(s.What) ? "They have something on their mind." : "They look busy looking busy.")}", "bank" => "Your money is safe here. So they say.", _ => s.Say + "." };
 
@@ -91,36 +92,35 @@ sealed partial class OldScreen
 
     // ---- what is told of the ride
 
-    static string BlowWord(Blow b, bool foot) => Fight.Call(b, foot);
     void Over()
     {
         var now = P.Now; int mid = Mid, y = 22; var r = P.Riding;
         if (_wants.Numbers)
         {
             // on foot nobody counts watts: the share of what this player can hold for an hour, steps, and the pace of the real run
-            (string, string)[] rows = now.OnFoot ? [("Effort", $"{now.Effort * 100:0}%"), ("Steps", $"{now.Cadence * 2:0}")] : [("Watts", $"{now.Watts:0}"), ("Rpm", $"{now.Cadence:0}")]; List<(string, string)> all = [.. rows, ("Km/h", $"{P.Speed * P.Quick * 3.6f / (now.OnFoot ? RunModel.Reach : 1):0}")]; if (now.Heart > 0) all.Add(("Pulse", $"{now.Heart:0}"));
+            (string, string)[] rows = now.OnFoot ? [("Effort", $"{now.Effort * 100:0}%"), ("Steps", $"{now.Cadence * 2:0}")] : [("Watts", $"{now.Effort * now.Ftp:0}"), ("Rpm", $"{now.Cadence:0}")]; List<(string, string)> all = [.. rows, ("Km/h", $"{P.Speed * P.Quick * 3.6f / (now.OnFoot ? RunModel.Reach : 1):0}")]; if (now.Heart > 0) all.Add(("Pulse", $"{now.Heart:0}"));
             Box(4, y, 132, all.Count * 15 + 26); for (int i = 0; i < all.Count; i++) { D.Text(D.Plain, all[i].Item1, 10, y + 5 + i * 15, Tint.White); D.Right(i == 0 ? D.Bold : D.Plain, all[i].Item2, 130, y + 5 + i * 15, i == 0 ? Tint.Yellow : Tint.White); }
             int by = y + all.Count * 15 + 8; float e = now.Effort; int zone = e < 0.55f ? 0x8A8A8A : e < 0.76f ? 0x3E7BD0 : e < 0.91f ? 0x35A045 : e < 1.06f ? 0xE0C020 : e < 1.21f ? 0xE07A20 : 0xD02A20; D.Bar(9, by, 122, 10, e / 1.6f, zone, 0x23201B); C.Fill(9 + (int)(122 / 1.6f), by, 1, 10, Tint.White, 160); y += all.Count * 15 + 30;
         }
         if (Pane == Pane.None && !P.Menu.Shown) Goal(y);
         int top = 6; var f = G.Fight;
-        if (f != null) top = FoeBar(mid, f.Foe.Name, f.FoeHealth / f.Foe.Health, $"{MathF.Ceiling(f.FoeHealth * H[Skill.Hitpoints] / f.MaxHealth):0} / {f.Foe.Health * H[Skill.Hitpoints] / f.MaxHealth:0}", f.CanFinish ? "Sprint to finish it!" : f.Foe.Boss ? f.Foe.Says : $"{f.Style}: {Play.StyleHow(f.Style)}");
-        else if (G.Doing == Doing.Hunted && G.Chase is { } c) top = FoeBar(mid, "Somebody wants your bags", c.Gap / Chase.Away, $"{(int)c.Gap} m behind you", "Ride!");
-        else if (G.Work != null || G.Hunt != null || P.Training.Run is { Done: false }) top = Gauge(mid);
+        if (f != null) top = FoeBar(mid, f.Foe.Name, f.FoeHealth / f.Foe.Health, $"{MathF.Ceiling(f.FoeHealth * H[Skill.Hitpoints] / f.MaxHealth):0} / {f.Foe.Health * H[Skill.Hitpoints] / f.MaxHealth:0}", f.Foe.Boss ? f.Foe.Says : f.Foe.Superior ? "A superior foe. Better drops!" : "");
+        else if (G.Doing == Doing.Hunted && G.Chase is { } c) top = FoeBar(mid, "Somebody wants your bags", c.Gap / Chase.Away, $"{(int)c.Gap} m behind you", "");
         else if (P.Routes.Now == RouteRide.Stage.On && G.Doing == Doing.Riding && !P.Menu.Shown) top = Strip(mid);
         else if (now.Easing is Easing.RiderStopped or Easing.LegsEmpty or Easing.LegsBogged or Easing.HeartHigh) { string easy = now.Easing switch { Easing.RiderStopped => "Pedals let go", Easing.HeartHigh => "Pulse high, easing", _ => "Lighter for a moment" }; int w = D.Plain.Wide(easy) + 20; Box(mid - w / 2, 6, w, 20); D.Middle(D.Plain, easy, mid - w / 2, 10, w, Tint.Yellow); top = 30; }
 
+        if (f != null && D.Place(mid - 122, 6, 244, 44, new Option("Drops", f.Foe.Name, () => { (_foe, _scroll) = (f.Foe.Id, 0); Pane = Pane.Loot; }, Tint.Person))) D.Tip("What it leaves, and how often");
+        // how hard, against how hard it needs to be. Always there while somebody rides, larger when something is asked
+        bool begun = now.Effort > 0.02f || now.Cadence > 0 || P.Need.Must; if (begun && !P.Menu.Shown) top = PushBar(mid, top); _low = top + 6;
+
         var ways = r.Ways(); if (f == null && G.Doing is Doing.Riding or Doing.Hunted && ways.Length > 1 && r.ToNext < 45 && Pane == Pane.None) Ways(mid, top + 4, ways);
-        if (r.Leaving > 0.35f) D.Middle(D.Bold, "Keep holding to turn off. The route waits", mid - 200, 200, 400, Tint.Yellow);
+        if (r.Leaving > 0.35f) D.Middle(D.Bold, "Keep holding to turn off. The route waits", mid - 200, 232, 400, Tint.Yellow);
 
         // what is called out in a fight, and other big words
-        if (f != null && f.Until < Fight.Warned && P.Time - P.HitAt > 0.9 && P.Time - P.StruckAt > 0.9)
-        {
-            string word = BlowWord(f.Next, now.OnFoot); bool soon = f.Until < Fight.Window; int w = Math.Max(150, D.Large.Wide(word) + 30); Box(mid - w / 2, 104, w, 46); D.Middle(D.Large, word, mid - w / 2, 110, w, soon ? 0xFF3020 : Tint.Yellow); D.Bar(mid - w / 2 + 6, 138, w - 12, 7, MathF.Max(0, f.Until) / Fight.Warned, soon ? 0xFF3020 : Tint.Yellow, 0x23201B);
-        }
-        else if (f != null && P.Time - P.HitAt < 0.9) D.Middle(D.Large, "Dodged!", mid - 150, 112, 300, Tint.Green); else if (f != null && P.Time - P.StruckAt < 0.9) D.Middle(D.Large, "Ouch!", mid - 150, 112, 300, 0xFF3020);
-        else if (G.Doing == Doing.Down) { D.Middle(D.Large, "Oh dear, you are dead tired!", mid - 200, 112, 400, 0xFF3020); D.Middle(D.Bold, $"Easy legs for {(int)G.Down + 1} seconds", mid - 200, 140, 400, Tint.Yellow); }
-        else if (P.Time < P.BigUntil && P.Big != "") D.Middle(D.Large, P.Big, mid - 250, 112, 500, Tint.Orange); else if (P.Time < P.Routes.WordUntil && !P.Menu.Shown) D.Middle(D.Large, P.Routes.Word, mid - 250, 112, 500, Tint.Yellow);
+        int wy = Math.Max(112, top + 6);
+        if (f != null && P.Time - P.HitAt < 0.9) D.Middle(D.Large, "Dodged!", mid - 150, wy, 300, Tint.Green); else if (f != null && P.Time - P.StruckAt < 0.9) D.Middle(D.Large, "Ouch!", mid - 150, wy, 300, 0xFF3020);
+        else if (G.Doing == Doing.Down) { D.Middle(D.Large, "Oh dear, you are dead tired!", mid - 200, wy, 400, 0xFF3020); D.Middle(D.Bold, $"Easy legs for {(int)G.Down + 1} seconds", mid - 200, wy + 28, 400, Tint.Yellow); }
+        else if (P.Time < P.BigUntil && P.Big != "") D.Middle(D.Large, P.Big, mid - 250, wy, 500, Tint.Orange); else if (P.Time < P.Routes.WordUntil && !P.Menu.Shown) D.Middle(D.Large, P.Routes.Word, mid - 250, wy, 500, Tint.Yellow);
 
         // the one thing Enter does now
         if (P.Offer is { } offer && P.Said == null && P.Choices.Length == 0 && !P.Menu.Shown && Pane == Pane.None && !P.Sheet)
@@ -147,27 +147,6 @@ sealed partial class OldScreen
     int FoeBar(int mid, string name, float part, string numbers, string under)
     {
         const int w = 244; int x = mid - w / 2; var lines = D.Small.Break(under, w - 10); Box(x, 6, w, 42 + (under == "" ? 0 : lines.Count * 12)); D.Middle(D.Bold, name, x, 11, w, Tint.Orange); D.Bar(x + 6, 26, w - 12, 17, part, 0x178A17, 0x8A1414); D.Middle(D.Plain, numbers, x, 29, w, Tint.White); if (under != "") for (int i = 0; i < lines.Count; i++) D.Middle(D.Small, lines[i], x, 46 + i * 12, w, Tint.Yellow); return 50 + lines.Count * 12;
-    }
-
-    /// <summary>What work, a hunt or a workout asks of the legs, and how well they do it.</summary>
-    int Gauge(int mid)
-    {
-        const float Most = 1.6f; const int w = 300; int x = mid - w / 2, bx = x + 10, bw = w - 20; var now = P.Now; float low = 0, high = 0, part = 0; string call = "", left = "", right = ""; bool good = true;
-        if (G.Work is { } k)
-        {
-            var s = k.Way.At(k.Time); (low, high, good, part) = (s.Low * k.Hard, s.High * k.Hard, k.In, k.Groove); double rest = k.Way.Seconds, t = k.Time % rest; foreach (var q in k.Way.Round) { if (t < q.Seconds) { rest = q.Seconds - t; break; } t -= q.Seconds; }
-            call = $"{(now.OnFoot ? s.CallOnFoot : s.Call)}  {(int)Math.Ceiling(rest)}"; string ask = s.Ask(now.OnFoot); left = now.Effort < low ? "More" : now.Effort > high ? "Less" : ask != "" ? ask : "Just right"; right = $"{k.Job.Name} {(int)(k.Done * 100)}%";
-        }
-        else if (G.Hunt is { } hunt) { (low, high) = hunt.Band; (good, part, call) = (hunt.In, hunt.Held / hunt.Need, hunt.Call); left = hunt.Phase == Stalk.Rest ? "" : $"{hunt.Gap:0} m ahead"; right = $"{hunt.Prey.Name} {(int)(part * 100)}%"; }
-        else if (P.Training.Run is { } run)
-        {
-            float want = run.Target, room = MathF.Max(0.07f, want * 0.08f); var b = run.Block; good = b.Free || MathF.Abs(now.Effort - want) <= room; int sec = (int)MathF.Ceiling(run.Left); (low, high) = b.Free ? (0.96f, Most) : (MathF.Max(0, want - room), want + room);
-            call = run.Waiting ? "It goes on when you do" : (b.Free ? "As hard as you like" : now.OnFoot ? $"{want * 100:0}% effort" : $"{want * now.Ftp:0} watts") + $"  {sec / 60}:{sec % 60:00}"; left = b.Cadence > 0 && !now.OnFoot ? $"{b.Cadence:0} rpm" : good ? "Just right" : now.Effort < want ? "More" : "Less"; right = $"{run.Workout.Name} {run.Index + 1} of {run.Workout.Blocks.Count}"; part = run.At / MathF.Max(1, b.Seconds);
-        }
-        Box(x, 6, w, 72); D.Middle(D.Bold, call, x, 11, w, good ? Tint.Green : Tint.Yellow); C.Fill(bx, 28, bw, 16, 0); C.Fill(bx + 1, 29, bw - 2, 14, 0x23201B);
-        int a = bx + (int)(bw * Math.Clamp(low / Most, 0, 1)), z = bx + (int)(bw * Math.Clamp(high / Most, 0, 1)); C.Fill(a, 29, z - a, 14, good ? 0x178A17 : 0x7A5A10); C.Fill(a, 29, 1, 14, Tint.White, 140); C.Fill(z - 1, 29, 1, 14, Tint.White, 140);
-        int n = bx + (int)(bw * Math.Clamp(now.Effort / Most, 0, 1)); C.Fill(n - 2, 26, 5, 20, 0); C.Fill(n - 1, 27, 3, 18, Tint.White);
-        D.Bar(bx, 48, bw, 8, part, 0xE0A020, 0x23201B); D.Text(D.Plain, left, bx, 60, Tint.White); D.Right(D.Plain, right, bx + bw, 60, Tint.Orange); return 80;
     }
 
     static readonly int[] s_steep = [0x3E7BD0, 0x5A8A3A, 0xC8B030, 0xD88A28, 0xD05020, 0xB01818];

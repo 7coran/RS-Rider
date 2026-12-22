@@ -113,7 +113,7 @@ static class More
             int caught = 0, away = 0; double push = 0, longest = 0, time = 0;      // an hour a tier, or it is luck
             for (int t = 0; t < 8; t += 7)
             {
-                var h = Checks.Equal(Tiers.All[t].Level, t, Style.Melee); var a = With(h, seed: (ulong)t + 3); var who = new Person("", usual, care, 11 + t, feet); a.Session.Seconds = 600; a.Hard = usual < 0.65f ? 0.85f : 1;
+                var h = Checks.Equal(Tiers.All[t].Level, t, Style.Melee); var a = With(h, seed: (ulong)t + 3); var who = new Person("", usual, care, 11 + t, feet); a.Session.Seconds = 600; a.Grade = Grade.Of(usual < 0.65f ? Difficulty.Medium : Difficulty.Elite);
                 for (int i = 0; i < 20 * 60 * 60; i++)
                 {
                     if (a.Doing != Doing.Hunting) { a.PutAway(); a.Begin(Jobs.Of("hunt" + t)); }

@@ -168,6 +168,11 @@ public static class LinkTests
         Check.That(most < 700, "spikes are kept out: " + most); Check.That(slope <= .0301f, "slope stays right"); Check.That(r.Link.Now.Connected, "still connected");
     }
 
+    public static void HeldPowerIsNotAStuckSensor()
+    {
+        var t = Kickr("0.7 at 85"); var r = new Ride(Rider, t) { Wish = BikeAsk.Fixed(.7f) }; r.Go(70);
+        Check.That(r.Link.Now.Watts > 120, "watts stand still while the trainer holds them: " + r.Link.Now.Watts);
+    }
     public static void StuckSensorIsSeenThrough()
     {
         var t = Kickr("0.9 at 90 for 20 s, then stop"); var r = new Ride(Rider, t); r.Go(15); t.Mishaps.Stuck = true; r.Go(35); Check.That(r.Link.Now.Watts == 0, "no free watts: " + r.Link.Now.Watts);
@@ -233,5 +238,35 @@ public static class LinkTests
         var r = new Ride(Rider, Kickr("0.9")); r.Go(5); var before = GC.GetAllocatedBytesForCurrentThread(); var n = 0; long sum = 0;
         for (var i = 0; i < 1000; i++) { r.Link.Ask(BikeAsk.Road(.02f)); var b = r.Link.Now; sum += (long)b.Watts; n++; }
         Check.That(GC.GetAllocatedBytesForCurrentThread() - before < 200, "asking and reading take no memory");
+    }
+
+    // a KICKR that brakes by its own sums, for a rider of another weight than ours
+    static SimTrainer Real(string script, float gear = 2.6f, float kilos = 75) => new(SimKind.Kickr, "sim:1", new SimRider(script)) { Rolls = kilos, Ratio = gear };
+
+    public static void WorkFeelsRightInAnyGear()
+    {
+        foreach (var gear in new[] { 1.8f, 2.6f, 3.6f }) foreach (var (effort, rpm) in new[] { (.8f, 60f), (.6f, 85f), (.95f, 85f), (.65f, 100f) })
+        {
+            if (gear > 3 && effort < .7f || gear < 2 && rpm < 70) continue; // no hill makes these right: told as a shift, below
+            var r = new Ride(Rider, Real($"1 at {rpm}", gear)) { Wish = BikeAsk.Work(effort, rpm, .02f) }; r.Go(25); float sum = 0; int n = 0; r.Go(5, () => { sum += r.Link.Now.Watts; n++; });
+            Check.Near(sum / n / 200, effort, .07f, $"gear {gear}, {effort} at {rpm}"); Check.That(r.MostSlopeStep < .012f, "and it came gently: " + r.MostSlopeStep); Check.That(r.Link.Now.Shift == 0, "no shift asked");
+        }
+    }
+    public static void AWrongGearIsTold()
+    {
+        var r = new Ride(Rider, Real("1 at 95", 4.2f)) { Wish = BikeAsk.Work(.5f, 95, 0) }; r.Go(20); Check.That(r.Link.Now.Shift == -1, "far too big: an easier one");
+        r = new Ride(Rider, Real("1 at 55", 1.1f)) { Wish = BikeAsk.Work(1, 55, 0) }; r.Go(20); Check.That(r.Link.Now.Shift == 1, "far too small: a harder one"); Check.That(r.Things[0].Now.Slope <= Rider.SteepestFelt + .001f, "and never steeper than the rider allows");
+    }
+    public static void ShiftsAreHeard()
+    {
+        var t = Real("1 at 85"); var r = new Ride(Rider, t); int up = 0, down = 0; void Count() { while (r.Link.TryPress(out var p)) { if (p == Press.ShiftUp) up++; if (p == Press.ShiftDown) down++; } }
+        r.Go(20, Count); Check.That(up == 0 && down == 0, "even riding is no shift"); t.Ratio = 2.6f * 1.09f; r.Go(6, Count); Check.That((up, down) == (1, 0), $"one cog harder: {up} {down}");
+        t.Ratio = 2.6f; r.Go(6, Count); Check.That((up, down) == (1, 1), $"and back: {up} {down}"); r.Go(60, Count); Check.That((up, down) == (1, 1), "nothing more");
+    }
+    public static void AMinuteShowsWhatWorks()
+    {
+        var r = new Ride(Rider, Real("1 at 80")); var t = new Tryout(); void Each() { t.Step(.02f, r.Link.Now); r.Wish = t.Ask; }
+        r.Go(70, Each); Check.That(t.Done && t.AllGood, string.Join("; ", t.Lines));
+        var deaf = Real("1 at 80"); deaf.Mishaps.Taken = true; r = new Ride(Rider, deaf); t = new Tryout(); r.Go(90, Each); Check.That(!t.AllGood, "a trainer that another program holds is found out");
     }
 }

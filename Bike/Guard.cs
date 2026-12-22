@@ -71,7 +71,7 @@ public sealed class Guard
         holding = false; watts = 0; ceiling = 1;
         var whole = RideModel.Clean(ask.Slope + ask.ExtraSlope, -.35f, .35f);
         // downhill at half: a trainer cannot push the pedals, it only gets so light that legs spin out
-        var felt = whole * Math.Clamp(rider.HillFeel, 0, 1) * (whole < 0 ? .5f : 1);
+        var felt = ask.Exact ? whole : whole * Math.Clamp(rider.HillFeel, 0, 1) * (whole < 0 ? .5f : 1);
         // sand and mud drag at the wheel; the draft and the wind are left to the speed, trainers reckon with their own
         felt += (RideModel.Rolling(ask.Surface) - RideModel.Rolling(Surface.Paved)) * .6f;
         felt = Math.Clamp(felt, -.05f, Math.Clamp(rider.SteepestFelt, 0, .2f));

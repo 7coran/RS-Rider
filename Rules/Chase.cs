@@ -9,6 +9,8 @@ public sealed class Chase(float strength, float load, bool hunted = true, float 
     /// <summary>Metres between the two.</summary>
     public float Gap = hunted ? 32 + lead : 28;
     public float Time;
+    /// <summary>The effort at which the gap stays as it is.</summary>
+    public float Against => strength + 0.08f * load;
     public const float Away = 65, Most = 75;
     /// <summary>Null while it goes on; then whether the rider had their way.</summary>
     public bool? Won { get; private set; }
@@ -17,7 +19,7 @@ public sealed class Chase(float strength, float load, bool hunted = true, float 
     {
         if (Won != null) return;
         Time += Ride.Dt;
-        float mine = (worth - Ride.Worth(strength + 0.08f * load)) * 9 * Ride.Dt;
+        float mine = (worth - Ride.Worth(Against)) * 9 * Ride.Dt;
         Gap += hunted ? mine : -mine;
         // they tire as well: nobody has to sprint for longer than this
         if (hunted) Won = Gap <= 1.5f ? false : Gap >= Away || Time >= Most ? true : null;

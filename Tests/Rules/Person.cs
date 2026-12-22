@@ -18,33 +18,37 @@ sealed class Person(string name, float usual, float care, int seed, bool feet = 
     public Pedal Next(Adventure a)
     {
         float want = usual, legs = feet ? 80 : 85, knees = 0.25f, steer = 0;
-        float hard = MathF.Sqrt(usual / 0.72f);
+        float hard = MathF.Sqrt(usual / 0.72f), k = a.Grade.Asks;      // what the screen shows is a share of Elite
         if (a.Session.Seconds < 300) { want = MathF.Min(want, 0.55f); }
         switch (a.Doing)
         {
             case Doing.Working:
                 var s = a.Work!.Way.At(Math.Max(0, a.Work.Time));
                 New(s, 0.9);
-                if (_heeds) { want = (s.Low + s.High) / 2 * a.Hard; if (!feet) legs = s.To > 0 ? (s.From + s.To) / 2 : 85; else if (s.Legs == Legs.Heavy) knees = 0.72f; else if (s.Legs == Legs.Quick) legs = 91; }
+                if (_heeds) { want = (s.Low + s.High) / 2 * k; if (!feet) legs = s.To > 0 ? (s.From + s.To) / 2 : 85; else if (s.Legs == Legs.Heavy) knees = 0.72f; else if (s.Legs == Legs.Quick) legs = 91; }
                 break;
             case Doing.Fighting:
                 var f = a.Fight!;
-                want = f.Style switch { Style.Melee => MathF.Max(usual, 0.93f * MathF.Min(1, hard)), Style.Ranged => usual * 0.98f, _ => usual };
+                want = f.Style switch { Style.Melee => MathF.Max(usual * k, 0.93f * k * MathF.Min(1, hard)), Style.Ranged => usual * k * 0.98f, _ => usual * k };
                 legs = f.Style == Style.Ranged ? feet ? 89 : 96 : legs; if (f.Style == Style.Melee) knees = 0.65f;
                 if (f.Until < Fight.Warned)
                 {
                     New((f.Next, f.Met + f.Missed), 0.7);
-                    if (_heeds && Now(a)) { if (f.Next == Blow.Ease && f.Until < Fight.Window + 0.4f) want = 0.15f; else if (f.Next == Blow.Break) want = 1.2f; else if (f.Next == Blow.SweepLeft) steer = 0.8f; else if (f.Next == Blow.SweepRight) steer = -0.8f; }
+                    if (_heeds && Now(a)) { if (f.Next == Blow.Ease && f.Until < Fight.Window + 0.4f) want = 0.15f; else if (Fight.Test(f.Next) is var (ask, _))
+                    {
+                        want = f.Next == Blow.Break ? 1.2f * k : f.Next == Blow.Brace ? 0.87f * k : f.Next == Blow.Gust ? 1.02f * k : MathF.Max(want, 0.85f * k);
+                        if (ask.Legs == Legs.Heavy) { legs = 62; knees = 0.75f; } else if (ask.Legs == Legs.Quick) legs = feet ? 94 : 106;
+                    } else if (f.Next == Blow.SweepLeft) steer = 0.8f; else if (f.Next == Blow.SweepRight) steer = -0.8f; }
                 }
-                if (f.CanFinish && care > 0.8f) want = 1.4f;
+                if (f.CanFinish && care > 0.8f) want = 1.4f * k;
                 break;
             case Doing.Hunting:
                 var h = a.Hunt!; New((h.Phase, h.Call), 1.0);
-                if (_heeds && Now(a)) _band = (h.Band.Low + h.Band.High) / 2;
+                if (_heeds && Now(a)) _band = (h.Band.Low + h.Band.High) / 2 * k;
                 else if (!_heeds) _band = usual;
                 want = _band;
                 break;
-            case Doing.Hunted: want = MathF.Max(usual, 1.02f * MathF.Min(1.08f, hard)); break;
+            case Doing.Hunted: want = MathF.Max(usual, 1.02f * MathF.Min(1.08f, hard)) * k; break;
             case Doing.Down: want = 0.4f; break;
         }
         // legs follow in about a second, and the trainer reports them a little late

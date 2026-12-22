@@ -9,7 +9,7 @@ public enum Stalk : byte { Close, Shadow, Sprint, Rest }
 /// </summary>
 /// <param name="own">The rider's level in Hunter.</param>
 /// <param name="need">Seconds in its shadow until it tires.</param>
-public sealed class Hunt(Job prey, float hard, int own, float need)
+public sealed class Hunt(Job prey, int own, float need)
 {
     public const float Near = 3, Far = 10, Start = 24, Lost = 45, Patience = 75, Window = 14, Burst = 3, Breath = 18;
     readonly double _pays = Levels.Pays(prey.Level, own) * prey.Teaches;
@@ -29,11 +29,11 @@ public sealed class Hunt(Job prey, float hard, int own, float need)
     float _for, _burst;
 
     /// <summary>What it runs at, as an effort. It rises and falls: that is what has to be followed.</summary>
-    public float Strength => (0.72f + 0.006f * _tier + 0.05f * MathF.Sin((float)Time / 6)) * hard;
+    public float Strength => 0.72f + 0.006f * _tier + 0.05f * MathF.Sin((float)Time / 6);
     /// <summary>The effort to ride at now, for the bar on the screen.</summary>
     public (float Low, float High) Band => Phase switch
     {
-        Stalk.Close => (0.88f * hard, 1.06f * hard), Stalk.Sprint => (1.10f * hard, 1.5f * hard), Stalk.Rest => (0.35f, 0.65f),
+        Stalk.Close => (0.88f, 1.06f), Stalk.Sprint => (1.10f, 1.5f), Stalk.Rest => (0.35f, 0.65f),
         _ => Gap > Far ? (Strength + 0.08f, Strength + 0.22f) : Gap < Near ? (Strength - 0.25f, Strength - 0.08f) : (Strength - 0.07f, Strength + 0.07f),
     };
     /// <summary>Three words at most, the same on wheels and on foot.</summary>
