@@ -1,0 +1,80 @@
+using System.Numerics;
+
+namespace Rider.Body.Eyes;
+
+/// <summary>Why the player can't be followed, in the order in which it should be told.</summary>
+public enum Sight : byte { Good, Nobody, TooDark, TooClose, TooFar, LegsHidden, SomebodyInTheWay }
+
+/// <summary>
+/// Follows one person from picture to picture and stays with them when others walk by. The joints of the last picture say where to look in the next, so the finder only runs at the start,
+/// after losing somebody, and a little more than once a second to see who else is there.
+/// </summary>
+public sealed class Watcher : IDisposable
+{
+    readonly PoseNet pose; readonly PersonNet person; readonly List<(Box Box, float Sure)> people = [];
+    Box box; Box home; double looked = -10, lost = -10, sawAt = -10; float trunk; bool has;
+    public Sight Sight { get; private set; } = Sight.Nobody;
+    /// <summary>How many people were in the picture at the last look.</summary>
+    public int People { get; private set; }
+    public float Light { get; private set; }
+    public bool Has => has;
+
+    /// <param name="folder">Where pose.onnx and person.onnx are.</param>
+    public Watcher(string folder, int threads = 2) { pose = new(Path.Combine(folder, "pose.onnx"), threads); person = new(Path.Combine(folder, "person.onnx")); }
+
+    public bool Look(Picture p, out Skeleton s)
+    {
+        s = default; if (p.Time < looked) Forget(); // the clock was set back
+        var due = p.Time - looked > (has ? .8 : .15);
+        if (due) { looked = p.Time; Light = p.Light(); person.Look(p, people); People = people.Count(x => x.Sure > .45f && x.Box.Size.Y > p.High * .25f); }
+        if (!has)
+        {
+            if (!due) return false;
+            if (!Choose(p)) { Sight = Light < .06f ? Sight.TooDark : Sight.Nobody; return false; }
+        }
+        s = pose.Look(p, box);
+        var next = s.Around(); float sure = (s[Joint.ShoulderL].Z + s[Joint.ShoulderR].Z + s[Joint.HipL].Z + s[Joint.HipR].Z) / 4;
+        if (next.Empty || sure < .3f) return Lose(p, Light < .06f ? Sight.TooDark : Sight.Nobody);
+        var t = (s.Shoulders - s.Hips).Length();
+        // somebody walked in front: the joints jump to another body, of another size or at another place, faster than anybody moves
+        var gap = Math.Max(1 / 60f, (float)(p.Time - sawAt));
+        if (sawAt > 0 && gap < .5f && trunk > 0 && (next.Middle.X - box.Middle.X is var dx && MathF.Abs(dx) > trunk * (.35f + 4 * gap) || t > trunk * 1.8f)) return Lose(p, Sight.SomebodyInTheWay);
+        trunk = trunk <= 0 ? t : trunk + (t - trunk) * Math.Min(1, gap * 3); sawAt = p.Time; box = next;
+        home = home.Empty ? next : new(Vector2.Lerp(home.A, next.A, gap * .3f), Vector2.Lerp(home.B, next.B, gap * .3f));
+        if (due && Stranger(next)) return Lose(p, Sight.SomebodyInTheWay);
+        Sight = Judge(p, s); return true;
+    }
+
+    /// <summary>The finder sees a person, but not where the joints are: the joints hang on a chair or a coat.</summary>
+    bool Stranger(Box mine) => people.Count > 0 && people[0].Sure > .6f && people.All(o => o.Box.Shared(mine) < mine.Area * .25f);
+
+    /// <summary>Who is the player: whoever stands where the player stood, else the largest and most central.</summary>
+    bool Choose(Picture p)
+    {
+        var best = -1f; Box pick = default;
+        foreach (var (b, sure) in people)
+        {
+            var middle = 1 - Math.Abs(b.Middle.X / p.Wide - .5f); var tall = b.Size.Y / p.High;
+            var was = !home.Empty && p.Time - lost < 20 ? b.Same(home) * 2 : 0;
+            var v = sure * .3f + tall + middle * .5f + was; if (tall < .2f || v <= best) continue; best = v; pick = b;
+        }
+        if (best < 0) return false;
+        // somebody else crossing right in front of the camera is not the player: wait a moment for the player's own place to show again
+        if (!home.Empty && p.Time - lost < 2.5 && pick.Same(home) < .3f) return false;
+        if (p.Time - lost > 20) home = default;
+        (box, has, sawAt, trunk) = (pick, true, -10, 0); return true;
+    }
+
+    /// <summary>For looking into films: why the player was lost.</summary>
+    public string Note { get; private set; } = "";
+    bool Lose(Picture p, Sight why) { Note = $"{p.Time:0.00} {why} at {box}"; has = false; Sight = why; lost = p.Time; looked = p.Time - .1; return false; }
+    public void Forget() { has = false; home = default; looked = lost = sawAt = -10; }
+
+    Sight Judge(Picture p, in Skeleton s)
+    {
+        var b = box; var trunkShare = trunk / p.High;
+        if (s.Has(Joint.KneeL, Joint.KneeR)) return trunkShare < .085f ? Sight.TooFar : Sight.Good;
+        return trunkShare > .45f || b.Size.Y > p.High * .93f ? Sight.TooClose : Sight.LegsHidden;
+    }
+    public void Dispose() { pose.Dispose(); person.Dispose(); }
+}

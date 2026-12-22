@@ -17,7 +17,7 @@
     <Compile Include="Game/**/*.cs" />
     <!-- the engine's drawing is compiled in, as in Sapien's own program; what it leans on outside of Draw is named one by one -->
     <Compile Include="Engine/Draw/**/*.cs;Engine/Trials/StreetCrowd.cs;Engine/Trials/Style/StyleTown.cs;Engine/Trials/City.cs;Engine/Trials/Cathedral.cs;Engine/Play/Window.cs;Engine/Play/Hud.cs;Engine/Game/LevelScene.cs;Engine/Game/Movables.cs;Engine/App/Show.cs;Engine/App/LevelShow.cs" />
-    <ProjectReference Include="Engine/Core/Core.csproj;Engine/Bake/Bake.csproj;Engine/World/World.csproj;Engine/Rules/Rules.csproj;Engine/Sound/Sound.csproj;Engine/Motion/Motion.csproj;Engine/Interface/Interface.csproj;Engine/Interface/Screens/Screens.csproj;Rules/Rider.Rules.csproj;Bike/Rider.Bike.csproj" />
+    <ProjectReference Include="Engine/Core/Core.csproj;Engine/Bake/Bake.csproj;Engine/World/World.csproj;Engine/Rules/Rules.csproj;Engine/Sound/Sound.csproj;Engine/Motion/Motion.csproj;Engine/Interface/Interface.csproj;Engine/Interface/Screens/Screens.csproj;Rules/Rider.Rules.csproj;Bike/Rider.Bike.csproj;Body/Rider.Body.csproj" />
   </ItemGroup>
   <ItemGroup>
     <ShaderSource Include="Engine/Draw/**/*.comp;Engine/Draw/**/*.vert;Engine/Draw/**/*.mesh;Engine/Draw/**/*.frag" />
