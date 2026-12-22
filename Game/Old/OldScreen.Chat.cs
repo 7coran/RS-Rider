@@ -40,8 +40,8 @@ sealed partial class OldScreen
             foreach (string part in D.Plain.Break(before + l.Text, right - left)) lines.Add((part, ink));
         }
         high = lines.Count * 14; int up = Math.Max(0, high - (bottom - top)); int from = up - Math.Clamp(_chatUp, 0, up);
-        D.Scroll("chat", ref from, 4, top - 2, ChatW - 8, bottom - top + 4, Math.Max(high, bottom - top)); _chatUp = Math.Max(0, up - from);
-        C.Clip(4, top, ChatW - 26, bottom - top);
+        D.Scroll("chat", ref from, 4, top - 2, ChatW - 8, bottom - top + 4, Math.Max(high, bottom - top) + 4); _chatUp = Math.Max(0, up - from);
+        C.Clip(4, bottom - (bottom - top) / 14 * 14, ChatW - 26, (bottom - top) / 14 * 14);
         for (int i = 0; i < lines.Count; i++) { int ly = high < bottom - top ? bottom - (lines.Count - i) * 14 : top + i * 14 - from; if (ly > top - 14 && ly < bottom) D.Text(D.Plain, lines[i].Text, left, ly + 1, lines[i].Colour, clear); }
         C.Whole(); C.Fill(6, bottom + 2, ChatW - 14, 1, clear ? 0x808080 : 0x807660);
         string hint = P.Bike.Pretend != null ? "W and S ride, A and D steer, Enter does, Tab goes into the panel" : "pedal to move, lean to steer, Enter does, Tab goes into the panel";

@@ -45,10 +45,10 @@ sealed partial class OldScreen
         if (busy) { Struck(); return; }
 
         // names of what is near; whoever has something to say has a yellow arrow
-        int tags = 0; foreach (var (s, at) in _stand.OrderBy(q => Vector3.DistanceSquared(q.Value, P.Riding.At)))
+        int tags = 0; List<(int X, int Y, int W)> taken = []; foreach (var (s, at) in _stand.OrderBy(q => Vector3.DistanceSquared(q.Value, P.Riding.At)))
         {
             float d = Vector3.Distance(at, P.Riding.At); if (d > 46 || tags >= 6) break; if (!On(at + Vector3.UnitY * 0.25f, out int x, out int y, out _)) continue; bool goal = s == P.Goal; string name = s.Kind == "foe" ? Foes.Of(s.What).Name : Called(s);
-            if (y < 40 || y > Tall - 40) continue; tags++; string sign = Sign(s) ?? ""; if (sign != "" && s.Kind != "foe") C.Show(Art[sign], x - 8, y - 28, 255); D.Middle(D.Small, name, x - 80, y - 11, 160, s.Kind is "talk" or "contract" or "foe" ? Tint.Yellow : Tint.Object);
+            int wide = Math.Max(20, D.Small.Wide(name)); if (Under(x, y, wide) || taken.Any(t => Math.Abs(t.X - x) < (t.W + wide) / 2 + 4 && Math.Abs(t.Y - y) < 24)) continue; tags++; taken.Add((x, y, wide)); string sign = Sign(s) ?? ""; if (sign != "" && s.Kind != "foe") C.Show(Art[sign], x - 8, y - 28, 255); D.Middle(D.Small, name, x - 80, y - 11, 160, s.Kind is "talk" or "contract" or "foe" ? Tint.Yellow : Tint.Object);
             if (goal || _gives.Contains(s.What) && s.Kind == "talk") C.Show(Art["hint_arrow"], x - 7, y - (sign != "" ? 50 : 34) + (int)(MathF.Sin((float)_clock * 5) * 3));
         }
         if (P.Called is { } said && P.Time < P.CalledUntil)
@@ -58,6 +58,8 @@ sealed partial class OldScreen
             var lines = D.Bold.Break(said.Says, 300); for (int i = 0; i < lines.Count; i++) D.Middle(D.Bold, lines[i], x - 160, y - (lines.Count - i) * 15, 320, Tint.Yellow);
         }
     }
+    /// <summary>Whether a name there would lie under one of the interface's own parts.</summary>
+    bool Under(int x, int y, int wide) => y < 40 || y > Tall - 40 || x - wide / 2 < 174 && y < 214 || x + wide / 2 > W - 176 && y < 178 || x + wide / 2 > PX && y > PY - 4 || x - wide / 2 < ChatW && y > Tall - 168 || Pane != Pane.None && x > WX - 30 && x < WX + PaneW + 30;
     (int X, int Y, double At, bool Thing) _click = (0, 0, -10, false);
     string Look(Spot s) => s.Kind switch { "foe" => Foes.Of(s.What) is var f && f.Says != "" ? f.Says : $"Fighting level {Foes.Of(s.What).Level}. It hasn't noticed you. Yet.", "talk" => $"It's {s.What}. {(_gives.Contains(s.What) ? "They have something on their mind." : "They look busy looking busy.")}", "bank" => "Your money is safe here. So they say.", _ => s.Say + "." };
 
