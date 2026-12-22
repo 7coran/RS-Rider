@@ -45,6 +45,8 @@ public sealed class SimTrainer(SimKind kind, string address, IPedals legs, float
     public float Ratio = 2.6f;
     /// <summary>The most the rider can push in these legs, in newton metres; a fixed power above what that gives at their cadence slows them down.</summary>
     public float Torque = 90;
+    /// <summary>Above 0: the script only says how the legs turn, and what they put out follows from gear and slope as on a real one that reckons with this many kilograms.</summary>
+    public float Rolls; float pull;
     double clock, lastSent; int sent; float wheelTurns, crankTurns, wheelAt, crankAt, slowed = 1; Link? link; bool scan;
     readonly ConcurrentQueue<Found> founds = new(); double scanAt;
     byte[] lastPower = [];
@@ -81,6 +83,11 @@ public sealed class SimTrainer(SimKind kind, string address, IPedals legs, float
             c *= slowed; w = Math.Min(Now.Watts, Torque * c / 60 * 2 * MathF.PI);
         }
         else slowed = 1;
+        if (Rolls > 0 && !Now.Fixed && c > 0)
+        {
+            var v = c / 60 * Ratio * 2.105f; var force = MathF.Max(0, Rolls * 9.80665f * (Now.Slope + .004f) + .255f * v * v);
+            pull += (force - pull) * Math.Min(1, dt / .8f); w = pull * v + 6;
+        }
         Watts = w; Cadence = c;
         crankTurns += c / 60 * dt; if (MathF.Floor(crankTurns) > MathF.Floor(crankTurns - c / 60 * dt)) crankAt = (float)(time % 64);
         var wheel = c / 60 * Ratio; if (spinning) wheel = spin;

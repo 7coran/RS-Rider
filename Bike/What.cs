@@ -37,6 +37,12 @@ public readonly record struct BikeNow
     public float Brake { get; init; }
     public int Gear { get; init; }
     public bool Pedalling { get; init; }
+    /// <summary>Turns of the wheel for one of the cranks, as measured: the gear the chain is really in. 0: not known.</summary>
+    public float RealGear { get; init; }
+    /// <summary>Metres a second of the trainer's own wheel, 0 when it doesn't tell.</summary>
+    public float WheelSpeed { get; init; }
+    /// <summary>-1: what the game asks for needs an easier gear, 1: a harder one.</summary>
+    public int Shift { get; init; }
     /// <summary>The slope the trainer was last told, as rise over run, after hill feel, limits and gears.</summary>
     public float FeltSlope { get; init; }
     /// <summary>The fixed power the trainer was last told, 0 when it follows the road.</summary>
@@ -62,12 +68,20 @@ public readonly record struct BikeAsk
     public float Draft { get; init; }
     /// <summary>Above 0: the trainer holds this share of the rider's one-hour power whatever the cadence, and the road is not felt.</summary>
     public float FixedEffort { get; init; }
+    /// <summary>Above 0: make the hill one on which this effort comes by itself, in whatever gear the chain is. <see cref="Slope"/> is for trainers that don't tell their wheel's speed.</summary>
+    public float Aim { get; init; }
+    /// <summary>The legs that belong to it, in turns a minute; 0: the rider's usual ones.</summary>
+    public float AimCadence { get; init; }
+    /// <summary>The slope as it is, not softened by the rider's hill feel. Their limits hold all the same.</summary>
+    public bool Exact { get; init; }
     /// <summary>A fitness test: the rider decides when it is over, so tired legs do not end it early. Heart and cadence still do.</summary>
     public bool Test { get; init; }
     /// <summary>Let go now.</summary>
     public bool Ease { get; init; }
 
     public static BikeAsk Road(float slope, Surface surface = Surface.Paved, float draft = 0, float extra = 0) => new() { Slope = slope, Surface = surface, Draft = draft, ExtraSlope = extra };
+    public static BikeAsk Exactly(float slope) => new() { Slope = slope, Exact = true };
+    public static BikeAsk Work(float effort, float cadence, float otherwise) => new() { Aim = effort, AimCadence = cadence, Slope = otherwise };
     public static BikeAsk Fixed(float effort) => new() { FixedEffort = effort };
 }
 
