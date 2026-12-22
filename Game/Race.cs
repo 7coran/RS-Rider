@@ -38,7 +38,7 @@ public sealed class Race
 {
     public const float Dt = 0.1f;
     /// <summary>Two who only came along, and then the weakest and the strongest of a field, as shares of the effort that gold asks for over the same time.</summary>
-    public const float Weakest = 0.80f, Strongest = 1.025f;
+    public const float Weakest = 0.80f, Strongest = 1.035f;
     /// <summary>A win makes the next field this much stronger, a bad day weaker; never more than so many steps.</summary>
     public const float Step1 = 0.008f; public const int MostUp = 6, MostDown = 8;
     readonly Track _track; readonly Roads _roads; readonly Mover _legs; float _left; readonly float _together;
@@ -56,7 +56,7 @@ public sealed class Race
         Field = [.. cast.Select((c, i) => new Rival
         {
             Who = c, Number = i, Phase = dice.NextSingle() * 150, Metres = 1.5f + i / 2 * 1.8f, Across = i % 2 == 0 ? 0.6f : -0.4f, Lane = i % 2 == 0 ? 0.6f : -0.4f, Turned = dice.NextSingle() * 6,
-            Holds = hold * (ranks.IndexOf(c) is 0 or 1 and var last ? 0.72f + 0.04f * last : Weakest + (Strongest - Weakest) * MathF.Pow(ranks.IndexOf(c) / MathF.Max(1, riders - 1), 0.7f)) + hold * ( (dice.NextSingle() - 0.5f) * 0.02f + form * Step1),
+            Holds = hold * (ranks.IndexOf(c) < 2 ? 0.72f + 0.04f * ranks.IndexOf(c) : Weakest + (Strongest - Weakest) * MathF.Pow(ranks.IndexOf(c) / MathF.Max(1, riders - 1), 0.7f)) + hold * ((dice.NextSingle() - 0.5f) * 0.02f + form * Step1),
         })];
         _together = Field.Average(r => r.Holds);
     }

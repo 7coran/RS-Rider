@@ -17,7 +17,7 @@ sealed partial class OldScreen
         switch (Pane)
         {
             case Pane.Bank: Bank(x, y); break; case Pane.Shop: Shop(x, y); break; case Pane.Guide: Guide(x, y); break; case Pane.Journal: Journal1(x, y); break; case Pane.Diary: DiaryPage(x, y); break; case Pane.Log: Collection(x, y); break;
-            case Pane.Stats: Stats(x, y); break; case Pane.Death: Kept(x, y); break; case Pane.Prices: Worth(x, y); break; case Pane.Routes: Routes1(x, y); break; case Pane.Bounties: Deals(x, y); break; case Pane.Map: Map(); break; case Pane.Workout: Plan(x, y); break; case Pane.Lamp: Wish(x, y); break;
+            case Pane.Stats: Stats(x, y); break; case Pane.Death: Kept(x, y); break; case Pane.Prices: Worth(x, y); break; case Pane.Routes: Routes1(x, y); break; case Pane.Bounties: Deals(x, y); break; case Pane.Map: Map(); break; case Pane.Times: Times(x, y); break; case Pane.Workout: Plan(x, y); break; case Pane.Lamp: Wish(x, y); break;
             case Pane.Trainer: Trainer(x, y); break; case Pane.Loot: Loot(x, y); break;
         }
         C.Whole();
@@ -157,6 +157,7 @@ sealed partial class OldScreen
     static readonly string[] s_medals = ["", "Bronze", "Silver", "Gold"];
     void Arrived(Result l)
     {
+        if (l.Place > 0) { RaceDone(l); return; }
         int w = 420, h = 236, x = WX + 34, y = 70; Paper(x, y, w, h, () => P.Routes.LastUntil = 0); D.Middle(D.Large, l.Track.Route.Name, x, y + 14, w, Tint.Name, false); D.Middle(D.Bold, l.Clean ? $"You finished in {RouteRide.Time(l.Seconds)}" : "You finished", x, y + 44, w, 0x000080, false);
         if (l.Medal > 0) { C.Mid(Art["medal_" + Low(s_medals[l.Medal])], x, y + 64, w, 18); D.Middle(D.Plain, s_medals[l.Medal] + (l.Medal > l.MedalBefore && l.MedalBefore > 0 ? ", new" : ""), x, y + 84, w, 0x5A3A10, false); } int ly = y + 104;
         void Say(string s) { if (s == "") return; D.Middle(D.Plain, s, x, ly, w, 0, false); ly += 16; }
@@ -245,7 +246,7 @@ sealed partial class OldScreen
         bool here = routes.Now == RouteRide.Stage.On && routes.Track == t; Hills(t, x + 12, ly, PaneW - 24, 58, 0, t.Length, here ? routes.Metres : -1, null, null); ly += 64; int top = ly, cw = (PaneW - 32) / 3;
         void Column(int i, string head, IEnumerable<string> what) { int cx = x + 16 + i * cw, cy = top; D.Text(D.Bold, head, cx, cy, Tint.Orange); cy += 16; foreach (string s in what.Where(s => s != "")) foreach (string l in D.Small.Break(s, cw - 10)) { if (cy > y + 278) return; D.Text(D.Small, l, cx, cy, Tint.White); cy += 12; } }
         Column(0, "What it asks", RouteWords.Asks(t, foot)); Column(1, "What it gives", RouteWords.Gives(routes, r, t, pay, silver, gold)); Column(2, "You and it", RouteWords.Yours(routes, H, r, t, foot));
-        D.Button(x + 144, y + 296, 200, 26, m.Does, false, "Take", m.Does, () => m.Press(Bike.Press.Ok), D.Bold, open);
+        D.Button(x + 366, y + 296, 106, 26, "Your times", false, "Open", "Best times", () => { m.Close(); Pane = Pane.Times; }); D.Button(x + 144, y + 296, 200, 26, m.Does, false, "Take", m.Does, () => m.Press(Bike.Press.Ok), D.Bold, open);
     }
 
     // ---- the world map

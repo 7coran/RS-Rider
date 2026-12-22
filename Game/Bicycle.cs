@@ -138,6 +138,16 @@ sealed class Bicycle
             _moved.Put(_arm[i], Turned(pose, s_bottom + new Vector3((i == 0 ? 1 : -1) * 0.058f, 0, 0), turn + (i == 0 ? MathF.PI : 0))); _moved.Put(_pedal[i], Turned(pose, Pedal(i, turn), 0));
         }
     }
+    /// <summary>Somebody else's: a frame of one colour, everything else plain.</summary>
+    public void Put(in Pose pose, float turn, float wheel, uint frame)
+    {
+        _moved.Put(_frame, pose, frame); _moved.Put(_fork, pose, frame); _moved.Put(_dark, pose); _moved.Put(_chain, pose); _moved.Put(_bright, pose);
+        for (int i = 0; i < 2; i++)
+        {
+            var at = Turned(pose, i == 0 ? s_rear : s_front, wheel); _moved.Put(_tyre[i], at); _moved.Put(_rim[i], at); _moved.Put(_spokes[i], at);
+            _moved.Put(_arm[i], Turned(pose, s_bottom + new Vector3((i == 0 ? 1 : -1) * 0.058f, 0, 0), turn + (i == 0 ? MathF.PI : 0))); _moved.Put(_pedal[i], Turned(pose, Pedal(i, turn), 0));
+        }
+    }
     public void Hide() { foreach (int i in (int[])[_frame, _fork, _dark, _bright, _chain, .. _tyre, .. _rim, .. _spokes, .. _arm, .. _pedal]) _moved.Hide(i); }
 
     /// <summary>How somebody of this build sits on it.</summary>

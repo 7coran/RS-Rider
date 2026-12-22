@@ -35,7 +35,8 @@ public sealed class RouteRide
     public Ghost? Pacer { get; private set; } public string PacerName { get; private set; } = "";
     public Find[] Finds { get; private set; } = []; public int Found { get; private set; } int _nextFind; int _purse;
     /// <summary>The others, while a race is on or about to be.</summary>
-    public Race? Race { get; private set; } bool _going; double _called;
+    public Race? Race { get; private set; } /// <summary>The effort that wins it, about every second time.</summary>
+    public float Hold { get; private set; } bool _going; double _called;
     /// <summary>One bit for each thing asked that was met; the one running now, and how it goes, 0 to 1.</summary>
     public int Met { get; private set; } public int Asking { get; private set; } = -1; public float AskGoes { get; private set; } float _askTime, _askGood; int _askDone;
     public Pay Pay { get; private set; }
@@ -71,16 +72,16 @@ public sealed class RouteRide
         if (Now != Stage.None) Leave();
         Track = Lay(r); _legs = Legs; _foot = _play.Now.OnFoot; _finishes = Finishes(r.Id); _today = r == Today && TodayPays;
         var (usual, silver, gold) = Times(Track, _legs);
-        Pay = Pay.Of(r, usual.Seconds, _play.Hero[Skill.Agility]);
+        Pay = Paid(r, usual.Seconds);
         (Gold, Silver) = (gold.Seconds, silver.Seconds);
         Mine = Book.Ghost(Track, _foot);
         var (pace, name) = Medal(r.Id) switch { 0 => (usual, "Easy pace"), 1 => (silver, "Silver"), _ => (gold, "Gold") };
         (Pacer, PacerName) = (new(pace.Way), name);
         (Metres, Clock, Clean, Met, Asking, _askDone, _leg, _lap, _lapFrom, _bestLap, _lost, _hill, _nextFind, Found, _before) = (0, 0, true, 0, -1, 0, 0, 0, 0, float.MaxValue, 0, -1, 0, 0, -1);
-        Race = null; _going = false;
+        Race = null; _going = false; Hold = Forecast.Gold(gold.Seconds) * _play.Game.Grade.Asks;
         if (r.Riders > 0)
         {
-            Race = new(Track, _roads, _legs, r.Riders, Forecast.Gold(gold.Seconds), _play.Hero.Counts.GetValueOrDefault("race form"), _seed * 7919 + (ulong)r.Id.Sum(c => c) * 104729 + (ulong)_play.Hero.Counts.GetValueOrDefault("starts " + r.Id));
+            Race = new(Track, _roads, _legs, r.Riders, Hold, _play.Hero.Counts.GetValueOrDefault("race form"), _seed * 7919 + (ulong)r.Id.Sum(c => c) * 104729 + (ulong)_play.Hero.Counts.GetValueOrDefault("starts " + r.Id));
             Race.Passed = Calls; (Pacer, Mine) = (null, null);
         }
         _way.Clear(); _hills = new float[r.Parts.Length]; _asked.Clear(); Detour = null; Last = null;
@@ -101,8 +102,10 @@ public sealed class RouteRide
         // the effort depends on the time and the time on the effort: twice round is close enough
         Forecast For(Func<float, float> effort) { var f = new Forecast(t, _roads, legs, effort(usual.Seconds)); return new(t, _roads, legs, effort(f.Seconds)); }
     }
+    /// <summary>What is easier pays less, here as everywhere.</summary>
+    Pay Paid(Route r, float seconds) { var p = Pay.Of(r, seconds, _play.Hero[Skill.Agility]); float k = _play.Game.Grade.Pays; return p with { Lesson = p.Lesson * k, First = p.First * k, Coins = (int)(p.Coins * k) }; }
     /// <summary>What a route pays, and the seconds of an easy ride, of silver and of gold for these legs.</summary>
-    public (Pay Pay, float Easy, float Silver, float Gold) Tell(Route r) { var (u, s, g) = Times(Lay(r), Legs); return (Pay.Of(r, u.Seconds, _play.Hero[Skill.Agility]), u.Seconds, s.Seconds, g.Seconds); }
+    public (Pay Pay, float Easy, float Silver, float Gold) Tell(Route r) { var (u, s, g) = Times(Lay(r), Legs); return (Paid(r, u.Seconds), u.Seconds, s.Seconds, g.Seconds); }
     void Skip() { while (_askDone < Track!.Asks.Length && Track.Asks[_askDone].To <= Metres) _askDone++; while (_nextFind < Finds.Length && Finds[_nextFind].At < Metres) _nextFind++; }
 
     /// <summary>A bag every forty seconds or so. Most lie on the side where nobody rides by themselves, so they have to be steered for.</summary>
