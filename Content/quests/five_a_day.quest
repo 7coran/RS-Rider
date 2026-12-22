@@ -21,6 +21,8 @@ kill rat 5 Get five giant rats
 
 bring raw0 3 Bring the cook three cuts of rat
   Cook: Oh, that's marbled. Somebody's been living under a bakery.
+  Cook: Here's the rest of the family. My hands are shaking. You cook.
+  + raw0 10
 
 hold Cooking 60 Simmer the rat for a minute
   Cook: Gentle. GENTLE. You're simmering, not punishing it.

@@ -2,6 +2,7 @@
   "name": "grey",
   "about": "A stand-in of our own to ride on until the map is settled. Metres, x east, z north, the square is 0,0. About as large as the real area: 320 m across, the last 130 m of it Wilderness.",
   "nodes": {"square": [0, 0, 0], "south_gate": [0, 0, -48], "meadow": [14, 1, -92], "west_gate": [-62, 0, 4], "mine_west": [-96, 2, -52], "bank_west": [-32, 0, 6], "east_gate": [66, 0, 2], "mine_east": [92, 3, -62], "bank_east": [38, 0, -6], "palace": [0, 1, 48], "smithy": [-30, 0, -24], "church": [48, 1, 56], "north_gate": [38, 2, 88], "west_wall": [-52, 2, 70], "ditch": [6, 4, 112], "graveyard": [-70, 9, 150], "ruins": [66, 11, 160], "hill": [0, 17, 186], "far_end": [34, 13, 226]},
+  "signs": {"square": "Square", "south_gate": "South gate", "meadow": "Rat meadow", "west_gate": "West gate", "mine_west": "West mine", "bank_west": "West bank", "east_gate": "East gate", "mine_east": "East mine", "bank_east": "East bank", "palace": "Palace", "smithy": "Smithy", "church": "Church", "north_gate": "North gate", "west_wall": "West wall", "ditch": "Wilderness", "graveyard": "Graveyard", "ruins": "Ruins", "hill": "Windy hill", "far_end": "The far end"},
   "roads": [
     {"from": "square", "to": "south_gate", "wide": 7},
     {"from": "south_gate", "to": "meadow", "wide": 6},

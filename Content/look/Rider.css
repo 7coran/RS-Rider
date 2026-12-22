@@ -1,0 +1,105 @@
+/* The game's own screen. Read from two metres away with sweat in the eyes: few words, large, in fixed places. */
+.ride-label { text-shadow: 0 2px 5px rgba(0, 0, 0, 0.95); -unity-font-definition: var(--font-strong); }
+
+/* what the legs do, bottom left */
+.legs { position: absolute; left: 44px; bottom: 40px; flex-direction: row; align-items: flex-end; }
+.legs-one { flex-direction: column; margin-right: 34px; }
+.legs-number { -unity-font-definition: var(--font-number); font-size: 62px; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95); }
+.legs-main > .legs-number { font-size: 104px; }
+.legs-name { font-size: 20px; color: var(--text-soft); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95); }
+
+/* the effort asked for and the effort given, bottom middle */
+.gauge { position: absolute; left: 50%; width: 760px; margin-left: -380px; bottom: 48px; height: 128px; transition-property: opacity; transition-duration: 0.3s; }
+.gauge.quiet > .gauge-call { opacity: 0; }
+.gauge-call { position: absolute; left: 0; right: 0; top: 0; height: 60px; -unity-text-align: middle-center; -unity-font-definition: var(--font-title); font-size: 46px; color: var(--metal-bright); text-shadow: 0 2px 6px rgba(0, 0, 0, 1); }
+.gauge-line { position: absolute; left: 0; right: 0; top: 74px; height: 26px; border-radius: 13px; background-color: rgba(8, 9, 12, 0.78); border-width: 1px; border-color: rgba(228, 196, 136, 0.5); }
+.gauge-band { position: absolute; top: 2px; bottom: 2px; border-radius: 11px; background-color: rgba(111, 214, 106, 0.42); }
+.gauge.off > .gauge-line > .gauge-band { background-color: rgba(242, 166, 90, 0.40); }
+.gauge-needle { position: absolute; top: -9px; width: 8px; height: 44px; margin-left: -4px; border-radius: 4px; background-color: #FFFFFF; box-shadow: 0 0 6px 2px rgba(0, 0, 0, 0.8); }
+.gauge.in > .gauge-line > .gauge-needle { background-color: #A6FF9E; }
+.gauge-side { position: absolute; top: 106px; font-size: 19px; color: var(--text-soft); text-shadow: 0 1px 4px rgba(0, 0, 0, 1); }
+.gauge-left { left: 6px; }
+.gauge-right { right: 6px; }
+.bar-groove { height: 8px; }
+.gauge > .bar-groove { position: absolute; left: 180px; right: 180px; top: 112px; }
+.bar-groove > .bar-clip > .bar-fill { background-image: linear-gradient(to right, #C98A2B, #FFD96B); }
+
+/* the goal, top left */
+.goal { flex-direction: column; position: absolute; left: 44px; top: 36px; max-width: 560px; }
+.goal-name { font-size: 21px; color: var(--metal); }
+.goal-text { font-size: 30px; white-space: normal; text-shadow: 0 2px 5px rgba(0, 0, 0, 0.95); -unity-font-definition: var(--font-strong); }
+.goal-far { font-size: 21px; color: var(--text-soft); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95); }
+
+/* health and food, above the legs */
+.body { flex-direction: column; position: absolute; left: 44px; bottom: 196px; width: 330px; }
+.body > .bar-health { height: 26px; }
+.body-more { flex-direction: row; justify-content: space-between; margin-top: 8px; }
+.body-more > .unity-label { font-size: 20px; text-shadow: 0 1px 4px rgba(0, 0, 0, 1); }
+.bar-spirit { height: 8px; margin-top: 8px; }
+.bar-spirit > .bar-clip > .bar-fill { background-image: linear-gradient(to right, #3E7FC4, #9FE0FF); }
+
+/* who is being fought, top middle */
+.foe { flex-direction: column; position: absolute; left: 50%; width: 640px; margin-left: -320px; top: 34px; align-items: center; }
+.foe-name { -unity-font-definition: var(--font-title); font-size: 34px; text-shadow: 0 2px 6px rgba(0, 0, 0, 1); }
+.foe-said { font-size: 20px; color: var(--text-soft); text-shadow: 0 1px 4px rgba(0, 0, 0, 1); }
+.foe > .bar { width: 640px; height: 24px; margin-top: 8px; }
+.bar-foe > .bar-clip > .bar-fill { background-image: linear-gradient(to right, #8E1E17, #E0503A); }
+.call { flex-direction: column; position: absolute; left: 50%; width: 900px; margin-left: -450px; top: 214px; align-items: center; opacity: 0; transition-property: opacity; transition-duration: 0.12s; }
+.call.shown { opacity: 1; }
+.call-word { -unity-font-definition: var(--font-title); font-size: 76px; color: #FFD27A; text-shadow: 0 3px 10px rgba(0, 0, 0, 1); }
+.call.now > .call-word { color: #FF6A4C; }
+.call.met > .call-word { color: #A6FF9E; }
+.bar-call { width: 420px; height: 14px; margin-top: 6px; }
+.bar-call > .bar-clip > .bar-fill { background-color: #FFD27A; }
+.call.now > .bar-call > .bar-clip > .bar-fill { background-color: #FF6A4C; }
+
+/* one large word */
+.big { position: absolute; left: 0; right: 0; top: 320px; height: 90px; -unity-text-align: middle-center; -unity-font-definition: var(--font-title); font-size: 64px; color: var(--metal-bright); text-shadow: 0 3px 12px rgba(0, 0, 0, 1); opacity: 0; transition-property: opacity; transition-duration: 0.25s; }
+.big.shown { opacity: 1; }
+
+/* what the one button does, and what somebody says */
+.offer { position: absolute; left: 0; right: 0; bottom: 232px; flex-direction: row; justify-content: center; }
+.offer-box { flex-direction: row; align-items: center; height: 56px; padding: 0 24px; border-radius: 28px; background-color: rgba(10, 11, 14, 0.80); border-width: 1px; border-color: var(--line-strong); }
+.offer-text { font-size: 28px; margin-left: 14px; }
+.offer .key { height: 32px; min-width: 32px; font-size: 20px; }
+.said { flex-direction: column; position: absolute; left: 50%; width: 1040px; margin-left: -520px; bottom: 304px; align-items: center; }
+.said-box { flex-direction: column; padding: 14px 30px 16px 30px; border-radius: 6px; background-color: rgba(9, 10, 13, 0.82); align-items: center; max-width: 1040px; }
+.said-who { font-size: 20px; color: var(--metal); }
+.said-text { font-size: 31px; white-space: normal; -unity-text-align: middle-center; }
+.choices { flex-direction: row; }
+.choice { flex-direction: column; width: 440px; margin: 0 14px; padding: 14px 20px; border-radius: 6px; background-color: rgba(9, 10, 13, 0.86); border-width: 1px; border-color: var(--line-strong); align-items: center; }
+.choice > .choice-way { font-size: 20px; color: var(--metal); }
+.choice > .choice-text { font-size: 28px; white-space: normal; -unity-text-align: middle-center; }
+
+/* the junction ahead */
+.ways { position: absolute; left: 0; right: 0; top: 150px; flex-direction: row; justify-content: center; opacity: 0; transition-property: opacity; transition-duration: 0.2s; }
+.ways.shown { opacity: 1; }
+.way { flex-direction: column; min-width: 190px; margin: 0 8px; padding: 8px 18px; border-radius: 6px; background-color: rgba(10, 11, 14, 0.66); align-items: center; opacity: 0.62; }
+.way.next { opacity: 1; background-color: rgba(122, 74, 28, 0.92); }
+.way > .way-turn { font-size: 18px; color: var(--metal); }
+.way > .way-name { font-size: 26px; -unity-font-definition: var(--font-strong); }
+
+/* what was won, right */
+.notes { flex-direction: column; position: absolute; right: 44px; top: 120px; align-items: flex-end; }
+.note { font-size: 24px; margin-bottom: 5px; text-shadow: 0 2px 5px rgba(0, 0, 0, 1); transition-property: opacity; transition-duration: 0.4s; }
+.note.w1 { color: var(--metal-bright); }
+.note.w2 { color: #FFC75A; font-size: 30px; -unity-font-definition: var(--font-strong); }
+.note.old { opacity: 0; }
+.purse { position: absolute; right: 44px; top: 36px; flex-direction: row; align-items: center; }
+.purse > .unity-label { font-size: 24px; margin-left: 26px; text-shadow: 0 1px 4px rgba(0, 0, 0, 1); }
+.deep { color: #FF7A5C; }
+.tag { position: absolute; width: 300px; margin-left: -150px; font-size: 22px; -unity-text-align: middle-center; text-shadow: 0 2px 5px rgba(0, 0, 0, 1); -unity-font-definition: var(--font-strong); }
+.tag.wanted { color: #FFD96B; }
+
+/* the rider's own page */
+.page { flex-direction: column; position: absolute; left: 50%; top: 90px; width: 1320px; margin-left: -660px; height: 860px; }
+.page-row { flex-direction: row; flex-grow: 1; }
+.page-part { flex-direction: column; width: 410px; margin-right: 28px; }
+.page-line { flex-direction: row; justify-content: space-between; height: 34px; align-items: center; }
+.page-line > .unity-label { font-size: 21px; }
+.page-line > .page-value { -unity-font-definition: var(--font-number); font-size: 24px; color: var(--metal-bright); }
+.bar-learn { height: 5px; margin-bottom: 5px; }
+.bar-learn > .bar-clip > .bar-fill { background-image: linear-gradient(to right, #6A3FB4, #B98AFF); }
+.bar-learn > .bar-rim { display: none; }
+.page-head { font-size: 19px; color: var(--metal); margin-bottom: 8px; margin-top: 6px; }
+.page-text { font-size: 20px; white-space: normal; margin-bottom: 6px; color: var(--text-soft); }

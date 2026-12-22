@@ -1,0 +1,90 @@
+using System.Diagnostics;
+using Rider.Bike;
+using Rider.Rules;
+using SDL;
+using Sapien.Engine;
+using StbImageWriteSharp;
+
+namespace Rider.Game;
+
+/// <summary>The two ways to see the game: in a window, and as pictures of a scripted ride without one.</summary>
+static class Rides
+{
+    /// <summary>`Rider film OUT -moments 20,95 [-minutes N]`: the robot rides, and the named seconds become pictures. "-when fight,work,talk,junction,win" takes the first moment of each kind.</summary>
+    public static int Film(string[] args)
+    {
+        string dir = args.Length > 1 ? args[1] : "out"; Directory.CreateDirectory(dir);
+        if (Start.Option(args, "-size")?.Split('x').Select(uint.Parse).ToArray() is { } size) (Renderer.Width, Renderer.Height) = (size[0], size[1]);
+        using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0);
+        var legs = new KeyLegs(); var play = Start.Game(args, legs, null); var robot = new Robot(play, legs);
+        foreach (var w in new[] { ("mine", 10), ("smelt", 5), ("make", 1) }) robot.Wishes.Enqueue(w);
+        var view = new View(gpu, play, 0);
+        var moments = (Start.Option(args, "-moments") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(double.Parse).ToList();
+        var when = (Start.Option(args, "-when") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).ToList();
+        double most = 60 * (double.TryParse(Start.Option(args, "-minutes"), out double m) ? m : 30);
+        const float dt = 1 / 60f;
+        for (int n = 0; play.Time < most && moments.Count + when.Count > 0; n++)
+        {
+            play.Bike.Pump(play.Time); robot.Step(); play.Step(dt);
+            string? name = moments.FirstOrDefault(t => t <= play.Time, -1) is > 0 and var at ? at.ToString("0000") : when.FirstOrDefault(w => Is(w, play));
+            if (name == null) continue;
+            moments.RemoveAll(t => t <= play.Time); when.Remove(name);
+            bool page = name == "page"; play.Sheet = page;
+            view.Cut();
+            for (int i = 0; i < 40; i++) { play.Bike.Pump(play.Time); robot.Step(); play.Step(dt); if (i > 36 || i % 8 == 0) view.Frame(i > 36 ? dt : 8 * dt, null); }
+            Save(Path.Combine(dir, name + ".png"), view.Picture());
+            Console.WriteLine($"{(int)play.Time / 60}:{(int)play.Time % 60:00} {name}");
+            play.Sheet = false;
+        }
+        foreach (string w in when) Console.WriteLine($"Never came: {w}");
+        return when.Count == 0 ? 0 : 1;
+    }
+
+    static bool Is(string what, Play p) => what switch
+    {
+        "ride" => p.Time > 6, "talk" => p.Said != null, "choice" => p.Choices.Length > 0, "junction" => p.Riding.ToNext < 20 && p.Game.Doing == Doing.Riding && p.Speed > 5, "offer" => p.Offer != null && p.Said == null,
+        "fight" => p.Game.Fight is { Until: > 0.9f and < 1.7f }, "work" => p.Game.Work is { Time: > 25 }, "smith" => p.Game.Work is { Job.Skill: Skill.Smithing, Time: > 10 }, "page" => p.Time > 240,
+        "wild" => p.Game.Depth > 5, "gear" => p.Hero.Worn[0, (int)Slot.Helm] != null && p.Speed > 5 || p.Hero.Worn[0, (int)Slot.Body] != null && p.Speed > 5, _ => throw new ArgumentException("No such moment: " + what),
+    };
+
+    static void Save(string file, byte[] pixels)
+    {
+        for (int i = 3; i < pixels.Length; i += 4) pixels[i] = 255;
+        using var f = File.Create(file); new ImageWriter().WritePng(pixels, (int)Renderer.Width, (int)Renderer.Height, ColorComponents.RedGreenBlueAlpha, f);
+    }
+
+    /// <summary>`Rider`: the game itself. Keys: W and S more and less, Space sprint, C coast, A and D steer, Enter, Backspace, Down turns round, Up, Tab.</summary>
+    public static int Window(string[] args)
+    {
+        string home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RS Rider"), save = Start.Option(args, "-save") ?? Path.Combine(home, "rider.save");
+        using var window = new Window("RS Rider", 1600, 900, args.Contains("-full"), true) { OwnEscape = true, Free = true };
+        var needs = Sapien.Engine.Window.Needs();
+        using var gpu = new Gpu(false, Start.Option(args, "-card"), needs.names, needs.count);
+        window.Attach(gpu);
+        var legs = new KeyLegs(); var play = Start.Game(args, legs, save);
+        var view = new View(gpu, play, 1);
+        var clock = Stopwatch.StartNew(); double was = 0;
+        while (!window.Closed)
+        {
+            window.Read();
+            bool Down(SDL_Scancode k) => window.Down.Contains(k);
+            bool Hit(SDL_Scancode k) => window.Pressed.Contains(k);
+            if (Hit(SDL_Scancode.SDL_SCANCODE_ESCAPE)) { if (play.Sheet) play.Sheet = false; else break; }
+            (legs.More, legs.Less, legs.Sprint, legs.Coast) = (Down(SDL_Scancode.SDL_SCANCODE_W), Down(SDL_Scancode.SDL_SCANCODE_S), Down(SDL_Scancode.SDL_SCANCODE_SPACE), Down(SDL_Scancode.SDL_SCANCODE_C));
+            var s = play.Game.Work is { } w ? w.Way.At(w.Time) : default; (legs.From, legs.To) = (s.From, s.To);
+            float left = Down(SDL_Scancode.SDL_SCANCODE_A) || Down(SDL_Scancode.SDL_SCANCODE_LEFT) || Down(SDL_Scancode.SDL_SCANCODE_PAGEUP) ? 1 : 0, right = Down(SDL_Scancode.SDL_SCANCODE_D) || Down(SDL_Scancode.SDL_SCANCODE_RIGHT) || Down(SDL_Scancode.SDL_SCANCODE_PAGEDOWN) ? 1 : 0;
+            play.Bike.Steer(right - left, Down(SDL_Scancode.SDL_SCANCODE_B) ? 1 : 0);
+            foreach (var (key, press) in Keys) if (Hit(key)) play.Bike.Press(press);
+            double now = clock.Elapsed.TotalSeconds; float dt = (float)Math.Min(now - was, 0.1); was = now;
+            play.Bike.Pump(now); play.Step(dt); view.Frame(dt, window);
+        }
+        view.Finish();
+        play.Keep();
+        return 0;
+    }
+    static readonly (SDL_Scancode, Press)[] Keys =
+    [
+        (SDL_Scancode.SDL_SCANCODE_RETURN, Press.Ok), (SDL_Scancode.SDL_SCANCODE_E, Press.Ok), (SDL_Scancode.SDL_SCANCODE_BACKSPACE, Press.Back), (SDL_Scancode.SDL_SCANCODE_DOWN, Press.UTurn), (SDL_Scancode.SDL_SCANCODE_UP, Press.Up),
+        (SDL_Scancode.SDL_SCANCODE_Q, Press.Action1), (SDL_Scancode.SDL_SCANCODE_F, Press.Action2), (SDL_Scancode.SDL_SCANCODE_TAB, Press.Map),
+    ];
+}

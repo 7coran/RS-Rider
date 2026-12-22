@@ -30,8 +30,8 @@ public sealed class Road(int from, int to, float wide, Vector3[] points)
 /// </summary>
 public sealed class Roads
 {
-    public readonly string Name; public readonly string[] Nodes; public readonly Vector3[] At; public readonly Road[] All; public readonly Spot[] Spots; public readonly int Start;
-    readonly float _wildFrom, _wildStep;
+    public readonly string Name; public readonly string[] Nodes, Signs; public readonly Vector3[] At; public readonly Road[] All; public readonly Spot[] Spots; public readonly int Start;
+    readonly float _wildFrom, _wildStep; public float WildFrom => _wildFrom;
 
     public Roads(string file)
     {
@@ -40,6 +40,7 @@ public sealed class Roads
         Name = w.GetProperty("name").GetString()!;
         var nodes = w.GetProperty("nodes").EnumerateObject().ToArray();
         Nodes = Array.ConvertAll(nodes, n => n.Name); At = Array.ConvertAll(nodes, n => V(n.Value));
+        Signs = Array.ConvertAll(Nodes, n => w.TryGetProperty("signs", out var signs) && signs.TryGetProperty(n, out var sign) ? sign.GetString()! : n);
         int Node(JsonElement e, string key) { string n = e.GetProperty(key).GetString()!; int i = Array.IndexOf(Nodes, n); return i >= 0 ? i : throw new InvalidDataException($"{file}: there is no node {n}"); }
         All = [.. w.GetProperty("roads").EnumerateArray().Select(r =>
         {
@@ -53,10 +54,28 @@ public sealed class Roads
         var wild = w.GetProperty("wild"); (_wildFrom, _wildStep) = (wild.GetProperty("from").GetSingle(), wild.GetProperty("step").GetSingle());
         foreach (int i in Enumerable.Range(0, Nodes.Length)) if (!All.Any(r => r.From == i || r.To == i)) throw new InvalidDataException($"{file}: no road leads to {Nodes[i]}");
     }
+    public int Nearest(Vector3 at) { int best = 0; for (int i = 1; i < At.Length; i++) if (Vector3.DistanceSquared(At[i], at) < Vector3.DistanceSquared(At[best], at)) best = i; return best; }
+
+    /// <summary>Metres by road from every node to this one.</summary>
+    public float[] Far(int to)
+    {
+        var far = new float[At.Length]; Array.Fill(far, float.MaxValue); far[to] = 0;
+        for (bool any = true; any;)
+        {
+            any = false;
+            foreach (var r in All)
+                foreach (var (a, b) in new[] { (r.From, r.To), (r.To, r.From) })
+                    if (far[b] < float.MaxValue && far[b] + r.Length < far[a] - 0.01f) { far[a] = far[b] + r.Length; any = true; }
+        }
+        return far;
+    }
+
     static Vector3 V(JsonElement e) => new(e[0].GetSingle(), e[1].GetSingle(), e[2].GetSingle());
 
     /// <summary>How deep in the Wilderness, 0 for not at all.</summary>
     public int Depth(Vector3 at) => at.Z < _wildFrom ? 0 : Math.Min(56, 1 + (int)((at.Z - _wildFrom) / _wildStep));
+
+    public bool Wild(Vector3 at) => at.Z >= _wildFrom;
 
     static Vector3[] Smooth(Vector3[] p)
     {
@@ -92,6 +111,21 @@ public sealed class Riding
     /// <summary>The way that will be taken at the junction ahead.</summary>
     public Turn Next; public float ToNext;
     int _wish;
+    /// <summary>Metres by road to where the rider wants to go (<see cref="Roads.Far"/>), or null. Junctions then take the short way unless a hand says otherwise.</summary>
+    public float[]? Goal;
+    public int Node => Forward ? _roads.All[Road].To : _roads.All[Road].From;
+    public int Beyond(Turn t) => t.Forward ? _roads.All[t.Road].To : _roads.All[t.Road].From;
+    float Left(Turn t) => Goal![Beyond(t)] + _roads.All[t.Road].Length;
+    /// <summary>The goal lies behind: turning round now is clearly shorter.</summary>
+    public bool GoalBehind
+    {
+        get
+        {
+            if (Goal == null) return false;
+            var r = _roads.All[Road]; float back = Forward ? Along : r.Length - Along;
+            return Goal[Forward ? r.From : r.To] + back + 25 < Goal[Node] + r.Length - back;
+        }
+    }
 
     public Riding(Roads roads, int node)
     {
@@ -129,8 +163,8 @@ public sealed class Riding
         var road = _roads.All[Road];
         ToNext = Forward ? road.Length - Along : Along;
         if (ToNext > 45) _wish = 0; else if (MathF.Abs(steer) > 0.5f) _wish = Math.Sign(steer);
-        // straight on, unless a hand says otherwise
-        Next = _wish < 0 ? ways[0] : _wish > 0 ? ways[^1] : ways.MinBy(w => MathF.Abs(w.Angle));
+        // straight on or towards the goal, unless a hand says otherwise
+        Next = _wish < 0 ? ways[0] : _wish > 0 ? ways[^1] : Goal != null ? ways.MinBy(Left) : ways.MinBy(w => MathF.Abs(w.Angle));
         Along += Forward ? metres : -metres;
         float over = Forward ? Along - road.Length : -Along;
         if (over >= 0)
