@@ -1,0 +1,221 @@
+using Rider.Bike;
+using Rider.Bike.Signals;
+using Rider.Bike.Sim;
+
+/// <summary>A ride on the make-believe bike, on a clock of its own.</summary>
+sealed class Ride
+{
+    public readonly BikeLink Link; public readonly SimTrainer[] Things; public double Time = 100; public BikeAsk Wish = BikeAsk.Road(0); public bool Silent;
+    public float MostSlopeStep, MostWattStep; Order before; 
+    readonly SimRadio radio;
+    public Ride(RiderProfile rider, params SimTrainer[] things) : this(rider, new(), things) { }
+    public Ride(RiderProfile rider, BikeSettings settings, params SimTrainer[] things)
+    {
+        Things = things; radio = new(things);
+        foreach (var t in things) if (!settings.Devices.Any(d => d.Address == t.Address)) settings.Devices.Add(new(t.Address, t.Address));
+        Link = new(rider, settings, radio);
+    }
+    public void Go(double seconds, Action? each = null)
+    {
+        for (var end = Time + seconds; Time < end - 1e-9;)
+        {
+            Time += .02; radio.Step(Time); Link.Pump(Time); if (!Silent) Link.Ask(Wish);
+            var o = Things[0].Now;
+            if (o.Fixed == before.Fixed) { MostSlopeStep = Math.Max(MostSlopeStep, o.Slope - before.Slope); MostWattStep = Math.Max(MostWattStep, o.Watts - before.Watts); }
+            before = o; each?.Invoke();
+        }
+    }
+}
+
+public static class LinkTests
+{
+    static readonly RiderProfile Rider = new() { Ftp = 200, Kilograms = 75 };
+    static SimTrainer Kickr(string script, SimKind kind = SimKind.Kickr) => new(kind, "sim:1", new SimRider(script));
+
+    public static void ReadsPowerAndCadence()
+    {
+        var r = new Ride(Rider, Kickr("0.8 at 90")); r.Go(20);
+        var b = r.Link.Now;
+        Check.That(b.Connected && b.Pedalling && !b.PowerEstimated, "connected and pedalling");
+        Check.Near(b.Watts, 160, 10, "watts"); Check.Near(b.Cadence, 90, 4, "cadence"); Check.Near(b.Effort, .8, .04, "effort"); Check.That(b.Zone == 3, "zone 3, got " + b.Zone);
+        Check.Near(b.Delay, .5, .1, "the measured gap between signals");
+    }
+
+    public static void HillReachesThePedalsSlowly()
+    {
+        var r = new Ride(Rider, Kickr("0.8")); r.Go(5); r.Wish = BikeAsk.Road(.10f); r.Go(1);
+        Check.That(r.Things[0].Now.Slope < .03f, "a hill does not hit at once: " + r.Things[0].Now.Slope);
+        r.Go(10); Check.Near(r.Things[0].Now.Slope, .05, .001, "half of a ten percent hill");
+        r.Wish = BikeAsk.Road(.9f); r.Go(20); Check.Near(r.Things[0].Now.Slope, .10, .001, "never steeper than the rider allows");
+        r.Wish = BikeAsk.Road(-.2f); r.Go(10); Check.That(r.Things[0].Now.Slope is < 0 and >= -.05f, "a little lighter downhill");
+        Check.That(r.MostSlopeStep <= Guard.SlopeUp * .55f + .001f, "steps up are small: " + r.MostSlopeStep);
+    }
+
+    public static void OldFirmwareWorksThroughWahoosOwnControl()
+    {
+        var r = new Ride(Rider, Kickr("0.8 at 90", SimKind.KickrOldFirmware)); r.Wish = BikeAsk.Road(.08f); r.Go(20);
+        Check.Near(r.Link.Now.Watts, 160, 10, "watts"); Check.Near(r.Link.Now.Cadence, 90, 5, "cadence from the crank counter"); Check.Near(r.Things[0].Now.Slope, .04, .001, "slope");
+        r.Wish = BikeAsk.Fixed(1); r.Go(20); Check.That(r.Things[0].Now.Fixed, "fixed power"); Check.Near(r.Things[0].Now.Watts, 200, 1, "fixed watts");
+    }
+
+    public static void TrainerWithOnlyBrakingSteps()
+    {
+        var r = new Ride(Rider, Kickr("0.8", SimKind.LevelOnly)); r.Go(5); var flat = r.Things[0].Level; r.Wish = BikeAsk.Road(.10f); r.Go(15);
+        Check.That(r.Things[0].Level > flat + 3, $"brakes harder uphill: {flat} to {r.Things[0].Level}");
+        r.Wish = BikeAsk.Fixed(1); r.Go(5); Check.That(!r.Link.Now.Live.HasFlag(Parts.FixedPower), "says that it has no fixed power");
+    }
+
+    public static void FixedPowerComesInGently()
+    {
+        var r = new Ride(Rider, Kickr("0.5 at 90")); r.Go(5); r.Wish = BikeAsk.Fixed(1.2f); r.Go(1.2);
+        Check.That(r.Things[0].Now.Fixed && r.Things[0].Now.Watts < 170, "starts near what the legs do: " + r.Things[0].Now.Watts);
+        r.Go(6); Check.Near(r.Things[0].Now.Watts, 240, 1, "reaches the target"); Check.Near(r.Link.Now.Watts, 240, 12, "and so do the legs");
+        Check.That(r.MostWattStep <= 31, "no jump: " + r.MostWattStep);
+        r.Wish = BikeAsk.Fixed(9); r.Go(20); Check.That(r.Things[0].Now.Watts <= 300.5f, "never above the rider's own limit: " + r.Things[0].Now.Watts);
+        r.Wish = BikeAsk.Fixed(float.NaN); r.Go(3); Check.That(!r.Things[0].Now.Fixed, "nonsense from the game lets go");
+    }
+
+    public static void StoppingLetsGoAtOnce()
+    {
+        var r = new Ride(Rider, Kickr("1 at 90 for 20 s, then stop for 20 s, then 1 at 90")); r.Wish = BikeAsk.Fixed(1); r.Go(18);
+        Check.That(r.Things[0].Now.Fixed, "holding before"); r.Go(6.5);
+        Check.That(r.Things[0].Now == Order.Flat, "light within a few seconds of stopping: " + r.Things[0].Now); Check.That(r.Link.Now.Easing == Easing.NotRiding, "says why");
+        r.Go(25); Check.That(r.Things[0].Now.Fixed, "comes back when they ride on"); Check.Near(r.Things[0].Now.Watts, 200, 2, "to where it was");
+    }
+
+    public static void HillLetsGoWhenStopped()
+    {
+        var r = new Ride(Rider, Kickr("1 for 20 s, then stop")); r.Wish = BikeAsk.Road(.15f); r.Go(19); Check.That(r.Things[0].Now.Slope > .07f, "on the hill"); r.Go(9); Check.Near(r.Things[0].Now.Slope, 0, .0005, "flat after stopping");
+    }
+
+    public static void TiredLegsAreNotGroundToAHalt()
+    {
+        // 260 W at 90 rpm takes 28 Nm; these legs have 20
+        var t = Kickr("0.9 at 90"); t.Torque = 20; var lowest = 200f; var r = new Ride(Rider, t); r.Go(5); r.Wish = BikeAsk.Fixed(1.3f);
+        r.Go(60, () => { if (r.Time > 110) lowest = Math.Min(lowest, t.Cadence); });
+        Check.That(lowest > 15, "the legs never stop dead: " + lowest);
+        Check.That(r.Link.Now.Easing is Easing.LegsBogged or Easing.LegsEmpty or Easing.None, "eased: " + r.Link.Now.Easing);
+    }
+
+    public static void EmptyReserveEases()
+    {
+        var r = new Ride(Rider with { Ftp = 200 }, Kickr("1.4 at 90")); r.Wish = BikeAsk.Fixed(1.4f); r.Go(200); Check.Near(r.Things[0].Now.Watts, 280, 2, "still holding");
+        Check.That(r.Link.Now.Reserve < .4f, "reserve falls"); r.Go(150); Check.That(r.Link.Now.Easing == Easing.LegsEmpty && r.Things[0].Now.Watts <= 151, $"eased when empty: {r.Things[0].Now.Watts} {r.Link.Now.Easing}");
+    }
+
+    public static void HeartLimitHolds()
+    {
+        var strap = new SimTrainer(SimKind.HeartStrap, "sim:2", new SimRider("1.1"));
+        var r = new Ride(Rider with { HeartLimit = 150 }, Kickr("1.1 at 90"), strap); r.Wish = BikeAsk.Fixed(1.1f); r.Go(140);
+        Check.That(r.Link.Now.Heart > 150 && r.Link.Now.Easing == Easing.HeartHigh && r.Things[0].Now.Watts <= 91, $"{r.Link.Now.Heart} {r.Link.Now.Easing} {r.Things[0].Now.Watts}");
+        strap.Mishaps.Gone = true; r.Go(30); Check.That(r.Link.Now.Heart == 0 && r.Things[0].Now.Watts <= 91, "losing the strap does not bring the load back");
+    }
+
+    public static void SilentGameLetsGo()
+    {
+        var r = new Ride(Rider, Kickr("0.9")); r.Wish = BikeAsk.Road(.15f); r.Go(20); Check.That(r.Things[0].Now.Slope > .07f, "on the hill"); r.Silent = true; r.Go(4);
+        Check.Near(r.Things[0].Now.Slope, 0, .0005, "flat when the game hangs"); Check.That(r.Link.Now.Easing == Easing.GameSilent, "says why");
+    }
+
+    public static void RidersStopWins()
+    {
+        var r = new Ride(Rider, Kickr("1 at 90")); r.Wish = BikeAsk.Fixed(1.2f); r.Go(15); r.Link.Stop(); r.Go(1.5); Check.That(r.Things[0].Now == Order.Flat, "let go"); r.Go(20); Check.That(r.Things[0].Now == Order.Flat, "and stays so"); r.Link.Resume(); r.Go(15); Check.That(r.Things[0].Now.Fixed, "until told");
+    }
+
+    public static void DropoutComesBack()
+    {
+        var t = Kickr("0.9 at 90"); var r = new Ride(Rider, t); r.Wish = BikeAsk.Road(.10f); r.Go(20);
+        for (var i = 0; i < 5; i++)
+        {
+            t.Drop(); r.Go(.1); Check.That(!r.Link.Now.Connected && r.Link.Now.Effort == 0, "gone means no effort"); Check.That(r.Link.Devices[0].Stage == DeviceStage.Lost, "shown as lost");
+            r.Go(1.5); Check.That(r.Link.Devices[0].Stage == DeviceStage.Ready, "back within two seconds"); Check.That(t.Now.Slope < .02f, "comes back light"); r.Go(15); Check.Near(t.Now.Slope, .05, .001, "and the hill returns");
+        }
+        t.Mishaps.Gone = true; r.Go(1500); Check.That(r.Link.Devices[0].Words.Contains("switched on"), "says what to do: " + r.Link.Devices[0].Words); var tries = t.Opened;
+        t.Mishaps.Gone = false; r.Go(35); Check.That(r.Link.Now.Connected, "still looks for it after 25 minutes");
+    }
+
+    public static void DeadConnectionIsNoticed()
+    {
+        var t = Kickr("0.9"); var r = new Ride(Rider, t); r.Go(10); t.Mishaps.Mute = true; r.Go(4); Check.That(!r.Link.Now.Connected, "old numbers are not kept"); r.Go(12); Check.That(t.Opened >= 2, "opened again"); t.Mishaps.Mute = false; r.Go(10); Check.That(r.Link.Now.Connected, "and it is back");
+        t.Mishaps.Deaf = true; r.Wish = BikeAsk.Road(.1f); r.Go(10); t.Mishaps.Deaf = false; r.Go(20); Check.Near(t.Now.Slope, .05, .001, "after it did not answer");
+    }
+
+    public static void TakenTrainerIsAskedAgain()
+    {
+        var t = Kickr("0.9"); var r = new Ride(Rider, t); r.Go(5); t.Mishaps.Taken = true; r.Wish = BikeAsk.Road(.1f); r.Go(6); Check.That(t.Orders.Count(o => o[0] == 0) >= 2, "asks for control again"); t.Mishaps.Taken = false; r.Go(20); Check.Near(t.Now.Slope, .05, .001, "has it back");
+    }
+
+    public static void RubbishDoesNoHarm()
+    {
+        var t = Kickr("0.9 at 90"); t.Mishaps.RubbishEvery = 3; t.Mishaps.SpikeEvery = 7; var r = new Ride(Rider, t); r.Wish = BikeAsk.Road(.06f); r.Go(10); float most = 0, slope = 0;
+        r.Go(300, () => { var b = r.Link.Now; most = Math.Max(most, b.Watts); slope = Math.Max(slope, t.Now.Slope); Check.That(float.IsFinite(b.Watts) && float.IsFinite(b.Effort) && b.Cadence is >= 0 and <= 220, "sane numbers"); });
+        Check.That(most < 700, "spikes are kept out: " + most); Check.That(slope <= .0301f, "slope stays right"); Check.That(r.Link.Now.Connected, "still connected");
+    }
+
+    public static void StuckSensorIsSeenThrough()
+    {
+        var t = Kickr("0.9 at 90 for 20 s, then stop"); var r = new Ride(Rider, t); r.Go(15); t.Mishaps.Stuck = true; r.Go(20); Check.That(r.Link.Now.Watts == 0, "no free watts: " + r.Link.Now.Watts);
+    }
+
+    public static void EverySensorAloneIsEnough()
+    {
+        foreach (var kind in new[] { SimKind.PowerMeter, SimKind.SpeedSensor, SimKind.CadenceSensor })
+        {
+            var r = new Ride(Rider, Kickr("0.9 at 85 for 40 s, then stop", kind)); r.Go(30); var b = r.Link.Now;
+            Check.That(b.Connected && b.Pedalling && b.Effort > .3f, $"{kind}: rides, {b.Watts} W"); Check.That(b.PowerEstimated == (kind != SimKind.PowerMeter), kind + ": says whether it is a guess");
+            r.Go(20); Check.That(!r.Link.Now.Pedalling && r.Link.Now.Effort < .05f, $"{kind}: sees the stop, {r.Link.Now.Effort}");
+        }
+    }
+
+    public static void BestSourceIsChosenAndReplaced()
+    {
+        var meter = new SimTrainer(SimKind.PowerMeter, "sim:2", new SimRider("0.5 at 70")); var t = Kickr("1 at 90"); var r = new Ride(Rider, t, meter); r.Go(10);
+        Check.Near(r.Link.Now.Watts, 200, 12, "power from the trainer"); Check.Near(r.Link.Now.Cadence, 70, 4, "cadence from the crank");
+        t.Mishaps.Gone = true; r.Go(5); Check.Near(r.Link.Now.Watts, 100, 8, "the meter takes over"); r.Link.Settings.PowerFrom = "sim:2"; t.Mishaps.Gone = false; r.Go(20); Check.Near(r.Link.Now.Watts, 100, 8, "unless the rider chose it");
+    }
+
+    public static void FindingIsOneQuestion()
+    {
+        var t = Kickr("0.9"); var strap = new SimTrainer(SimKind.HeartStrap, "sim:2", new SimRider("1")); var radio = new SimRadio(t, strap); var settings = new BikeSettings(); var link = new BikeLink(Rider, settings, radio); link.Look(true); double time = 0;
+        void Go(double s) { for (var e = time + s; time < e; time += .02) { radio.Step(time); link.Pump(time); link.Ask(BikeAsk.Road(0)); } }
+        Go(3); Check.That(link.Suggestion?.Address == "sim:1", "offers the trainer"); Check.That(link.Around.Length == 2 && link.Around[0].Address == "sim:1", "trainer first");
+        link.Pair(link.Suggestion!); link.Look(false); Go(5); Check.That(link.Now.Connected && settings.Devices.Count == 1, "connected and remembered");
+        link.Forget("sim:1"); Go(3); Check.That(!link.Now.Connected && settings.Devices.Count == 0, "forgotten");
+    }
+
+    public static void ClosingLeavesItFlat()
+    {
+        var t = Kickr("0.9"); var r = new Ride(Rider, t); r.Wish = BikeAsk.Road(.15f); r.Go(20); Check.That(t.Now.Slope > .05f, "on the hill"); r.Link.DisposeAsync().AsTask().Wait(); Check.Near(t.Now.Slope, 0, .0005, "flat");
+    }
+
+    public static void CalibrationWalksThrough()
+    {
+        var t = Kickr("0.9"); var r = new Ride(Rider, t); r.Wish = BikeAsk.Road(.15f); r.Go(15); Check.That(r.Link.Calibrate(), "starts"); r.Go(1); var c = r.Link.Calibration; Check.That(c.Stage == CalibrationStage.SpeedUp && c.Target > 5, c.Words);
+        t.FinishSpinDown(true); r.Go(.1); Check.That(r.Link.Calibration.Stage == CalibrationStage.Done, "done: " + r.Link.Calibration.Stage); r.Go(20); Check.That(t.Now.Slope > .05f, "the hill is back");
+    }
+
+    public static void VirtualGearsChangeTheFeel()
+    {
+        var t = Kickr("0.9 at 85"); var r = new Ride(Rider, new BikeSettings { VirtualGears = true }, t); r.Go(20); var a = t.Now.Slope; for (var i = 0; i < 4; i++) r.Link.Press(Press.ShiftUp); r.Go(3); var b = t.Now.Slope; for (var i = 0; i < 10; i++) r.Link.Press(Press.ShiftDown); r.Go(3);
+        Check.That(b > a + .005f && t.Now.Slope < a, $"harder up, easier down: {a} {b} {t.Now.Slope}"); Check.That(r.Link.Now.Gear == 6, "gear " + r.Link.Now.Gear);
+    }
+
+    public static void RidesWithoutABike()
+    {
+        var r = new Ride(Rider, Kickr("stop")); r.Link.Pretend = new SimRider("0.65 of FTP at 85 rpm for 60 s, then 1.2 for 15 s, then rest for 5 s", false); r.Go(50); Check.Near(r.Link.Now.Effort, .65, .01, "script"); Check.That(r.Link.Now.Connected, "counts as connected"); r.Go(22); Check.Near(r.Link.Now.Effort, 1.2, .02, "second part");
+        var key = new KeyRider { More = true }; r.Link.Pretend = key; r.Go(3); Check.That(r.Link.Now.Effort > .7f, "keys pedal"); key.More = false; key.Coast = true; r.Go(3); Check.That(!r.Link.Now.Pedalling, "and coast");
+    }
+
+    public static void FtpLearnsFromRiding()
+    {
+        var r = new Ride(new RiderProfile { Kilograms = 75 }, new SimTrainer(SimKind.Kickr, "sim:1", new SimRider("1 at 88"), 230)); r.Go(60); Check.Near(r.Link.Now.Ftp, 112, 2, "a gentle first guess"); r.Go(1500);
+        Check.That(r.Link.Now.Ftp is > 205 and < 235, "found by riding: " + r.Link.Now.Ftp);
+    }
+
+    public static void NoWasteWhileRiding()
+    {
+        var r = new Ride(Rider, Kickr("0.9")); r.Go(5); var before = GC.GetAllocatedBytesForCurrentThread(); var n = 0; long sum = 0;
+        for (var i = 0; i < 1000; i++) { r.Link.Ask(BikeAsk.Road(.02f)); var b = r.Link.Now; sum += (long)b.Watts; n++; }
+        Check.That(GC.GetAllocatedBytesForCurrentThread() - before < 200, "asking and reading take no memory");
+    }
+}
