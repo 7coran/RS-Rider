@@ -17,10 +17,12 @@ public sealed record Number(Gift Gift, string Name, float From, float Each, floa
 public static class Unlocks
 {
     /// <summary>The levels with a named milestone: between the metals, and on them too for skills that no metal belongs to.</summary>
-    static readonly int[] s_between = [5, 15, 25, 35, 46, 57, 69, 83, 91], s_all = [5, 10, 15, 20, 25, 30, 35, 41, 46, 52, 57, 63, 69, 74, 83, 91];
+    static readonly int[] s_between = [5, 15, 25, 35, 46, 57, 69, 81, 90], s_all = [5, 10, 15, 20, 25, 30, 35, 41, 46, 52, 57, 63, 69, 72, 81, 90];
 
     static Number Speed(string verb) => new(Gift.Speed, "Quicker hands", 0, 0.005f, 0.01f, "0.0%", verb + " {0} faster");
     static Number Find(string what, int from, string of = "") => new(Gift.Find, what, from, -1, -1, "0", what + " in one of {0}" + of);
+    /// <summary>The same as a share, for what is done less often.</summary>
+    static Number Share(string what, float from, string of) => new(Gift.Find, what, from, 0.001f, 0.004f, "0.0%", what + " with {0} of " + of);
     static Number Save(string what) => new(Gift.Save, "Nothing used up", 0, 0.01f, 0.02f, "0%", what + " free {0} of the time");
     static Number Second(string what) => new(Gift.Second, "Two at once", 0, 0.01f, 0.02f, "0%", "Second " + what + " {0} of the time");
 
@@ -38,7 +40,7 @@ public static class Unlocks
             ["Flinch less", "Thick skin", "Elbow pads", "Chin down", "Low centre", "Dented, fine", "Wide stance", "Wall behaviour", "Unimpressed"]),
         [Skill.Hitpoints] = ([new(Gift.Heals, "Food heals more", 0, 0.004f, 0.005f, "0.0%", "Food heals {0} more"), new(Gift.Down, "Seconds on the ground", 20, -0.1f, -0.2f, "0.0", "Up again after {0} seconds"), new(Gift.Lasts, "Potions last, in seconds", 600, 2, 5, "0", "Potions last {0} seconds")],
             ["Breakfast", "Second breakfast", "Good liver", "Iron stomach", "Thick blood", "Big lungs", "Nine lives, used two", "Sleeps well", "No appendix", "Two kidneys", "Slow pulse", "Old scars", "Doctor's puzzle", "Expensive insurance", "Rude health", "Unreasonable"]),
-        [Skill.Prayer] = ([new(Gift.Breath, "Last breath gives back", 0.1f, 0.009f, 0.002f, "0.0%", "Last breath gives {0} health"), new(Gift.Bones, "Bones and prayers teach more", 0, 0.005f, 0.01f, "0.0%", "Bones teach {0} more"), Find("Parcel", 36, " prayers")],
+        [Skill.Prayer] = ([new(Gift.Breath, "Last breath gives back", 0.1f, 0.009f, 0.002f, "0.0%", "Last breath gives {0} health"), new(Gift.Bones, "Bones and prayers teach more", 0, 0.005f, 0.01f, "0.0%", "Bones teach {0} more"), Share("Parcel", 0.03f, "prayers")],
             ["Clean knees", "Indoor voice", "Candle budget", "Back row", "Front row", "On the list", "Knows a saint", "Owed a favour", "Good acoustics", "Halo, second-hand", "Direct line", "Hold music", "Small miracle", "Backstage pass", "Reserved pew", "First name terms"]),
         [Skill.Slayer] = ([new(Gift.Bounty, "Harder on contract foes", 0, 0.001f, 0.002f, "0.0%", "Contract foes hurt {0} more"), new(Gift.Coins, "Coins from contract foes", 0, 0.01f, 0.02f, "0%", "Contract foes carry {0} more"), new(Gift.Luck, "Rare things from contract foes", 0, 0.01f, 0.01f, "0%", "Contract rares {0} likelier")],
             ["Paperwork", "Business cards", "Rubber gloves", "Invoice pad", "Bigger bag", "Known to the clerk", "Quiet shoes", "No witnesses", "Repeat customer", "Cleaning deposit", "Own parking space", "Expense account", "Notorious", "Feared by geese", "Company horse", "Last thing they see"]),
@@ -58,19 +60,19 @@ public static class Unlocks
             ["Salt", "Also pepper", "Clean pan", "Tastes as you go", "Shouts 'Chef'", "Secret sauce", "First star", "Second star", "Refuses the third"]),
         [Skill.Runecraft] = ([Second("batch"), Speed("Crafts"), Save("Essence"), Find("Parcel", 48)],
             ["Steady altar", "Fine chisel", "Old chant", "Correct chant", "Glows slightly", "Hums at night", "Altar knows you", "Talks to rocks", "Rocks talk back"]),
-        [Skill.Fishing] = ([Second("fish"), Speed("Reels"), Find("Box on the hook", 44)],
+        [Skill.Fishing] = ([Second("fish"), Speed("Reels"), Find("Sunk box", 44)],
             ["Dry socks", "Better bait", "Patient face", "Reads water", "Own stool", "Lies about size", "No longer lying", "Fish avoid you", "The sea nods"]),
         [Skill.Firemaking] = ([new(Gift.Warms, "Seconds of warmth a log", 90, 1, 3, "0", "A log warms {0} seconds"), Speed("Burns"), Save("Logs"), Find("Parcel", 36)],
             ["Dry matches", "Good kindling", "Windbreak", "Marshmallow stick", "Wet wood, whatever", "No eyebrows", "Fire brigade's file", "Stares into it", "It stares back"]),
         [Skill.Fletching] = ([new(Gift.Arrows, "Arrows from one log", 25, 1, 1, "0", "{0} arrows from a log"), Speed("Carves"), Save("Logs"), Find("Parcel", 36)],
             ["Sharp knife", "Few splinters", "Straight eye", "Glue that holds", "Quick knots", "Knife trick", "Goose contract", "Bow maker's thumb", "Never misses floor"]),
-        [Skill.Herblore] = ([Save("One herb"), Speed("Brews"), new(Gift.Lasts, "Potions last longer, in seconds", 0, 5, 10, "0", "Potions last {0} seconds longer"), Find("Parcel", 36)],
-            ["Clean glass", "Nose plugs", "Measured pinch", "Legal, mostly", "Steady drip", "Own label", "Tested on yourself", "Tastes colours", "Doping control waves"]),
+        [Skill.Herblore] = ([Save("Herb"), Speed("Brews"), new(Gift.Lasts, "Potions last longer, in seconds", 0, 5, 10, "0", "Potions last {0} seconds longer"), Find("Parcel", 36)],
+            ["Clean glass", "Nose plugs", "Measured pinch", "Legal, mostly", "Steady drip", "Own label", "Tested on yourself", "Tastes colours", "Doping control nods"]),
         [Skill.Farming] = ([Second("pick"), new(Gift.Grow, "Crops grow faster", 0, 0.01f, 0.02f, "0%", "Crops grow {0} faster"), new(Gift.Seed, "Seeds come back", 0.2f, 0.01f, 0.02f, "0%", "Seeds come back {0}"), Find("Buried jar", 40, " picks")],
             ["Muddy boots", "Good compost", "Better compost", "Strong opinions", "Rain knee", "Feud with moles", "Prize marrow", "Blue ribbon", "Subsidised"]),
-        [Skill.Hunter] = ([Second("catch"), new(Gift.Stalk, "Seconds in its shadow", 32, -0.2f, -0.6f, "0.0", "Tires prey in {0} seconds"), Find("Stolen lunch", 20, " prey")],
+        [Skill.Hunter] = ([Second("catch"), new(Gift.Stalk, "Seconds in its shadow", 32, -0.2f, -0.6f, "0.0", "Tires prey in {0} seconds"), Share("Lunch", 0.06f, "prey")],
             ["Soft tread", "Downwind", "Broken twig", "Reads droppings", "Eats nothing blue", "Still as post", "Thinks like fox", "Smells like fox", "Fox asks you"]),
-        [Skill.Construction] = ([Save("Planks"), Speed("Builds"), new(Gift.Cheap, "Cheaper builders", 0, 0.005f, 0.01f, "0.0%", "Builders cost {0} less"), Find("Parcel", 24)],
+        [Skill.Construction] = ([Save("Planks"), Speed("Builds"), new(Gift.Cheap, "Cheaper builders", 0, 0.005f, 0.01f, "0.0%", "Builders cost {0} less"), Share("Parcel", 0.04f, "loads")],
             ["Two nails", "Spirit level", "Level spirit", "Measures twice", "Cuts once", "No spare screws", "Planning permission", "Load-bearing smile", "Architect cries"]),
     };
 

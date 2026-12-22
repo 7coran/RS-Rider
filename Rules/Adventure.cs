@@ -49,9 +49,12 @@ public sealed partial class Adventure
 
     public Adventure(Hero hero, IReadOnlyDictionary<string, Quest> quests, ulong seed, Clues? clues = null, Diaries? diaries = null)
     {
-        (Hero, Journal, _dice, Clues, Diaries) = (hero, new(hero, quests), seed * 2 + 1, clues, diaries);
+        (Hero, Journal, _dice, Clues, Diaries) = (hero, new(hero, quests), Mix(seed), clues, diaries);
         diaries?.Give(hero);
     }
+
+    /// <summary>Small seeds make small first throws, and a small throw is a lucky one: every ride would begin with a pet.</summary>
+    static ulong Mix(ulong seed) { ulong z = seed + 0x9E3779B97F4A7C15; z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9; z = (z ^ (z >> 27)) * 0x94D049BB133111EB; return (z ^ (z >> 31)) | 1; }
 
     float Roll() { _dice ^= _dice << 13; _dice ^= _dice >> 7; _dice ^= _dice << 17; return (_dice >> 40) / (float)(1 << 24); }
 
@@ -360,9 +363,9 @@ public sealed partial class Adventure
         {
             Hero.Counts.Remove("grudge " + foe.Id);
             if (Hero.Seals < foe.Seal) { Hero.Seals = foe.Seal; Hero.WearBest(); Hero.Lamps[Math.Min(3, foe.Seal / 2)]++; News.Add(new(What.Seal, foe.Id, foe.Seal)); }
-            // the first time always, later one time in five
+            // the first time always, and then the weapon they won with; later one time in five and any of the three
             if (Hero.Killed[foe.Id] == 1 || Roll() < 0.2f)
-                Prize(new((Slot)(int)(Roll() * 3), Math.Min(foe.Seal, 7), f.Style, true));
+                Prize(new(Hero.Killed[foe.Id] == 1 ? Slot.Weapon : (Slot)(int)(Roll() * 3), Math.Min(foe.Seal, 7), f.Style, true));
         }
         PetsAfter(f, hired);
         Tell(Aim.Kill, foe.Id);

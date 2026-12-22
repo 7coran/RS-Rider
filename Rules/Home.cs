@@ -21,6 +21,7 @@ public static class Home
         new("trophies", "Trophy hall", 8, "Heads on walls. Yours to follow, some say."),
     ];
     public static Room Of(string id) => Array.Find(Rooms, r => r.Id == id) ?? throw new ArgumentException("no such room: " + id);
+    static readonly int[] s_coins = [150, 600, 2_500, 10_000, 40_000, 180_000, 700_000, 1_000_000];
     static int Tier(Room r, int grade) => (int)MathF.Round((grade - 1) * 7f / (r.Grades - 1));
 
     /// <summary>What this grade asks for, before any discount.</summary>
@@ -29,7 +30,7 @@ public static class Home
         var r = Of(room); if (grade < 1 || grade > r.Grades) throw new ArgumentException($"{room} has no grade {grade}");
         int t = Tier(r, grade);
         // the hall is for heads: each step wants the next boss
-        return new(Tiers.All[t].Level, t, 3 + t, 1 + t / 2, (int)(150 * Math.Pow(3.6, t)), room == "trophies" ? grade : 0);
+        return new(Tiers.All[t].Level, t, 3 + t, 1 + t / 2, s_coins[t], room == "trophies" ? grade : 0);
     }
 
     // what each does, in numbers: the rules read them here and so does the text

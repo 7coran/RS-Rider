@@ -11,7 +11,7 @@ public static class Finds
     [
         new("find_geode", "Geode", Skill.Mining, "bell_geode", "It rattles. Rocks shouldn't."),
         new("find_nest", "Bird's nest", Skill.Woodcutting, "hat_nest", "Nobody home. Now or ever."),
-        new("find_box", "Dripping box", Skill.Fishing, "flag_sock", "Somebody sank this for a reason."),
+        new("find_box", "Sunk box", Skill.Fishing, "flag_sock", "Somebody sank this for a reason."),
         new("find_purse", "Somebody's purse", Skill.Thieving, "hat_fez", "They'd want you to have it. Probably."),
         new("find_pannier", "Lost pannier", Skill.Agility, "bell_glove", "It fell off a cyclist faster than you."),
         new("find_lunch", "Stolen lunch", Skill.Hunter, "hat_ears", "The fox stole it first."),

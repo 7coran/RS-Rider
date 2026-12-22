@@ -9,7 +9,7 @@ public static class Levels
     public const int Most = 99, Count = (int)Skill.Construction + 1;
 
     /// <summary>Minutes of ordinary riding from this level to the next: two and a half at the start, a quarter of an hour at 60, three quarters of one at the end.</summary>
-    public static double Minutes(double level) => 2.4 * Math.Pow(1.030, level);
+    public static double Minutes(double level) => 2.5 * Math.Pow(1.030, level);
 
     /// <summary>Points from this level to the next, on RuneScape's own curve but without its rounding: twice as many every seven levels.</summary>
     static double Need(double level) => (level + 300 * Math.Pow(2, level / 7)) / 4;

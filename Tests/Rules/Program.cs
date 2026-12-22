@@ -28,7 +28,7 @@ if (args.Contains("pace"))
             + $"\n  most often to {string.Join(", ", p.LostTo.OrderByDescending(l => l.Value).Take(5).Select(l => $"{l.Key} {l.Value}"))}"
             + $"\n  sold for {p.Earned:N0}, bought {p.Bought} things for {p.Paid:N0}, {p.Hero.Has("coins"):N0} coins left, {p.Hero.Counts.GetValueOrDefault("caskets")} caskets, {p.Hero.Owned.Count(g => g.Prize)} cursed pieces, combat {p.Hero.Combat}"
             + "\n  " + string.Join(", ", p.Spent.OrderByDescending(s => s.Value).Select(s => $"{s.Key} {s.Value:0.0} h"));
-        bool good = p.Hero.Seals == 8 && hours >= 90 && p.Hard / p.All < 0.25 && (w.Usual != 0.72f || hours is >= 100 and <= 125);
+        bool good = p.Hero.Seals == 8 && hours >= 90 && p.Hard / p.All < 0.25 && (w.Usual != 0.72f || hours is >= 100 and <= 125 && p.Gap(7) <= 22);
         string told = p.Moments(); p.Spent.Clear(); double more = p.Everything(70, 700);
         lock (riders)
         {
@@ -43,4 +43,10 @@ if (args.Contains("pace"))
     });
     return bad;
 }
-return Checks.Run(quests, clues, riddles, diaries);
+if (args.Contains("unlocks"))
+{
+    // everything that every level brings, to be read
+    foreach (var s in Enum.GetValues<Skill>()) for (int l = 2; l <= Levels.Most; l++) Console.WriteLine($"{s} {l}: {string.Join("; ", Unlocks.At(s, l))}");
+    return 0;
+}
+return Checks.Run(quests, clues, riddles, diaries, Path.Combine(root, "Content/diary"), File.ReadAllText(Path.Combine(root, "Tests/Rules/old.rider")));

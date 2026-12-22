@@ -84,7 +84,7 @@ public sealed class Fight
         float par = Par(Foe.Level), up = attack / par, down = par / defence;
         // short of an equal, blows glance off: half the strength does a tenth of the harm. That is what keeps early riders from late bosses,
         // and a boss forgives least, or potion, fire and prayer together would do for a whole tier
-        _hit = Dps(attack) * (up < 1 ? MathF.Pow(up, Foe.Boss ? 3.4f : 2.6f) : MathF.Min(1.35f, MathF.Pow(up, 0.4f))) * (Style == Foe.Weak ? 1 + _edge.Weak : 1) * (1 + _grudge) * (1 + _edge.Harder);
+        _hit = Dps(attack) * (up < 1 ? MathF.Pow(up, Foe.Boss ? 3.8f : 2.6f) : MathF.Min(1.35f, MathF.Pow(up, 0.4f))) * (Style == Foe.Weak ? 1 + _edge.Weak : 1) * (1 + _grudge) * (1 + _edge.Harder);
         _hurt = Hp(Foe.Level) * (down > 1 ? MathF.Pow(down, Foe.Boss ? 3.2f : 2.4f) : MathF.Pow(down, 0.8f)) * (1 - _grudge);
     }
     /// <summary>A potion in the middle of it: the new strength, and a little health at once.</summary>

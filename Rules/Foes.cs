@@ -54,8 +54,8 @@ public static class Foes
         new("champion", "Skeleton champion", 70, 90, 0.45f, 12, All, Style.Melee),
         new("gate6", "Bruin, Off His Meds", 74, 330, 0.95f, 12, All, Style.Melee, 6, 5, "RAWR. Sorry. Reflex."),
         new("foreman", "Giant foreman", 76, 95, 0.45f, 12, All, Style.Ranged),
-        new("gate7", "The Triplets", 83, 420, 1.28f, 11, All, Style.Melee, 7, 6, "Mum says it's OUR turn on the bike."),
-        new("gate8", "The Headwind", 91, 440, 1.2f, 11, All, Style.Magic, 8, 7, "I have been in your face since the day you started."),
+        new("gate7", "The Triplets", 82, 420, 1.32f, 11, All, Style.Melee, 7, 6, "Mum says it's OUR turn on the bike."),
+        new("gate8", "The Headwind", 93, 440, 1.2f, 11, All, Style.Magic, 8, 7, "I have been in your face since the day you started."),
     ];
     static readonly Dictionary<string, Foe> s_by = List.ToDictionary(f => f.Id);
     public static Foe Of(string id) => s_by[id];

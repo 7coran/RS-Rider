@@ -25,7 +25,7 @@ sealed class Pace(Person who, IReadOnlyDictionary<string, Quest> quests, Clues c
         Spent[at] = Spent.GetValueOrDefault(at) + Ride.Dt / 3600.0;
         foreach (var e in _a.News) if (e.What == What.Lost) { Lost++; Fought++; LostTo[e.Who] = LostTo.GetValueOrDefault(e.Who) + 1; } else if (e.What == What.Won) Fought++;
         Told();
-        if (Hero.Seals > _seal) { _seal = Hero.Seals; Diary.Add((Hours, $"seal {_seal}, {Foes.List.First(f => f.Seal == _seal).Name} (style {Hero.Fights(style):0}, Defence {Hero[Skill.Defence]}, Hitpoints {Hero[Skill.Hitpoints]}, combat {Hero.Combat}, total {Hero.Total}, {Hero.Has("coins")} coins)\n             {string.Join(", ", Spent.Select(s => (s.Key, Value: s.Value - _was.GetValueOrDefault(s.Key))).Where(s => s.Value > 0.3).OrderByDescending(s => s.Value).Select(s => $"{s.Key} {s.Value:0.0}"))}")); _was = new(Spent); }
+        if (Hero.Seals > _seal) { _seal = Hero.Seals; _sealed[_seal] = Hours; Diary.Add((Hours, $"seal {_seal}, {Foes.List.First(f => f.Seal == _seal).Name} (style {Hero.Fights(style):0}, Defence {Hero[Skill.Defence]}, Hitpoints {Hero[Skill.Hitpoints]}, combat {Hero.Combat}, total {Hero.Total}, {Hero.Has("coins")} coins)\n             {string.Join(", ", Spent.Select(s => (s.Key, Value: s.Value - _was.GetValueOrDefault(s.Key))).Where(s => s.Value > 0.3).OrderByDescending(s => s.Value).Select(s => $"{s.Key} {s.Value:0.0}"))}")); _was = new(Spent); }
         if (_a.Session.Seconds > minutes * 60 && _a.Doing is Doing.Riding or Doing.Working && _a.Session.Seconds > minutes * 60)
         {
             Hard += _a.Session.Hard; All += _a.Session.Seconds;
@@ -45,6 +45,9 @@ sealed class Pace(Person who, IReadOnlyDictionary<string, Quest> quests, Clues c
     public string Moments() => "  moments by seals: " + string.Join("; ", _waits.GroupBy(w => w.Seal).OrderBy(g => g.Key).Select(g => $"{g.Key}: {g.Count() / g.Sum(w => w.Wait) * 3600:0} an hour, longest wait {g.Max(w => w.Wait) / 60:0} min, over 8 min {g.Where(w => w.Wait > 480).Sum(w => w.Wait) / g.Sum(w => w.Wait):P0} of the time"))
         + "\n  they were " + string.Join(", ", Counted.OrderByDescending(c => c.Value).Select(c => $"{c.Value} {c.Key}"))
         + $"\n  log {Log.Done(Hero).Have} of {Log.All} ({Hero.Title}), {Pets.List.Count(x => Hero.Got.Contains(x.Id))} pets, diaries {diaries.All.Count(c => Diaries.Done(Hero, c))} of {diaries.All.Count}, home {string.Join(" ", Rider.Rules.Home.Rooms.Select(r => $"{r.Id} {Hero.Grade(r.Id)}"))} for {Built:N0} coins, {Shops:N0} in the shops, {Bounty.Contracts(Hero)} contracts, {Bounty.Points(Hero)} points left";
+    readonly double[] _sealed = new double[9];
+    /// <summary>Hours between a seal and the one before it.</summary>
+    public double Gap(int seal) => _sealed[seal] - _sealed[seal - 1];
     public long Built, Shops; Skill? _need;
 
     /// <summary>What everybody does at a bank: opens what they found, rubs a lamp, looks at the clerk's list.</summary>

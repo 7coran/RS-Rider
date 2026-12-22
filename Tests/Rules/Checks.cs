@@ -35,7 +35,7 @@ static class Checks
         return h;
     }
 
-    public static int Run(IReadOnlyDictionary<string, Quest> quests, Clues clues, string riddles, Diaries diaries)
+    public static int Run(IReadOnlyDictionary<string, Quest> quests, Clues clues, string riddles, Diaries diaries, string folder, string old)
     {
         // levels
         for (int l = 1; l <= 99; l++) { Is(Levels.Of(Levels.Total(l)) == l, $"level {l}"); if (l > 1) Is(Levels.Of(Levels.Total(l) - 1) == l - 1, $"just short of level {l}"); }
@@ -85,6 +85,7 @@ static class Checks
             Is(f.Level < 10 || rows.Max(r => r.Seconds) / rows.Min(r => r.Seconds) < 1.45f, $"{f.Name}: one style is far better than another");
         }
         Feet(); Tired(); Fighting(quests); Trade(); Riddles(clues, riddles, quests); Leaves();
+        More.Run(Is, quests, diaries, folder, old);
 
         var hero = Equal(99, 7, Style.Melee); hero.Seals = 3;
         Is(!new Adventure(hero, quests, 1).Begin(Foes.Of("gate8")), "the last boss opens without its seals");
@@ -124,7 +125,7 @@ static class Checks
         return s_bad == 0 ? 0 : 1;
     }
 
-    static bool Bikish(string s) { string l = s.ToLowerInvariant(); return new[] { "rpm", "gear", "pedal", "seat", "saddle", "wheel", "slow legs" }.Any(l.Contains); }
+    public static bool Bikish(string s) { string l = s.ToLowerInvariant(); return new[] { "rpm", "gear", "pedal", "seat", "saddle", "wheel", "slow legs" }.Any(l.Contains); }
     /// <summary>How differently two ways are ridden over ten minutes, in effort and legs.</summary>
     static float Apart(Way a, Way b)
     {

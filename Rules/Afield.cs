@@ -98,6 +98,7 @@ public sealed partial class Adventure
     void Turned(Skill s, double seconds)
     {
         float one = Hero.Gift(s, Gift.Find) * (s == Skill.Mining && seconds < 10 ? 3 : 1);     // essence comes by the handful
+        if (one is > 0 and < 1) one = 1 / one;
         if (one > 0) { var f = Finds.Of(s); if (Lucky(f.Id + " " + s, one, Hero.Luck)) { Hero.Add(Hero.Bag, f.Id, 1); News.Add(new(What.Find, f.Id, 1, Skill: s, Worth: true)); Note(f.Id); Did(Deed.Find, "any"); } }
         if (seconds > 0) Pets1(s, seconds);
     }
@@ -251,7 +252,7 @@ public sealed partial class Adventure
         string room = _site!; var c = Hero.Next(room)!.Value;
         if (!Hero.Lay(room)) return;
         int grade = Hero.Grade(room);
-        Learn(Skill.Construction, Levels.Pays(c.Level, Hero[Skill.Construction]) * 10);
+        Learn(Skill.Construction, Levels.Pays(c.Level, Hero[Skill.Construction]) * 14);
         News.Add(new(What.Built, room, grade, Worth: true)); Note($"home {room} {grade}"); Did(Deed.Build, "any"); Leave();
     }
 }
