@@ -1,0 +1,32 @@
+name Somebody Else's Future
+kind job
+giver Aris
+tier 5
+seals 4
+needs Agility 66
+teaches Magic 18
+teaches Prayer 12
+gives scroll2 1
+gives coins 6200
+
+talk Aris Ask Aris why she won't look at you
+  Aris: I got your fortune wrong. I had the ball upside down. That wasn't you, that was a man called Kevin.
+  You: But it all came TRUE. The wheel. The swan. The thing with the soup.
+  Aris: I know, love. Poor Kevin's been sat at home, waiting for a swan.
+
+kill ghost 4 Beat four ghosts who came for Kevin
+  Ghost: KEVIN! YOUR TIME HAS COME!
+  You: I'm not Kevin!
+  Ghost: THAT'S WHAT KEVIN WOULD SAY! It's written down HERE!
+
+talk Man Find Kevin by the fountain
+  Man: I'm Kevin. The other thirteen haven't got names. We don't talk about it.
+  Man: I got yours. "You'll go far, and never arrive, and people will wave."
+  Man: I haven't got a bike. I just walked round the fountain, waving.
+
+talk Aris Ask Aris if you can swap back
+  Aris: I can put it right. But then you get his.
+  ? What's in his? -> future_look
+    Aris: A garden. A bad knee. A woman called Pam. He dies on a Sunday, in a chair, and he's not even cross.
+  ? No. Leave it. -> future_keep
+    Aris: He said you'd say that. He's bought a bike.

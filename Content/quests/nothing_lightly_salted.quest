@@ -1,0 +1,28 @@
+name Nothing, Lightly Salted
+kind job
+giver Chef
+tier 6
+seals 5
+needs Smithing 57
+after one_star
+teaches Cooking 20
+gives coins 11000
+
+talk Chef Ask the head chef about the new menu
+  Head Chef: Seven courses. No food. The fourth one's a man who looks at you and shakes his head.
+  You: What does it cost?
+  Head Chef: If you ask, you've already had the first course.
+
+hold Fishing 120 Catch a fish for the head chef to not serve
+  Head Chef: It has to be FRESH! They'll be able to tell what they're not eating!
+
+kill dark_mage 3 Beat three mages. They're food critics, and they want a pudding
+  Mage Of The Pit: I found it brave, but I'm so HUNGRY.
+
+talk Chef Bring the head chef the fish
+  Head Chef: I put it on a plate by mistake. A woman ate it. She said it was NICE.
+  Head Chef: NICE! Twenty years, and a haddock gets more feeling out of them than I do!
+  ? Cook for people, then. -> chef_cook
+    Head Chef: I made an egg last night. Just for me. I cried into it. That was the salt.
+  ? Raise the price. -> chef_price
+    Head Chef: I did. I've booked them all in for never. There's a waiting list.

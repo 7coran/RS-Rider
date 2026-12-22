@@ -1,0 +1,35 @@
+name The Back of the Shed
+kind job
+giver Cleaner
+tier 6
+seals 5
+needs Smithing 56
+after your_mess
+teaches Slayer 20
+teaches Strength 16
+gives coins 10500
+
+talk Cleaner Ask the cleaner what she found
+  Cleaner: I got to the back of the shed. There's a door. There's MUSIC.
+  You: What's behind it?
+  Cleaner: Everybody you've ever killed, love. They've got a buffet.
+
+climb any 40 Climb forty metres while you decide if you want to look. Any hill counts
+  You: {kills} of them. In a shed. It must be standing room only.
+
+talk Cleaner Go through the door
+  You: The rats waved. The Toll Collector's on the drums. Nobody was even cross.
+  Cleaner: They put their feet up. Then somebody shouts a number, and one of them says "that's me", and goes back out.
+  You: Out where?
+  Cleaner: Wherever you're going next.
+
+kill hill_giant 4 Beat four hill giants. They know what's coming
+  Hill Giant: Not the face, all right? I'm on again at four.
+
+talk Cleaner Tell the cleaner you've seen enough
+  You: One of them asked me something. "What do YOU get, when you go down?"
+  Cleaner: And what did you say?
+  ? I get up again. -> shed_up
+    Cleaner: Funny. That's what they say about you.
+  ? I didn't know. -> shed_unknown
+    Cleaner: They've kept you a chair. It's near the ham.

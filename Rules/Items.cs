@@ -71,6 +71,7 @@ public static class Items
         // only from people, each from one of them: what a job is done for
         Look("bell_tag", "Good boy's tag"); Look("flag_duck", "Duck of arms"); Look("bell_crier", "Town crier's bell"); Look("hat_chicken", "The champion, asleep"); Look("flag_mop", "Mop of shame"); Look("flag_pen", "The bank's pen, with chain");
         Look("hat_hivis", "High-vis helmet"); Look("cape_book", "The last page"); Look("hat_timothy", "Timothy"); Look("hat_halo", "Halo, on hire"); Look("hat_understudy", "Your own face, in felt"); Look("cape_complaints", "Four thousand complaints, sewn"); Look("cape_towel", "Colin's towel");
+        Look("cape_fur", "Genuine Olaf"); Look("hat_apple", "Apple, never hit"); Look("flag_sandwich", "Sandwich, four thousand years old"); Look("hat_egg", "Harald, possibly"); Look("flag_potato", "Share of a potato, framed"); Look("flag_vote", "I voted"); Look("bell_squeak", "The mouse who steers"); Look("cape_season", "Season pass, gold trim"); Look("flag_correction", "Yesterday's corrections");
         // for medals on routes
         Look("bell_cow", "Cowbell"); Look("flag_lantern", "Lantern of the last"); Look("cape_dots", "Cape of many dots"); Look("cape_yellow", "Yellow cape");
         // out of nests, stones, boxes and other people's pockets

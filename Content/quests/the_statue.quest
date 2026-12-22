@@ -1,0 +1,31 @@
+name A Good Likeness
+kind job
+giver Sawyer
+tier 5
+seals 4
+needs Mining 57
+teaches Woodcutting 18
+teaches Crafting 12
+gives coins 6000
+
+talk Sawyer Ask the sawyer what's under the sheet
+  Sawyer: It's you! The church one's got a six-pack. I've done mine from memory. I've only ever seen you go past.
+  You: It's a sort of smear.
+  Sawyer: It's got your ELBOW.
+
+hold Woodcutting 150 Chop more wood, and ride past slowly for him
+  Sawyer: Slower! No, that's worse! Now you've got a FACE!
+
+talk Woman See what people think of the statue
+  Woman: They say if you rub the smear, you'll get where you're going.
+  You: Does it work?
+  Woman: I rubbed it this morning, and I got to the shops.
+
+talk Sawyer Have a last look at the statue
+  Sawyer: I could stop you, you know. Stand still for an hour and I'd get you perfect.
+  You: If I stood still, you'd stop too.
+  Sawyer: I know. I always start. Then it's another day, the light's moved, and I've got one hand up.
+  ? Then keep the smear. -> statue_smear
+    Sawyer: Good. It's the only one where you look like you're coming back.
+  ? Do the face from your head. -> statue_face
+    Sawyer: I did. It came out like my dad. I've put him by the window.

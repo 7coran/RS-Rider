@@ -1,0 +1,28 @@
+name Close Encounters of the Hot Tub
+kind job
+giver Farmer
+tier 6
+seals 5
+needs Smithing 58
+after crop_circles
+teaches Farming 18
+teaches Defence 16
+gives coins 11500
+
+talk Farmer Ask the farmer who's in his hot tub
+  Farmer: They came last night. Lights, a hum, the lot. Real ones! They saw the circles.
+  You: The circles were me turning round.
+  Farmer: They think it's an ADDRESS. They've crossed the stars to visit a missed turning.
+
+hold Mining 150 Dig them a proper landing place
+  Farmer: They say they'll share the secret of the stars, if somebody'll get my mother out of the tub.
+
+kill dark_mage 4 Beat four mages who want to dissect the guests
+  Mage Of The Pit: Just the ONE! They've got SPARES!
+
+talk Farmer Say goodbye to the visitors
+  Farmer: They're off. They've seen the city, they've met the people, and they've had the tour.
+  You: What did they say?
+  Farmer: "Sorry. Wrong planet." They were ever so nice about it.
+  You: And the secret of the stars?
+  Farmer: It was in the water. My mother's got it now. She's humming.

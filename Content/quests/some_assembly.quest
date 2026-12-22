@@ -1,0 +1,31 @@
+name Some Assembly Required
+kind job
+giver Gertrude
+tier 6
+seals 5
+needs Mining 63
+after locked_out
+teaches Prayer 18
+teaches Hitpoints 14
+gives food6 10
+gives coins 9500
+
+talk Gertrude Ask Gertrude what came in the post
+  Gertrude: A foot. It's my husband's. He's coming home, dear, but he's sending himself on ahead.
+  You: How do you know it's his?
+  Gertrude: It went straight for the good rug.
+
+kill dark_mage 3 Get the rest of him back from three mages
+  Mage Of The Pit: We only wanted the legs! They came with a man on! He's been telling us how to park!
+
+hold Prayer 120 Say something at the church while she sews
+  Lawrence: I've buried him twice. I'm not doing it again without all the pieces.
+
+talk Gertrude See how he looks
+  Gertrude: There. All in one piece. He's got one arm on backwards, but he can finally reach the shelf.
+  [husband_stay] Gertrude: He tried staying out there, dear. Nobody nagged him. He went to pieces.
+  Gertrude: What do you think? Be honest. He can't hear you, I've not done the ears.
+  ? He looks happy. -> assembly_happy
+    Gertrude: That's just where I ran out of thread.
+  ? He smells, Gertrude. -> assembly_smell
+    Gertrude: He always did. Now he's got an excuse.

@@ -1,0 +1,31 @@
+name More Bread
+kind job
+giver Duck
+tier 4
+seals 3
+needs Mining 47
+after bread
+teaches Defence 14
+teaches Thieving 12
+gives coins 3600
+
+talk Duck Talk to the duck again
+  Duck: Bread.
+  You: I heard you've got the whole pond now.
+  Duck: Ponds.
+
+talk Baraek Ask Baraek why he's shut
+  Baraek: Two of them came in on Monday. They just stood there. Dripping.
+  Baraek: One of them looked at my peaches, and then it looked at ME.
+
+kill thug 6 Beat six muggers who've stopped paying the duck
+  Mugger: We don't rob people any more! There's no MONEY in it! It's got the BAKERS!
+
+talk Duck Tell the duck it's done
+  Duck: You did good.
+  You: Is that a compliment?
+  Duck: It's a receipt.
+  ? I want out. -> duck_out
+    Duck: ... Bread.
+  ? What's my cut? -> duck_cut
+    Duck: You get to feed us. On a Sunday. With the family.

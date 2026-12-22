@@ -1,0 +1,28 @@
+name Swords at Some Point
+kind job
+giver Prysin
+tier 4
+seals 3
+needs Mining 38
+teaches Attack 14
+teaches Agility 10
+gives coins 2600
+
+talk Prysin Ask Sir Prysin who he's fighting at dawn
+  Prysin: A knight called Percival. He insulted my fondue, or I insulted his dip. We can't find a dawn.
+  You: There's one every day.
+  Prysin: I've got yoga. He burns villages on alternate Thursdays.
+
+talk Knight Ask the other knight about next week
+  Black Knight: Tell him I can do Wednesday, if it's a brisk one. In and out. I'm due at a village by ten.
+  You: You could always just say sorry.
+  Black Knight: Is that a thing people DO?
+
+kill barbarian 4 Beat four barbarians who've booked the field for Wednesday
+  Barbarian: We have a BLOCK BOOKING! Look upon the CHART!
+
+talk Prysin Tell Sir Prysin it's on for Wednesday
+  Prysin: Damn. Then somebody's going to get hurt.
+  Prysin: Couldn't you tell him I've died? I'd do the same for him.
+  You: He's already asked me to.
+  Prysin: Has he? ... What a decent man. I should have him round.

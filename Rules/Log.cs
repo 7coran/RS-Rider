@@ -38,7 +38,7 @@ public static class Log
             new("Finds", [.. Finds.List.Select(f => It(f.Id, f.Id == "find_parcel" ? "Making things" : f.Skill.ToString())), .. Finds.List.Select(f => It(f.Look, $"{f.Name}, one in {Finds.LookIn}")), .. Of8("relic", t => "The Wilderness")]),
             new("Pets", [.. Pets.List.Select(p => It(p.Id, Foes.Knows(p.Of) ? Foes.Of(p.Of).Name : p.Of))]),
             new("Capes", [.. Enum.GetValues<Skill>().Select(s => It("cape_" + s, $"{s} {Levels.Most}"))]),
-            new("Favours", [.. "bell_tag flag_duck bell_crier hat_chicken flag_mop flag_pen hat_hivis cape_book hat_timothy hat_halo hat_understudy cape_complaints cape_towel".Split(' ').Select(l => It(l, "Somebody's thanks"))]),
+            new("Favours", [.. "bell_tag flag_duck bell_crier hat_chicken flag_mop flag_pen hat_hivis cape_book hat_timothy hat_halo hat_understudy cape_complaints cape_towel cape_fur hat_apple flag_sandwich hat_egg flag_potato flag_vote bell_squeak cape_season flag_correction".Split(' ').Select(l => It(l, "Somebody's thanks"))]),
             new("Routes", [.. "bell_cow flag_lantern cape_dots cape_yellow".Split(' ').Select(l => It(l, "Medals on routes"))]),
             new("Gear", [.. gear.Select(g => new Entry(Of(g), g.Name, $"Make it, tier {g.Tier + 1}"))]),
             new("Cursed gear", [.. cursed.Select(g => new Entry(Of(g), g.Name, g.Tier == 7 ? "The last two bosses" : Foes.List.First(f => f.Seal == g.Tier).Name))]),

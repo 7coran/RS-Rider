@@ -56,7 +56,8 @@ The notes on the right are only for this page: a file has none, they would be re
 
 - The first step is `talk` with the giver. `bring` always goes to the giver.
 - Every name needs one `talk` spot in `Content/world/*.world.json`, spelled the same.
-- Quests without seals or with one may only use what the small map has: rat, imp, thug, guard, dark_wizard, gate1, skeleton, bear; no Runecraft or Crafting.
+- Quests before the first seal may only use what the small map has too: rat, imp, thug, guard, dark_wizard, skeleton, bear; no Runecraft or Crafting. Later ones may use all of `gielinor.world.json` and `gielinor.spots`.
+- Between two seals a rider spends hours on better gear. Jobs for those stretches open one after the other by `needs Mining` or `needs Smithing`; `Rider try -world gielinor -on -minutes 3000` shows when each comes (try `-seed 1` to `3`).
 - `needs Defence`, not Strength: it grows with all three ways of fighting. A fighter of 7 has about 4, of 14 about 9, of 22 about 16, of 30 about 23.
 - Never ask for one kind of ore or log: the mine and the trees always give the best the rider can get. Use `hold`.
 - Meat comes in the foe's tier or the rider's Cooking tier, the lower one: `raw2` needs `needs Cooking 20` and a foe of 20 to 29. Bones: small below level 30, big to 45, dragon from 46.
@@ -68,6 +69,7 @@ The notes on the right are only for this page: a file has none, they would be re
 - Start from something a player of Varrock and the Wilderness knows, then leave. No names, plots or lines of real quests.
 - Adult, dry, fast. Swearing is salt. The joke is on vanity, power, greed and the player, never on what somebody is. No real people. Nothing sexual near children, no sexual violence.
 - Two to five lines a step, most under 14 words, none over 24: it is read at 90 rpm. Whatever a rider must know stands in the short goal.
+- Look for a number, a weekday or a name before using it for a laugh: nine, Tuesday and Harald are worn out.
 - One idea a quest, taken further each step, and the last line is the best one. If a line only explains, cut it.
 - Things that come back: Brag (where rides are shown off), the group chat, rat, the queue for prayers, Charlie's bench, the Landlady.
 

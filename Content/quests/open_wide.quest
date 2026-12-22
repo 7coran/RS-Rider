@@ -1,0 +1,32 @@
+name Open Wide
+kind job
+giver Harlow
+tier 2
+seals 1
+after biological_age
+needs Smithing 19
+teaches Prayer 7
+teaches Smithing 8
+gives potion2 4
+gives coins 560
+
+talk Harlow Ask Dr Harlow why there's a coffin in his waiting room
+  Harlow: I used to kill vampyres. Then I looked in one's mouth. Six centuries, and never once flossed.
+  Harlow: There's no money in stakes. There's a FORTUNE in gums.
+
+kill skeleton 3 Get three skeletons out of the waiting room
+  Skeleton: I've had this appointment since I had LIPS!
+
+talk Harlow Hold the vampyre's hand
+  Harlow: He's terrified. Tell him it's only a little prick.
+  You: He's bitten four hundred people.
+  Harlow: Yes, and that's just what he told THEM.
+  + ore1 14
+
+hold Smithing 60 Make the vampyre a crown for his bad tooth
+  Harlow: Not silver! For pity's sake, not silver! I've only just got the smell out of the chair.
+
+talk Harlow See how it went
+  Harlow: Perfect smile. He's over the moon. He went to look at it in the mirror.
+  You: ... Oh.
+  Harlow: He's been in there an hour. He says he can't see a thing wrong with it.

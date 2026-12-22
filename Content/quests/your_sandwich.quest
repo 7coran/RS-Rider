@@ -1,0 +1,30 @@
+name A Find of Great Importance
+kind job
+giver Curator
+tier 4
+seals 3
+needs Smithing 35
+teaches Mining 16
+gives flag_sandwich 1
+gives coins 2300
+
+talk Curator Ask the curator what's in the new glass case
+  [done please_return] Curator: The ghosts took everything. We were down to scones. And then, on the floor, THIS!
+  Curator: The oldest object ever found in this city! We've dated it to four thousand years ago!
+  You: That's my sandwich. I dropped it on the way in.
+  Curator: Please stand back from the sandwich.
+
+hold Mining 120 Dig for proof at the mine
+  Curator: We believe they were a simple people. They had pickle, but no written word for it.
+
+talk Reldo Ask Reldo to look at the evidence
+  Reldo: Teeth marks. A wild, frightened animal, eating in a hurry.
+  You: I had a hill coming up.
+  Reldo: "They lived in fear of a great hill." This is wonderful. Slow down, I'm writing.
+
+talk Curator Settle it with the curator
+  Curator: We've built a wing. A child cried at it. A professor has married another professor over it.
+  ? It's cheese and pickle. -> sandwich_truth
+    Curator: Security! Somebody's touched the ... They're EATING it! They're eating the FOUNDERS!
+  ? What do you think they were like? -> sandwich_kind
+    Curator: Tired. Brave. They cut the crusts off, but they kept them. I'd like to have known them.

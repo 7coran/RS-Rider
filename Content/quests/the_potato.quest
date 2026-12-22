@@ -1,0 +1,32 @@
+name The Potato
+kind job
+giver Brugsen
+tier 5
+seals 4
+needs Smithing 45
+after wages
+teaches Farming 16
+teaches Thieving 12
+gives flag_potato 1
+gives coins 6400
+
+talk Brugsen Ask Brugsen what everybody's shouting about
+  Brugsen: A potato. It was two coins on Monday. It's six million now. There's only one of it.
+  You: What does it do?
+  Brugsen: Do? It's an INVESTMENT. If it did anything, it'd be a potato.
+
+bring coins 500 Buy a five hundred coin share of the potato from Brugsen
+  Brugsen: Congratulations! You own some of the skin. You can't see it, touch it or fry it.
+
+kill black_knight 3 Beat three black knights who say it's "only a potato"
+  Black Knight: You can grow them! You put one in the GROUND, and you get SIX!
+  Brugsen: Make him stop SAYING that!
+
+talk Cook Ask the palace cook where the potato is now
+  Cook: What, that? It was on the side. The King had it with a bit of butter.
+  Cook: Why's everybody screaming?
+
+talk Brugsen Tell Brugsen
+  Brugsen: Eaten? ALL of it? ... Then nobody can ever sell one again.
+  You: So it's over.
+  Brugsen: It's just gone to twelve million.

@@ -135,7 +135,7 @@ public sealed partial class Play
             switch (press)
             {
                 case Press.Ok: if (Game.Doing is Doing.Fighting) _ok = true; else if (Offer != null) Use(); else if (Said != null) _saidFor = 0; break;
-                case Press.Back: if (Sheet) Sheet = false; else if (Said != null) { _lines.Clear(); Said = null; Choices = _after; _after = []; _chooseFor = 10; } else if (Game.Doing is Doing.Working or Doing.Fighting) { _left = Here; Game.Leave(); } else if (Game.Doing == Doing.Riding) Menu.Open(); break;
+                case Press.Back: if (Sheet) Sheet = false; else if (Said != null) { _lines.Clear(); Said = null; Choices = _after; _after = []; _chooseFor = 10; } else if (Game.Doing is Doing.Working or Doing.Fighting or Doing.Hunting) { _left = Here; Game.Leave(); } else if (Game.Doing == Doing.Riding) Menu.Open(); break;
                 case Press.Action3: Menu.Open(); break;
                 case Press.UTurn or Press.Down: if (Game.Doing != Doing.Working) Riding.Around(); break;
                 case Press.Up or Press.Action1: if (Game.Fight?.Spirit >= 1) _special = true; else if (Game.Doing == Doing.Riding) { Hero.Style = (Style)(((int)Hero.Style + 1) % 3); Tell($"{Hero.Style}: {StyleHow(Hero.Style)}", 1); } break;
@@ -303,6 +303,14 @@ public sealed partial class Play
         // where something missing comes from: made by hand if the rider can, or left by the weakest foe that has it on it
         Spot? Source(string item) => Jobs.List.Where(j => j.Out.Item == item && Hero[j.Skill] >= j.Level && j.In.All(i => Hero.Has(i.Item) >= i.Count)).Select(j => Find("job", j.Id.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7'))).FirstOrDefault(at => at != null)
             ?? Foes.List.Where(f => !f.Boss && Drops.Of(f.Id).Often.Any(d => d.Item == item)).Select(f => Find("foe", f.Id)).FirstOrDefault(at => at != null);
+        // the nearest place where this skill can be worked at with what the bags hold, or where the stuff for it comes from
+        Spot? Works(string skill)
+        {
+            var can = Jobs.List.Where(j => j.Skill.ToString() == skill && Hero[j.Skill] >= j.Level).ToArray();
+            var ready = can.Where(j => j.In.All(i => Hero.Has(i.Item) >= i.Count)).ToArray();
+            return Roads.Spots.Where(at => at.Kind == "job" && ready.Any(j => j.Id.StartsWith(at.What))).MinBy(at => Vector3.Distance(at.At, Riding.At))
+                ?? can.OrderByDescending(j => j.Level).SelectMany(j => j.In).Select(i => Source(i.Item)).FirstOrDefault(at => at != null);
+        }
         foreach (var (q, s, n) in Game.Journal.Running)
         {
             string name = GoalName, text = GoalText;
@@ -310,7 +318,7 @@ public sealed partial class Play
             GoalText = s.Short;
             Goal = s.Aim switch
             {
-                Aim.Talk => Find("talk", s.What), Aim.Kill => Find("foe", s.What), Aim.Hold => Find("job", Jobs.List.First(j => j.Skill.ToString() == s.What).Id.TrimEnd('0')),
+                Aim.Talk => Find("talk", s.What), Aim.Kill => Find("foe", s.What), Aim.Hold => Works(s.What),
                 Aim.Bring when Hero.Has(s.What) >= s.Count => Find("talk", q.Giver), Aim.Make => Find("job", Jobs.List.First(j => j.Out.Item == s.What).Id.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7')), Aim.Climb => Roam(false), Aim.Chase => Roam(true), Aim.Ride => Place(Array.IndexOf(Roads.Nodes, s.What)), Aim.Bring => Source(s.What), _ => null,
             };
             if (s.Aim == Aim.Bring && Hero.Has(s.What) < s.Count) GoalText = $"{s.Short} ({Hero.Has(s.What)}/{s.Count})";

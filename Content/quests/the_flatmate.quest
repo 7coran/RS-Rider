@@ -1,0 +1,30 @@
+name The Flatmate
+kind job
+giver Woman
+tier 4
+seals 3
+needs Smithing 32
+teaches Slayer 12
+teaches Prayer 10
+gives coins 2400
+
+talk Woman Ask the woman why she's sleeping at the inn
+  Woman: My flat's haunted. There was a fella in it who passed on, and he won't move out.
+  Woman: He's got a longer lease than me. He's got the good shelf in the pantry.
+
+kill ghost 3 Ask three ghosts to leave. Loudly
+  Ghost: I'm not HAUNTING! I'm just getting a glass of water! I LIVE here! ... Lived.
+
+talk Aris Ask Aris to talk to the flatmate
+  You: None of those three was him.
+  Aris: No, he's in the bath. He says she hums. He says "Leave this place" was about the washing-up.
+  You: Can't he go towards the light?
+  Aris: He turned it off. He's paying half the bill.
+
+talk Woman Take the ghost's terms to the woman
+  Woman: He wants a ROTA? What did you say?
+  ? He does nights, you do days. -> flat_nights
+    Woman: That's how it was with my husband. And HE breathed.
+  ? He's lonely. He warms your side of the bed. -> flat_lonely
+    Woman: It's freezing, my side.
+    You: He's doing his best.

@@ -1,0 +1,29 @@
+name The Squeak
+kind job
+giver Horvik
+tier 5
+seals 4
+needs Smithing 49
+teaches Smithing 14
+teaches Agility 18
+gives bell_squeak 1
+gives coins 5800
+
+talk Horvik Ask Horvik about the squeak
+  Horvik: I've heard you coming since the spring. It's not the chain. It's not the wheels. I've taken out everything that can squeak.
+  You: What's left?
+  Horvik: You.
+
+climb any 40 Climb forty metres and listen. Any hill counts
+  You: Squeak. Squeak. ... It's not even in time with my legs. It's early.
+
+talk Aris Ask Aris to listen to the squeak
+  Aris: That's no squeak, love, that's directions. "Left at the well. Mind the dog."
+  Aris: He's in your saddle. He's a mouse. You've gone wrong twice, and he's not over it.
+
+talk Horvik Show Horvik the mouse
+  Horvik: So who's been steering? You, or him?
+  ? Me. Obviously. -> squeak_me
+    You: ... He's laughing. I didn't know they could laugh.
+  ? I don't know any more. -> squeak_him
+    Horvik: He says that's all right. He says you do the legs.

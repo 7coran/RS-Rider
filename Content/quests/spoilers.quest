@@ -9,7 +9,7 @@ gives cape_book 1
 gives coins 11000
 
 talk Reldo Ask Reldo what he's reading
-  Reldo: It's about you. I'm on chapter nine. It's just {climbed} metres of hill, and heavy breathing.
+  Reldo: It's about you. I'm on chapter fourteen. It's just {climbed} metres of hill, and then some swearing.
   You: Who wrote it?
   Reldo: It doesn't say. It only says "Reldo looked up from the book". ... I don't care for that.
 
@@ -20,8 +20,9 @@ talk Aris Ask Aris if it ends well
   Aris: I only do the future. That's a book. Turn to the back, like a normal person.
 
 talk Reldo Look at the last page with Reldo
-  Reldo: It says you've got a moustache. It's very firm about it. Have you never had a moustache?
+  Reldo: It says you've got a moustache. It's very firm about it.
+  Reldo: And I'm in the last line. I don't think I've ever been in a last line.
   ? Read it. -> spoilers_read
-    Reldo: "Read it, said the rider." And then it's just a lot of white.
+    Reldo: "Then Reldo closed the book, and nobody ever mentioned him again." ... I'm going to leave it open.
   ? Shut the book. -> spoilers_shut
-    Reldo: Good. It said you would. It said you'd be nicer about it than the last one.
+    Reldo: Careful! I looked. I'm only in it for as long as it's open.
