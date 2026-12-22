@@ -14,6 +14,11 @@ public sealed partial class Play
     {
         int near = Roads.Nearest(Riding.At); string here = Vector3.Distance(Roads.At[near], Riding.At) < 16 ? Roads.Nodes[near] : "";
         Game.News.Clear(); Game.Arrive(here);
+        if (Game.Doing == Doing.Riding && Speed > 1.5f) foreach (var s in Roads.Spots)
+        {
+            if (s.Kind is not ("job" or "talk" or "patch") || Vector3.Distance(s.At, Riding.At) > s.Reach + 3) continue;
+            if (s.Kind == "patch") Game.PassPatch(s.What); else Game.Pass(s.Kind == "talk" ? "" : s.What);
+        }
         if (Hero.Scroll == null && Game.Doing == Doing.Riding) for (int k = 0; k < 4; k++) if (Hero.Has("scroll" + k) > 0 && Game.Open(k)) break;
         foreach (var e in Game.News.ToArray()) Hear(e);
         Game.News.Clear();
@@ -103,6 +108,10 @@ public sealed partial class Play
         switch (e.What)
         {
             case What.Learned: if (e.Skill != Skill.Agility) _learnt = e.Skill; break;
+            case What.Passed:
+                string thing = Items.Of(e.Who).Name.ToLowerInvariant();
+                Put(e.Skill == Skill.Prayer ? $"The {thing} bury themselves. Very considerate." : e.Count < 0 ? $"{thing[..1].ToUpperInvariant()}{thing[1..]}: thrown over your shoulder, and straight into the ground." : e.Who == "coins" ? $"You shake a hand at {Speed * 3.6f:0} km/h and keep {e.Count:N0} coins of it." : $"In passing you grab {(e.Count > 1 ? $"{e.Count} x {thing}" : "some " + thing)}.");
+                break;
             case What.Drank: Tell("Drank " + Items.Of(e.Who).Name.ToLowerInvariant(), 1); break;
             case What.Scroll: Shout("A riddle", 3); Tell("A scroll. Its riddle stands under your goal", 2); break;
             case What.Riddle: Shout("Solved. One more", 3); break;

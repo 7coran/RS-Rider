@@ -220,6 +220,7 @@ bool Trace(vec3 from, vec3 way, float most, uint kinds, float level, out Hit h)
     if ((KINDS & 64) != 0 && m.kind >= MADE && m.kind < TOWN)
     {
         h.glow = MadeGlow(m.pad2);
+        if (m.glowMap != NONE) h.glow *= textureLod(maps[nonuniformEXT(PictureOf(m.glowMap))], uv, level).rgb;
         if ((m.pad1 & MADE_COLOURED) != 0) { vec3 c = vec3(0); for (int i = 0; i < 3; i++) { uint k = f.colours.v[t[i]]; c += w[i] * vec3(k & 255, k >> 8 & 255, k >> 16 & 255); } h.albedo *= c / 255; }
     }
     return true;

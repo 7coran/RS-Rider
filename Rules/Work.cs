@@ -11,9 +11,9 @@ public readonly record struct Stretch(float Seconds, float Low, float High, int 
     /// <summary>The line under the call: how the legs should go, or nothing.</summary>
     public string Ask(bool onFoot) => !onFoot ? To == 0 ? "" : $"{From} to {To} rpm" : Legs switch { Legs.Heavy => "High knees", Legs.Quick => $"Light feet, {Ride.QuickStrides:0} strides", _ => "" };
 
-    public bool Fits(in Pedal p, float hard = 1)
+    public bool Fits(in Pedal p, float hard = 1, float wider = 0)
     {
-        float rough = p.OnFoot ? Ride.Rough : 0;
+        float rough = (p.OnFoot ? Ride.Rough : 0) + wider;
         if (p.Effort < Low * hard - rough || p.Effort > High * hard + rough) return false;
         return Legs switch
         {
@@ -114,6 +114,8 @@ public sealed class Work(Job job, Way way, float hard = 1, int own = 0)
     public readonly Job Job = job; public readonly Way Way = way;
     /// <summary>0.85, 1 or 1.1: easy, steady or hard.</summary>
     public readonly float Hard = hard;
+    /// <summary>How much further from the band still counts, for practised hands.</summary>
+    public float Wider;
     public double Time; public float Groove, Done; public int Made; public double Points;
     public bool In { get; private set; }
 
@@ -128,7 +130,7 @@ public sealed class Work(Job job, Way way, float hard = 1, int own = 0)
         // half a second of grace round every change, a trainer's word comes late
         var s = Way.At(Time); var was = Way.At(Math.Max(0, Time - 2));
         Time += dt;
-        In = s.Fits(p, Hard) || !was.Equals(s) && was.Fits(p, Hard);
+        In = s.Fits(p, Hard, Wider) || !was.Equals(s) && was.Fits(p, Hard, Wider);
         Groove = Math.Clamp(Groove + (In ? dt / 25 : -dt / 12), 0, 1);
         if (!supplied) return false;
         float rate = Rate(worth, Groove);

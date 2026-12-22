@@ -34,7 +34,7 @@ sealed class Noise : IDisposable
             case What.Level: _sound.Own(e.Count % 10 == 0 ? "LevelBig" : "LevelUp", 0.9f); if (e.Count % 10 == 0) _sound.Own("Cheer", 0.35f, 1, 0.8f); break;
             case What.QuestDone: _sound.Own("QuestDone", 0.9f); break;
             case What.Seal: _sound.Own("SealWon"); _sound.Own("Cheer", 0.5f, 1, 1.2f); break;
-            case What.Made: _sound.Own(e.Who == "coins" ? "Coin" : "Pick", 0.55f); break;
+            case What.Made or What.Passed: _sound.Own(e.Who == "coins" ? "Coin" : "Pick", 0.55f); break;
             case What.Drop: _sound.Own(e.Who == "coins" ? "Coin" : Items.All.ContainsKey(e.Who) ? "Pick" : "RareFound", 0.6f); break;
             case What.Find or What.Pet or What.Rank or What.Casket or What.Page or What.Scroll: _sound.Own("RareFound", 0.9f); break;
             case What.Logged or What.Errand or What.Riddle: _sound.Own("Found", 0.55f); break;
@@ -46,7 +46,7 @@ sealed class Noise : IDisposable
             case What.Drank: _sound.Own("Heal", 0.6f); break;
             case What.Blow:
                 if (e.Told == Told.Struck) _sound.Own("Struck", 0.9f);
-                else if (e.Told is Told.Dodged) _sound.Own("Swing", 0.9f);
+                else if (e.Told is Told.Dodged or Told.Shielded) _sound.Own("Swing", 0.9f);
                 else if (e.Told is Told.Broke or Told.Finisher) { _sound.Own("HitBone"); _sound.Own("Swing", 0.6f, 0.9f); }
                 else if (e.Told is Told.Ate or Told.Prayed) _sound.Own("Heal", 0.5f);
                 break;

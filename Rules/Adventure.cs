@@ -17,7 +17,9 @@ public enum What : byte { Made, Level, Ran_Out, Blow, Won, Lost, Seal, Drop, Hun
     /// <summary>Prey was caught or got away (Who is its job).</summary>
     Bagged, Away,
     /// <summary>Contract points came in (Count).</summary>
-    Points }
+    Points,
+    /// <summary>Something came along in passing (Who, Count of it), or a seed went into the ground (Count -1).</summary>
+    Passed }
 /// <param name="Worth">Worth telling: a rare thing, not the tenth hide.</param>
 /// <summary>Something happened. The picture, the sound and the words over the road are made from these.</summary>
 public readonly record struct Event(What What, string Who = "", int Count = 0, Told Told = Told.Nothing, Quest? Quest = null, Step? Step = null, Skill Skill = default, bool Worth = false);
@@ -82,7 +84,7 @@ public sealed partial class Adventure
     float Guard => Hero.Defence + Hero[Skill.Prayer] * Hero.Prayed;
     string? _ammo; int _drawn;
     string? Meal() { foreach (string m in Items.Meals) if (Hero.Bag.ContainsKey(m)) return m; return null; }
-    float Bite() => Meal() is { } m ? Items.Of(m).Heals * (1 + Hero.Gift(Skill.Hitpoints, Gift.Heals) + Hero.Gift(Skill.Cooking, Gift.Heals) + Prayers.Of(Hero, Helps.Bites)) : 0;
+    float Bite() => Meal() is { } m ? Items.Of(m).Heals * (1 + Hero.Gift(Skill.Hitpoints, Gift.Heals) + Hero.Gift(Skill.Cooking, Gift.Heals) + Prayers.Of(Hero, Helps.Bites) + Hero.Perk(Does.Fed)) : 0;
     /// <summary>The best arrows or runes for the weapon in hand. Runes that a robe and a hat will ask for are left alone.</summary>
     string? Quiver()
     {
@@ -100,7 +102,7 @@ public sealed partial class Adventure
     /// <summary>Drinks the best potion there is: ten minutes of a little more strength, and in a fight some health at once. Nothing happens while one still works.</summary>
     public bool Drink()
     {
-        if (Hero.BoostLeft > 0 || Hero.Potion is not { } p || !Hero.Drink()) return false;
+        if (Hero.BoostLeft > 0 || Hero.Potion is not { } p || !Hero.Drink(Chance(Does.Dose))) return false;
         News.Add(new(What.Drank, p));
         Fight?.Sip(Hero.Attack, Guard);
         return true;
@@ -113,7 +115,8 @@ public sealed partial class Adventure
     /// <summary>A spell cast by hand. Null when it can't be.</summary>
     public (string Item, int Count)? Cast(Spell s, string on = "")
     {
-        double lesson = Spells.Teaches(Hero, s); if (Spells.Cast(Hero, s, on) is not { } made) return null;
+        // a spell that cost nothing teaches nothing, or the quickest way to learn magic were to sit and click
+        bool free = s.Costs.Length > 0 && Chance(Does.Free); double lesson = free ? 0 : Spells.Teaches(Hero, s); if (Spells.Cast(Hero, s, on, free) is not { } made) return null;
         if (lesson > 0) { News.Clear(); Learn(Skill.Magic, lesson); Say((int)Skill.Magic); }
         return made;
     }
@@ -122,6 +125,13 @@ public sealed partial class Adventure
     {
         int k = Array.IndexOf(["bones", "big_bones", "dragon_bones"], bone); if (k < 0 || !Hero.Bag.ContainsKey(bone)) return false;
         Hero.Add(Hero.Bag, bone, -1); News.Clear(); Learn(Skill.Prayer, Levels.Pays(new[] { 1, 30, 55 }[k], Hero[Skill.Prayer]) * 0.05); Say((int)Skill.Prayer); Prayers.Fill(Hero, Prayers.Bone * (1 + k)); return true;
+    }
+
+    /// <summary>Bones that find their own way: half a minute's lesson each, and nobody has to carry them.</summary>
+    bool Buried(string bone, int count)
+    {
+        int k = Array.IndexOf(["bones", "big_bones", "dragon_bones"], bone); if (k < 0 || !Chance(Does.Buries)) return false;
+        Learn(Skill.Prayer, Levels.Pays(new[] { 1, 30, 55 }[k], Hero[Skill.Prayer]) * 0.3 * count); Say((int)Skill.Prayer); Prayers.Fill(Hero, Prayers.Bone * (1 + k) * count); News.Add(new(What.Passed, bone, -count, Skill: Skill.Prayer)); return true;
     }
 
     /// <summary>Every fight lost to somebody makes the next against them a little easier. A boss forgets it all by falling, others a step with each defeat.</summary>
@@ -134,13 +144,13 @@ public sealed partial class Adventure
         // seeds and harvests belong to a patch: Plant and Harvest
         if (j.Skill == Skill.Farming && _patch == null) return false;
         Leave();
-        Work = new(j, Ways.Of(j), Hard, Hero[j.Skill]);
+        Work = Set(j);
         Doing = Doing.Working;
         return true;
     }
 
     /// <summary>Rides away from whatever it was. A lost fight is only a lost fight.</summary>
-    public void Leave() { Settle(); (Work, Fight, Hunt, _patch, _site) = (null, null, null, null, null); if (Doing is Doing.Working or Doing.Fighting or Doing.Hunting) Doing = Doing.Riding; }
+    public void Leave() { Settle(); if (Work is { Made: > 0 } w) Freshen(w.Job.Skill); (Work, Fight, Hunt, _patch, _site) = (null, null, null, null, null); if (Doing is Doing.Working or Doing.Fighting or Doing.Hunting) Doing = Doing.Riding; }
 
     /// <summary>What a rider carries to eat; a bag full of other people's lunch would leave no room for ore.</summary>
     public const int Bites = 12;
@@ -160,6 +170,7 @@ public sealed partial class Adventure
             Hero.Add(Hero.Bag, i, -n);
             if (item.Kind == Kind.Loot) sold += item.Value * n; else Hero.Add(Hero.Bank, i, n);
         }
+        sold = (int)(sold * (1 + Hero.Perk(Does.Sells)));
         if (sold > 0) Hero.Add(Hero.Bank, "coins", sold);
         return sold;
     }
@@ -248,7 +259,7 @@ public sealed partial class Adventure
     void Learn(Skill s, double points)
     {
         if (points <= 0) return;
-        if (Rested) points *= 1 + Home.Rested;
+        points *= 1 + (Rested ? Home.Rested : 0) + Hero.Perk(Does.Learns);
         Gain(s, points);
     }
     void Gain(Skill s, double points)
@@ -263,6 +274,8 @@ public sealed partial class Adventure
         Session.Step(p);
         Hero.Seconds += Ride.Dt; Hero.Metres += metres; Hero.Climbed += climbed;
         if (Hero.Warm > 0) Hero.Warm -= Ride.Dt;
+        if (Hero.Fresh > 0) Hero.Fresh -= Ride.Dt;
+        if (p.Effort is > 0.05f and < 0.65f && Hero.Perk(Does.Eases) is > 0 and var eased) Prayers.Fill(Hero, eased / 60 * Ride.Dt);
         if (Hero.BoostLeft > 0) Hero.BoostLeft -= Ride.Dt * (1 - Prayers.Of(Hero, Helps.Lasts));
         if (Session.Enough && !_toldEnough) { _toldEnough = true; News.Add(new(What.Enough)); }
         float worth = Session.Worth(p.Effort);
@@ -292,7 +305,7 @@ public sealed partial class Adventure
         _calm -= Ride.Dt;
         if (_calm > 0) return;
         float a_minute = 0.12f + Depth * 0.006f + MathF.Min(0.4f, Hero.Load / Hero.Room * 0.4f);
-        if (Roll() > a_minute / 60 * Ride.Dt) return;
+        if (Roll() > a_minute * (1 - Hero.Perk(Does.Calm)) / 60 * Ride.Dt) return;
         Chase = new(0.82f + Depth * 0.004f, MathF.Min(1, Hero.Load / Hero.Room), true, Hero.Gift(Skill.Agility, Gift.Lead) + Hero.Has(Boon.Lead));
         Doing = Doing.Hunted;
         News.Add(new(What.Hunted, Hunter().Id));
@@ -307,7 +320,10 @@ public sealed partial class Adventure
         // what goes into it leaves the bags: whoever carries nothing but ore can still smelt
         bool full = job.Out.Count > 0 && Hero.Load - job.In.Sum(i => Items.Of(i.Item).Weight * i.Count) + Items.Of(job.Out.Item).Weight * job.Out.Count > Hero.Room;
         double before = w.Points; bool was = w.In;
-        bool made = w.Step(p, worth * (1 + (Hero.Smooth - 1) * w.Groove), supplied && !full, 1 + Hero.Gift(job.Skill, Gift.Speed) + Hero.Has(Boon.Speed));
+        // the stretches that let go: for some they are the best part of it
+        if (w.Way.At(w.Time) is { High: <= 0.72f }) worth *= 1 + Hero.Perk(Does.Rests);
+        bool made = w.Step(p, worth * (1 + (Hero.Smooth - 1) * w.Groove), supplied && !full, 1 + Hero.Gift(job.Skill, Gift.Speed) + Hero.Has(Boon.Speed) + Hero.Perk(Does.Quick, job.Skill));
+        if (Perks.Also(Hero, job.Skill) is { } also) Learn(also.Skill, (w.Points - before) * also.Share * Levels.Pays(Math.Min(job.Level, Hero[also.Skill]), Hero[also.Skill]) / Levels.Pays(job.Level, Hero[job.Skill]) / job.Teaches);
         Learn(job.Skill, (w.Points - before) * (job.Skill == Skill.Prayer ? 1 + Hero.Gift(Skill.Prayer, Gift.Bones) + Home.Pews(Hero.Grade("chapel")) : 1));
         if (w.In && (int)w.Time != (int)(w.Time - Ride.Dt)) Tell(Aim.Hold, job.Skill.ToString());
         if (!supplied || full) { News.Add(new(full ? What.Full : What.Ran_Out, job.Id)); Leave(); return; }
@@ -335,7 +351,7 @@ public sealed partial class Adventure
         if (told != Told.Nothing) News.Add(new(What.Blow, f.Foe.Id, 0, told));
         if (!f.Over) return;
         Settle(); Fight = null;
-        if (f.Won) { Doing = Doing.Riding; _calm = 45; Spoils(f); return; }
+        if (f.Won) { Doing = Doing.Riding; _calm = 45; Spoils(f); Freshen(Skill.Agility); return; }
         News.Add(new(What.Lost, f.Foe.Id));
         Hero.Add(Hero.Counts, "grudge " + f.Foe.Id, 1);
         // gear stays, points stay, and outside the Wilderness everything does
@@ -346,14 +362,14 @@ public sealed partial class Adventure
     void Spoils(Fight f)
     {
         var foe = f.Foe; int t = Tiers.For(foe.Level); string n = t.ToString();
-        int times = f.Finished ? 2 : 1;
+        int times = (f.Finished ? 2 : 1) + (Chance(Does.Twice) ? 1 : 0);
         Hero.Killed[foe.Id] = Hero.Killed.GetValueOrDefault(foe.Id) + 1;
         News.Add(new(What.Won, foe.Id));
         bool hired = Hero.Contract == foe.Id; float luck = Hero.Luck + (hired ? Hero.Gift(Skill.Slayer, Gift.Luck) : 0);
         void Drop(string item, int count, bool worth = false) { if (count <= 0) return; Hero.Add(Hero.Bag, item, count); News.Add(new(What.Drop, item, count, Worth: worth)); }
         var table = Drops.Of(foe.Id);
-        Drop("coins", (int)(10 * Math.Pow(1.055, foe.Level) * (0.6f + Roll()) * times * table.Purse * (1 + Hero.Gift(Skill.Magic, Gift.Coins) + Hero.Has(Boon.Coins) + (hired ? Hero.Gift(Skill.Slayer, Gift.Coins) : 0))));
-        foreach (var d in table.Often) if (Roll() < d.Chance) Drop(Known(d.Item), d.Count * times);
+        Drop("coins", (int)(10 * Math.Pow(1.055, foe.Level) * (0.6f + Roll()) * times * table.Purse * (1 + Hero.Gift(Skill.Magic, Gift.Coins) + Hero.Has(Boon.Coins) + Hero.Perk(Does.Coins) + (hired ? Hero.Gift(Skill.Slayer, Gift.Coins) : 0))));
+        foreach (var d in table.Often) if (Roll() < d.Chance) { string item = Known(d.Item); if (Buried(item, d.Count * times)) continue; Drop(item, d.Count * times); }
         if (Lucky("seldom", Drops.Now, times))
         {
             float all = 0; foreach (var d in table.Seldom) all += d.Chance;
@@ -370,13 +386,13 @@ public sealed partial class Adventure
         else Hero.Counts["dry " + foe.Id] = dry;
         if (Depth > 0 && Roll() < 0.12f * times * (1 + Hero.Has(Boon.Relics))) { Drop("relic" + n, 1, true); Did(Deed.Make, "relic" + n); }
         if (Roll() < Seeds * times) Drop("seed" + Math.Min(t, Tiers.For(Hero[Skill.Farming])), 1);
-        if (Clues != null && Roll() < (foe.Boss ? 0.2f : 1f / 25) * (hired && Bounty.Has(Hero, "scrolls") ? Bounty.Scrolls : 1)) Drop("scroll" + Clues.Kind(foe.Level), 1, true);
+        if (Clues != null && Roll() < (foe.Boss ? 0.2f : 1f / 25) * (hired && Bounty.Has(Hero, "scrolls") ? Bounty.Scrolls : 1) * (1 + Hero.Perk(Does.Clues))) Drop("scroll" + Clues.Kind(foe.Level), 1, true);
         if (Hero.Contract == foe.Id && --Hero.ContractLeft <= 0)
         {
             Learn(Skill.Slayer, Levels.Pays(foe.Level, Hero[Skill.Slayer]) * 6);
             Hero.Contract = null; News.Add(new(What.Contract, foe.Id, 0));
             Hero.Add(Hero.Counts, "contracts", 1);
-            int points = Bounty.Pays(foe, Bounty.Contracts(Hero), Bounty.Has(Hero, "long")); Hero.Add(Hero.Counts, "bounty points", points); News.Add(new(What.Points, foe.Id, points));
+            int points = (int)(Bounty.Pays(foe, Bounty.Contracts(Hero), Bounty.Has(Hero, "long")) * (1 + Hero.Perk(Does.Points))); Hero.Add(Hero.Counts, "bounty points", points); News.Add(new(What.Points, foe.Id, points));
             Did(Deed.Contract, "any");
         }
         if (!foe.Boss && Hero.Counts.GetValueOrDefault("grudge " + foe.Id) > 0) Hero.Add(Hero.Counts, "grudge " + foe.Id, -1);

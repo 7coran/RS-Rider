@@ -12,7 +12,32 @@ static class More
     public static void Run(Action<bool, string> check, IReadOnlyDictionary<string, Quest> quests, Diaries diaries, string folder, string old)
     {
         Is = check;
-        Levels_(); Patches(); Prey(); House(); Luck(); Clerk(); Books(quests, diaries, folder); Saves(old); Bags();
+        Levels_(); Perks_(); Patches(); Prey(); House(); Luck(); Clerk(); Books(quests, diaries, folder); Saves(old); Bags();
+    }
+
+    /// <summary>Every perk is told in few words, does what it says, and the later one of a kind is never the smaller.</summary>
+    static void Perks_()
+    {
+        Is(Perks.List.Length == 6 * Levels.Count && Perks.List.Select(p => p.Name).Distinct().Count() == Perks.List.Length, "two perks of one name");
+        foreach (var p in Perks.List) { Is(p.Says != "" && Words(p.Says) <= 11, $"{p.Name}: '{p.Says}'"); Is(Words(p.Name) <= 5, p.Name + " is a long name"); }
+        foreach (var kind in Perks.List.GroupBy(p => (p.Skill, p.Does))) { var all = kind.ToArray(); for (int i = 1; i < all.Length; i++) Is(kind.Key.Does is Does.Nth or Does.Pass or Does.Double ? all[i].Much < all[i - 1].Much : all[i].Much >= all[i - 1].Much, $"{all[i].Name} is less than {all[i - 1].Name}"); }
+        Hero At(Skill s, int level) { var h = new Hero(); h.Points[(int)s] = Levels.Total(level); return h; }
+        Is(Math.Abs(At(Skill.Agility, 99).Roll - At(Skill.Agility, 98).Roll - 0.08f) < 0.01f, "the road doesn't move"); Is(At(Skill.Agility, 9).Perk(Does.Roll) == 0 && At(Skill.Agility, 10).Perk(Does.Roll) > 0, "a perk at the wrong level");
+        Is(At(Skill.Strength, 10).Room - At(Skill.Strength, 9).Room >= 1, "no more room"); var strong = At(Skill.Strength, 99); Hero.Add(strong.Bag, "ore0", 5); Is(strong.Felt < strong.Load * 0.3f, "hills are as heavy as ever");
+        // in passing: one now and then, never at every wheel's turn, and ripe patches come along
+        var miner = With(At(Skill.Mining, 45)); for (int i = 0; i < 100; i++) { miner.Pass("mine"); miner.Hero.Seconds += 3; } int got = miner.Hero.Bag.Where(b => b.Key.StartsWith("ore")).Sum(b => b.Value); Is(got == 2, $"{got} ores in five minutes of passing");
+        var thief = With(At(Skill.Thieving, 99)); thief.Pass(""); Is(thief.Hero.Has("coins") > 100, "a master's hand finds nothing"); int had = thief.Hero.Has("coins"); thief.Pass(""); Is(thief.Hero.Has("coins") == had, "twice at once");
+        var farmer = With(At(Skill.Farming, 65)); farmer.Hero.Patches["allotment"] = new(0, 1e9); Hero.Add(farmer.Hero.Bag, "seed0", 1); farmer.PassPatch("allotment");
+        Is(farmer.Hero.Has("crop0") == Farm.Picks && farmer.Hero.Patches.ContainsKey("allotment") && farmer.Hero.Patches["allotment"].Grown < 1, "a ripe patch stays as it was");
+        // work: warm from the start, wider, and every so many twice
+        var smith = With(At(Skill.Smithing, 45)); Hero.Add(smith.Hero.Bank, "ore0", 100); Is(smith.Begin(Jobs.Of("smelt0")) && smith.Work!.Groove == 0.4f && smith.Work.Wider == 0.02f, "a cold forge");
+        // fights: the first big blow is free, and spirit is there at once
+        var guard = At(Skill.Defence, 10); guard.Points[(int)Skill.Attack] = Levels.Total(10); var f = With(guard); f.Begin(Foes.Of("rat")); Is(f.Fight!.Shields == 1 && f.Fight.Spirit == 0.25f, "no shield, no spirit");
+        var easy = With(At(Skill.Prayer, 10)); easy.Hero.PrayerLeft = 1; for (int i = 0; i < 60 * Ride.Ticks; i++) easy.Step(new(0.5f, 80, 0)); Is(Math.Abs(easy.Hero.PrayerLeft - 3) < 0.1f, $"easy legs gave {easy.Hero.PrayerLeft - 1}");
+        // nobody gets rich by free spells: they teach nothing
+        var mage = With(At(Skill.Magic, 99)); Hero.Add(mage.Hero.Bag, "food0", 40); foreach (var (r, n) in Spells.Of("high_alchemy").Costs) Hero.Add(mage.Hero.Bank, r, n * 40); for (int i = 0; i < 40; i++) mage.Cast(Spells.Of("high_alchemy"), "food0");
+        int left = Spells.Of("high_alchemy").Costs.Sum(c => mage.Hero.Has(c.Rune)) / Spells.Of("high_alchemy").Costs.Sum(c => c.Count); Is(left is > 20 and < 40, $"{left} of 40 spells were free");
+        Console.WriteLine($"{Perks.List.Length} perks; at 99 everywhere: {string.Join(", ", Enum.GetValues<Does>().Select(d => $"{d} {Perks.List.Where(p => p.Does == d).Sum(p => p.Much):0.##}"))}");
     }
 
     static void Levels_()
@@ -25,9 +50,9 @@ static class More
             {
                 var all = Unlocks.At(s, l); lines += all.Count;
                 Is(all.Count > 0, $"{s} {l} brings nothing");
-                foreach (string t in all) Is(Words(t) <= 9, $"{s} {l}: '{t}' is {Words(t)} words");
+                foreach (string t in all) Is(Words(t) <= (Perks.Of(s, l) != null && t == all[0] ? 16 : 9), $"{s} {l}: '{t}' is {Words(t)} words");
                 Is(all.Distinct().Count() == all.Count, $"{s} {l} says something twice");
-                if (Unlocks.Milestone(s, l) is { } name) Is(names.Add(name) && all.Any(t => t.StartsWith(name + ": ")), $"{s} {l}: {name} brings nothing");
+                if (Unlocks.Milestone(s, l) is { } name) Is(names.Add(name) && all.Any(t => t.Contains(name + ": ")), $"{s} {l}: {name} brings nothing");
                 Is(Unlocks.At(s, Gift.Find, l) is 0 or > 4 or > 0.01f and < 0.3f, $"{s} {l}: a find in {Unlocks.At(s, Gift.Find, l)}");
                 // what it says is what the rules use, and every step of a number is announced
                 foreach (var n in Unlocks.Of(s))
@@ -46,11 +71,13 @@ static class More
         // the numbers in play: as many second ores, saved bars and quicker pieces as promised
         foreach (var (id, level) in new[] { ("mine4", 60), ("smelt4", 60), ("chop1", 30), ("cook2", 80) })
         {
-            var j = Jobs.Of(id); var h = Checks.Equal(level, 4, Style.Melee); foreach (var (i, n) in j.In) Hero.Add(h.Bank, i, 100_000);
+            var j = Jobs.Of(id); var h = Checks.Equal(level, 4, Style.Melee); h.Points[(int)Skill.Prayer] = 0;       // no perks for the easy stretches: they aren't what is counted here
+            foreach (var (i, n) in j.In) Hero.Add(h.Bank, i, 100_000);
             int had = j.In.Length > 0 ? h.Has(j.In[0].Item) : 0, made = 0, got = 0; double seconds = 0, plain = 0;
             var a = With(h);
             while (made < 1500) { if (a.Doing != Doing.Working) { h.Bag.Clear(); a.Begin(j); } int before = a.Work!.Made; a.Step(new(1, 0)); seconds += Ride.Dt * Work.Rate(a.Session.Worth(1), a.Work?.Groove ?? 1) * (1 + (h.Smooth - 1) * (a.Work?.Groove ?? 1)); if (a.News.Any(e => e.What == What.Made && e.Who == j.Out.Item)) { made++; got += a.News.First(e => e.What == What.Made && e.Who == j.Out.Item).Count; h.Bag.Clear(); } plain = made * j.Each; h[j.Skill].ToString(); h.Points[(int)j.Skill] = Levels.Total(level); }
-            float says = j.In.Length > 0 ? h.Saves(j.Skill) : h.Seconds2(j.Skill), is_ = j.In.Length > 0 ? 1 - (had - h.Has(j.In[0].Item)) / (float)(made * j.In[0].Count) : got / (float)made - 1;
+            int nth = Perks.Best(h, Does.Nth, j.Skill);
+            float says = j.In.Length > 0 ? h.Saves(j.Skill) : (1 + h.Seconds2(j.Skill)) * (1 + (nth > 0 ? 1f / nth : 0)) - 1, is_ = j.In.Length > 0 ? 1 - (had - h.Has(j.In[0].Item)) / (float)(made * j.In[0].Count) : got / (float)made - 1;
             Is(Math.Abs(says - is_) < 0.04f, $"{id}: {says:P0} promised, {is_:P0} happened");
             Is(Math.Abs(plain / seconds - 1 - h.Gift(j.Skill, Gift.Speed)) < 0.02, $"{id}: {h.Gift(j.Skill, Gift.Speed):P1} faster promised, {plain / seconds - 1:P1} happened");
         }
@@ -83,11 +110,11 @@ static class More
     {
         foreach (bool feet in new[] { false, true }) foreach (var (usual, care) in new[] { (0.62f, 0.75f), (0.72f, 0.9f), (0.82f, 0.97f) })
         {
-            int caught = 0, away = 0; double push = 0, longest = 0, time = 0;
+            int caught = 0, away = 0; double push = 0, longest = 0, time = 0;      // an hour a tier, or it is luck
             for (int t = 0; t < 8; t += 7)
             {
                 var h = Checks.Equal(Tiers.All[t].Level, t, Style.Melee); var a = With(h, seed: (ulong)t + 3); var who = new Person("", usual, care, 11 + t, feet); a.Session.Seconds = 600; a.Hard = usual < 0.65f ? 0.85f : 1;
-                for (int i = 0; i < 20 * 60 * 20; i++)
+                for (int i = 0; i < 20 * 60 * 60; i++)
                 {
                     if (a.Doing != Doing.Hunting) { a.PutAway(); a.Begin(Jobs.Of("hunt" + t)); }
                     if (a.Hunt is { } x) { Is(Words(x.Call) <= 3, x.Call + " is too long to read"); push = (x.Band.Low + x.Band.High) / 2 > 0.95f ? push + Ride.Dt : 0; longest = Math.Max(longest, push); }
@@ -131,7 +158,7 @@ static class More
         h.Home["kitchen"] = 6; Is(h.Bites == bites + 6, "the kitchen packs nothing"); Hero.Add(h.Bank, "food7", 40); a.Pack(); Is(h.Bag["food7"] == h.Bites, "bites don't fit");
         // a rested ride teaches more at its start and only there
         double Learns(int hearth, double at) { var x = Checks.Equal(50, 4, Style.Melee); x.Home["hearth"] = hearth; var b = With(x); b.Session.Seconds = at; b.Begin(Jobs.Of("mine0")); double was = x.Points[(int)Skill.Mining]; for (int i = 0; i < 400; i++) b.Step(new(0.8f, 60)); return x.Points[(int)Skill.Mining] - was; }
-        Is(Math.Abs(Learns(8, 0) / Learns(0, 0) - 1 - Home.Rested) < 0.001 && Learns(8, 24 * 60 + 1) == Learns(0, 24 * 60 + 1), "the hearth teaches wrongly");
+        Is(Math.Abs(Learns(8, 0) / Learns(0, 0) - 1 - Home.Rested / (1 + Checks.Equal(50, 4, Style.Melee).Perk(Does.Learns))) < 0.001 && Learns(8, 24 * 60 + 1) == Learns(0, 24 * 60 + 1), "the hearth teaches wrongly");
         h.Home["vault"] = 6; h.Points[(int)Skill.Mining] = Levels.Total(99); Is(Exchange.Left(h, "ore0") == (int)(30 * (1 + Home.Credit(6))), "the vault changes nothing"); h.Home.Remove("trophies"); h.Seals = 0; Is(h.Next("trophies")!.Value.Seals == 1 && !h.CanBuild("trophies"), "heads without a boss");
     }
 
@@ -173,7 +200,7 @@ static class More
         Is(!Bounty.Buy(h, "seeds"), "bought with nothing"); int sum = 0;
         for (int i = 1; i <= 10; i++)
         {
-            a.NewContract(); var f = Foes.Of(h.Contract!); h.ContractLeft = 1; int pays = Bounty.Pays(f, i, false), had = Bounty.Points(h);
+            a.NewContract(); var f = Foes.Of(h.Contract!); h.ContractLeft = 1; int pays = (int)(Bounty.Pays(f, i, false) * (1 + h.Perk(Does.Points))), had = Bounty.Points(h);
             while (h.Contract != null) { if (a.Doing == Doing.Riding) { h.Bag.Clear(); Hero.Add(h.Bag, "food3", 12); a.Begin(f); } a.Step(s_who.Next(a)); if (a.News.Any(e => e.What == What.Points)) break; }
             Is(Bounty.Points(h) - had == pays, $"contract {i} paid {Bounty.Points(h) - had} and not {pays}"); sum += pays;
         }

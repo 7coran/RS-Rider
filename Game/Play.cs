@@ -85,10 +85,12 @@ public sealed partial class Play
         Bike.Ask(ask);
         // whoever turns the pedals gets somewhere, however tired and however steep
         Speed = stands ? MathF.Max(0, Speed - dt * 6) : MathF.Max(Moves(dt), Now.Pedalling && Now.Brake < 0.1f ? 1.4f : 0);
+        // without legs nobody rolls away down a hill while something is read
+        if (ByKeys && Now.Cadence < 1 && Legs().Effort == 0) Speed = MathF.Max(0, Speed - dt * 6);
         // the sign shows early enough to stop for it, so the first pushes carry the rider right up to the rocks
         if (Game.Work != null && Bench is { } bench && Now.Pedalling && Vector3.Distance(bench.At, Riding.At) is > 3 and var left && Vector3.Dot(bench.At - Riding.At, Riding.Ahead) > 0.5f * left) Speed = MathF.Max(Speed, MathF.Min(4, left - 2));
-        float metres = Speed * dt * Hero.Roll, y = Riding.At.Y;
-        Turned += Now.Cadence / 60 * MathF.Tau * dt; Wheel += (stands ? Now.Cadence / 60 * 2.6f : Speed / 2.1f) * MathF.Tau * dt;
+        float metres = Speed * dt * Hero.Roll * Quick, y = Riding.At.Y;
+        Turned += Now.Cadence / 60 * MathF.Tau * dt * Quick; Wheel += (stands ? Now.Cadence / 60 * 2.6f : Speed / 2.1f) * MathF.Tau * dt * Quick;
         Riding.Move(metres * Pace, Choices.Length > 0 || Menu.Shown || Sheet ? 0 : Now.Steer, dt);
         Menu.Lean(Now.Steer);
         if (Sheet && MathF.Abs(Now.Steer) > 0.6f) { if ((_leant -= dt) <= 0) { _leant = 0.28f; Page?.Invoke(Now.Steer < 0 ? Press.Left : Press.Right); } } else _leant = 0;
@@ -98,7 +100,7 @@ public sealed partial class Play
         if (metres == 0) up = 0;
         Game.Depth = Roads.Depth(Riding.At);
         _climbed += up; _rode += metres;
-        for (_tick += dt; _tick >= Ride.Dt - 1e-5f; _tick -= Ride.Dt)
+        for (_tick += dt * Quick; _tick >= Ride.Dt - 1e-5f; _tick -= Ride.Dt)
         {
             var pedal = new Pedal(Now.Effort, Now.Cadence, Now.Steer, _eat, _special, _ok, Now.OnFoot, Now.Knees);
             Game.Step(pedal, _rode, MathF.Min(_climbed, 1));
@@ -106,7 +108,7 @@ public sealed partial class Play
             foreach (var e in Game.News.ToArray()) Hear(e);
         }
         FoeAt += ((Game.Fight != null ? 5.5f : 16) - FoeAt) * MathF.Min(1, dt * 2);
-        Around();
+        Around(); Led(dt);
         if (Time - _goalAt > 1) { _goalAt = Time; Aims(); }
         if (Time > _placeAt) { _placeAt = Time + 0.5; Places(); }
         if (Time - _saved > 60) Keep();
@@ -126,7 +128,7 @@ public sealed partial class Play
             float slope = s.To == 0 ? (s.Low + s.High) / 2 * 0.03f - 0.012f : s.To < 75 ? 0.045f : 0;
             return BikeAsk.Road(slope);
         }
-        return Routes.Feels(Roads.Wild(Riding.At) ? Surface.Dirt : Surface.Paved, Game.Fight != null ? 0.5f : 0, Hero.Load / Bike.Rider.Mass * MathF.Max(0, Routes.Slope));
+        return Routes.Feels(Roads.Wild(Riding.At) ? Surface.Dirt : Surface.Paved, Game.Fight != null ? 0.5f : 0, Hero.Felt / Bike.Rider.Mass * MathF.Max(0, Routes.Slope));
     }
 
     void Presses()
@@ -194,7 +196,7 @@ public sealed partial class Play
             int sold = Game.PutAway(); Game.Pack();
             Hero.At = Roads.Nodes[Roads.Nearest(near.At)];
             Keep();
-            Tell(sold > 0 ? $"Banked. The loot sold for {sold} coins" : "Banked", 1); Unpack();
+            Tell(sold > 0 ? $"Banked. The loot sold for {sold} coins" : "Banked", 1); Unpack(); BackToWork(near);
             return;
         }
         if (near == Goal && near.Kind != "foe") (_again, Offer) = (null, null);   // who is waited for comes before another round
@@ -237,7 +239,7 @@ public sealed partial class Play
         if (_again is { } f && Time < _againUntil) { _againUntil = 0; Game.Begin(f); FoeAt = 14; return; }
         if (_detour) { Routes.TakeDetour(); return; }
         if (Here is not { } s) return;
-        Bench = s;
+        Bench = s; if (Wish == s) Wish = null;
         switch (s.Kind)
         {
             case "talk": Meet(s); _left = s; break;
@@ -282,7 +284,7 @@ public sealed partial class Play
                 Put($"Congratulations, you've just advanced your {e.Skill} level. You are now level {e.Count}.", Channel.Game, "", 0x0000B0); Put($"{Hero.Name} has reached {e.Skill} level {e.Count}.", Channel.Clan);
                 _grown.Enqueue(new(e.Skill, e.Count, string.Join(". ", Unlocks.At(e.Skill, e.Count).Take(2)))); Fireworks = Time; break;
             case What.Ran_Out: Tell("Nothing left to work with", 1); _left = Here; break;
-            case What.Full: if (!_full) Tell("The bags are full. Find a bank", 1); _full = true; _left = Here; break;
+            case What.Full: _left = Here; if (!ToBank() && !_full) Tell("The bags are full. Find a bank", 1); _full = true; break;
             case What.Won: var foe = Foes.Of(e.Who); _beaten = 0; FellAt = Time; Tell($"{foe.Name} is down", 1); _again = foe.Boss ? null : foe; _againUntil = Time + 12; break;
             case What.Lost: _beaten++; Shout("You're down. Easy legs", 4); Tell("Beaten by " + Low(Foes.Of(e.Who)), 1); break;
             case What.Seal: Shout("Seal " + e.Count + " is yours", 4); Tell("Better gear can be worn now", 2); Keep(); break;
@@ -291,7 +293,7 @@ public sealed partial class Play
             case What.Caught: Shout("Caught!"); break;
             case What.Contract: Tell(e.Count > 0 ? $"Contract: {e.Count} times {Low(Foes.Of(e.Who))}" : "Contract done", 2); break;
             case What.Enough: Tell("That was plenty for today. Easy riding still counts", 2); break;
-            case What.Blow: if (e.Told == Told.Struck) StruckAt = Time; if (e.Told is Told.Dodged or Told.Broke) HitAt = Time; break;
+            case What.Blow: if (e.Told == Told.Struck) StruckAt = Time; if (e.Told == Told.Shielded) Put($"The big one lands and does nothing. {(Game.Fight!.Shields > 0 ? "You can do that again." : "That was the last of those.")}"); if (e.Told is Told.Dodged or Told.Broke) HitAt = Time; break;
             case What.QuestStep or What.QuestDone:
                 bool told = e.Step!.Aim is Aim.Talk or Aim.Bring;
                 // people talk when they are met; for everything else they have a word on the way there

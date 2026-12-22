@@ -1,5 +1,5 @@
 // Materials that came through the bake (MaterialNote in Core/Model.cs, written by Scene.Packs.cs): any kind from 16 on.
-// map: colour; facing: two numbers, green up; extra: red open, green rough, blue metal; smoothness: 1 - rough; pad1: metal in the low byte, then flags; pad2: glow, three bytes and a power of two.
+// map: colour; facing: two numbers, green up; extra: red open, green rough, blue metal; smoothness: 1 - rough; pad1: metal in the low byte, then flags; pad2: glow, three bytes and a power of two; glowMap: what of it shines.
 uint PictureOf(uint i) { return i == NONE ? 0 : i; }        // some drivers look the picture up even where nothing asks for it
 const uint MADE = 16, MADE_COLOURED = 256;          // its corners have colours of their own
 
@@ -18,6 +18,7 @@ void MadeSeen(uint material, ivec2 p, vec2 ux, vec2 uy)
 void MadeSurface(Material m, uvec3 t, vec3 w, vec3 at[3], vec2 uv[3], vec2 u, vec2 ux, vec2 uy, inout vec3 albedo, inout vec3 normal, out float rough, out float metal, out float open, out vec3 glow)
 {
     rough = 1 - m.smoothness; metal = float(m.pad1 & 255) / 255; open = 1; glow = MadeGlow(m.pad2);
+    if (m.glowMap != NONE) glow *= textureGrad(maps[nonuniformEXT(PictureOf(m.glowMap))], u, ux, uy).rgb;
     if ((m.pad1 & MADE_COLOURED) != 0)
     {
         vec3 c = vec3(0);

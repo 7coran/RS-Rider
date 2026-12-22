@@ -27,8 +27,8 @@ sealed partial class OldScreen
         }
         if (speaks) { Speaks(0, y0); return; }
         if (_folded) return;
-        bool clear = _wants.ClearChat;
-        if (clear) C.Fade(0, y0, ChatW, ChatH, 0, 30, 130); else { D.Cover(0, y0, ChatW, ChatH); Parchment(0, y0); }
+        bool clear = _wants.SeeChat;
+        if (clear) C.Fill(0, y0, ChatW, ChatH, 0x1C1812, 110); else { D.Cover(0, y0, ChatW, ChatH); Parchment(0, y0); }
         // newest at the bottom, just over the line one would type on
         int left = 8, right = ChatW - 26, bottom = y0 + ChatH - 22, top = y0 + 6, high = 0; List<(string Text, int Colour)> lines = [];
         foreach (var l in P.Chat)

@@ -58,6 +58,32 @@ void Together(ivec2 p, float z, vec3 face, out vec4 y, out vec2 c, out vec4 m)
     if (all_ > 0) { y /= all_; c /= all_; m /= all_; }
 }
 
+// what glows by itself; a picture that says where is looked up again, as the surfaces' sheets have no room for it
+vec3 GlowOf(uint id, vec2 uvp)
+{
+    uvec2 pair = f.visible.v[id >> 7];
+    Object o = f.objects.v[pair.x];
+    Material m = f.materials.v[o.material];
+    vec3 glow = MadeGlow(m.pad2);
+    if (m.glowMap == NONE) return glow;
+    uvec3 t = f.triangles.v[f.clusters.v[pair.y].triangles + (id & 127u)];
+    vec3 at[3], n; vec2 uv[3];
+    for (int i = 0; i < 3; i++)
+    {
+        Vertex v = f.vertices.v[t[i]];
+        at[i] = v.at; n = Unpack(v.normal); uv[i] = v.uv;
+        Skinned(o, t[i], at[i], n);
+        at[i] = Move(o.x, o.y, o.z, at[i]) - g.now.eye;
+    }
+    mat3 across = mat3(cross(at[1], at[2]), cross(at[2], at[0]), cross(at[0], at[1]));
+    vec2 one = 1 / vec2(f.size);
+    vec3 w = PixelRay(uvp) * across, wx = PixelRay(uvp + vec2(one.x, 0)) * across, wy = PixelRay(uvp + vec2(0, one.y)) * across;
+    w /= w.x + w.y + w.z; wx /= wx.x + wx.y + wx.z; wy /= wy.x + wy.y + wy.z;
+    mat3x2 uvs = mat3x2(uv[0], uv[1], uv[2]);
+    vec2 u = uvs * w;
+    return glow * textureGrad(maps[nonuniformEXT(PictureOf(m.glowMap))], u, uvs * wx - u, uvs * wy - u).rgb;
+}
+
 void main()
 {
     ivec2 p = ivec2(gl_GlobalInvocationID.xy);
@@ -105,7 +131,7 @@ void main()
             vec3 thin = vec3(0); float fuzz = 0;
             if ((KINDS & 64) != 0 && kind >= MADE && kind < TOWN)
             {
-                colour = MadeGlow(f.materials.v[f.objects.v[f.visible.v[texelFetch(hardIds, p, 0).x >> 7].x].material].pad2);
+                colour = GlowOf(texelFetch(hardIds, p, 0).x, uvp);
                 if (kind == K_FOLIAGE) thin = albedo * vec3(0.9, 1.1, 0.5);           // sun through leaves
                 if (kind == K_SKIN) thin = albedo * vec3(0.42, 0.10, 0.05);            // and a little through skin, red
                 if (kind == K_CLOTH || kind == K_FELT) { fuzz = kind == K_FELT ? 0.6 : 0.3; spec *= 0.5; }

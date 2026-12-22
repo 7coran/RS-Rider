@@ -46,6 +46,27 @@ public static class Trial
         Directory.Delete(dir, true); return good ? 0 : 1;
     }
 
+    /// <summary>`Rider keys`: nobody pedals. Clicks alone send somebody to the mine and to a fight, at the slow pace of a beginner and at the whole one of a master.</summary>
+    public static int Keys(string[] args)
+    {
+        bool good = true; void Good(string what, bool ok) { good &= ok; Console.WriteLine((ok ? "ok     " : "WRONG  ") + what); }
+        double Rides(bool master)
+        {
+            var legs = new KeyLegs(); var play = Start.Game(args, legs, null); play.ByKeys = play.BanksAlone = true; if (master) for (int i = 0; i < Levels.Count; i++) play.Hero.Points[i] = Levels.Total(Levels.Most);
+            bool Until(Func<bool> done, double most) { double end = play.Time + most; while (!done() && play.Time < end) { (legs.Alone, legs.From, legs.To) = play.Legs(); play.Bike.Pump(play.Time); play.Step(1 / 60f); } return done(); }
+            Until(() => false, 5); float still = play.Speed; string who = master ? "a master: " : "a beginner: ";
+            Spot mine = play.Roads.Spots.First(s => s.What == "mine"), rat = play.Roads.Spots.First(s => s.What == "rat"); double began = play.Time; play.Do(mine);
+            Good(who + $"stands until clicked ({still:0.0})", still < 0.1f); Good(who + "rides to the mine and digs by itself", Until(() => play.Game.Work?.Job.Skill == Skill.Mining, 1500)); double there = play.Time; Good(who + $"two pieces of ore", Until(() => play.Game.Work?.Made >= 2, 900));
+            double took = play.Time - began;
+            // bags that hold no more: to the bank and back to the same seam, without a hand
+            while (play.Hero.Load + 3 < play.Hero.Room) Hero.Add(play.Hero.Bag, "ore0", 1);
+            int banked = play.Hero.Bank.GetValueOrDefault("ore0");
+            Good(who + "full bags are banked by themselves", Until(() => play.Hero.Bank.GetValueOrDefault("ore0") > banked + 2, 2400)); Good(who + "and the digging goes on", Until(() => play.Game.Work?.Job.Skill == Skill.Mining, 2400));
+            play.Do(rat); Good(who + "a click on a rat fights it", Until(() => play.Hero.Killed.GetValueOrDefault("rat") > 0, 2400)); Good(who + "and then stands still", Until(() => play.Speed < 0.1f && play.Game.Doing == Doing.Riding, 60)); Console.WriteLine($"       pace {play.Quick:P0}, mine reached and dug in {took / 60:0.0} min, at the mine after {(there - began) / 60:0.0}"); return took;
+        }
+        Good("a master is at least three times as quick", Rides(false) > 3 * Rides(true)); return good ? 0 : 1;
+    }
+
     public static int Run(string[] args)
     {
         string save = Path.Combine(Path.GetTempPath(), $"rider-try-{Environment.ProcessId}.save");

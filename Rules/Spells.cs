@@ -42,7 +42,7 @@ public static class Spells
 
     /// <summary>Casts a spell on something in the bag, or on nothing. Teleports only pay here: whoever knows the roads moves the rider.</summary>
     /// <returns>What came of it (an item and how many), or null when it can't be done.</returns>
-    public static (string Item, int Count)? Cast(Hero h, Spell s, string on = "")
+    public static (string Item, int Count)? Cast(Hero h, Spell s, string on = "", bool free = false)
     {
         if (!Can(h, s) || s.Kind == Casts.Strike) return null;
         (string, int)? made = null;
@@ -59,7 +59,7 @@ public static class Spells
                 if (!on.StartsWith("ore") || h.Bag.GetValueOrDefault(on) < 2 || h[Skill.Smithing] < Items.Of(on).Level) return null;
                 Hero.Add(h.Bag, on, -2); Hero.Add(h.Bag, "bar" + on[3..], 1); made = ("bar" + on[3..], 1); break;
         }
-        foreach (var (rune, count) in s.Costs) h.Take(rune, count);
+        if (!free) foreach (var (rune, count) in s.Costs) h.Take(rune, count);
         return made;
     }
     /// <summary>The lesson of one cast, in points: a third of a minute's for the level the spell asks for spread over what it takes to earn its runes, so nobody trains by alchemy alone.</summary>

@@ -39,7 +39,7 @@ public sealed class BikeLink : IAsyncDisposable
 
     RiderProfile rider; BikeAsk ask; double askedAt = -1e9, clock, lastPump = double.NaN, pedalledAt = -1e9;
     bool stopped, scanning, closing; float keySteer, keyBrake, smooth; BikeNow now; DeviceLine[] lines = []; Found[] found = [];
-    IPedals? pretend; IBody? body; Thread? thread; volatile bool run; Calibration calibration; string? trouble;
+    IPedals? pretend; IBody? body, lean; Thread? thread; volatile bool run; Calibration calibration; string? trouble;
 
     public BikeLink(RiderProfile rider, BikeSettings settings, params IRadio[] radios)
     {
@@ -64,6 +64,9 @@ public sealed class BikeLink : IAsyncDisposable
 
     /// <summary>Somebody on their feet in place of the bike. Null gives the bike back.</summary>
     public IBody? Body { get { lock (gate) return body; } set { lock (gate) { if (body == value) return; body = value; smooth = 0; } } }
+
+    /// <summary>Watches which way the rider of the bike leans. Only its <see cref="BodyNow.Steer"/> counts; watts and cadence stay the bike's, and nothing here ever waits for it.</summary>
+    public IBody? Lean { get { lock (gate) return lean; } set { lock (gate) lean = value; } }
 
     // ---------- for the pairing screen ----------
     public DeviceLine[] Devices { get { lock (gate) return lines; } }
@@ -181,6 +184,7 @@ public sealed class BikeLink : IAsyncDisposable
             if (boss != null) live |= boss.Can & (Parts.Slope | Parts.FixedPower | Parts.Calibration);
 
             float steer = keySteer, brake = keyBrake; var turn = feet.Seen ? RideModel.Clean(feet.Steer, -1, 1) : 0; if (MathF.Abs(turn) > MathF.Abs(steer)) steer = turn;
+            if (body == null && lean?.Step(dt) is { Seen: true } over) { live |= Parts.Steering; turn = RideModel.Clean(over.Steer, -1, 1); if (MathF.Abs(turn) > MathF.Abs(steer)) steer = turn; }
             foreach (var (d, _) in devices)
             {
                 if (d.Stage != DeviceStage.Ready) continue;

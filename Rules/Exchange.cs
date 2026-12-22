@@ -19,7 +19,7 @@ public static class Exchange
     public static int Ask(in Gear g) { float v = 0; foreach (var (i, n) in Jobs.Recipe(g).In) v += Items.Of(i).Value * n; return (int)(v * Buys * Wage); }
 
     /// <summary>The same for somebody the smiths know.</summary>
-    public static int Ask(Hero h, in Gear g) => (int)(Ask(g) * (1 - h.Gift(Skill.Smithing, Gift.Cheap)));
+    public static int Ask(Hero h, in Gear g) => (int)(Ask(g) * (1 - h.Gift(Skill.Smithing, Gift.Cheap) - h.Perk(Does.Cheap)));
 
     /// <summary>How many of a thing are sold to one rider in four hours: a quarter of an hour's work or so.</summary>
     public static int Limit(Item i) => i.Kind switch { Kind.Raw => 30, Kind.Made => 10, Kind.Food => 20, Kind.Rune => 100, Kind.Ammo => 200, Kind.Potion => 3, Kind.Seed => 6, _ => 0 };

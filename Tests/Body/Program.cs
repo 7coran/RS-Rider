@@ -5,8 +5,9 @@ using Rider.Body.Tests;
 // The camera side's tests, without a camera: dotnet run -c Release --project Tests/Body [part of a name]
 // Which cameras this computer has, turning none of them on, and how fast the nets run on it: cameras
 // With real films: films OUT FILE... (saves joints only), then tracks FILE... (counts steps in them)
+// Steering by leaning, a table by camera place and trouble: lean [hours for each rider]
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
-return args.FirstOrDefault() switch { "tracks" => Tracks.Run(args[1..]), "films" => Films.Run(args[1..]), "cameras" => Cameras(), var only => Check.All(only ?? "") };
+return args.FirstOrDefault() switch { "tracks" => Tracks.Run(args[1..]), "films" => Films.Run(args[1..]), "cameras" => Cameras(), "lean" => BikeTests.Table(args.Length > 1 ? double.Parse(args[1]) : 1), var only => Check.All(only ?? "") };
 
 static int Cameras()
 {

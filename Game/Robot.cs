@@ -8,12 +8,15 @@ namespace Rider.Game;
 public sealed class KeyLegs : IPedals
 {
     public bool More, Less, Sprint, Coast; public float Effort; public int From, To;
-    float _now, _turn;
+    /// <summary>What they do when no key is held (<see cref="Play.Legs"/>). A key takes over for a few seconds.</summary>
+    public float Alone;
+    float _now, _turn, _held;
     public void Step(float dt, float ftp, out float watts, out float cadence, out float heart)
     {
         if (More) Effort = MathF.Min(1.3f, MathF.Max(Effort, 0.4f) + 0.35f * dt);
         if (Less) Effort = MathF.Max(0, Effort - 0.5f * dt);
-        float want = Coast ? 0 : Sprint ? 1.9f : Effort;
+        _held = More || Less ? 4 : _held - dt; if (Alone > 0 && _held <= 0) Effort = 0;
+        float want = Coast ? 0 : Sprint ? 1.9f : Effort > 0 || _held > 0 ? Effort : Alone;
         _now += (want - _now) * MathF.Min(1, dt * (want < _now ? 6 : 4));
         if (_now < 0.02f) _now = 0;
         float spin = To > 0 ? (From + To) / 2f : 70 + 22 * MathF.Min(_now, 1.5f);

@@ -71,8 +71,19 @@ sealed partial class OldScreen
         // the world map and the experience
         int gx = W - 22, gy = 152; C.Disc(gx, gy, 16, 0x0E0E0C); C.Disc(gx, gy, 15, D.Over(gx - 15, gy - 15, 30, 30) ? 0x8F826C : 0x6E6250); C.Disc(gx, gy, 12, 0x2A3A55); C.Show(Art["orb_globe"], gx - 8, gy - 8); if (D.Over(gx - 15, gy - 15, 30, 30)) { D.Cover(gx - 15, gy - 15, 30, 30); D.Place(gx - 15, gy - 15, 30, 30, new Option("World Map", "", () => Pane = Pane == Pane.Map ? Pane.None : Pane.Map)); }
         int xx = ox - 0, xy = 20; C.Disc(xx + 12, xy, 13, 0x0E0E0C); C.Disc(xx + 12, xy, 12, _xp ? 0x7A8A3A : 0x6E6250); C.Disc(xx + 12, xy, 9.5f, 0x3E3529); C.Show(Art["orb_xp"], xx + 4, xy - 5); if (D.Over(xx, xy - 12, 25, 25)) { D.Cover(xx, xy - 12, 25, 25); D.Place(xx, xy - 12, 25, 25, new Option(_xp ? "Hide" : "Show", "XP drops", () => _xp = !_xp)); }
+        // the way out, small and in the corner
+        bool cross = D.Over(W - 22, 2, 20, 20); D.Raised(W - 22, 2, 20, 20, cross); for (int i = 0; i < 9; i++) for (int k = 0; k < 2; k++) { C.Dot(W - 17 + i + k, 7 + i, 0xE8D8B0); C.Dot(W - 17 + i + k, 15 - i, 0xE8D8B0); }
+        if (cross) { D.Cover(W - 22, 2, 20, 20); D.Place(W - 22, 2, 20, 20, new Option("Logout", "", () => Toggle(Tab.Logout))); D.Tip("Logout"); }
+        Buffs(G.Depth > 0 ? 212 : 176);
         if (_xp) Drops(ox - 6);
         if (G.Depth > 0) { C.Show(Art["skull"], W - 62, 172); D.Middle(D.Plain, $"Level: {G.Depth}", W - 90, 190, 74, Tint.Yellow); }
+    }
+    /// <summary>What helps right now, each with the time it has left.</summary>
+    void Buffs(int y)
+    {
+        int x = W - 38;
+        void One(string icon, double left, string says) { if (left <= 0) return; C.Fill(x, y, 32, 32, 0x3E3529, 190); C.Edge(x, y, 32, 32, 0x0E0E0C); C.Edge(x + 1, y + 1, 30, 30, 0x6E6250, 170); C.Mid(Art[icon], x, y - 3, 32, 30); D.Middle(D.Small, left >= 60 ? $"{(int)Math.Ceiling(left / 60)}m" : $"{(int)left}", x, y + 21, 32, left < 20 ? 0xFF5030 : Tint.White); if (D.Over(x, y, 32, 32)) { D.Cover(x, y, 32, 32); D.Tip(says); } x -= 35; }
+        One("small_agility", H.Fresh, $"Fresh legs: {H.FreshBy * 100:0}% faster"); One("small_herblore", H.BoostLeft, $"Potion: {H.Boost * 100:0}% stronger"); One("small_firemaking", H.Warm, $"Warm: {(H.Warmth - H.Perk(Does.Health)) * 100:0}% more health"); One("map_house", G.RestLeft, $"Rested: {Home.Rested * 100:0}% more XP");
     }
     /// <summary>How a place is called when it is pointed at.</summary>
     static string Called(Spot s) => s.Kind switch { "talk" or "contract" => Cap(s.What), "bank" => "Bank", "foe" => Foes.Of(s.What).Name, "exchange" => "Grand Exchange", "home" => "Your home", "sawmill" => "Sawmill", _ => Cap(s.Say) };
@@ -100,7 +111,7 @@ sealed partial class OldScreen
         foreach (var (at, what) in _drops)
         {
             float t = (float)(_clock - at) / 2.4f; if (t is < 0 or > 1) continue; int y = 160 - (int)(120 * t), cover = t > 0.85f ? (int)(255 * (1 - t) / 0.15f) : 255; if (cover < 40) continue;
-            for (int i = 0; i < what.Length && y + i * 17 < PY - 14; i++) { var (s, n) = what[i]; string text = n.ToString("N0"); int iw = D.Plain.Wide(text); D.Text(D.Plain, text, right - 6 - iw, y + i * 17, Tint.White); C.Mid(Art[Small1(s)], right - 26 - iw, y + i * 17 - 2, 16, 16, cover); }
+            for (int i = 0; i < what.Length && y + i * 17 < (_away ? Tall : PY) - 14; i++) { var (s, n) = what[i]; string text = n.ToString("N0"); int iw = D.Plain.Wide(text); D.Text(D.Plain, text, right - 6 - iw, y + i * 17, Tint.White); C.Mid(Art[Small1(s)], right - 26 - iw, y + i * 17 - 2, 16, 16, cover); }
         }
     }
 }

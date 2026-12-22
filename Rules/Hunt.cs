@@ -19,6 +19,8 @@ public sealed class Hunt(Job prey, float hard, int own, float need)
     public float Gap = Start;
     /// <summary>Seconds held in its shadow, of <see cref="Need"/>.</summary>
     public float Held;
+    /// <summary>How much further from the band still counts.</summary>
+    public float Wider;
     public double Time, Points; public float Groove; public int Caught, Away;
     public Stalk Phase { get; private set; }
     public bool In { get; private set; }
@@ -44,7 +46,7 @@ public sealed class Hunt(Job prey, float hard, int own, float need)
         const float dt = Ride.Dt;
         News = null;
         if (p.Effort < 0.05f && Phase != Stalk.Rest) { In = false; return; }        // standing still, it stands and looks
-        float rough = p.OnFoot ? Ride.Rough : 0;
+        float rough = (p.OnFoot ? Ride.Rough : 0) + Wider;
         var (low, high) = Band; bool fits = p.Effort >= low - rough && p.Effort <= high + rough;
         Time += dt; _for += dt;
         float faster = (worth - Ride.Worth(Strength)) * 9 * dt;
