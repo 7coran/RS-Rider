@@ -18,7 +18,7 @@ sealed class RideScreen
     readonly (Element Box, Label Turn, Label Name)[] _way = new (Element, Label, Label)[4];
     readonly Label[] _notes = new Label[7], _tags = new Label[4];
     readonly Dictionary<Spot, Vector3> _stand = [];
-    readonly PageScreen _page;
+    readonly PageScreen _page; readonly RouteScreen _routes;
     float _met;
     /// <summary>The gauge reaches from nothing to this effort.</summary>
     const float Most = 1.6f;
@@ -54,9 +54,10 @@ sealed class RideScreen
         for (int i = 0; i < _choice.Length; i++) { var c = Ui.Box(_choices, "choice"); _choice[i] = (c, Ui.Text(c, "choice-way"), Ui.Text(c, "choice-text")); }
         _ways = Ui.Box(_on, "ways");
         for (int i = 0; i < _way.Length; i++) { var w = Ui.Box(_ways, "way"); _way[i] = (w, Ui.Text(w, "way-turn"), Ui.Text(w, "way-name")); }
-        var purse = Ui.Box(_on, "purse"); _deep = Ui.Text(purse, "deep"); _load = Ui.Text(purse, ""); _coins = Ui.Text(purse, "");
+        var purse = Ui.Box(_on, "purse"); _deep = Ui.Text(purse, "purse-word deep"); _load = Ui.Text(purse, "purse-word"); _coins = Ui.Text(purse, "purse-word");
         var notes = Ui.Box(_on, "notes"); for (int i = 0; i < _notes.Length; i++) _notes[i] = Ui.Text(notes, "note old");
         foreach (var s in play.Roads.Spots) _stand[s] = land.Beside(s).At + Vector3.UnitY * 2.7f;
+        _routes = new(stage, _on, play);
         _page = new(stage, play);
     }
 
@@ -89,6 +90,13 @@ sealed class RideScreen
         _goalName.Text = p.GoalName; _goal.Text = p.GoalText;
         _far.Text = g.Doing != Doing.Riding || p.Goal == null || p.Riding.Goal == null ? "" : p.Riding.GoalBehind ? "It's behind you: press Down to turn round" : $"{(int)(p.Riding.GoalFar) / 10 * 10} m";
 
+        if (p.Routes.Now is RouteRide.Stage.ToStart or RouteRide.Stage.Waits && p.Routes.Detour == null)
+        {
+            _goalName.Text = p.Routes.Now == RouteRide.Stage.ToStart ? "Way to the start" : "It waits for you"; _goal.Text = p.Routes.Track!.Route.Name;
+            _far.Text = g.Doing != Doing.Riding ? "" : p.Riding.GoalBehind ? "It's behind you: press Down to turn round" : $"{(int)p.Routes.ToGo / 10 * 10} m";
+        }
+        else if (p.Routes.Now == RouteRide.Stage.On) _far.Text = "";
+
         var f = g.Fight; var c = g.Chase;
         Ui.On(_body, "gone", f == null);
         Ui.On(_foe, "gone", f == null && g.Doing != Doing.Hunted);
@@ -106,7 +114,7 @@ sealed class RideScreen
         Ui.On(_callBox, "shown", call);
         _big.Text = g.Doing == Doing.Down ? $"Easy legs  {(int)g.Down + 1}" : p.Big; Ui.On(_big, "shown", !call && (p.Time < p.BigUntil || g.Doing == Doing.Down));
 
-        Ui.On(_offerBox, "gone", p.Offer == null || p.Said != null || p.Choices.Length > 0); if (p.Offer != null) _offer.Text = p.Offer;
+        Ui.On(_offerBox, "gone", p.Offer == null || p.Menu.Shown || p.Said != null || p.Choices.Length > 0); if (p.Offer != null) _offer.Text = p.Offer;
         Ui.On(_said, "gone", p.Said == null && p.Choices.Length == 0);
         Ui.On(_saidBox, "gone", p.Said == null); Ui.On(_choices, "gone", p.Choices.Length == 0);
         if (p.Said is { } l) { _who.Text = l.Who; _says.Text = l.Says; }
@@ -117,11 +125,11 @@ sealed class RideScreen
         }
 
         var ways = p.Riding.Ways(); bool ahead = g.Doing is Doing.Riding or Doing.Hunted && ways.Length > 1 && p.Riding.ToNext < 45;
-        Ui.On(_ways, "shown", ahead && f == null);
+        Ui.On(_ways, "shown", ahead && f == null); Ui.On(_ways, "under", p.Routes.Now == RouteRide.Stage.On);
         if (ahead) for (int i = 0; i < _way.Length; i++)
         {
             Ui.On(_way[i].Box, "gone", i >= ways.Length); if (i >= ways.Length) continue;
-            _way[i].Turn.Text = i == 0 && ways.Length > 1 ? "Left" : i == ways.Length - 1 ? "Right" : "Ahead"; _way[i].Name.Text = p.Roads.Signs[p.Riding.Beyond(ways[i])]; Ui.On(_way[i].Box, "next", ways[i] == p.Riding.Next);
+            _way[i].Turn.Text = i == 0 && ways.Length > 1 ? "Left" : i == ways.Length - 1 ? "Right" : "Ahead"; _way[i].Name.Text = p.Roads.Signs[p.Riding.Beyond(ways[i])]; Ui.On(_way[i].Box, "next", (ways[i].Road, ways[i].Forward) == (p.Riding.Next.Road, p.Riding.Next.Forward));
         }
 
         _coins.Text = $"{h.Has("coins")} coins"; _load.Text = h.Load > 0.5f ? $"{h.Load:0} of {h.Room:0} kg" : ""; _deep.Text = g.Depth > 0 ? $"Wilderness {g.Depth}" : "";
@@ -132,7 +140,7 @@ sealed class RideScreen
             _notes[i].Text = p.Notes[k].Text; Ui.On(_notes[i], "w1", p.Notes[k].Weight == 1); Ui.On(_notes[i], "w2", p.Notes[k].Weight == 2);
         }
         Tags(eye);
-        _page.Frame();
+        _page.Frame(); _routes.Frame();
         _met += dt;
     }
 

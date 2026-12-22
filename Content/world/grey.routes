@@ -1,0 +1,299 @@
+# Routes for this map. Changing or adding one needs nothing but this file. An id stays for ever: saves keep it.
+#
+# route ID            name, says (at most 26 words), km, agility (level it opens at), seals, hour (day, dawn, dusk, night)
+# lap A B C           places to go through, joined by the shortest road; it closes by itself. Several laps follow one another and begin again
+# km                  as many whole laps as come closest
+# both                can also be ridden backwards once it is finished
+# wind 6 north        metres a second, and where it blows from
+# finds ore log       what lies on the road between the coins. first ITEM n: only for the first finish
+#
+# What lies on it. Places are percent of the whole way, so they fit any map; "4x" in front lays it four times, in percent of each quarter.
+# hill 10 40 4 6 9 NAME     slopes one after another, in percent, at most 12. Minus goes down
+# cart 0 100 40 NAME        kilograms to pull          mud 20 35 NAME
+# sprint 90 NAME            about 20 seconds of all you have
+# spin, grind, steady 20 35 NAME      quick legs, heavy legs, even legs, between two places
+# foe 45 skeleton           somebody waits there
+
+route once_round
+name Once Round the Block
+says One flat lap of the walls. Two minutes. Nobody has ever failed it, and people have tried.
+km 1.1
+agility 1
+lap square bank_west west_gate west_wall palace church bank_east
+both
+sprint 82 The last corner
+
+route long_nothing
+name The Long Nothing
+says Flat, quiet and evening all the way. Nothing happens. Put a film on.
+km 16
+agility 1
+hour dusk
+lap square bank_east east_gate mine_east meadow south_gate
+lap square palace west_wall west_gate bank_west
+lap square south_gate mine_west west_gate bank_west
+both
+4x steady 20 80 Nothing at all
+finds log herb
+
+route rat_run
+name The Rat Run
+says Out to the meadow and home again, three times. The rats have started keeping score.
+km 3.5
+agility 2
+lap square south_gate meadow mine_east east_gate bank_east
+both
+foe 22 rat
+foe 58 rat
+sprint 40 Away from the smell
+sprint 94 Home before the rats
+finds raw
+
+route coupon_day
+name Coupon Day
+says Six short sprints between shops. The offer ends in twenty seconds. It always does.
+km 4
+agility 4
+lap square smithy south_gate
+lap square bank_east church palace
+6x sprint 55 The offer ends
+finds rune
+
+route ore_train
+name The Ore Train
+says Somebody has to pull the ore cart from mine to mine. They looked at your legs and then at the horse.
+km 6
+agility 7
+lap mine_west west_gate bank_west square bank_east east_gate mine_east meadow south_gate
+both
+cart 0 100 35 The ore cart
+grind 15 30 Get it rolling
+grind 60 78 It squeaks, keep pulling
+finds ore
+first ore0 20
+
+route tax_stairs
+name Stairs of the Tax Office
+says They sold the hill years ago, but you still owe the climb. One long pull, then a very short refund.
+km 5
+agility 10
+lap palace west_wall west_gate bank_west square
+both
+hill 12 72 4 5 6 5 7 The Tax Office stairs
+hill 74 90 -4 -3 The refund
+sprint 93 Out before they count again
+
+route wind_wall
+name The Wall of Opinions
+says A stiff north wind. Half of every lap is against you and the other half takes the credit.
+km 9
+agility 14
+lap south_gate square palace church north_gate ditch west_wall west_gate bank_west smithy
+both
+wind 5 north
+steady 30 48 Head down, say nothing
+sprint 96 The last word
+finds log
+
+route queue
+name Skipping the Queue
+says Quick feet through the crowd. If you slow down, somebody will tell you about their knee.
+km 7
+agility 17
+lap square bank_west west_gate mine_west south_gate smithy
+lap square bank_east church palace
+4x spin 30 62 Through the crowd
+finds fish
+
+route night_watch
+name The Night Watch
+says Rounds after dark. The guards sleep, the muggers don't, and one of them is wearing your helmet.
+km 9
+agility 20
+hour night
+lap north_gate church bank_east east_gate mine_east meadow south_gate square palace
+both
+foe 20 thug
+foe 55 thug
+foe 80 guard
+steady 28 45 Walk normally
+sprint 97 Shift is over
+finds rune
+first scroll0 1
+
+route ash_walk
+name A Short Walk in the Ash
+says Your first loop beyond the wall. The brochure says "rustic".
+km 8
+agility 24
+seals 1
+hour dawn
+lap north_gate ditch ruins hill graveyard ditch west_wall palace church
+both
+hill 18 30 3 5 4 The brochure
+foe 38 skeleton
+foe 64 bear
+sprint 92 Back inside
+finds ore herb
+
+route pilgrim
+name The Pilgrim's Regret
+says Five small hills, one for each sin you'll admit to. The sixth is a surprise.
+km 12
+agility 28
+hour dawn
+lap church palace square south_gate meadow mine_east east_gate bank_east
+both
+hill 6 14 4 6 Pride
+hill 20 28 5 6 Greed
+hill 35 43 4 7 The second breakfast
+hill 50 58 6 5 What you said about your friend
+hill 65 73 5 8 That other thing
+hill 88 94 8 9 The surprise
+steady 75 86 Repent evenly
+finds herb raw
+first big_bones 6
+
+route spring_classic
+name The Spring Classic
+says Mud, cobbles and men who shout in the rain. You will find mud in places by Thursday.
+km 18
+agility 32
+hour dawn
+lap west_gate mine_west south_gate meadow mine_east east_gate bank_east church north_gate ditch west_wall
+both
+wind 4 west
+3x mud 30 48 The ploughed bit
+3x grind 32 46 Stay seated, stay upright
+3x hill 62 74 5 8 The wall with the crowd on it
+3x sprint 92 For the cheese
+finds log raw
+
+route five_sisters
+name The Five Sisters
+says One hill, five times. Each sister is sure that she is the difficult one.
+km 13
+agility 36
+lap square palace west_wall west_gate bank_west
+both
+5x hill 12 62 4 6 7 One of the sisters
+5x hill 66 88 -4 The other side of her
+finds rune
+
+route headwind
+name The Headwind Society
+says A club for people who like it when the wind is against them. Dues are paid in advance, by you.
+km 22
+agility 41
+hour dusk
+lap meadow south_gate square palace church north_gate ditch west_wall west_gate mine_west south_gate
+both
+wind 7 north
+2x spin 12 22 Small gear, small talk
+2x steady 40 62 Society pace
+2x sprint 95 Any other business
+finds herb fish
+
+route graveyard_shift
+name The Graveyard Shift
+says Night, ash, and staff who never clock out. Overtime is unpaid and so is dying.
+km 14
+agility 46
+seals 2
+hour night
+lap ditch graveyard hill far_end ruins
+both
+hill 8 24 5 6 7 Stairs for the dead
+hill 55 70 6 8 Stairs for the recently dead
+foe 30 skeleton
+foe 48 zombie
+foe 78 ghost
+sprint 96 Clock out
+finds rune ore
+
+route stolen_goods
+name Stolen Goods
+says The cart is full, the owner is awake, and the horse again pretended to be ill.
+km 20
+agility 52
+seals 2
+hour night
+lap square palace church north_gate ditch ruins hill graveyard ditch west_wall west_gate bank_west
+both
+cart 0 55 80 A cart nobody asks about
+grind 8 20 Quietly, and in a big gear
+foe 40 thug
+foe 62 black_knight
+spin 66 80 Without the cart
+2x sprint 97 Act natural
+finds ore herb
+
+route sold_mountain
+name The Mountain They Sold
+says There was a mountain here. The council sold the rock and kept the height. It has to go somewhere, so: you.
+km 15
+agility 60
+seals 3
+lap south_gate square palace church north_gate ditch west_wall west_gate mine_west
+hill 8 78 5 6 7 6 8 7 9 The mountain
+hill 80 96 -4 -5 -3 The only good part
+steady 1 7 Enjoy it while it's flat
+finds ore rune
+first scroll2 1
+
+route grand_tour
+name The Grand Tour
+says Everything there is, one after the other, for about two hours. Pack a sandwich. Pack two.
+km 32
+agility 68
+seals 4
+lap square south_gate meadow mine_east east_gate bank_east church palace
+lap square bank_west west_gate mine_west south_gate smithy
+lap square palace church north_gate ditch ruins far_end hill graveyard ditch west_wall west_gate bank_west
+wind 4 west
+hill 12 19 4 6 5 The one in the morning
+hill 40 50 4 5 7 The one with the view
+hill 76 82 7 9 The one you were warned about
+mud 26 32 Somebody's field
+4x steady 2 8 Eat something
+4x sprint 98 For the photographers
+foe 60 bear
+foe 90 black_knight
+finds log ore herb fish
+first scroll2 2
+
+route hell_north
+name The Hell of the North Gate
+says Hours of what the others left out. The road is bad, the wind is worse, and you signed something.
+km 42
+agility 78
+seals 5
+hour dawn
+lap north_gate ditch graveyard hill far_end ruins ditch west_wall palace church
+lap north_gate church bank_east east_gate mine_east meadow south_gate mine_west west_gate west_wall ditch
+wind 6 north
+6x mud 14 26 More of the bad road
+6x hill 44 55 4 7 5 It was in the small print
+3x grind 5 12 Read it slowly
+6x sprint 97 Sign here
+foe 35 ghost
+foe 65 black_knight
+foe 88 hill_giant
+finds ore rune raw
+first scroll3 1
+
+route unreasonable
+name The Unreasonable One
+says A hundred kilometres. You may stop and come back tomorrow. It won't have moved, and it won't have forgiven you.
+km 100
+agility 88
+seals 6
+lap square south_gate mine_west west_gate bank_west
+lap square bank_east east_gate mine_east meadow south_gate
+lap square palace church north_gate ditch graveyard hill ruins ditch west_wall west_gate bank_west
+wind 5 west
+10x hill 22 38 3 5 4 Another reason to stop
+10x hill 44 58 -3 -2 A reason to go on
+10x steady 72 92 Think about your choices
+finds log ore herb fish raw rune
+first cape_carpet 1

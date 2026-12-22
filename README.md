@@ -44,6 +44,14 @@ Before riding, close Zwift and the Wahoo app so the trainer is free. A 2018 KICK
 
 Trails, triggers and adding a world: [general/RIDE-FILES.md](general/RIDE-FILES.md).
 
+## Routes
+
+`Content/world/NAME.routes` (the format is explained at its top) holds the named routes of the world file with the same name. A route names places and is laid on the roads by itself, so it survives a changed map; one whose places are missing is left out. R or Back opens the list. A quest asks for one with `ride ROUTE_ID`.
+
+- `Rider routes [part of an id]`: four made-up people ride every route, on the bike and on foot, and leave, stop, lose the signal and come back. `-table` prints what each route asks and pays.
+- `Rider film-route OUT ID -at list,5,40,end [-foot] [-twice]`: pictures of one route; `-twice` rides against a ghost.
+- Code: `Game/Routes.cs` (data, roads, slopes, pay), `RouteRide.cs` (riding one), `RouteBook.cs` (times and ghosts beside the save), `RouteMenu.cs`, `RouteScreen.cs`, `RouteDolls.cs` (what stands on the road, hours of the day).
+
 ## Credits
 
 Uses [three.js](https://threejs.org) (MIT) and the Josefin Sans font (SIL Open Font License). Their licences are in `general/vendor`. No licence has been chosen for this project's own code yet.

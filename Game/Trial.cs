@@ -12,7 +12,7 @@ public static class Start
     public static Play Game(string[] args, IPedals? legs, string? save)
     {
         var roads = new Roads(Option(args, "-world") ?? Path.Combine(Content, "world", "grey.world.json"));
-        var link = new BikeLink(new RiderProfile { Kilograms = 75, Ftp = float.TryParse(Option(args, "-ftp"), out float ftp) ? ftp : 0 }, new BikeSettings()) { Pretend = legs };
+        var link = new BikeLink(new RiderProfile { Kilograms = float.TryParse(Option(args, "-kilograms"), out float kilograms) ? kilograms : 75, Ftp = float.TryParse(Option(args, "-ftp"), out float ftp) ? ftp : 0 }, new BikeSettings()) { Pretend = legs };
         var hero = save != null && File.Exists(save) ? Save.Load(save) : new Hero();
         return new(roads, hero, QuestText.Folder(Path.Combine(Content, "quests")), link, ulong.TryParse(Option(args, "-seed"), out ulong seed) ? seed : 1, save);
     }

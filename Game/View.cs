@@ -9,20 +9,21 @@ namespace Rider.Game;
 /// <summary>The world, the bodies, the camera and the screen of one running game.</summary>
 sealed class View
 {
-    readonly Play _play; readonly Dolls _dolls; readonly Boxes _boxes; readonly Stage _stage; readonly RideScreen _screen; readonly Land _land;
+    readonly Play _play; readonly Dolls _dolls; readonly Boxes _boxes; readonly Stage _stage; readonly RideScreen _screen; readonly Land _land; readonly RouteDolls _route; readonly Hours _hours; bool _cut;
     readonly Renderer _renderer; readonly FootScreen? _foot; readonly Way _way = new() { Sun = true, Corners = true, KeepSun = true, Interface = true, Fill = false };
-    Vector3 _at, _look; bool _first = true; float _side;
+    Vector3 _at, _look; bool _first = true; float _side, _tip;
 
     public View(Gpu gpu, Play play, int inFlight, OnFoot? foot = null)
     {
         _play = play;
         var scene = Scene.Empty("");
-        _land = new(scene, play.Roads); _dolls = new(scene);
+        _land = new(scene, play.Roads); _dolls = new(scene); _route = new(scene, _dolls, _land);
         scene.Close();
-        _boxes = new(scene, 700);
+        _boxes = new(scene, 1100);
         _stage = new(Path.Combine(AppContext.BaseDirectory, "look"));
         _screen = new(_stage, play, _land); if (foot != null) _foot = new(_stage, foot);
         _renderer = new(gpu, scene, inFlight) { Over = new(gpu, _stage, inFlight) };
+        _hours = new(_renderer, _way, play.Roads);
         Console.WriteLine($"{play.Roads.Name}: {scene.Objects.Count} objects, {scene.Triangles.Count / 3} triangles");
     }
 
@@ -55,7 +56,8 @@ sealed class View
             }
         }
         if (g.Doing == Doing.Hunted && g.Chase is { } c) { var at = r.At - ahead * MathF.Min(c.Gap, 30); at.Y = OnRoad(at); _dolls.Foe(_boxes, "black_knight", at, yaw, (float)p.Time * 12, 0, false); }
-        if (p.Goal != null && g.Doing == Doing.Riding && Vector3.Distance(p.Goal.At, r.At) < 120) _dolls.Beacon(_boxes, p.Goal.At, (float)p.Time);
+        _route.Frame(_boxes, p);
+        if (p.Goal != null && (p.Routes.Now == RouteRide.Stage.None || p.Routes.Detour != null) && g.Doing == Doing.Riding && Vector3.Distance(p.Goal.At, r.At) < 120) _dolls.Beacon(_boxes, p.Goal.At, (float)p.Time);
         _boxes.End();
 
         // behind the rider; beside them while the bike stands and turns a millstone; a little back in a fight
@@ -63,10 +65,13 @@ sealed class View
         float back = g.Fight != null ? 5.2f : g.Doing == Doing.Hunted ? 6 : 4.4f + p.Speed * 0.05f, swing = _side * (1.9f + 0.25f * MathF.Sin((float)p.Time * 0.12f));
         var way = Vector3.Normalize(ahead * MathF.Cos(swing) + right * MathF.Sin(swing));
         Vector3 eye = r.At - way * back + Vector3.UnitY * (2.35f - 0.6f * _side - r.Slope * back), look = r.At + ahead * (5 * (1 - _side)) + Vector3.UnitY * (1.25f - 0.25f * _side + r.Slope * 4);
+        // a hill that is only in the legs tips the picture like a real one: the road ahead comes up, the eye behind drops back
+        float tip = _tip += (p.Routes.Hill - _tip) * (_first ? 1 : MathF.Min(1, dt * 1.5f)); eye.Y += back * tip; look.Y -= 5 * tip;
         float follow = _first ? 1 : MathF.Min(1, dt * 7);
         _at = _first || Vector3.Distance(_at, eye) > 25 ? eye : Vector3.Lerp(_at, eye, follow); _look = _first || Vector3.Distance(_look, look) > 25 ? look : Vector3.Lerp(_look, look, MathF.Min(1, dt * 10));
         _at.Y = MathF.Max(_at.Y, _land.Height(_at.X, _at.Z) + 0.8f); _first = false;
         var camera = Renderer.Camera(_at, _look - _at, 58 + Math.Clamp(p.Speed - 6, 0, 8), 0.15f, (float)p.Time);
+        _hours.Frame(p.Routes.Now == RouteRide.Stage.None ? Hour.Day : p.Routes.Track!.Route.Hour, r.At, ahead, dt, _cut); _cut = false;
         _screen.Frame(camera, dt); _foot?.Frame();
         _stage.Frame(dt, (int)Renderer.Width, (int)Renderer.Height);
         _renderer.Draw(camera, _way, to);
@@ -76,5 +81,5 @@ sealed class View
     public byte[] Picture() { _renderer.Finish(); return _renderer.Read(); }
     public void Finish() => _renderer.Finish();
     /// <summary>A jump in time, for scripts: nothing glides from where it was.</summary>
-    public void Cut() { _first = true; _renderer.Cut(); }
+    public void Cut() { _first = _cut = true; _renderer.Cut(); }
 }

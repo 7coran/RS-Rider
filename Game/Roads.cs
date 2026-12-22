@@ -32,9 +32,12 @@ public sealed class Roads
 {
     public readonly string Name; public readonly string[] Nodes, Signs; public readonly Vector3[] At; public readonly Road[] All; public readonly Spot[] Spots; public readonly int Start;
     readonly float _wildFrom, _wildStep; public float WildFrom => _wildFrom;
+    /// <summary>The routes of this map lie beside it: NAME.routes to NAME.world.json.</summary>
+    public readonly string RouteFile;
 
     public Roads(string file)
     {
+        RouteFile = (file.EndsWith(".world.json") ? file[..^".world.json".Length] : Path.ChangeExtension(file, null)) + ".routes";
         using var text = JsonDocument.Parse(File.ReadAllText(file));
         var w = text.RootElement;
         Name = w.GetProperty("name").GetString()!;
@@ -129,12 +132,19 @@ public sealed class Riding
     public Turn Next; public float ToNext;
     int _wish;
     /// <summary>Metres by road to where the rider wants to go (<see cref="Roads.Far"/>), or null. Junctions then take the short way unless a hand says otherwise.</summary>
-    public float[]? Goal { get => _goal; set => (_goal, _stop) = (value, null); }
-    float[]? _goal; (int Road, float Along)? _stop;
+    public float[]? Goal { get => _goal; set => (_goal, _stop, _led) = (value, null, null); }
+    float[]? _goal; Vector3? _led; (int Road, float Along)? _stop;
     /// <summary>Leads to a place on the way, not only to a junction.</summary>
-    public void Lead(Vector3? to) { if (to is not { } at) { Goal = null; return; } var (road, along) = _roads.On(at); Goal = _roads.Far(road, along); _stop = (road, along); }
+    public void Lead(Vector3? to) { if (to is not { } at) { Goal = null; return; } if (_led == at) return; var (road, along) = _roads.On(at); Goal = _roads.Far(road, along); (_stop, _led) = ((road, along), at); }
     /// <summary>Metres to the goal without turning round.</summary>
     public float GoalFar => _stop is { } s && s.Road == Road && (Forward ? s.Along - Along : Along - s.Along) is >= 0 and var d ? d : Goal![Node] + (Forward ? _roads.All[Road].Length - Along : Along);
+    /// <summary>The turn a route takes next, or null. It stands unless a hand is held to one side for a while just before the junction, so that swerving along the way never leaves it.</summary>
+    public Turn? Planned;
+    /// <summary>Metres before a junction in which a hand is listened to on a route, and how many of them it has to be held for.</summary>
+    public const float Choosing = 18, Held = 12;
+    float _held;
+    /// <summary>How far a hand has gone in leaving the route, 0 to 1.</summary>
+    public float Leaving => Planned == null ? 0 : MathF.Min(1, _held / Held);
     public int Node => Forward ? _roads.All[Road].To : _roads.All[Road].From;
     public int Beyond(Turn t) => t.Forward ? _roads.All[t.Road].To : _roads.All[t.Road].From;
     float Left(Turn t) => _stop is { } s && s.Road == t.Road ? t.Forward ? s.Along : _roads.All[t.Road].Length - s.Along : Goal![Beyond(t)] + _roads.All[t.Road].Length;
@@ -185,9 +195,11 @@ public sealed class Riding
         var ways = Ways();
         var road = _roads.All[Road];
         ToNext = Forward ? road.Length - Along : Along;
-        if (ToNext > 45) _wish = 0; else if (MathF.Abs(steer) > 0.5f) _wish = Math.Sign(steer);
+        if (ToNext > (Planned == null ? 45 : Choosing)) (_wish, _held) = (0, 0);
+        else if (MathF.Abs(steer) > 0.5f) { if ((_held += metres) >= (Planned == null ? 0 : Held)) _wish = Math.Sign(steer); }
+        else _held = 0;
         // straight on or towards the goal, unless a hand says otherwise
-        Next = _wish < 0 ? ways[0] : _wish > 0 ? ways[^1] : Goal != null ? ways.MinBy(Left) : ways.MinBy(w => MathF.Abs(w.Angle));
+        Next = _wish < 0 ? ways[0] : _wish > 0 ? ways[^1] : Planned is { } plan && Array.FindIndex(ways, w => w.Road == plan.Road && w.Forward == plan.Forward) is >= 0 and var there ? ways[there] : Goal != null ? ways.MinBy(Left) : ways.MinBy(w => MathF.Abs(w.Angle));
         Along += Forward ? metres : -metres;
         float over = Forward ? Along - road.Length : -Along;
         if (over >= 0)

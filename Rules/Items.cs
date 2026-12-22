@@ -61,6 +61,8 @@ public static class Items
         // only from people, each from one of them: what a job is done for
         Look("bell_tag", "Good boy's tag"); Look("flag_duck", "Duck of arms"); Look("bell_crier", "Town crier's bell"); Look("hat_chicken", "The champion, asleep"); Look("flag_mop", "Mop of shame"); Look("flag_pen", "The bank's pen, with chain");
         Look("hat_hivis", "High-vis helmet"); Look("cape_book", "The last page"); Look("hat_timothy", "Timothy"); Look("hat_halo", "Halo, on hire"); Look("hat_understudy", "Your own face, in felt"); Look("cape_complaints", "Four thousand complaints, sewn"); Look("cape_towel", "Colin's towel");
+        // for medals on routes
+        Look("bell_cow", "Cowbell"); Look("flag_lantern", "Lantern of the last"); Look("cape_dots", "Cape of many dots"); Look("cape_yellow", "Yellow cape");
         // for sale, for whoever has too much money
         Look("bell_brass", "Brass bell", 5_000); Look("flag_silk", "Silk pennant", 25_000); Look("hat_wig", "Judge's wig", 100_000); Look("cape_ermine", "Ermine cape", 400_000); Look("bell_gold", "Solid gold bell", 1_500_000); Look("hat_gold", "Solid gold helmet, not certified", 5_000_000);
         return all.ToDictionary(i => i.Id);

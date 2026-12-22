@@ -44,7 +44,22 @@ public sealed class Play
         _voices = new(hero);
         int at = Array.IndexOf(roads.Nodes, hero.At);
         Riding = new(roads, at >= 0 ? at : roads.Start);
+        Routes = new(this, roads, RouteText.For(roads, roads.RouteFile), saveTo == null ? null : saveTo + ".routes", (int)(DateTime.Today - new DateTime(2026, 1, 1)).TotalDays, seed);
+        Menu = new(Routes);
     }
+
+    // ---- what routes need of the game
+    public readonly RouteRide Routes; public readonly RouteMenu Menu;
+    public void Note(string text, byte weight = 0) => Tell(text, weight);
+    public void Loud(string text, float seconds) => Shout(text, seconds);
+    /// <summary>Something small went well.</summary>
+    public double CheeredAt = -10; public void Cheer() => CheeredAt = Time;
+    /// <summary>The goal is looked for again at once.</summary>
+    public void Fresh() => _goalAt = -10;
+    readonly Dictionary<int, float[]> _far = [];
+    public float[] Far(int node) => _far.TryGetValue(node, out var f) ? f : _far[node] = Roads.Far(node);
+    public float[] Far(Spot s) => Far(Roads.Nearest(s.At));
+    public void Rode(string route) { Game.News.Clear(); Game.Tell(Aim.Ride, route); foreach (var e in Game.News.ToArray()) Hear(e); Game.News.Clear(); Keep(); }
 
     void Tell(string text, byte weight = 0) { Notes.Add(new(text, weight, Time)); if (Notes.Count > 40) Notes.RemoveAt(0); }
     void Shout(string text, float seconds = 2.5f) => (Big, BigUntil) = (text, Time + seconds);
@@ -59,14 +74,18 @@ public sealed class Play
         if (_voices.Step(this, dt) is { } heard) Say([heard]);
 
         bool stands = Game.Doing == Doing.Working || Sheet && Game.Doing == Doing.Riding && !Now.Pedalling;
-        float mass = Bike.Rider.Mass + Hero.Load;
+        Routes.Steer();
         var ask = Ask();
         Bike.Ask(ask);
-        Speed = stands ? MathF.Max(0, Speed - dt * 6) : Now.OnFoot ? RunModel.Step(Speed, dt, Now.Effort, Riding.Slope) : RideModel.Step(Speed, dt, Now.Watts, mass, BikeAsk.Road(Riding.Slope, Roads.Wild(Riding.At) ? Surface.Dirt : Surface.Cobbles), Now.Brake);
+        // whoever turns the pedals gets somewhere, however tired and however steep
+        Speed = stands ? MathF.Max(0, Speed - dt * 6) : MathF.Max(Moves(dt), Now.Pedalling && Now.Brake < 0.1f ? 1.4f : 0);
         float metres = Speed * dt * Hero.Roll, y = Riding.At.Y;
         Turned += Now.Cadence / 60 * MathF.Tau * dt; Wheel += (stands ? Now.Cadence / 60 * 2.6f : Speed / 2.1f) * MathF.Tau * dt;
-        Riding.Move(metres * Pace, Choices.Length > 0 ? 0 : Now.Steer, dt);
-        float up = MathF.Max(0, Riding.At.Y - y);
+        Riding.Move(metres * Pace, Choices.Length > 0 || Menu.Shown ? 0 : Now.Steer, dt);
+        Menu.Lean(Now.Steer);
+        // metres up count wherever they come from: the legs lifted them
+        float up = MathF.Max(0, Routes.Now == RouteRide.Stage.On ? Routes.Slope * metres : Riding.At.Y - y);
+        Routes.Step(dt, metres);
         if (metres == 0) up = 0;
         Game.Depth = Roads.Depth(Riding.At);
         _climbed += up; _rode += metres;
@@ -84,6 +103,7 @@ public sealed class Play
     }
     float _rode, _climbed;
     readonly Voices _voices;
+    float Moves(float dt) => Routes.Legs.Step(Speed, dt, Now.Watts / Bike.Rider.FtpInUse, Routes.Feels(Track.Under(Roads, Riding.At), Game.Fight != null ? 0.5f : 0, 0), Now.Brake);
 
     /// <summary>What the pedals should feel like: the road's own hill, or how heavy the work is.</summary>
     BikeAsk Ask()
@@ -96,18 +116,20 @@ public sealed class Play
             float slope = s.To == 0 ? (s.Low + s.High) / 2 * 0.03f - 0.012f : s.To < 75 ? 0.045f : 0;
             return BikeAsk.Road(slope);
         }
-        return BikeAsk.Road(Riding.Slope, Roads.Wild(Riding.At) ? Surface.Dirt : Surface.Paved, Game.Fight != null ? 0.5f : 0, Hero.Load / Bike.Rider.Mass * MathF.Max(0, Riding.Slope));
+        return Routes.Feels(Roads.Wild(Riding.At) ? Surface.Dirt : Surface.Paved, Game.Fight != null ? 0.5f : 0, Hero.Load / Bike.Rider.Mass * MathF.Max(0, Routes.Slope));
     }
 
     void Presses()
     {
         while (Bike.TryPress(out var press))
         {
+            if (Choices.Length == 0 && Menu.Press(press)) continue;
             if (Choices.Length > 0 && press is Press.Left or Press.Right or Press.Ok) { Pick(press == Press.Right ? Choices.Length - 1 : 0); continue; }
             switch (press)
             {
                 case Press.Ok: if (Game.Doing is Doing.Fighting) _ok = true; else if (Offer != null) Use(); else if (Said != null) _saidFor = 0; break;
-                case Press.Back: if (Sheet) Sheet = false; else if (Said != null) { _lines.Clear(); Said = null; Choices = _after; _after = []; _chooseFor = 10; } else if (Game.Doing is Doing.Working or Doing.Fighting) { _left = Here; Game.Leave(); } break;
+                case Press.Back: if (Sheet) Sheet = false; else if (Said != null) { _lines.Clear(); Said = null; Choices = _after; _after = []; _chooseFor = 10; } else if (Game.Doing is Doing.Working or Doing.Fighting) { _left = Here; Game.Leave(); } else if (Game.Doing == Doing.Riding) Menu.Open(); break;
+                case Press.Action3: Menu.Open(); break;
                 case Press.UTurn or Press.Down: if (Game.Doing != Doing.Working) Riding.Around(); break;
                 case Press.Up or Press.Action1: if (Game.Fight?.Spirit >= 1) _special = true; else if (Game.Doing == Doing.Riding) { Hero.Style = (Style)(((int)Hero.Style + 1) % 3); Tell($"{Hero.Style}: {StyleHow(Hero.Style)}", 1); } break;
                 case Press.Action2: _eat = true; break;
@@ -137,6 +159,11 @@ public sealed class Play
     /// <summary>What is close by, and what the one button would do about it.</summary>
     void Around()
     {
+        Look();
+        _detour = Offer == null && Routes.Offer() is { } off && (Offer = off) != null;
+    }
+    void Look()
+    {
         Offer = null; Here = null;
         if (Game.Doing != Doing.Riding) return;
         if (_again is { } f && Time < _againUntil) { Offer = $"Fight another {Low(f)}"; }
@@ -163,6 +190,7 @@ public sealed class Play
         if (Offer != null || near == _left) return;
         Offer = Offered(near);
     }
+    bool _detour;
     string? Offered(Spot s) => s.Kind switch
     {
         "talk" => s.Say,
@@ -171,7 +199,7 @@ public sealed class Play
         "job" => s.What == "smelt" && Best() is { } g ? $"Make {g.Name}" : Pickable(s.What) is { } j ? $"{s.Say}: {j.Name.ToLowerInvariant()}" : null,
         _ => null,
     };
-    static string Low(Foe f) => f.Name.StartsWith("The ") ? f.Name : f.Name.ToLowerInvariant();
+    public static string Low(Foe f) => f.Name.StartsWith("The ") ? f.Name : f.Name.ToLowerInvariant();
 
     /// <summary>The best of this work that the rider is good enough for and has everything for.</summary>
     Job? Pickable(string what) => Jobs.List.Where(j => j.Id.StartsWith(what) && Hero[j.Skill] >= j.Level && j.In.All(i => Hero.Has(i.Item) >= i.Count)).MaxBy(j => j.Level);
@@ -196,6 +224,7 @@ public sealed class Play
     void Use()
     {
         if (_again is { } f && Time < _againUntil) { _againUntil = 0; Game.Begin(f); FoeAt = 14; return; }
+        if (_detour) { Routes.TakeDetour(); return; }
         if (Here is not { } s) return;
         switch (s.Kind)
         {
@@ -259,23 +288,30 @@ public sealed class Play
     {
         var was = Goal; Goal = null; (GoalName, GoalText) = ("", "");
         Spot? Find(string kind, string what) => Roads.Spots.Where(s => s.Kind == kind && s.What == what).MinBy(s => Vector3.Distance(s.At, Riding.At));
+        // where something missing comes from: made by hand if the rider can, or left by the weakest foe that has it on it
+        Spot? Source(string item) => Jobs.List.Where(j => j.Out.Item == item && Hero[j.Skill] >= j.Level && j.In.All(i => Hero.Has(i.Item) >= i.Count)).Select(j => Find("job", j.Id.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7'))).FirstOrDefault(at => at != null)
+            ?? Foes.List.Where(f => !f.Boss && Drops.Of(f.Id).Often.Any(d => d.Item == item)).Select(f => Find("foe", f.Id)).FirstOrDefault(at => at != null);
         foreach (var (q, s, n) in Game.Journal.Running)
         {
+            string name = GoalName, text = GoalText;
             GoalName = q.Name;
             GoalText = s.Short;
             Goal = s.Aim switch
             {
                 Aim.Talk => Find("talk", s.What), Aim.Kill => Find("foe", s.What), Aim.Hold => Find("job", Jobs.List.First(j => j.Skill.ToString() == s.What).Id.TrimEnd('0')),
-                Aim.Bring when Hero.Has(s.What) >= s.Count => Find("talk", q.Giver), Aim.Make => Find("job", Jobs.List.First(j => j.Out.Item == s.What).Id.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7')), Aim.Climb => Roam(false), Aim.Chase => Roam(true), Aim.Ride => Place(Array.IndexOf(Roads.Nodes, s.What)), _ => null,
+                Aim.Bring when Hero.Has(s.What) >= s.Count => Find("talk", q.Giver), Aim.Make => Find("job", Jobs.List.First(j => j.Out.Item == s.What).Id.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7')), Aim.Climb => Roam(false), Aim.Chase => Roam(true), Aim.Ride => Place(Array.IndexOf(Roads.Nodes, s.What)), Aim.Bring => Source(s.What), _ => null,
             };
             if (s.Aim == Aim.Bring && Hero.Has(s.What) < s.Count) GoalText = $"{s.Short} ({Hero.Has(s.What)}/{s.Count})";
             else if (s.Count > 1 && s.Aim != Aim.Bring) GoalText += $" ({n}/{s.Count}{(s.Aim == Aim.Hold ? " s" : "")})";
-            break;
+            if (Goal != null) break;
+            if (name != "") (GoalName, GoalText) = (name, text);      // nowhere to lead to: the first stays on the sign, unless another has a place
         }
+        if (Goal == null && (Game.Journal.Next() ?? Game.Journal.Soon?.Quest) != null) (GoalName, GoalText) = ("", "");
         if (GoalName == "" && Wish == null && Game.Journal.Next() is { } fresh && Find("talk", fresh.Giver) is { } who) (GoalName, GoalText, Goal) = ("Somebody needs you", who.Say, who);
         if (GoalName == "" && Wish == null && Game.Journal.Soon is { } soon && Foes.List.Where(f => !f.Boss && f.Level <= Hero.Best + 1 && Game.MayFight(f) && Find("foe", f.Id) != null).MaxBy(f => f.Level) is { } prey)
             (GoalName, GoalText, Goal) = ("Get stronger", $"Fighting level {soon.Level} opens {soon.Quest.Name}", Find("foe", prey.Id));
         if (Wish != null) (GoalName, GoalText, Goal) = ("Way to", Wish.Say, Wish);
+        if (Routes.Now != RouteRide.Stage.None) return;      // a route leads by itself
         if (Goal != was || Riding.Goal == null != (Goal == null)) Riding.Lead(Goal?.At);
     }
     /// <summary>A junction to ride to. Nothing is offered there.</summary>
@@ -294,7 +330,7 @@ public sealed class Play
 
     public void Keep()
     {
-        _saved = Time;
+        _saved = Time; Routes.Keep();
         if (SaveTo != null) Save.Write(SaveTo, Hero);
     }
 }
