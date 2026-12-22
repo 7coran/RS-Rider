@@ -40,7 +40,7 @@ public sealed partial class Play
     public float FoeAt = 14; public double StruckAt = -10, HitAt = -10, FellAt = -10;
     Foe? _again; double _againUntil; Spot? _left; string _aim = ""; double _saved, _goalAt = -10; float _tick; bool _ok, _eat, _special; string? _banked;
 
-    public Play(Roads roads, Hero hero, IReadOnlyDictionary<string, Quest> quests, BikeLink bike, ulong seed, string? saveTo, Clues? clues = null, Diaries? diaries = null)
+    public Play(Roads roads, Hero hero, IReadOnlyDictionary<string, Quest> quests, BikeLink bike, ulong seed, string? saveTo, Clues? clues = null, Diaries? diaries = null, string? rides = null)
     {
         (Roads, Bike, SaveTo) = (roads, bike, saveTo);
         Game = new(hero, quests, seed, clues, diaries);
@@ -48,8 +48,9 @@ public sealed partial class Play
         int at = Array.IndexOf(roads.Nodes, hero.At);
         Riding = new(roads, at >= 0 ? at : roads.Start);
         Routes = new(this, roads, RouteText.For(roads, roads.RouteFile), saveTo == null ? null : saveTo + ".routes", (int)(DateTime.Today - new DateTime(2026, 1, 1)).TotalDays, seed);
-        Menu = new(Routes);
+        Menu = new(Routes); Training = new(this, rides);
     }
+    public readonly Training Training;
 
     // ---- what routes need of the game
     public readonly RouteRide Routes; public readonly RouteMenu Menu;
@@ -78,7 +79,7 @@ public sealed partial class Play
 
         bool stands = Game.Doing == Doing.Working || Sheet && Game.Doing == Doing.Riding && !Now.Pedalling;
         Routes.Steer();
-        var ask = Ask();
+        var ask = Training.Ask(Ask());
         Bike.Ask(ask);
         // whoever turns the pedals gets somewhere, however tired and however steep
         Speed = stands ? MathF.Max(0, Speed - dt * 6) : MathF.Max(Moves(dt), Now.Pedalling && Now.Brake < 0.1f ? 1.4f : 0);
@@ -89,7 +90,7 @@ public sealed partial class Play
         if (Sheet && MathF.Abs(Now.Steer) > 0.6f) { if ((_leant -= dt) <= 0) { _leant = 0.28f; Page?.Invoke(Now.Steer < 0 ? Press.Left : Press.Right); } } else _leant = 0;
         // metres up count wherever they come from: the legs lifted them
         float up = MathF.Max(0, Routes.Now == RouteRide.Stage.On ? Routes.Slope * metres : Riding.At.Y - y);
-        Routes.Step(dt, metres);
+        Routes.Step(dt, metres); Training.Step(dt, metres);
         if (metres == 0) up = 0;
         Game.Depth = Roads.Depth(Riding.At);
         _climbed += up; _rode += metres;

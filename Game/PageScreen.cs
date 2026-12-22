@@ -1,5 +1,6 @@
 using Rider.Rules;
 using Rider.Bike;
+using Rider.Bike.Training;
 using Sapien.Interface;
 
 namespace Rider.Game;
@@ -10,21 +11,22 @@ namespace Rider.Game;
 /// </summary>
 sealed class PageScreen
 {
-    const int Columns = 4;
-    static readonly string[] s_tabs = ["Skills", "Gear and bags", "Quests and diaries", "Collection log"];
-    readonly Play _play; readonly Screen _on; readonly Element[] _tab = new Element[4], _body = new Element[4]; readonly int[] _at = new int[4]; int _now; double _next;
+    const int Columns = 4, Tabs = 5;
+    static readonly string[] s_tabs = ["Skills", "Gear and bags", "Quests and diaries", "Collection log", "Training"];
+    readonly Play _play; readonly Screen _on; readonly Element[] _tab = new Element[Tabs], _body = new Element[Tabs]; readonly int[] _at = new int[Tabs]; int _now; double _next;
 
     readonly (Element Tile, Label Level, Bar Part)[] _skill = new (Element, Label, Bar)[Levels.Count]; readonly Label _total, _name, _level, _left, _brings, _also; readonly Bar _part; readonly Element _sign; readonly (Label Name, Label Now, Label Next)[] _numbers = new (Label, Label, Label)[7];
     readonly (Element Row, Label Name, Label Power)[] _gear = new (Element, Label, Label)[12]; readonly Label _gearName, _gearText, _seals, _load; readonly Label[] _bag = new Label[22];
     readonly (Label Name, Label Text)[] _quest = new (Label, Label)[6]; readonly Label _questsDone, _chapter, _boon; readonly (Element Row, Label Name, Label Have)[] _chapters; readonly (Label Says, Label Have)[] _errand = new (Label, Label)[12];
-    readonly (Element Row, Label Name, Label Have)[] _pages = new (Element, Label, Label)[Log.Pages.Length]; readonly Label[] _entry = new Label[60]; readonly Label _logDone, _logNext, _logName;
+    readonly (Element Row, Label Name, Label Have)[] _pages = new (Element, Label, Label)[Log.Pages.Length]; readonly Label[] _entry = new Label[60]; readonly Label _logDone, _logNext, _logName, _keys;
+    readonly (Element Row, Label Name, Label Long)[] _workout; readonly Label _plan, _planText, _blocks, _pays, _form, _bests, _rides;
 
     public PageScreen(Stage stage, Play play)
     {
         _play = play; play.Page = Press; _on = stage.Screen(20, "Hud", "Rider"); _on.Shown = false;
         var w = Ui.Window(_on, "page", null, out _); var tabs = Ui.Box(w, "tabs");
-        for (int i = 0; i < 4; i++) { _tab[i] = Ui.Box(tabs, "tab"); Ui.Text(_tab[i], "tab-text", s_tabs[i]); _body[i] = Ui.Box(w, "page-row"); }
-        Ui.Text(w, "page-keys", "Lean or press the arrows to look about        Enter: next page        Tab: back to the road");
+        for (int i = 0; i < Tabs; i++) { _tab[i] = Ui.Box(tabs, "tab"); Ui.Text(_tab[i], "tab-text", s_tabs[i]); _body[i] = Ui.Box(w, "page-row"); }
+        _keys = Ui.Text(w, "page-keys", "Lean or press the arrows to look about        Enter: next page        Tab: back to the road");
         Element Part(int page, string classes) => Ui.Box(_body[page], "page-part " + classes);
         (Element, Label, Label) Row(Element to, string classes = "") { var l = Ui.Box(to, "page-line " + classes); return (l, Ui.Text(l, "page-name"), Ui.Text(l, "page-value")); }
 
@@ -53,6 +55,10 @@ sealed class PageScreen
         var pages = Part(3, "log-pages"); _logDone = Ui.Text(pages, "page-head"); for (int i = 0; i < _pages.Length; i++) { _pages[i] = Row(pages, "pick"); _pages[i].Name.Text = Log.Pages[i].Name; }
         var things = Part(3, "log-things"); _logName = Ui.Text(things, "one-name"); _logNext = Ui.Text(things, "page-text"); var columns = Ui.Box(things, "log-columns");
         Element? column = null; for (int i = 0; i < _entry.Length; i++) { if (i % 20 == 0) column = Ui.Box(columns, "log-column"); _entry[i] = Ui.Text(column, "entry"); }
+
+        var list = Part(4, "workouts"); Ui.Text(list, "page-head", "Workouts"); _workout = [.. play.Training.All.Select(x => { var r = Row(list, "pick"); (r.Item2.Text, r.Item3.Text) = (x.Name, $"{x.Seconds / 60:0} min"); return r; })];
+        var plan = Part(4, "plan"); _plan = Ui.Text(plan, "one-name"); _planText = Ui.Text(plan, "page-text"); Ui.Text(plan, "page-head", "What you ride"); _blocks = Ui.Text(plan, "gear-text"); _pays = Ui.Text(plan, "one-brings");
+        var mine = Part(4, "form"); Ui.Text(mine, "page-head", "Your legs"); _form = Ui.Text(mine, "gear-text"); Ui.Text(mine, "page-head", "Best power"); _bests = Ui.Text(mine, "gear-text"); Ui.Text(mine, "page-head", "Last rides"); _rides = Ui.Text(mine, "gear-text");
     }
     static string Low(string s) => char.ToUpperInvariant(s[0]) + s[1..];
 
@@ -61,10 +67,11 @@ sealed class PageScreen
     /// <summary>What the rider pressed while the pages are open: true if it was meant for them.</summary>
     public bool Press(Press press)
     {
-        int most = _now switch { 0 => Levels.Count, 1 => 12, 2 => _chapters.Length, _ => _pages.Length }, wide = _now == 0 ? Columns : 1;
+        int most = _now switch { 0 => Levels.Count, 1 => 12, 2 => _chapters.Length, 3 => _pages.Length, _ => _workout.Length }, wide = _now == 0 ? Columns : 1;
         switch (press)
         {
-            case Rider.Bike.Press.Ok: _now = (_now + 1) % 4; break;
+            case Rider.Bike.Press.Ok when _now == 4: var t = _play.Training; if (t.Run != null) t.Leave(); else t.Begin(t.All[_at[4]]); _play.Sheet = false; break;
+            case Rider.Bike.Press.Ok: if (++_now == 4) _at[4] = Math.Max(0, _play.Training.All.ToList().IndexOf(_play.Training.Today)); break;
             case Rider.Bike.Press.Left: _at[_now] = (_at[_now] + most - 1) % most; break;
             case Rider.Bike.Press.Right: _at[_now] = (_at[_now] + 1) % most; break;
             case Rider.Bike.Press.Up: if (_at[_now] >= wide) _at[_now] -= wide; break;
@@ -77,11 +84,12 @@ sealed class PageScreen
 
     public void Frame()
     {
-        _on.Shown = _play.Sheet;
+        _on.Shown = _play.Sheet; if (!_play.Sheet && _now == 4) _now = 0;       // Enter means something else on the last page, so it is never the one that opens
         if (!_play.Sheet || _play.Time < _next && _play.Time > _next - 1) return;
         _next = _play.Time + 0.5;
-        for (int i = 0; i < 4; i++) { Ui.On(_tab[i], "on", i == _now); Ui.On(_body[i], "gone", i != _now); }
-        switch (_now) { case 0: Skills(); break; case 1: Gear(); break; case 2: Quests(); break; default: Collection(); break; }
+        for (int i = 0; i < Tabs; i++) { Ui.On(_tab[i], "on", i == _now); Ui.On(_body[i], "gone", i != _now); }
+        _keys.Text = "Lean or press the arrows to look about        Enter: next page        Tab: back to the road";
+        switch (_now) { case 0: Skills(); break; case 1: Gear(); break; case 2: Quests(); break; case 3: Collection(); break; default: Trains(); break; }
     }
 
     void Skills()
@@ -159,5 +167,18 @@ sealed class PageScreen
         // what has been found stands first; a long page shows as much as fits
         var list = page.Entries.OrderBy(e => !h.Got.Contains(e.Id)).Take(_entry.Length).ToArray();
         for (int i = 0; i < _entry.Length; i++) { _entry[i].Text = i < list.Length ? list[i].Name : ""; Ui.On(_entry[i], "got", i < list.Length && h.Got.Contains(list[i].Id)); }
+    }
+
+    void Trains()
+    {
+        var t = _play.Training; var w = t.All[_at[4]]; var now = _play.Now; float ftp = _play.Bike.Rider.FtpInUse; var today = t.Today;
+        for (int i = 0; i < _workout.Length; i++) Ui.On(_workout[i].Row, "on", i == _at[4]);
+        _plan.Text = w.Name; _planText.Text = w.About + (w == today ? " Today's idea for you." : ""); _blocks.Text = string.Join("\n", Training.Told(w, ftp, now.OnFoot));
+        _pays.Text = $"Ridden as asked it is worth {w.Seconds / 60 * Training.Pays:0} minutes of lessons in {string.Join(" and ", Training.Lessons)}, on top of the ride.";
+        var form = t.Records.FormOn(DateTime.Today); int weeks = t.Records.WeeksInARow(DateTime.Today);
+        _form.Text = $"One hour: {(_play.Bike.Rider.Ftp > 0 ? "about" : "a careful guess is")} {ftp:0} watts" + (t.Records.Rides.Count == 0 ? "" : $"\nBuilt up {form.Built:0}, tired {form.Tired:0}: {(form.Freshness < -20 ? "take it easy" : form.Freshness > 8 ? "fresh" : "in training")}") + (weeks > 1 ? $"\n{weeks} weeks in a row" : "");
+        var best = t.Records.Best(); var told = new[] { 5, 60, 300, 1200, 3600 }.Select(s => (s, W: best[Array.IndexOf(Records.Spans, s)])).Where(b => b.W > 0).Select(b => $"{Training.Span(b.s)}: {b.W:0} watts"); _bests.Text = best.Max() > 0 ? string.Join("\n", told) : "After your first ride on the trainer.";
+        _rides.Text = t.Records.Rides.Count == 0 ? "Each ride on the trainer becomes a file here, for Strava and the like." : string.Join("\n", t.Records.Rides.TakeLast(4).Reverse().Select(r => $"{r.Day.ToLocalTime():d MMM}: {r.Seconds / 60} min, {r.Metres / 1000:0.0} km, {r.Watts:0} watts"));
+        _keys.Text = (t.Run != null ? "Enter: stop the workout" : "Enter: ride it") + "        Lean or press the arrows to choose        Tab: back to the road";
     }
 }

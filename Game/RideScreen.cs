@@ -95,8 +95,15 @@ sealed class RideScreen
             var (low, high) = hunt.Band; _band.LeftPart = low / Most; _band.WidthPart = (MathF.Min(high, Most) - low) / Most; _call.Text = hunt.Call;
             _under.Text = hunt.Phase == Stalk.Rest ? "" : $"{hunt.Gap:0} m ahead"; _over.Text = $"{hunt.Prey.Name} {(int)(hunt.Held / hunt.Need * 100)}%"; _groove.Set(hunt.Held / hunt.Need); Ui.On(_gauge, "in", hunt.In); Ui.On(_gauge, "off", !hunt.In);
         }
+        else if (p.Training.Run is { } run && !run.Done)
+        {
+            float want = run.Target, room = MathF.Max(0.07f, want * 0.08f); var b = run.Block; bool ok = b.Free || MathF.Abs(now.Effort - want) <= room; int seconds = (int)MathF.Ceiling(run.Left);
+            _band.LeftPart = b.Free ? 0.6f : MathF.Max(0, want - room) / Most; _band.WidthPart = b.Free ? 0.4f : room * 2 / Most;
+            _call.Text = run.Waiting ? "It goes on when you do" : (b.Free ? "As hard as you like" : now.OnFoot ? $"{want * 100:0}% effort" : $"{want * now.Ftp:0} watts") + $"  {seconds / 60}:{seconds % 60:00}";
+            _under.Text = b.Cadence > 0 && !now.OnFoot ? $"{b.Cadence:0} rpm" : ok ? "Just right" : now.Effort < want ? "More" : "Less"; _over.Text = $"{run.Workout.Name} {run.Index + 1} of {run.Workout.Blocks.Count}"; _groove.Set(run.At / MathF.Max(1, b.Seconds)); Ui.On(_gauge, "in", ok); Ui.On(_gauge, "off", !ok);
+        }
         else { _under.Text = now.Easing switch { Rider.Bike.Easing.RiderStopped => "Pedals let go", Rider.Bike.Easing.LegsEmpty or Rider.Bike.Easing.LegsBogged => "Lighter for a moment", Rider.Bike.Easing.HeartHigh => "Pulse high, easing", _ => "" }; _over.Text = ""; Ui.On(_gauge, "in", false); Ui.On(_gauge, "off", false); }
-        bool asks = g.Work != null || g.Hunt != null; Ui.On(_gauge, "quiet", !asks); Ui.On(_band, "gone", !asks); Ui.On(_groove, "gone", !asks);
+        bool asks = g.Work != null || g.Hunt != null || p.Training.Run != null; Ui.On(_gauge, "quiet", !asks); Ui.On(_band, "gone", !asks); Ui.On(_groove, "gone", !asks);
 
         _goalName.Text = p.GoalName; _goal.Text = p.GoalText;
         _far.Text = g.Doing != Doing.Riding || p.Goal == null || p.Riding.Goal == null ? "" : p.Riding.GoalBehind ? "It's behind you: press Down to turn round" : $"{(int)(p.Riding.GoalFar) / 10 * 10} m";
@@ -125,7 +132,7 @@ sealed class RideScreen
         Ui.On(_callBox, "shown", call);
         _big.Text = g.Doing == Doing.Down ? $"Easy legs  {(int)g.Down + 1}" : p.Big; Ui.On(_big, "shown", !call && (p.Time < p.BigUntil || g.Doing == Doing.Down));
 
-        Ui.On(_offerBox, "gone", p.Offer == null || p.Menu.Shown || p.Said != null || p.Choices.Length > 0); if (p.Offer != null) _offer.Text = p.Offer;
+        Ui.On(_offerBox, "gone", p.Offer == null || p.Menu.Shown || p.Said != null || p.Choices.Length > 0); if (p.Offer != null) _offer.Text = p.Offer; Ui.On(_offerBox, "above", p.Training.Run != null);
         Ui.On(_said, "gone", p.Said == null && p.Choices.Length == 0);
         Ui.On(_saidBox, "gone", p.Said == null); Ui.On(_choices, "gone", p.Choices.Length == 0);
         if (p.Said is { } l) { _who.Text = l.Who; _says.Text = l.Says; }

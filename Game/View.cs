@@ -176,7 +176,7 @@ sealed class View
     public byte[] From(Vector3 eye, Vector3 look)
     {
         _town?.Folk.Begin(); _boxes.Begin(); if (_town != null) Rider(_play.Riding.Yaw, 0.02f); _boxes.End(); _town?.Folk.End(eye, 0.02f); _hours.Frame(Hour.Day, _play.Riding.At, _play.Riding.Ahead, 1 / 60f, true);
-        var way = _way with { Interface = false, Fine = false, KeepSun = true }; _eye = Renderer.Camera(eye, look - eye, 60, 0.15f, (float)_play.Time); _renderer.Cut(); _renderer.Load(_eye, way, 400);
+        var way = _way with { Interface = false, Fine = false, KeepSun = true }; _eye = Renderer.Camera(eye, look - eye, 60, 0.15f, (float)_play.Time); _renderer.Cut(); _renderer.Load(_eye, way, 60);
         for (int i = 0; i < 3; i++) _renderer.Draw(_eye, way, null);
         return Picture();
     }

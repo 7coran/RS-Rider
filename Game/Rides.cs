@@ -28,6 +28,7 @@ static class Rides
         for (int n = 0; play.Time < most && moments.Count + when.Count > 0; n++)
         {
             play.Bike.Pump(play.Time); robot.Step(); play.Step(dt);
+            if (when.Contains("workout") && play.Time > 5 && play.Training.Run == null) play.Training.Begin(play.Training.All[6]); if (play.Time > 12 && play.Training.Run is { Index: 0 } warm) warm.Skip();
             string? name = moments.FirstOrDefault(t => t <= play.Time, -1) is > 0 and var at ? at.ToString("0000") : when.FirstOrDefault(w => Is(w, play));
             if (name == null) continue;
             moments.RemoveAll(t => t <= play.Time); when.Remove(name);
@@ -105,7 +106,7 @@ static class Rides
     static bool Is(string what, Play p) => what switch
     {
         "ride" => p.Time > 6, "talk" => p.Said != null, "choice" => p.Choices.Length > 0, "junction" => p.Riding.ToNext < 20 && p.Game.Doing == Doing.Riding && p.Speed > 5, "offer" => p.Offer != null && p.Said == null,
-        "fight" => p.Game.Fight is { Until: > 0.9f and < 1.7f }, "work" => p.Game.Work is { Time: > 25 }, "smith" => p.Game.Work is { Job.Skill: Skill.Smithing, Time: > 10 }, "page" or "page1" or "page2" or "page3" => p.Time > 10,
+        "fight" => p.Game.Fight is { Until: > 0.9f and < 1.7f }, "work" => p.Game.Work is { Time: > 25 }, "smith" => p.Game.Work is { Job.Skill: Skill.Smithing, Time: > 10 }, "page" or "page1" or "page2" or "page3" or "page4" => p.Time > 10, "workout" => p.Training.Run is { Index: > 0 },
         "wild" => p.Game.Depth > 5, "gear" => p.Hero.Worn[0, (int)Slot.Helm] != null && p.Speed > 5 || p.Hero.Worn[0, (int)Slot.Body] != null && p.Speed > 5, _ => throw new ArgumentException("No such moment: " + what),
     };
 
@@ -140,7 +141,7 @@ static class Rides
             if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_J)) { if (Down(SDL_Scancode.SDL_SCANCODE_LSHIFT)) foot.Again(); else foot.Toggle(); }
             bool asks = foot.Now == OnFoot.Page.Ask;
             if (asks && Hit(SDL_Scancode.SDL_SCANCODE_RETURN)) foot.Yes(false); else if (asks && Hit(SDL_Scancode.SDL_SCANCODE_M)) foot.Yes(true);
-            if (Hit(SDL_Scancode.SDL_SCANCODE_ESCAPE)) { if (foot.Now != OnFoot.Page.None) foot.Leave(); else if (play.Sheet) play.Sheet = false; else if (begin.Open) break; else { play.Keep(); Remember(); begin.Show(); } }
+            if (Hit(SDL_Scancode.SDL_SCANCODE_ESCAPE)) { if (foot.Now != OnFoot.Page.None) foot.Leave(); else if (play.Sheet) play.Sheet = false; else if (begin.Open) break; else { play.Training.End(); play.Keep(); Remember(); begin.Show(); } }
             (legs.More, legs.Less, legs.Sprint, legs.Coast) = (Down(SDL_Scancode.SDL_SCANCODE_W), Down(SDL_Scancode.SDL_SCANCODE_S), Down(SDL_Scancode.SDL_SCANCODE_SPACE), Down(SDL_Scancode.SDL_SCANCODE_C));
             var s = play.Game.Work is { } w ? w.Way.At(w.Time) : default; (legs.From, legs.To) = (s.From, s.To);
             float left = Down(SDL_Scancode.SDL_SCANCODE_A) || Down(SDL_Scancode.SDL_SCANCODE_LEFT) || Down(SDL_Scancode.SDL_SCANCODE_PAGEUP) ? 1 : 0, right = Down(SDL_Scancode.SDL_SCANCODE_D) || Down(SDL_Scancode.SDL_SCANCODE_RIGHT) || Down(SDL_Scancode.SDL_SCANCODE_PAGEDOWN) ? 1 : 0;
@@ -155,7 +156,7 @@ static class Rides
             foot.Step(dt); bool opened = begin.Open; begin.Step(); if (opened && !begin.Open) Remember(); if (!begin.Open) play.Step(dt); view.Frame(dt, window); noise.Frame(view.Ear, view.Looks, dt, begin.Open); note?.Frame((float)(now - before));
         }
         view.Finish();
-        play.Keep(); Remember();
+        play.Training.End(); play.Keep(); Remember();
         play.Bike.DisposeAsync().AsTask().Wait(3000);        // the trainer goes flat before we go
         return 0;
     }

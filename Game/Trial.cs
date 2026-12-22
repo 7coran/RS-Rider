@@ -9,7 +9,7 @@ public static class Start
 {
     public static string? Option(string[] args, string key) { int i = Array.IndexOf(args, key); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
     public static string Content => Path.Combine(AppContext.BaseDirectory, "Content");
-    public static Play Game(string[] args, IPedals? legs, string? save, Person? person = null)
+    public static Play Game(string[] args, IPedals? legs, string? save, Person? person = null, string? rides = null)
     {
         // the finished level when it is there, the plain one otherwise: the same game on both
         string? asked = Option(args, "-world"), level = asked != null && asked != "gielinor" || args.Contains("-grey") ? null : Town.Find(Option(args, "-level"), "gielinor");
@@ -18,13 +18,34 @@ public static class Start
         var link = new BikeLink(new RiderProfile { Kilograms = float.TryParse(Option(args, "-kilograms"), out float kilograms) ? kilograms : person?.Kilograms ?? 75, Ftp = float.TryParse(Option(args, "-ftp"), out float ftp) ? ftp : person?.Ftp ?? 0 },
             person?.Bike ?? new BikeSettings(), person != null ? Radios.All() : []) { Pretend = person != null ? null : legs };
         var hero = save != null && File.Exists(save) ? Save.Load(save) : new Hero();
-        return new(roads, hero, QuestText.Folder(Path.Combine(Content, "quests")), link, ulong.TryParse(Option(args, "-seed"), out ulong seed) ? seed : 1, save, new Clues(File.ReadAllText(Path.Combine(Content, "clues", Directory.GetFiles(Path.Combine(Content, "clues"))[0])), roads.Nodes), Diaries.Folder(Path.Combine(Content, "diary"), roads.Nodes)) { Level = level, Plain = args.Contains("-plain") };
+        return new(roads, hero, QuestText.Folder(Path.Combine(Content, "quests")), link, ulong.TryParse(Option(args, "-seed"), out ulong seed) ? seed : 1, save, new Clues(File.ReadAllText(Path.Combine(Content, "clues", Directory.GetFiles(Path.Combine(Content, "clues"))[0])), roads.Nodes), Diaries.Folder(Path.Combine(Content, "diary"), roads.Nodes), rides ?? (person != null ? Path.Combine(Path.GetDirectoryName(save!)!, "Rides") : null)) { Level = level, Plain = args.Contains("-plain") };
     }
 }
 
 /// <summary>`Rider try`: rides the first hour by itself, without a picture, and says what happened when. Fails when something of it can't be done. With `-on -minutes 240` it goes on to the next quests.</summary>
 public static class Trial
 {
+    /// <summary>`Rider train`: somebody made up rides a workout as told, stops for a minute in the middle, and the file, the bests and the lessons are looked at. No picture.</summary>
+    public static int Train(string[] args)
+    {
+        string dir = Path.Combine(Path.GetTempPath(), $"rider-train-{Environment.ProcessId}"); var legs = new KeyLegs(); var play = Start.Game([.. args, "-ftp", "200"], legs, null, null, dir); var t = play.Training; t.KeepsPretend = true;
+        var w = t.All[0]; double before = play.Hero.Points[(int)Skill.Strength], began = 0, waited = 0, asked = 0; bool good = true; const float dt = 1 / 60f;
+        void Good(string what, bool ok) { good &= ok; Console.WriteLine((ok ? "ok     " : "WRONG  ") + what); }
+        t.Begin(w); var run = t.Run!;
+        while (t.Run != null && play.Time < 3600)
+        {
+            bool rest = play.Time is > 300 and < 360; legs.Effort = rest ? 0 : MathF.Max(0.3f, run.Target); play.Bike.Pump(play.Time); play.Step(dt);
+            if (play.Choices.Length > 0) play.Bike.Press(Press.Ok);
+            if (rest && run.Waiting) waited += dt; if (began == 0 && !run.Waiting) began = play.Time; if (play.Now.FixedWatts > 0) asked += dt;
+        }
+        Good($"\"{w.Name}\" was ridden to its end in {play.Time / 60:0.0} minutes, {run.Score:P0} as asked", run.Done && run.Score > 0.85f);
+        Good("it waited while nobody pedalled", waited > 50); Good("lessons were learnt", play.Hero.Points[(int)Skill.Strength] > before);
+        string? file = t.End(); Good("the ride is a file", file != null && new FileInfo(file).Length > 10000); Good("and in the records", t.Records.Rides is [{ Seconds: > 1000, Watts: > 60 } r] && r.Bests.Any(b => b > 80));
+        Good("they are there next time", new Training(play, dir).Records.Rides.Count == 1); Good("no journal is left", !File.Exists(Path.Combine(dir, "ride.journal")));
+        foreach (var x in t.All.Take(12)) Console.WriteLine($"{x.Name}: {string.Join(" / ", Training.Told(x, 200, false))}");
+        Directory.Delete(dir, true); return good ? 0 : 1;
+    }
+
     public static int Run(string[] args)
     {
         string save = Path.Combine(Path.GetTempPath(), $"rider-try-{Environment.ProcessId}.save");

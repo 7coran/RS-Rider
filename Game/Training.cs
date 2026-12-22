@@ -1,0 +1,103 @@
+using System.Text.Json;
+using Rider.Bike;
+using Rider.Bike.Training;
+using Rider.Rules;
+using RideLog = Rider.Bike.Training.RideLog;
+
+namespace Rider.Game;
+
+/// <summary>
+/// The training side of a ride: a workout that holds the trainer at a power while the city goes by, the file of every ride with real numbers, and the bests and form that come of them.
+/// Work, fights and chases come first: the workout waits meanwhile, because easing off is how a blow is dodged.
+/// </summary>
+public sealed class Training
+{
+    readonly Play _play; readonly string? _folder; RideLog? _log; double _began, _metres; float _height, _climb, _was; int _block;
+    public WorkoutRun? Run { get; private set; } public Records Records { get; } = new();
+    public IReadOnlyList<Workout> All => Library.All;
+    /// <summary>Lessons a finished workout is worth, as a share of its minutes.</summary>
+    public const float Pays = 0.4f;
+
+    /// <summary>For the check: a made-up rider's ride is written too.</summary>
+    public bool KeepsPretend;
+
+    /// <param name="folder">Where the files of rides go, or null for scripts: then nothing is kept.</param>
+    public Training(Play play, string? folder)
+    {
+        (_play, _folder) = (play, folder);
+        if (folder == null) return;
+        Directory.CreateDirectory(folder);
+        try { if (File.Exists(Book)) Records = JsonSerializer.Deserialize<Records>(File.ReadAllText(Book)) ?? new(); }
+        catch (Exception e) when (e is JsonException or IOException) { File.Move(Book, Book + ".damaged", true); }
+        // the last ride ended with a power cut: what the journal has is a ride all the same
+        if (RideLog.Recover(Journal) is { } lost) { Write(lost); File.Delete(Journal); }
+    }
+    string Book => Path.Combine(_folder!, "records.json"); string Journal => Path.Combine(_folder!, "ride.journal");
+
+    /// <summary>What the last weeks speak for today: easy after hard, harder when rested.</summary>
+    public Workout Today => Library.Today(Records.FormOn(DateTime.Today), 60, Records.Rides.Any(r => r.Day.ToLocalTime().Date == DateTime.Today.AddDays(-1) && r.Load > 70));
+    public bool Waits => Run is { } r && (r.Waiting || Busy);
+    bool Busy => _play.Game.Doing != Doing.Riding;
+
+    public void Begin(Workout w) { Run = new(w); _block = -1; _play.Loud(w.Name, 3); _log?.Lap(); }
+    public void Leave() { if (Run == null) return; Run = null; _play.Note("The workout is over. What you rode counts all the same."); }
+
+    /// <summary>What the trainer is asked for: the workout's power, or the road when there is none or it waits.</summary>
+    public BikeAsk Ask(in BikeAsk road) => Run == null || Busy ? road : Run.Ask(road);
+
+    /// <param name="metres">Ridden in this step.</param>
+    public void Step(float dt, float metres)
+    {
+        var now = _play.Now;
+        if (Run is { } run && !Busy)
+        {
+            run.Step(dt, now);
+            if (run.Index != _block && !run.Waiting) { _block = run.Index; if (!run.Done) { _log?.Lap(); if (run.Block.Say.Length > 0) _play.Loud(run.Block.Say, 3); } }
+            if (run.Done) Finished(run);
+        }
+        float y = _play.Riding.At.Y; _climb = _play.Routes.Now == RouteRide.Stage.On ? _play.Routes.Slope * metres : metres > 0 ? Math.Clamp(y - _was, -1, 1) : 0; _was = y; _height += _climb;
+        // only what a trainer or a meter measured is a ride for the file: a keyboard has no legs, and on foot nobody counts watts
+        if (_folder == null || !now.Connected || now.OnFoot || _play.Bike.Pretend != null && !KeepsPretend) return;
+        if (_log == null) { if (!now.Pedalling) return; _log = new(DateTime.UtcNow, now.Ftp, Journal); _began = _play.Time; _metres = 0; }
+        _metres += metres; _log.Step(dt, _play.Time - _began, now, _play.Speed, _metres, _height, _play.Riding.At.Z, _play.Riding.At.X);
+    }
+
+    void Finished(WorkoutRun run)
+    {
+        Run = null; var h = _play.Hero; float minutes = run.Workout.Seconds / 60 * Pays * MathF.Min(1, run.Score + 0.1f);
+        foreach (var s in Lessons) { int up = h.Learn(s, minutes / Lessons.Length * Levels.Rate(h[s])); if (up > 0) _play.Note($"{s} {h[s]}", 2); }
+        h.Counts["workouts"] = h.Counts.GetValueOrDefault("workouts") + 1;
+        _play.Loud($"{run.Workout.Name}: {run.Score * 100:0}% as asked", 5); _play.Note($"{minutes:0} minutes of lessons in {string.Join(" and ", Lessons)}", 1); _play.Keep();
+    }
+    public static readonly Skill[] Lessons = [Skill.Agility, Skill.Strength];
+
+    /// <summary>The ride is over: its file is written, as every other cycling program reads it. A ride of under two minutes is none.</summary>
+    /// <returns>The file, or null.</returns>
+    public string? End()
+    {
+        if (_log is not { } log) return null;
+        _log = null; string? file = log.Samples.Count >= 120 ? Write(log) : null; log.Saved(); return file;
+    }
+    string Write(RideLog log)
+    {
+        string name = $"{log.Start.ToLocalTime():yyyy-MM-dd HH.mm} RS Rider.fit", to = Path.Combine(_folder!, name); File.WriteAllBytes(to, FitFile.Write(log));
+        foreach (var b in Records.Add(Records.Note(log, name))) _play.Note($"Best {Span(b.Seconds)}: {b.Watts:0} watts", 2);
+        File.WriteAllText(Book + ".new", JsonSerializer.Serialize(Records)); File.Move(Book + ".new", Book, true);
+        return to;
+    }
+    public static string Span(int seconds) => seconds < 60 ? $"{seconds} seconds" : seconds == 60 ? "minute" : $"{seconds / 60} minutes";
+    /// <summary>A workout in a few words a line: blocks that come back are told once.</summary>
+    public static List<string> Told(Workout w, float ftp, bool onFoot)
+    {
+        string One(Block b) => (b.Seconds < 60 ? $"{b.Seconds:0} s" : $"{b.Seconds / 60:0.#} min") + (b.Free ? " as hard as you like" : MathF.Abs(b.From - b.To) < 0.01f ? " at " + Much(b.From) : $" from {Much(b.From)} to {Much(b.To)}") + (b.Cadence > 0 && !onFoot ? $", {b.Cadence:0} rpm" : "");
+        string Much(float e) => onFoot ? $"{e * 100:0}% effort" : $"{e * ftp:0} W";
+        var lines = new List<string>(); var all = w.Blocks.Select(One).ToArray();
+        for (int i = 0; i < all.Length;)
+        {
+            int best = 1, times = 1;
+            for (int n = 1; n <= 6 && i + 2 * n <= all.Length; n++) { int k = 1; while (i + (k + 1) * n <= all.Length && Enumerable.Range(0, n).All(j => all[i + j] == all[i + k * n + j])) k++; if (k > 1 && k * n > best * times) (best, times) = (n, k); }
+            lines.Add((times > 1 ? $"{times} times: " : "") + string.Join(", then ", all.Skip(i).Take(best))); i += best * times;
+        }
+        return lines;
+    }
+}

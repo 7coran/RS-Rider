@@ -11,4 +11,6 @@ On the keyboard: W more, S less, Space sprint, C coast, A and D steer.
 Everywhere: lean, A and D or the arrows steer and choose. Enter does what the sign says. Backspace leaves work or a fight.
   Down turns round, Up changes how you fight, F eats, Tab opens your pages, R lists the routes, J turns jogging on and off.
 
+Every ride on the trainer becomes a file in %LOCALAPPDATA%\RS Rider\Rides, ready for Strava. Workouts are on the last page behind Tab.
+
 Your rider is kept in %LOCALAPPDATA%\RS Rider. If something goes wrong, tell Claude what you saw.
