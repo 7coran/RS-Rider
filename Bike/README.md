@@ -1,0 +1,63 @@
+# The bike
+
+Everything between the rider's legs and the game: trainers, sensors, controllers, riding, training. A library of its own (`Rider.Bike`, .NET 10) that knows nothing of the engine, the rules or the game.
+
+```
+dotnet run -c Release --project Tests/Bike [part of a name]     # all tests, ten seconds, no bike needed
+dotnet build -c Release Bike/Windows                            # Bluetooth; builds on any system, runs on Windows 10 (2004) and later
+Rider.Bike.Windows.exe                                          # tries a real bike in five minutes, without the game
+Rider.Bike.Windows.exe -look | -sim                             # only says what Bluetooth sees | rides a make-believe trainer
+```
+
+## For the game
+
+```csharp
+var bike = new BikeLink(profile, settings, Radios.All());   // settings remember the paired devices: save them
+bike.Start();                                               // its own thread, so a long frame never holds up the trainer
+// every frame
+BikeNow b = bike.Now;                                       // a copy: Effort, Cadence, Steer, Zone, Reserve, ...
+bike.Ask(BikeAsk.Road(slope, surface, draft));              // or BikeAsk.Fixed(0.9f); must come at least twice a second
+while (bike.TryPress(out var press)) { ... }                // clickers and controllers; the game puts its own keys in with bike.Press(...)
+// every rules tick
+speed = RideModel.Step(speed, dt, b.Watts, mass, ask, b.Brake);
+feats.Step(dt, b);                                          // sprint, grind, coasting, even cadence, steadiness
+// at the end: the trainer goes flat, then everything closes
+await bike.DisposeAsync();
+```
+
+- Copy `Rider.Bike.Windows.dll`, `Microsoft.Windows.SDK.NET.dll` and `WinRT.Runtime.dll` beside the game's program. Without them it runs, and says that there is no Bluetooth.
+- **Balance on `Effort`, never on watts.** 1 is what this rider can hold for an hour. It starts from a gentle guess and learns from riding (`FtpLearner`); save `bike.Rider` with the character.
+- Without a bike: `bike.Pretend = new SimRider("0.65 of FTP at 85 rpm for 60 s, then 1.2 for 15 s")` or `new KeyRider()`.
+- What legs do is known late: `BikeNow.Delay` is the measured gap between two signals, and trainers smooth power on top. Give dodges and other quick answers at least 1.5 seconds, and a button.
+- `RideModel`, `Feats`, `PaceRider` and `SimRider` have no clock and no chance in them: the same input gives the same result, so rules may replay them.
+- Pairing screen: `Look(true)`, then `Suggestion` (one question: "Is this yours?") or `Around`, `Pair`, `Forget`; `Devices` has a line in plain words for each; `Trouble` is what is wrong with Bluetooth itself.
+
+## Files
+
+| | |
+|---|---|
+| `What.cs` | What the game reads and writes |
+| `BikeLink.cs` | Puts it all together: devices, choosing between sources, pairing |
+| `Guard.cs` | **The safety rules.** Nothing reaches a trainer without passing here |
+| `Device.cs` | One device: connecting, finding out what it can do, reconnecting, telling it things, calibration |
+| `Signals/` | The bytes: sensors, trainers, controllers, and `Tape`, which writes them all down |
+| `Network/`, `Windows/` | Trainers on the network; Bluetooth |
+| `RideModel.cs`, `Feats.cs`, `Gears.cs` | Speed from power; what legs do, for skills and fights; gears for a bike with one cog |
+| `Training/` | Zones, learning one-hour power, workouts, plans, tests, recording, activity files, records |
+| `Company/` | Wind shadow, pace partners, ghosts, keeping friends together |
+| `Sim/` | Make-believe riders and trainers with every mishap we could think of |
+
+## Safety rules
+
+Resistance rises at most 1.5% of slope or a quarter of one-hour power a second. It goes light when the rider stops, the signal is gone, the game is silent for two seconds, or the rider says stop
+(`Stop()`, which wins over everything). Fixed power lets go before slow legs are ground to a halt, and comes back lighter. The rider's limits in watts, slope and pulse always hold; a lost heart strap does not lift the pulse limit.
+When the connection itself breaks nobody can tell the trainer anything: what it does then is its own affair, and we start again from flat.
+**Change `Guard.cs` only together with its tests.**
+
+## Trainers
+
+Two languages: Bluetooth's fitness machine standard, which nearly every trainer since about 2020 speaks, and Wahoo's own for KICKRs with older firmware. The fourth KICKR (sold 2018 to 2020) speaks the standard from firmware 3.5.1
+(June 2021) and tells cadence and allows three connections at once from 3.4.69. It has no network connection.
+Not in yet: ANT+; the Elite Sterzo steering plate (needs a table of 65,536 answers); fans; the encrypted messages of the first Zwift Play controllers.
+
+**Nothing here has met a real trainer yet.** Messages were written from the standard and from what others found out about Wahoo's and Zwift's devices; no code was taken from anybody.

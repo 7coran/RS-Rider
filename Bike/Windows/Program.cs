@@ -1,4 +1,5 @@
-// Tries a bike without the game: Rider.Bike.Windows.exe [-sim] [-tape FILE]
+// Tries a bike without the game: Rider.Bike.Windows.exe [-sim] [-look] [-tape FILE]
+// -sim rides a make-believe trainer; -look only says what Bluetooth sees, and connects to nothing
 // Finds the trainer, asks before it connects, then leads through five short minutes and says what works. Everything it hears is written to a file beside it.
 using System.Diagnostics;
 using System.Globalization;
@@ -20,6 +21,12 @@ var radio = new Tape(sim != null ? new SimRadio(sim) : new BlueRadio(), tape);
 await using var link = new BikeLink(new RiderProfile { MostWatts = 130, SteepestFelt = .05f }, new BikeSettings(), radio);
 var ask = BikeAsk.Road(0);
 link.Start(); link.Look(true);
+if (args.Contains("-look"))
+{
+    await Task.Delay(12000);
+    Console.WriteLine(link.Trouble ?? "Bluetooth works."); foreach (var f in link.Around) Console.WriteLine($"{f.Name}  {f.Signal} dBm  {string.Join(' ', f.Services.Select(x => x.ToString()[4..8]))}");
+    return 0;
+}
 Console.CancelKeyPress += (_, e) => { e.Cancel = true; link.DisposeAsync().AsTask().Wait(3000); Environment.Exit(1); }; // the pedals go light first
 
 Console.WriteLine("Turn the pedals a little so that the trainer wakes up. Close Zwift and the Wahoo app.\nLooking...");
