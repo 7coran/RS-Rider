@@ -59,7 +59,9 @@ sealed partial class OldScreen
         }
     }
     /// <summary>Whether a name there would lie under one of the interface's own parts.</summary>
-    bool Under(int x, int y, int wide) => y < 40 || y > Tall - 40 || x - wide / 2 < 176 && y < 226 || x + wide / 2 > PX - 64 && y < 210 || Math.Abs(x - (W / 2 - 40)) < 150 + wide / 2 && y < 148 || x + wide / 2 > PX && y > PY - 4 || x - wide / 2 < ChatW && y > Tall - 168 || Pane != Pane.None && x > WX - 30 && x < WX + PaneW + 30;
+    bool Under(int x, int y, int wide) => y < 40 || y > Tall - 40 || x - wide / 2 < 176 && y < 226 || x + wide / 2 > MX - (_xp ? 200 : 140) && y < 210 || Math.Abs(x - Mid) < 150 + wide / 2 && y < 148 || !_away && x + wide / 2 > PX && y > PY - 4 || x - wide / 2 < ChatW && y > Tall - 168 || Pane != Pane.None && x > WX - 30 && x < WX + PaneW + 30;
+    /// <summary>The middle of what is told over the ride: the picture's own, unless the canvas is so narrow that the minimap is in the way.</summary>
+    int Mid => W < 1100 ? W / 2 - 40 : W / 2;
     (int X, int Y, double At, bool Thing) _click = (0, 0, -10, false);
     string Look(Spot s) => s.Kind switch { "foe" => Foes.Of(s.What) is var f && f.Says != "" ? f.Says : $"Fighting level {Foes.Of(s.What).Level}. It hasn't noticed you. Yet.", "talk" => $"It's {s.What}. {(_gives.Contains(s.What) ? "They have something on their mind." : "They look busy looking busy.")}", "bank" => "Your money is safe here. So they say.", _ => s.Say + "." };
 
@@ -92,7 +94,7 @@ sealed partial class OldScreen
     static string BlowWord(Blow b, bool foot) => Fight.Call(b, foot);
     void Over()
     {
-        var now = P.Now; int mid = W / 2 - 40, y = 22; var r = P.Riding;
+        var now = P.Now; int mid = Mid, y = 22; var r = P.Riding;
         if (_wants.Numbers)
         {
             // on foot nobody counts watts: the share of what this player can hold for an hour, steps, and the pace of the real run
@@ -135,7 +137,10 @@ sealed partial class OldScreen
         if (p.Routes.Now is RouteRide.Stage.ToStart or RouteRide.Stage.Waits && p.Routes.Detour == null) (name, text, far) = (p.Routes.Now == RouteRide.Stage.ToStart ? "Way to the start" : "It waits for you", p.Routes.Track!.Route.Name, G.Doing != Doing.Riding ? "" : p.Riding.GoalBehind ? "Behind you: Down turns round" : $"{(int)p.Routes.ToGo / 10 * 10} m");
         else if (p.Routes.Now == RouteRide.Stage.On) far = "";
         if (name == "" || G.Fight != null || p.Routes.Now == RouteRide.Stage.On && name == "Get stronger") return; const int w = 168; var head = D.Bold.Break(name, w - 14); var body = D.Plain.Break(text, w - 14); var riddle = p.Scroll is { } s ? D.Plain.Break(s, w - 14) : []; int h = head.Count * 14 + body.Count * 14 + (far != "" ? 16 : 0) + (riddle.Count > 0 ? riddle.Count * 13 + 20 : 0) + 11;
-        Box(4, y, w, h); int ly = y + 5; foreach (string l in head) { D.Text(D.Bold, l, 11, ly, Tint.Orange); ly += 14; } foreach (string l in body) { D.Text(D.Plain, l, 11, ly, Tint.White); ly += 14; } if (far != "") { D.Text(D.Plain, far, 11, ly + 1, p.Riding.GoalBehind ? 0xFF6040 : Tint.Green); ly += 16; }
+        Box(4, y, w, h);
+        // a click on it rides there and does it
+        if (p.Goal is { } goal && G.Doing == Doing.Riding && p.Routes.Now == RouteRide.Stage.None && D.Over(4, y, w, h)) { D.Cover(4, y, w, h); C.Edge(4, y, w, h, Tint.Yellow); D.Place(4, y, w, h, new Option("Go", Called(goal), () => p.Do(goal), Tint.Object)); D.Tip("Ride there and do it"); }
+        int ly = y + 5; foreach (string l in head) { D.Text(D.Bold, l, 11, ly, Tint.Orange); ly += 14; } foreach (string l in body) { D.Text(D.Plain, l, 11, ly, Tint.White); ly += 14; } if (far != "") { D.Text(D.Plain, far, 11, ly + 1, p.Riding.GoalBehind ? 0xFF6040 : Tint.Green); ly += 16; }
         if (riddle.Count > 0) { D.Text(D.Bold, "Clue scroll", 11, ly + 4, Tint.Orange); ly += 19; foreach (string l in riddle) { D.Text(D.Plain, l, 11, ly, 0xE8DCB8); ly += 13; } }
     }
 

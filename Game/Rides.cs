@@ -21,7 +21,7 @@ static class Rides
         using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0);
         var legs = new KeyLegs(); var play = Start.Game(args, legs, Copy(args)); var robot = new Robot(play, legs);
         foreach (var w in new[] { ("mine", 10), ("smelt", 5), ("make", 1) }) robot.Wishes.Enqueue(w);
-        if (args.Contains("-rich")) Rich(play.Hero); var begin = args.Contains("-begin") ? new Begin(play.Bike, null, legs, Mode.Bike) : null; var view = new View(gpu, play, 0, null, begin);
+        if (args.Contains("-rich")) Rich(play.Hero); var begin = args.Contains("-begin") ? new Begin(play.Bike, null, legs, Mode.Bike) : null; var view = new View(gpu, play, 0, null, begin, new() { Size = int.Parse(Start.Option(args, "-ui") ?? "1") });
         var moments = (Start.Option(args, "-moments") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(double.Parse).ToList();
         var when = (Start.Option(args, "-when") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).ToList();
         double most = 60 * (double.TryParse(Start.Option(args, "-minutes"), out double m) ? m : 30);
@@ -212,7 +212,7 @@ static class Rides
             bool asks = foot.Asks;
             if (asks && Hit(SDL_Scancode.SDL_SCANCODE_RETURN)) foot.Yes(false); else if (foot.Now == OnFoot.Page.Ask && Hit(SDL_Scancode.SDL_SCANCODE_M)) foot.Yes(true);
             if (Hit(SDL_Scancode.SDL_SCANCODE_ESCAPE)) { if (foot.Now != OnFoot.Page.None) foot.Leave(); else if (begin.Open) break; else if (!screen.Escape()) Leave(); }
-            if (!begin.Open) foreach (var (key, tab) in s_tabs) if (Hit(key)) screen.Open(tab);
+            if (!begin.Open) foreach (var (key, tab) in s_tabs) if (Hit(key)) screen.Toggle(tab);
             view.Hand = view.Hand.With(new() { At = window.Point, Down = window.Fire, Pressed = window.FirePressed, Released = window.FireReleased, Right = window.AimPressed, Wheel = window.Wheel, Typed = window.Typed, Erase = window.Back }); window.Wheel = 0;
             (legs.More, legs.Less, legs.Sprint, legs.Coast) = (Down(SDL_Scancode.SDL_SCANCODE_W), Down(SDL_Scancode.SDL_SCANCODE_S), Down(SDL_Scancode.SDL_SCANCODE_SPACE), Down(SDL_Scancode.SDL_SCANCODE_C));
             play.ByKeys = !begin.Open && play.Bike.Pretend == legs && !foot.On; (legs.Alone, legs.From, legs.To) = play.ByKeys ? play.Legs() : (0, 0, 0);

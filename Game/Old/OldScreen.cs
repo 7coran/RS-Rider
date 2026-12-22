@@ -6,26 +6,43 @@ using Sapien.Interface;
 namespace Rider.Game.Old;
 
 /// <summary>What the rider set in the settings tab. Kept with the person, not with the character.</summary>
-public sealed class Wants { public float Volume { get; set; } = 1; public float Hard { get; set; } = 1; public bool EatsAlone { get; set; } = true; public bool BanksAlone { get; set; } = true; public bool Sorts { get; set; } = true; public bool ClearChat { get; set; } public bool Numbers { get; set; } = true; public bool Whole { get; set; } = true; }
+public sealed class Wants
+{
+    public float Volume { get; set; } = 1; public float Hard { get; set; } = 1; public bool EatsAlone { get; set; } = true; public bool BanksAlone { get; set; } = true; public bool Sorts { get; set; } = true; /// <summary>The world shows through the chatbox and through the side panel.</summary>
+    public bool SeeChat { get; set; } = true; public bool SeePanel { get; set; } = true;
+    /// <summary>How large the interface is: 0 small, 1 as meant, 2 large.</summary>
+    public int Size { get; set; } = 1; public bool Numbers { get; set; } = true; public bool Whole { get; set; } = true;
+}
 
-/// <summary>The fourteen tabs of the side panel, as they lie in two rows.</summary>
+/// <summary>The tabs of the side panel, thirteen in a row; Logout hides behind the cross beside the minimap.</summary>
 public enum Tab { Combat, Skills, Quests, Inventory, Worn, Prayer, Magic, Company, People, Rider, Logout, Settings, Emotes, Workouts }
 public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, Prices, Routes, Bounties, Map, Workout, Lamp }
 
 /// <summary>
-/// The whole interface over the ride, built and working as Old School RuneScape's: the stone panel with its tabs, the chatbox, the minimap with its orbs, a
-/// menu under the right mouse button. It paints on a <see cref="Desk"/> of 540 lines or a few more and decides nothing of the game itself. Parts: Side (the tabs), Chat, Round
+/// The whole interface over the ride, built and working as Old School RuneScape's today, in its "Resizable, modern" shape: one row of tabs at the bottom right with
+/// the panel floating over it, a see-through chatbox, the minimap with its orbs, a menu under the right mouse button. It paints on a <see cref="Desk"/> of 720 lines (or
+/// 1080 or 540, as the rider likes) and decides nothing of the game itself. Parts: Side (the tabs), Chat, Round
 /// (minimap and orbs), Over (what lies over the world), Panes (windows).
 /// </summary>
 sealed partial class OldScreen
 {
-    readonly Play P; readonly Ground _land; readonly Glass _glass; public readonly Desk D; readonly Canvas C; readonly Folk? _folk; readonly Wants _wants;
+    readonly Play P; readonly Ground _land; Glass _glass; public Desk D; Canvas C; readonly Folk? _folk; readonly Wants _wants;
     Hero H => P.Hero; Adventure G => P.Game; Sprites Art => D.Art;
     int W => C.W; int Tall => C.H;
     /// <summary>Steering by leaning in front of the camera: whether it is on, and the switch. Null where there is no camera part.</summary>
     public Func<bool>? Leans; public Action? Lean;
     /// <summary>Back to the first page, and somebody makes a gesture.</summary>
     public Action? Leaves; public Action<string>? Emote; public Action? Changed;
+
+    readonly Func<int, (Desk, Glass)> _make; readonly Dictionary<int, (Desk Desk, Glass Glass)> _sizes = []; int _lines;
+    /// <summary>Lines of the canvas. The picture is never finer than the renderer's, or the smallest letters would melt.</summary>
+    int Lines => Math.Min((int)Renderer.Height, _wants.Size switch { 0 => 1080, 2 => 540, _ => 720 });
+    void Resize()
+    {
+        if (Lines == _lines) return;
+        _glass.Shown = false; if (!_sizes.TryGetValue(Lines, out var other)) other = _sizes[Lines] = _make(Lines);
+        ((D, _glass), C, _lines) = (other, other.Desk.C, Lines); _glass.Shown = true; _painted = -1;
+    }
 
     public Tab Tab = Tab.Inventory; public Pane Pane; Hand _hand; double _clock, _painted = -1; Eye _eye;
     /// <summary>Where the foe of a fight stands and how tall they are, told by whoever draws them.</summary>
@@ -34,10 +51,12 @@ sealed partial class OldScreen
     public OldScreen(Gpu gpu, Stage stage, Flats flats, Play play, Ground land, Folk? folk, Wants wants, int inFlight)
     {
         (P, _land, _folk, _wants) = (play, land, folk, wants);
-        // whole pixels wherever it can be: 540 lines on 1080 or 2160, 720 on 1440; only what lies between is stretched
-        int times = Math.Max(1, (int)((Renderer.Height + 20) / 540)), high = (int)Renderer.Height / times is var h and <= 800 ? h : 540, wide = (int)(high * Renderer.Width / Renderer.Height) & ~1;
-        D = new(Path.Combine(AppContext.BaseDirectory, "look", "osrs"), wide, high); C = D.C;
-        _glass = new(gpu, stage, flats, C, 10, inFlight);
+        _make = lines =>
+        {
+            int wide = (int)(lines * Renderer.Width / Renderer.Height) & ~1; var desk = new Desk(Path.Combine(AppContext.BaseDirectory, "look", "osrs"), wide, lines);
+            return (desk, new Glass(gpu, stage, flats, desk.C, 10, inFlight));
+        };
+        (D, _glass) = _sizes[Lines] = _make(Lines); (C, _lines) = (D.C, Lines);
         foreach (var s in play.Roads.Spots) _stand[s] = land.Beside(s).At + Vector3.UnitY * land.Tall(s);
         play.Page = Press; play.Opens = k => { Pane = k == "bank" ? Pane.Bank : Pane.Shop; (Tab, _scroll) = (Tab.Inventory, 0); };
         Roads2();
@@ -54,7 +73,7 @@ sealed partial class OldScreen
             case Bike.Press.Up: D.Step(0, -1); break;
             case Bike.Press.Down or Bike.Press.UTurn: D.Step(0, 1); break;
             case Bike.Press.Ok: D.Take(); break;
-            case Bike.Press.Map: Pane = Pane.None; Open((Tab)(((int)Tab + 1) % 14)); break;
+            case Bike.Press.Map: Pane = Pane.None; Open(s_row[(Array.IndexOf(s_row, Tab) + 1) % s_row.Length]); break;
             case Bike.Press.Back: if (Pane == Pane.None) return false; Pane = Pane.None; D.Forget(); break;
             default: return false;
         }
@@ -67,18 +86,22 @@ sealed partial class OldScreen
         (Pane, _posed) = (pane, true);
     }
     bool _posed;
-    public void Open(Tab t) { Tab = t; _picked = null; _spell = null; D.Forget(); }
+    /// <summary>The panel is put away: only its row of tabs is there.</summary>
+    bool _away;
+    /// <summary>Opens a tab, or shuts the panel when it is the open one.</summary>
+    public void Toggle(Tab t) { if (Tab == t && !_away) { _away = true; D.Forget(); } else Open(t); }
+    public void Open(Tab t) { Tab = t; _away = false; _picked = null; _spell = null; D.Forget(); }
     /// <summary>Esc: shuts what is open, or goes to the bags.</summary>
     /// <returns>False when there was nothing left to shut.</returns>
     public bool Escape()
     {
-        if (D.MenuOpen) D.Dismiss(); else if (_spell != null) _spell = null; else if (P.Menu.Shown) P.Menu.Close(); else if (Pane != Pane.None) Pane = Pane.None; else if (P.Sheet) P.Sheet = false; else if (Tab != Tab.Inventory) Open(Tab.Inventory); else return false;
+        if (D.MenuOpen) D.Dismiss(); else if (_spell != null) _spell = null; else if (P.Menu.Shown) P.Menu.Close(); else if (Pane != Pane.None) Pane = Pane.None; else if (P.Sheet) P.Sheet = false; else if (Tab != Tab.Inventory && !_away) Open(Tab.Inventory); else return false;
         return true;
     }
 
     public void Frame(in Eye eye, float dt, in Hand hand)
     {
-        _eye = eye; _clock += dt; _hand = _hand.With(hand); bool first = First is { Open: true }; if (!first) Learn(dt);
+        Resize(); _eye = eye; _clock += dt; _hand = _hand.With(hand); bool first = First is { Open: true }; if (!first) Learn(dt);
         bool now = _hand.Pressed || _hand.Released || _hand.Right || _hand.Wheel != 0 || _hand.Down;
         if (_painted >= 0 && _clock - _painted < 1 / 50.0 && !now) return;
         _painted = _clock; if (first) FirstPage(First!); else Paint(); _hand = new() { At = _hand.At, Down = _hand.Down }; _glass.Changed();
@@ -89,6 +112,7 @@ sealed partial class OldScreen
         if (P.Menu.Shown) Pane = Pane.Routes; else if (Pane == Pane.Routes) Pane = Pane.None;
         if (Pane is Pane.Bank or Pane.Shop && P.Here?.Kind is not ("bank" or "exchange") && P.Speed > 1 && !_posed) Pane = Pane.None;
         D.Walks = (P.Sheet || P.Menu.Shown) && G.Doing is Doing.Riding or Doing.Working && !P.Menu.Shown;
+        if (P.Sheet || Pane is Pane.Bank or Pane.Shop) { if (_away) Open(Tab); }
         D.Begin(_hand, _clock);
         D.Aside = true;
         World(); Over(); Round(); Chat();

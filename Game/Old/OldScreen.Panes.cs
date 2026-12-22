@@ -8,7 +8,7 @@ namespace Rider.Game.Old;
 /// <summary>The windows in the middle: bank, Exchange, skill guides, journals, routes, the world map.</summary>
 sealed partial class OldScreen
 {
-    const int PaneW = 488, PaneH = 330; int WX => Math.Max(W < 880 ? 4 : 142, (W - PanelW - PaneW) / 2); static int WY => 22;
+    const int PaneW = 488, PaneH = 330; int WX => Math.Max(W < 880 ? 4 : 142, (W - PaneW) / 2 > ChatW - PaneW / 2 && W >= 1200 ? (W - PaneW) / 2 : (W - PanelW - PaneW) / 2); static int WY => 22;
     void Panes()
     {
         int x = WX, y = WY;
@@ -250,7 +250,7 @@ sealed partial class OldScreen
     Vector2 _mapAt; float _mapZoom = 2.4f; bool _mapOpen; (int X, int Y)? _pullFrom; Vector2 _pullAt;
     void Map()
     {
-        int x = 4, y = 4, w = PX - 8, h = Tall - 8; D.Window(x, y, w, h, P.Roads.Name == "gielinor" ? "World Map: Varrock and the Wilderness" : "World Map", Shut); int mx = x + 9, my = y + 36, mw = w - 18, mh = h - 46; C.Fill(mx, my, mw, mh, 0x3E4F24); C.Clip(mx, my, mw, mh);
+        int x = 4, y = 4, w = PX - 8, h = Tall - RowH - 8; D.Window(x, y, w, h, P.Roads.Name == "gielinor" ? "World Map: Varrock and the Wilderness" : "World Map", Shut); int mx = x + 9, my = y + 36, mw = w - 18, mh = h - 46; C.Fill(mx, my, mw, mh, 0x3E4F24); C.Clip(mx, my, mw, mh);
         if (!_mapOpen) { _mapAt = new(P.Riding.At.X, P.Riding.At.Z); _mapOpen = true; } bool over = D.Over(mx, my, mw, mh); if (over && D.Hand.Wheel != 0) _mapZoom = Math.Clamp(_mapZoom * MathF.Pow(1.2f, D.Hand.Wheel), 1, 7);
         if (over && D.Hand.Pressed) (_pullFrom, _pullAt) = ((D.X, D.Y), _mapAt); if (!D.Hand.Down && !D.Hand.Pressed) _pullFrom = null; if (_pullFrom is { } pf && D.Hand.Down) _mapAt = _pullAt - new Vector2(D.X - pf.X, -(D.Y - pf.Y)) / _mapZoom;
         float cx = mx + mw / 2f, cy = my + mh / 2f; Vector2 To(Vector2 a) => new(cx + (a.X - _mapAt.X) * _mapZoom, cy - (a.Y - _mapAt.Y) * _mapZoom); bool In(int px, int py) => px >= mx && py >= my && px < mx + mw && py < my + mh;

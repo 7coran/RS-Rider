@@ -6,39 +6,72 @@ using Silk.NET.Vulkan;
 namespace Rider.Game.Old;
 
 /// <summary>
-/// Brings a <see cref="Canvas"/> onto the picture with hard pixels: each becomes a square of whole pixels on the way to the card, and the whole lies in the
-/// stage as one of its pictures, so other screens can lie over and under it. Only rows that changed are sent. Nothing waits for the card.
+/// Brings a <see cref="Canvas"/> onto the picture, as large as the picture itself: each of its pixels becomes a hard square, and where a square ends within a pixel
+/// of the screen that one is mixed, so letters keep their shape at one and a half times too. The whole lies in the stage as one of its pictures, so other screens
+/// can lie over and under it. Only rows that changed are worked out and sent. Nothing waits for the card.
 /// </summary>
 sealed unsafe class Glass
 {
-    readonly Gpu _gpu; readonly Canvas _canvas; readonly Flats _flats; readonly int _page, _times; readonly Memory[] _rooms; readonly uint[] _there, _row; int _n; bool _fresh = true;
-    readonly Screen _on;
+    readonly Gpu _gpu; readonly Canvas _canvas; readonly Flats _flats; readonly int _page, _w, _h; readonly Memory[] _rooms; readonly uint[] _there; int _n; bool _fresh = true;
+    readonly (int From, int Share)[] _across, _down; readonly (int From, int To)[] _rows; readonly Screen _on;
 
     public Glass(Gpu gpu, Stage stage, Flats flats, Canvas canvas, int order, int inFlight)
     {
-        (_gpu, _canvas, _flats) = (gpu, canvas, flats); _times = Math.Max(1, (int)MathF.Ceiling(Renderer.Height / (float)canvas.H - 0.01f));
-        int w = canvas.W * _times, h = canvas.H * _times; var picture = stage.Pictures.Make("canvas", w, h, new byte[w * h * 4]); _page = picture.Page; (_there, _row) = (new uint[canvas.Pixels.Length], new uint[w]);
-        _rooms = [.. Enumerable.Range(0, inFlight + 2).Select(_ => gpu.Room((ulong)(w * h * 4), true))];
+        (_gpu, _canvas, _flats, _w, _h) = (gpu, canvas, flats, (int)Renderer.Width, (int)Renderer.Height);
+        var picture = stage.Pictures.Make($"canvas{canvas.H}", _w, _h, new byte[_w * _h * 4]); _page = picture.Page; _there = new uint[canvas.Pixels.Length];
+        (_across, _down) = (Share(canvas.W, _w), Share(canvas.H, _h));
+        // which rows of the screen a row of the canvas has a part in
+        _rows = new (int, int)[canvas.H]; Array.Fill(_rows, (_h, 0));
+        for (int y = 0; y < _h; y++) for (int k = 0; k <= (_down[y].Share > 0 ? 1 : 0); k++) { ref var r = ref _rows[_down[y].From + k]; r = (Math.Min(r.From, y), Math.Max(r.To, y + 1)); }
+        _rooms = [.. Enumerable.Range(0, inFlight + 2).Select(_ => gpu.Room((ulong)(_w * _h * 4), true))];
         _on = stage.Screen(order, "Rider"); _on.Add(new Element("glass") { Image = picture });
         flats.Under += Send;
     }
+    /// <summary>For each pixel of the screen the pixel of the canvas it lies in, and how much of it (of 256) already belongs to the next one.</summary>
+    static (int, int)[] Share(int from, int to)
+    {
+        var all = new (int, int)[to]; double each = from / (double)to;
+        for (int i = 0; i < to; i++)
+        {
+            double a = i * each, b = a + each; int first = Math.Min(from - 1, (int)(a + 1e-6)); double next = b - (first + 1);
+            all[i] = (first, next > 1e-6 && first + 1 < from ? (int)(256 * next / each) : 0);
+        }
+        return all;
+    }
+    static uint Mix(uint a, uint b, uint share)
+    {
+        if (share == 0 || a == b) return a;
+        uint left = 256 - share; return ((a & 0xFF00FF) * left + (b & 0xFF00FF) * share >> 8 & 0xFF00FF) | ((a >> 8 & 0xFF00FF) * left + (b >> 8 & 0xFF00FF) * share & 0xFF00FF00);
+    }
+
+    /// <summary>Whether this is the one that is looked at: a canvas of another size may have taken over.</summary>
+    public bool Shown { set { _on.Shown = value; if (value) { Array.Fill(_there, 0xDEADBEEF); _fresh = true; } } }
     /// <summary>The canvas holds something new.</summary>
     public void Changed() => _fresh = true;
 
     void Send(CommandBuffer c, Sapien.Engine.Picture onto)
     {
         if (!_fresh || !_on.Shown) return;
-        var page = _flats.Page(_page); _fresh = false; int w = _canvas.W, wide = w * _times; var room = _rooms[_n++ % _rooms.Length]; var to = new Span<uint>((void*)room.Mapped, wide * _canvas.H * _times); List<BufferImageCopy> parts = [];
+        var page = _flats.Page(_page); _fresh = false; int w = _canvas.W, done = 0; var pixels = _canvas.Pixels; List<BufferImageCopy> parts = []; Memory? room = null;
         for (int y = 0; y < _canvas.H; y++)
         {
-            var line = _canvas.Pixels.AsSpan(y * w, w); var was = _there.AsSpan(y * w, w); if (line.SequenceEqual(was)) continue; line.CopyTo(was);
-            for (int x = 0, k = 0; x < w; x++) { uint p = line[x]; for (int i = 0; i < _times; i++) _row[k++] = p; }
-            for (int i = 0; i < _times; i++) _row.CopyTo(to[((y * _times + i) * wide)..]);
-            // rows that follow each other go together
-            if (parts.Count > 0 && parts[^1].ImageOffset.Y + (int)parts[^1].ImageExtent.Height == y * _times) { var last = parts[^1]; last.ImageExtent.Height += (uint)_times; parts[^1] = last; }
-            else parts.Add(new() { BufferOffset = (ulong)(y * _times * wide * 4), ImageSubresource = new(ImageAspectFlags.ColorBit, 0, 0, 1), ImageOffset = new(0, y * _times, 0), ImageExtent = new((uint)wide, (uint)_times, 1) });
+            var line = pixels.AsSpan(y * w, w); var was = _there.AsSpan(y * w, w); if (line.SequenceEqual(was)) continue; line.CopyTo(was);
+            room ??= _rooms[_n++ % _rooms.Length];
+            for (int v = Math.Max(done, _rows[y].From); v < _rows[y].To; v++)
+            {
+                var (from, share) = _down[v]; var to = new Span<uint>((uint*)room.Value.Mapped + v * _w, _w); var one = pixels.AsSpan(from * w, w); var two = share > 0 ? pixels.AsSpan((from + 1) * w, w) : one;
+                for (int x = 0; x < to.Length; x++)
+                {
+                    var (at, part) = _across[x]; uint p = share > 0 ? Mix(one[at], two[at], (uint)share) : one[at];
+                    to[x] = part == 0 ? p : Mix(p, share > 0 ? Mix(one[at + 1], two[at + 1], (uint)share) : one[at + 1], (uint)part);
+                }
+                // rows that follow each other go together
+                if (parts.Count > 0 && parts[^1].ImageOffset.Y + (int)parts[^1].ImageExtent.Height == v) { var last = parts[^1]; last.ImageExtent.Height++; parts[^1] = last; }
+                else parts.Add(new() { BufferOffset = (ulong)(v * _w * 4), ImageSubresource = new(ImageAspectFlags.ColorBit, 0, 0, 1), ImageOffset = new(0, v, 0), ImageExtent = new((uint)_w, 1, 1) });
+            }
+            done = Math.Max(done, _rows[y].To);
         }
         if (parts.Count == 0) return;
-        _gpu.Wait(c); fixed (BufferImageCopy* all = CollectionsMarshal.AsSpan(parts)) _gpu.Vk.CmdCopyBufferToImage(c, room.Buffer, page.Image, ImageLayout.General, (uint)parts.Count, all); _gpu.Wait(c);
+        _gpu.Wait(c); fixed (BufferImageCopy* all = CollectionsMarshal.AsSpan(parts)) _gpu.Vk.CmdCopyBufferToImage(c, room!.Value.Buffer, page.Image, ImageLayout.General, (uint)parts.Count, all); _gpu.Wait(c);
     }
 }

@@ -8,28 +8,30 @@ namespace Rider.Game.Old;
 /// <summary>The stone panel at the bottom right.</summary>
 sealed partial class OldScreen
 {
-    const int PanelW = 241, PanelH = 335; int PX => W - PanelW; int PY => Tall - PanelH;
+    const int PanelW = 204, PanelH = 275, RowH = 36, TabW = 33; int PX => W - PanelW; int PY => Tall - RowH - PanelH; int IX => PX + 7; int IY => PY + 7; int RowX => W - s_row.Length * TabW;
+    static readonly Tab[] s_row = [Tab.Combat, Tab.Skills, Tab.Quests, Tab.Inventory, Tab.Worn, Tab.Prayer, Tab.Magic, Tab.Company, Tab.People, Tab.Rider, Tab.Settings, Tab.Emotes, Tab.Workouts];
     static readonly string[] s_tabs = ["Combat Options", "Skills", "Quest List", "Inventory", "Worn Equipment", "Prayer", "Magic", "Company", "People", "Rider", "Logout", "Settings", "Emotes", "Workouts"];
     static readonly string[] s_keys = ["F1", "F2", "F3", "Esc", "F4", "F5", "F6", "F7", "F8", "F9", "", "F10", "F11", "F12"];
     int _scroll, _sub; string? _picked;
 
     void Side()
     {
-        int px = PX, py = PY, ix = px + 25, iy = py + 37;
-        D.Cover(px, py, PanelW, 37); D.Cover(px, py + 298, PanelW, 37); D.Cover(px + 16, py + 37, 210, 261);
-        // the frame round the inside
-        D.Stone(px + 16, py + 36, 9, 263); D.Stone(px + 215, py + 36, 11, 263);
-        C.Fill(px + 16, py + 36, 1, 263, 0x0E0E0C); C.Fill(px + 17, py + 36, 1, 263, 0x7D705C); C.Fill(px + 225, py + 36, 1, 263, 0x0E0E0C); C.Fill(px + 224, py + 36, 1, 263, 0x2E281F);
-        D.Dark(ix, iy, 190, 261); C.Edge(ix - 1, iy - 1, 192, 263, 0x0E0E0C); C.Edge(ix - 2, iy - 2, 194, 265, 0x2E281F);
-        for (int i = 0; i < 14; i++)
+        int ry = Tall - RowH; D.Cover(RowX, ry, W - RowX, RowH);
+        for (int i = 0; i < s_row.Length; i++)
         {
-            int c = i % 7, x = px + (c == 0 ? 0 : 38 + (c - 1) * 33), w = c is 0 or 6 ? 38 : 33, y = i < 7 ? py : py + 299; var t = (Tab)i; bool on = Tab == t;
-            D.Raised(x, y, w, 36); if (on) { C.Fill(x + 2, y + 2, w - 4, 32, 0x8A2418, 215); C.Edge(x + 2, y + 2, w - 4, 32, 0xB04A30, 150); C.Edge(x + 1, y + 1, w - 2, 34, 0x2A0A06); }
-            C.Mid(Art["tab_" + Low(t.ToString())], x, y, w, 36);
-            if (D.Place(x, y, w, 36, new Option(s_tabs[i], "", () => Open(t)))) D.Tip(s_keys[i] == "" ? s_tabs[i] : $"{s_tabs[i]} ({s_keys[i]})");
+            var t = s_row[i]; int k = (int)t, x = RowX + i * TabW; bool on = Tab == t && !_away;
+            D.Raised(x, ry, TabW, RowH, D.Over(x, ry, TabW, RowH)); if (on) { C.Fill(x + 2, ry + 2, TabW - 4, RowH - 4, 0x8A2418, 215); C.Edge(x + 2, ry + 2, TabW - 4, RowH - 4, 0xB04A30, 150); C.Edge(x + 1, ry + 1, TabW - 2, RowH - 2, 0x2A0A06); }
+            C.Mid(Art["tab_" + Low(t.ToString())], x, ry, TabW, RowH);
+            if (D.Place(x, ry, TabW, RowH, new Option(s_tabs[k], "", () => Toggle(t)))) D.Tip($"{s_tabs[k]} ({s_keys[k]})");
             // a level, a new quest: the tab blinks until it is looked at
-            if (!on && t == Tab.Skills && P.Time - P.Fireworks < 12 && (int)(_clock * 2) % 2 == 0) C.Fill(x + 2, y + 2, w - 4, 32, 0xFFD040, 90);
+            if (!on && t == Tab.Skills && P.Time - P.Fireworks < 12 && (int)(_clock * 2) % 2 == 0) C.Fill(x + 2, ry + 2, TabW - 4, RowH - 4, 0xFFD040, 90);
         }
+        if (_away) return;
+        int px = PX, py = PY, ix = IX, iy = IY; D.Cover(px, py, PanelW, PanelH);
+        // a frame of stone, and inside it the world, darkened
+        D.Stone(px, py, PanelW, 6); D.Stone(px, py + PanelH - 6, PanelW, 6); D.Stone(px, py + 6, 6, PanelH - 12); D.Stone(px + PanelW - 6, py + 6, 6, PanelH - 12);
+        C.Edge(px, py, PanelW, PanelH, 0x0E0E0C); C.Edge(px + 1, py + 1, PanelW - 2, PanelH - 2, 0x7D705C); C.Edge(px + 5, py + 5, PanelW - 10, PanelH - 10, 0x2E281F); C.Edge(px + 6, py + 6, PanelW - 12, PanelH - 12, 0x0E0E0C);
+        if (_wants.SeePanel) C.Fill(ix, iy, 190, 261, 0x2A241B, Pane is Pane.Bank or Pane.Shop ? 235 : 165); else D.Dark(ix, iy, 190, 261);
         C.Clip(ix, iy, 190, 261);
         switch (Tab)
         {
@@ -142,7 +144,7 @@ sealed partial class OldScreen
             var (text, colour, does, right) = all[i]; int ly = y + 3 + i * line - from; if (ly < y - line) continue; bool on = does.Length > 0 && D.Row(x + 3, ly, 167, line, y + 1, y + h - 1, does);
             D.Text(D.Plain, text, x + 6, ly + 1, on ? Tint.White : colour); if (right != null) D.Right(D.Small, right, x + 168, ly + 3, on ? Tint.White : Tint.Yellow);
         }
-        C.Clip(PX + 25, PY + 37, 190, 261);
+        C.Clip(IX, IY, 190, 261);
     }
     string _quest = "";
     void QuestList(int x, int y)
@@ -204,7 +206,7 @@ sealed partial class OldScreen
         foreach (var (i, n) in _wants.Sorts ? want.OrderBy(w => Order1(Items.Of(w.Key))).ThenByDescending(w => w.Key[^1]).ThenBy(w => w.Key).AsEnumerable() : want) for (int k = 0, left = n; k < 28 && left > 0; k++) if (_slots[k] == null) { _slots[k] = i; left--; }
     }
     int _sorted;
-    static int Order1(Item i) => i.Kind switch { Kind.Food => 0, Kind.Potion => 1, Kind.Ammo => 2, Kind.Rune => 3, Kind.Token => 4, Kind.Find => 5, Kind.Seed => 6, Kind.Made => 7, Kind.Load => 8, Kind.Raw => 9, Kind.Loot => 10, _ => 11 };
+    static int Order1(Item i) => i.Kind switch { Kind.Coin => -1, Kind.Food => 0, Kind.Potion => 1, Kind.Ammo => 2, Kind.Rune => 3, Kind.Token => 4, Kind.Find => 5, Kind.Seed => 6, Kind.Made => 7, Kind.Load => 8, Kind.Raw => 9, Kind.Loot => 10, _ => 11 };
     void Inventory(int x, int y)
     {
         Sort1(); string? carried = null; int cx = 0, cy = 0, count = 0;
@@ -354,16 +356,28 @@ sealed partial class OldScreen
         C.Fill(x + 46, y + 45, 128, 3, 0x23201B); int at = (int)(_wants.Volume * 5 + 0.5f); for (int i = 0; i <= 5; i++) { int n = i, bx = x + 42 + i * 24; D.Raised(bx, y + 38, 10, 16, i == at); if (i == at) C.Fill(bx + 2, y + 40, 6, 12, Tint.Orange); D.Place(bx - 6, y + 32, 22, 28, new Option("Volume", $"{i * 20}%", () => { _wants.Volume = n / 5f; Changed?.Invoke(); })); }
         D.Text(D.Plain, "How hard the work is", x + 8, y + 72, Tint.Orange); (string, float)[] hard = [("Easier", 0.85f), ("As meant", 1), ("Harder", 1.1f)];
         for (int i = 0; i < 3; i++) { var (name, much) = hard[i]; bool on = MathF.Abs(_wants.Hard - much) < 0.01f; Knob(x + 6 + i * 60, y + 88, 58, 26, on); D.Middle(D.Small, name, x + 6 + i * 60, y + 95, 58, on ? Tint.White : Tint.Orange); D.Place(x + 6 + i * 60, y + 88, 58, 26, new Option("Select", name, () => { _wants.Hard = G.Hard = much; Changed?.Invoke(); })); }
-        Tick(0, "Eats by itself", _wants.EatsAlone, () => _wants.EatsAlone = G.EatsAlone = !_wants.EatsAlone); Tick(1, "Transparent chatbox", _wants.ClearChat, () => _wants.ClearChat = !_wants.ClearChat); Tick(2, "Watts and rpm on screen", _wants.Numbers, () => _wants.Numbers = !_wants.Numbers); Tick(3, "Full screen", _wants.Whole, () => _wants.Whole = !_wants.Whole); if (Leans != null) Tick(4, "Steer by leaning (camera)", Leans(), () => Lean?.Invoke());
-        D.Wrapped(D.Small, "Right button: all there is to do. On the bike: Tab, the bars, Enter.", x + 8, y + 231, 176, Tint.Grey, true, false, 13);
-        void Tick(int i, string name, bool on, Action does) { int ly = y + 118 + i * 22; D.Raised(x + 6, ly, 178, 21, D.Over(x + 6, ly, 178, 21)); D.Sunk(x + 11, ly + 2, 16, 16); if (on) C.Mid(Art["tick"], x + 11, ly + 2, 16, 16); D.Text(D.Plain, name, x + 34, ly + 4, Tint.Orange); D.Place(x + 6, ly, 178, 21, new Option("Toggle", name, () => { does(); Changed?.Invoke(); })); }
+        D.Text(D.Plain, "Size of all this", x + 8, y + 120, Tint.Orange); string[] sizes = ["Small", "Normal", "Large"];
+        for (int i = 0; i < 3; i++) { int n = i; bool on = _wants.Size == i; Knob(x + 6 + i * 60, y + 136, 58, 24, on); D.Middle(D.Small, sizes[i], x + 6 + i * 60, y + 142, 58, on ? Tint.White : Tint.Orange); D.Place(x + 6 + i * 60, y + 136, 58, 24, new Option("Select", sizes[n], () => { _wants.Size = n; Changed?.Invoke(); })); }
+        List<(string Name, bool On, Action Does)> ticks =
+        [
+            ("Eats by itself", _wants.EatsAlone, () => _wants.EatsAlone = G.EatsAlone = !_wants.EatsAlone), ("Banks by itself", _wants.BanksAlone, () => _wants.BanksAlone = !_wants.BanksAlone), ("Bag sorts itself", _wants.Sorts, () => { _wants.Sorts = !_wants.Sorts; _sorted = 0; }),
+        ];
+        if (Leans != null) ticks.Add(("Steer by leaning (camera)", Leans(), () => Lean?.Invoke()));
+        ticks.AddRange([("Transparent chatbox", _wants.SeeChat, () => _wants.SeeChat = !_wants.SeeChat), ("Transparent side panel", _wants.SeePanel, () => _wants.SeePanel = !_wants.SeePanel), ("Watts and rpm on screen", _wants.Numbers, () => _wants.Numbers = !_wants.Numbers), ("Full screen", _wants.Whole, () => _wants.Whole = !_wants.Whole)]);
+        int top = y + 164, h = 94, from = D.Scroll("settings", ref _lists[7], x + 4, top, 184, h, ticks.Count * 23); C.Clip(x + 4, top, 168, h);
+        for (int i = 0; i < ticks.Count; i++)
+        {
+            var (name, on, does) = ticks[i]; int ly = top + i * 23 - from; if (ly < top - 22 || ly > top + h) continue;
+            D.Raised(x + 6, ly, 164, 22, D.Over(x + 6, ly, 164, 22)); D.Sunk(x + 9, ly + 3, 16, 16); if (on) C.Mid(Art["tick"], x + 9, ly + 3, 16, 16); D.Text(D.Plain, name, x + 29, ly + 5, Tint.Orange); D.Row(x + 6, ly, 164, 22, top, top + h, new Option("Toggle", name, () => { does(); Changed?.Invoke(); }));
+        }
+        C.Clip(IX, IY, 190, 261);
     }
     static readonly string[] s_emotes = ["yes", "no", "bow", "angry", "think", "wave", "shrug", "cheer", "beckon", "laugh", "jump", "yawn", "dance", "clap", "cry", "salute", "bell", "wheelie"];
     void Emotes(int x, int y)
     {
         int rows = (s_emotes.Length + 3) / 4, from = D.Scroll("emotes", ref _lists[6], x + 2, y + 4, 186, 252, rows * 50 + 6); C.Clip(x + 2, y + 4, 170, 252);
         for (int i = 0; i < s_emotes.Length; i++) { string e = s_emotes[i]; int ex = x + 6 + i % 4 * 42, ey = y + 8 + i / 4 * 50 - from; C.Mid(Art["emote_" + e], ex, ey, 40, 46); if (D.Row(ex, ey, 40, 46, y + 4, y + 256, new Option(Cap(e), "", () => { Emote?.Invoke(e); P.Put($"*{H.Name} {(e is "yes" or "no" ? $"says {e} to the road" : e is "bell" ? "rings the bell" : e is "angry" ? "shakes a fist" : e.EndsWith('y') ? e[..^1] + "ies" : e.EndsWith("ch") ? e + "es" : e + "s")}*", Channel.Public); }))) C.Edge(ex, ey, 40, 46, 0x7D705C); }
-        C.Clip(PX + 25, PY + 37, 190, 261);
+        C.Clip(IX, IY, 190, 261);
     }
     void Workouts(int x, int y)
     {
