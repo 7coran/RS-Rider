@@ -27,6 +27,7 @@ await bike.DisposeAsync();
 
 - Copy `Rider.Bike.Windows.dll`, `Microsoft.Windows.SDK.NET.dll` and `WinRT.Runtime.dll` beside the game's program. Without them it runs, and says that there is no Bluetooth.
 - **Balance on `Effort`, never on watts.** 1 is what this rider can hold for an hour. It starts from a gentle guess and learns from riding (`FtpLearner`); save `bike.Rider` with the character.
+- On foot: `bike.Body = something` that is an `IBody` (`Body.cs`), such as jogging in front of a camera. `Now.OnFoot` and `Now.Knees` tell the game; a connected trainer stays light.
 - Without a bike: `bike.Pretend = new SimRider("0.65 of FTP at 85 rpm for 60 s, then 1.2 for 15 s")` or `new KeyRider()`.
 - What legs do is known late: `BikeNow.Delay` is the measured gap between two signals, and trainers smooth power on top. Give dodges and other quick answers at least 1.5 seconds, and a button.
 - `RideModel`, `Feats`, `PaceRider` and `SimRider` have no clock and no chance in them: the same input gives the same result, so rules may replay them.

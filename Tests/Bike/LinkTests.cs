@@ -32,6 +32,22 @@ public static class LinkTests
     static readonly RiderProfile Rider = new() { Ftp = 200, Kilograms = 75 };
     static SimTrainer Kickr(string script, SimKind kind = SimKind.Kickr) => new(kind, "sim:1", new SimRider(script));
 
+    sealed class Feet : IBody { public BodyNow Now; public BodyNow Step(float dt) => Now; }
+
+    public static void SomebodyOnTheirFeetMovesTheRider()
+    {
+        var t = Kickr("0.9"); var r = new Ride(Rider, t) { Wish = BikeAsk.Road(.08f) }; r.Go(15); Check.That(t.Now.Slope > .02f, "the hill is felt on the bike");
+        var feet = new Feet { Now = new() { Seen = true, Effort = .65f, Cadence = 80, Steer = -.5f, Knees = .4f, Delay = .15f } }; r.Link.Body = feet; r.Go(10); var b = r.Link.Now;
+        Check.That(b.Connected && b.OnFoot && b.Pedalling && b.PowerEstimated && b.Easing == Easing.None, "running counts as riding");
+        Check.Near(b.Effort, .65, .01, "effort"); Check.Near(b.Cadence, 80, .1, "strides"); Check.Near(b.Steer, -.5, .01, "leaning"); Check.Near(b.Knees, .4, .01, "knees"); Check.Near(b.Delay, .15, .01, "delay");
+        Check.Near(t.Now.Slope, 0, .001, "nobody is on the trainer, so it is light"); Check.That(r.Link.Rider.Ftp == 200, "one-hour power on the bike is not learnt from a camera");
+        feet.Now = feet.Now with { Effort = 0, Cadence = 0 }; r.Go(1); Check.That(r.Link.Now.Effort < .4f && !r.Link.Now.Pedalling, "standing still shows within a second, got " + r.Link.Now.Effort);
+        feet.Now = feet.Now with { Effort = 1.4f, Cadence = 90 }; r.Go(120); Check.That(r.Link.Now.Reserve < .8f, "sprinting tires, got " + r.Link.Now.Reserve);
+        feet.Now = new() { Seen = true, Effort = float.NaN, Cadence = float.NaN, Steer = float.NaN, Knees = 9, Delay = -3 }; r.Go(3); b = r.Link.Now; Check.That(float.IsFinite(b.Effort + b.Cadence + b.Steer + b.Watts) && b.Knees == 1 && b.Delay == 0, "nonsense does no harm");
+        feet.Now = default; r.Go(1); Check.That(!r.Link.Now.Connected && r.Link.Now.Effort == 0, "out of sight");
+        r.Link.Body = null; r.Go(10); Check.That(r.Link.Now is { Connected: true, OnFoot: false } && t.Now.Slope > .02f, "back on the bike");
+    }
+
     public static void ReadsPowerAndCadence()
     {
         var r = new Ride(Rider, Kickr("0.8 at 90")); r.Go(20);
