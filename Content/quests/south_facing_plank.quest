@@ -1,0 +1,48 @@
+name South-Facing Plank
+giver Charlie
+tier 5
+seals 4
+after spikes cheese_sword
+teaches Strength 22
+teaches Mining 20
+teaches Hitpoints 16
+gives food5 12
+gives coins 7000
+
+talk Charlie Ask Charlie why there's a doorbell on his bench
+  Charlie: The Landlady bought my bench. It's a "studio" now. Eight hundred a month.
+  You: It's a plank.
+  Charlie: South-facing plank. No pets, no guests, no lying down after ten.
+  Charlie: She's bought the lot. Even the demon's place. Ask Aris.
+
+talk Aris Ask Aris about the demon's flat
+  Aris: She's thrown him out. She wants the pit for her nephew. He's a DJ.
+  You: Evicted from hell.
+  Aris: Hell ADJACENT, darling. That's another two hundred a month.
+
+bring coins 800 Bring Charlie eight hundred coins for his rent
+  Charlie: Ta. There's a fee for paying late, and another for paying early.
+  You: When's on time?
+  Charlie: She says I'll feel it.
+
+kill hill_giant 5 Beat five hill giants, the Landlady's repairmen
+  Hill Giant: Damp? That's because you BREATHE. Have you tried not?
+  You: I've waited since spring for you to fix one door.
+  Hill Giant: I came round. You were out. So I took the door.
+
+hold Mining 240 Dig the demon a hole of his own at the mine
+  Demon: A real hole? With my own name on it? Could it have a window?
+  You: It's a hole, mate.
+  Demon: Sorry. First-time buyer. I'm a bit emotional.
+
+kill gate5 1 Beat the Landlady
+  Charlie: She's keeping the deposit. She says there's an arse print on the bench.
+  You: What did she think it was FOR?
+
+talk Charlie Give Charlie his bench back
+  Charlie: It's mine. No rent. No doorbell. I'm a property owner.
+  You: What'll you do with it?
+  ? Just sit on it, right? -> charlie_sits
+    Charlie: Course. ... What do you reckon I'd get for it, though? Roughly?
+  ? You're going to rent it out. -> charlie_landlord
+    Charlie: Nine hundred. No lying down after nine. I'm not a charity.

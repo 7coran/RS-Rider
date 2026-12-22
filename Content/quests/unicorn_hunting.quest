@@ -1,0 +1,48 @@
+name Unicorn Hunting
+giver Barter
+tier 5
+seals 4
+teaches Crafting 24
+teaches Agility 16
+teaches Ranged 18
+gives hide5 12
+gives coins 8000
+
+talk Barter Ask Bob Barter what he's buying at the Grand Exchange
+  Barter: Unicorns! Companies worth a billion that have never sold a thing!
+  You: Where I'm from, unicorn hunting is when a married couple buys you a drink.
+  Barter: Same idea. Everybody's very excited and somebody's going home in tears.
+  Barter: I've bet against the black ones. Go and make me right.
+
+kill black_unicorn 5 Lower the value of five black unicorns
+  Barter: That one delivers soup by catapult. It's lost nine million. It's hiring.
+  You: How do I tell which ones are frauds?
+  Barter: It's a horse with a thing glued on.
+
+talk Matt Ask Murky Matt about party hats
+  Matt: A paper hat went for two billion this morning. We've been up since Tuesday.
+  You: On what?
+  Matt: Optimism. It comes in little bags.
+  Matt: Listen. The hat goes up. And if it ever stops going up, it's a HAT.
+  + hide0 26
+
+hold Crafting 180 Make rare party hats for three minutes
+  Matt: Make some rare ones. Make LOADS of rare ones.
+  You: How many until they stop being rare?
+  Matt: Let's find out with somebody else's money.
+
+talk Barter Tell Bob Barter about the crash
+  Barter: Hats are down ninety-nine per cent! What kind of monster just MAKES more hats?
+  You: No idea. Want a hat?
+  Barter: My investors want a word. I gave them your name. And your route home.
+
+chase hunter 1 Get chased in the Wilderness by Barter's investors, and outrun them
+  You: I've bankrupted every one of them. How are they this FAST?
+  You: Oh. They've sold everything they were carrying.
+
+talk Barter Tell Bob Barter you're alive
+  Barter: You LIVED? Oh, for fuck's sake. I had money on that.
+  ? How much? -> barter_bet
+    Barter: The house, the horse, and my wife's horse. She doesn't know about the horse.
+  ? Get a real job, Bob. -> barter_job
+    Barter: I had a bakery! But people kept eating the assets!

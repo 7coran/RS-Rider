@@ -1,0 +1,35 @@
+name Free Armour Trimming
+giver Horvik
+tier 1
+needs Defence 6
+teaches Smithing 8
+teaches Agility 14
+gives coins 150
+wear Wheels 1
+
+talk Horvik Ask Horvik about the sign that says free armour trimming
+  Horvik: I trim armour for free. Eleven years, and nobody's ever let me touch theirs.
+  You: Because it's the oldest scam in the game.
+  Horvik: I just LIKE it! I've got a tiny little brush!
+  Horvik: Let me do the bike. I'll get four grams off it. I gave up my wedding ring for less.
+  + ore0 12
+
+hold Smithing 60 Drill holes in your bike at the smithy. More ore is in the west mine
+  Horvik: Keep drilling. Where there's no bike, there's no weight.
+  Horvik: I've shaved my legs, my arse and the dog. The dog was worth two watts.
+
+talk Thessalia Ask Thessalia for something aerodynamic
+  Thessalia: Lycra. It's like being naked, except people hate you.
+  You: It's a bit tight.
+  Thessalia: Darling, I can see what you had for lunch. I can see which way it's facing.
+  Thessalia: And take these rocks to Horvik. Don't tell him what they weigh, he'll faint.
+  + ore0 12
+
+chase hunter 1 Get chased in the Wilderness, and outrun whoever it is
+  You: Four grams lighter, with eighteen kilos of rock on the back. Science.
+  You: Last time somebody told me to follow them out here, I came home in my pants.
+
+talk Horvik Tell Horvik about your escape
+  Horvik: You got away! That was the four grams! Put it on Brag before it stops being true!
+  You: I also had a massive shit before I left.
+  Horvik: How massive? Did you WEIGH it?

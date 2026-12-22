@@ -1,0 +1,44 @@
+name Biological Age
+giver Harlow
+tier 2
+seals 1
+needs Defence 15
+teaches Strength 12
+teaches Woodcutting 12
+teaches Hitpoints 8
+gives food2 8
+gives coins 700
+
+talk Harlow Ask Dr Harlow about the vampyre
+  Harlow: Thirty years I've hunted the Count. Now the bastard's got a WAITING LIST.
+  You: People queue up to be bitten?
+  Harlow: It's a longevity programme. He's nine hundred, and he tells them it's cold baths.
+  Harlow: He puts his pulse on Brag. It's ZERO. They think he's an athlete.
+
+kill skeleton 5 Beat five skeletons in the graveyard
+  Harlow: Start in the graveyard. Those are his "after" pictures.
+  You: To be fair, they've kept the weight off.
+
+talk Apothecary Ask the apothecary what the Count's customers are drinking
+  Apothecary: Beetroot. A hundred coins a bottle.
+  You: What does it do?
+  Apothecary: You piss red and tell everyone about it.
+  Apothecary: I'd call it a scam, but I'm launching mine on Monday.
+
+hold Woodcutting 100 Cut a good stake
+  Harlow: Cut me a stake, would you? I had one, but there was a barbecue.
+  Harlow: Nothing with bark on. I'm a doctor.
+
+climb any 15 Climb fifteen metres on the Count's night ride. Any hill counts
+  Count: Welcome to the club ride! No coffee stop. I've brought a flask.
+  Count: Lovely legs. What type are you? Blood, I mean. It's for the raffle.
+
+talk Harlow Tell Dr Harlow how it went with the Count
+  You: Right through the chest. He said he could really feel it in his core.
+  Harlow: And his customers?
+  You: Livid. They'd paid until March.
+  Harlow: Thirty years. What the hell do I do now?
+  ? Maybe drink a bit less? -> harlow_dry
+    Harlow: Steady on. I'm grieving, not dying.
+  ? Take over the business. -> harlow_clinic
+    Harlow: Doctor Harlow's Red Cure. One bottle a day. I've BEEN the trial.

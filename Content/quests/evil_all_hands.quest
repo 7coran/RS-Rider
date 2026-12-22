@@ -1,0 +1,42 @@
+name Evil, All Hands
+giver Mage
+tier 6
+seals 5
+after small_business
+teaches Runecraft 32
+teaches Magic 24
+teaches Slayer 14
+gives rune5 150
+gives coins 15000
+
+talk Mage Ask the Zamorak mage why he's sighing
+  Mage: We've been bought. The new owners asked what chaos DOES for the customer.
+  You: What does it do?
+  Mage: It kills him! That was the whole product!
+  Mage: I joined for the orgies. We've had one. It was mostly scheduling.
+
+talk Aubury Ask Aubury where the cult's runes are
+  Aubury: The cult? Dream client. They never tip, but they never complain twice.
+  Aubury: I'd send a rider, but after what YOU said last time, it's in the training video.
+  Aubury: Make the runes yourself. That's not a refusal, that's self-service.
+  + essence 30
+
+hold Runecraft 150 Make the cult's runes at the altar
+  Mage: Steady pace. Safety sent a man to look at the bottomless pit. We think he's still looking.
+  Mage: We've put a rail round it now. The sacrifices keep asking for a hand over.
+
+kill dark_mage 5 Let five mages of the pit go
+  Mage: Those five went on a leadership course. Now they say "let's circle back".
+  Mage: In a SUMMONING circle. We've got four Keiths now.
+
+kill champion 3 Beat three skeleton champions from Human Resources
+  Skeleton Champion: We're a family here. That's why nobody's allowed to leave.
+  You: You've got no organs.
+  Skeleton Champion: I gave a hundred and ten per cent.
+
+talk Mage Tell the mage the office is closed
+  Mage: No targets? No feedback? Just fire and screaming?
+  ? Go and be evil, mate. -> cult_evil
+    Mage: I can smell the goats already. Hold my lanyard.
+  ? Ever thought of being good? -> cult_good
+    Mage: I looked into it. Same meetings, worse parties.

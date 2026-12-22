@@ -1,0 +1,46 @@
+name An Excellent Metre
+giver Roald
+tier 7
+seals 6
+after lowest_bidder
+teaches Mining 40
+teaches Strength 34
+teaches Agility 20
+gives coins 30000
+wear Frame 7
+
+talk Roald Ask King Roald about the new bike lane
+  Roald: I've built you people a bike lane! Forty million coins!
+  You: How long is it?
+  Roald: A metre. But it's an EXCELLENT metre. There's a bin in it.
+
+talk Treznor Ask Treznor why the lane stops
+  Treznor: We held a consultation. It took four years.
+  You: What came out of it?
+  Treznor: The second bin.
+
+kill foreman 4 Beat four giant foremen until somebody picks up a shovel
+  Giant Foreman: Can't start. We're waiting for the other crew.
+  You: Who's the other crew?
+  Giant Foreman: Us. In March.
+
+hold Mining 400 Dig the rest of the lane yourself
+  Roald: I'd help, but I'm holding the ribbon. It's a surprisingly heavy ribbon.
+  You: I pay tax for this. I'm digging the thing I paid tax for.
+
+kill gate7 1 Beat the Triplets. They've parked in the bike lane
+  You: Three men, forty-six years old, one bike, right across the lane.
+  The Triplets: We're only stopping for two minutes!
+  You: Is that your MUM holding the coats?
+
+climb any 40 Climb forty metres in honour of the new lane. Any hill counts
+  You: Smooth, wide, empty. And there's already a man in it with a wheelbarrow.
+  You: He's looked right at me. He's put the wheelbarrow down.
+
+talk Roald Tell King Roald the lane is open
+  Roald: I did it! With these two hands!
+  Roald: And the whole kingdom's united at last. They all fucking hate cyclists.
+  ? Is the lane staying, at least? -> lane_stays
+    Roald: Until Monday. Then it's cart parking. But what a weekend!
+  ? Name it after me. -> lane_named
+    Roald: The lane's named after me. You can have a bin.

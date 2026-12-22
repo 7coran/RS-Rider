@@ -1,0 +1,43 @@
+name High Value Men
+giver Romeo
+tier 3
+seals 2
+after left_on_read
+teaches Strength 16
+teaches Woodcutting 14
+teaches Hitpoints 10
+gives food3 10
+gives coins 1500
+
+talk Romeo Ask Romeo about his seminar
+  Romeo: Remember what you told me about Juliet? I've built a course on ignoring it.
+  Romeo: Nine hundred coins. I teach men to be wolves. Lesson one is staring.
+  You: You live with your mum.
+  Romeo: She lives with ME. That's lesson two.
+
+talk Gunthor Ask Gunthor why his barbarians look so sad
+  Gunthor: Romeo says real men feel nothing. My men tried it. They feel TERRIBLE.
+  Gunthor: We used to pillage, then hug. Olaf made a cheese board.
+  Gunthor: Now they sit in cold water and discuss women they have not met.
+
+kill barbarian 5 Beat five barbarians until they feel something
+  Gunthor: Hit them until they cry. Then soup.
+  You: So I'm the therapist.
+  Gunthor: You are better. The last one only nodded.
+
+hold Woodcutting 150 Chop wood for the barbarians' sweat lodge
+  Gunthor: In the lodge every man sits naked and says one true thing.
+  Gunthor: Last week Sven said he is afraid of geese. Then we ALL said it.
+
+kill gate3 1 Beat Barrelchest Barry, who pays for Romeo's seminar
+  Romeo: You can't stop me! My investor can bench a COW!
+  Barrelchest Barry: It was two cows, bro. A third one spotted me.
+
+talk Romeo See what's left of Romeo
+  Romeo: I've refunded everybody. I told Mum I love her. She asked what I'd broken.
+  You: That's called growth.
+  Romeo: It feels a lot like being skint.
+  ? Come to the lodge on Thursday. -> romeo_lodge
+    Romeo: Do they hug everyone? I'm asking for a friend. I haven't got a friend.
+  ? Have you ever tried listening? -> romeo_listen
+    Romeo: Sorry, what?

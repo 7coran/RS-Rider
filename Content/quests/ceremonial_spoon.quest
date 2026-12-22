@@ -1,0 +1,35 @@
+name The Ceremonial Spoon
+giver Curator
+tier 1
+needs Defence 7
+teaches Mining 14
+teaches Defence 8
+gives bar1 4
+gives coins 220
+
+talk Curator Ask the curator about the empty plinth
+  Curator: Everything in this museum was a gift. Some of them were asleep at the time.
+  You: So, stolen.
+  Curator: RESCUED. They were just leaving it lying about. In a temple. On an altar.
+  Curator: I need something ancient by Thursday. The donors are bringing their mistresses.
+
+hold Mining 75 Dig for something ancient at the west mine
+  Curator: Broken is old. Very broken is priceless.
+  You: What if I only find a spoon?
+  Curator: Then it's a CEREMONIAL spoon. If we don't know what it's for, it's sex or religion.
+
+talk Reldo Ask Reldo what's written on the spoon
+  Reldo: Let me see. "Property of the Barbarian Village canteen. Please return."
+  You: How old is it?
+  Reldo: There's still soup on it.
+
+kill guard 3 Beat three guards and get the spoon back
+  Reldo: The guards have seized it. National treasure. Nobody may touch it.
+  You: One of them's eating a yoghurt with it.
+
+talk Curator Give the curator the spoon, and an honest opinion
+  Curator: Magnificent. A thousand years old, would you say?
+  ? It's from Tuesday. Give it back. -> spoon_back
+    Curator: I'll form a committee to look into forming one. Do ask again in a century.
+  ? At least a thousand. -> spoon_kept
+    Curator: What an eye! Would you like to be a doctor? I've got the forms here.

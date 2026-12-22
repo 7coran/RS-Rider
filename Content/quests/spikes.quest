@@ -1,0 +1,38 @@
+name Untitled (Bench)
+giver Charlie
+tier 0
+teaches Woodcutting 9
+teaches Smithing 7
+gives bar0 4
+gives coins 40
+
+talk Charlie Ask Charlie what happened to his bench
+  Charlie: Council put spikes on my bench. There was a ribbon. There was cake.
+  You: Spikes? Why?
+  Charlie: To "start a conversation about homelessness". Sixty thousand coins.
+  Charlie: So I came over to converse. They moved the fucking cake.
+
+hold Woodcutting 60 Chop wood for a new bench
+  Charlie: Something with a back. I'm not an animal, I worked in FINANCE.
+  Charlie: Not too nice, mind. If it's nice they'll build flats on it.
+
+talk Treznor Ask Treznor for a bench permit
+  Treznor: Parks department. A bench needs a risk assessment.
+  You: It's a plank.
+  Treznor: It's a plank at KNEE HEIGHT. Do you know what knees cost this city?
+  Treznor: Now, if it's art, I just sign it. Nobody wants to be the one asking.
+  + ore0 10
+
+hold Smithing 45 Hammer nails at the smithy. More ore is in the west mine
+  Treznor: Leave a few nails sticking out. That's how they'll know it's art.
+  You: So we're putting the spikes back.
+  Treznor: Yes, but with FEELING.
+
+talk Charlie Show Charlie his bench
+  Charlie: Some bloke just paid me five coins to watch me sleep on it.
+  You: The critics are calling it brave.
+  Charlie: It's called Tuesday.
+  ? Charge him ten. -> bench_ten
+    Charlie: That's how finance starts, kid. That's exactly how it starts.
+  ? Charlie, you're an artist. -> bench_artist
+    Charlie: I've got a dealer now. Same dealer, actually. He's diversified.

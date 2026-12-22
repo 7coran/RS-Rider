@@ -1,0 +1,40 @@
+name The New Cork
+giver Apothecary
+tier 6
+seals 5
+teaches Thieving 26
+teaches Cooking 22
+teaches Hitpoints 18
+gives food6 12
+gives coins 14000
+
+talk Apothecary Ask the apothecary about the bear in the road
+  Apothecary: Bruin? Sweetest bear you'll meet. He just needs his tonic.
+  You: So give him his tonic.
+  Apothecary: I'd LOVE to. It was two coins. Then I bought the recipe, and now it's nine million.
+  You: What changed?
+  Apothecary: The cork.
+
+talk Gertrude Ask Gertrude who else needs the tonic
+  Gertrude: Half the street, dear. We pass one spoon round and lick it in order of age.
+  Gertrude: We held a collection. We've got nine coins and a very angry cake.
+  Gertrude: I'd never tell you to rob him. I'll just be fainting in his doorway at noon.
+
+hold Thieving 240 Steal the recipe while Gertrude faints
+  Gertrude: Oh! My heart! My hip! My OTHER hip!
+  You: She's been down twice. She's taking requests.
+  + raw0 34
+
+hold Cooking 200 Cook up tonic for the whole street
+  You: Water, honey and rat. Nine million coins. It's RAT.
+  You: Everything in this city is rat. I should have started with the rat.
+
+kill gate6 1 Calm Bruin down and get the tonic into him
+  Bruin: I'm so SORRY about this! I'm normally in accounts!
+  You: Open wide, big man. It's rat.
+
+talk Apothecary Tell the apothecary what tonic costs now
+  You: Two coins. Gertrude sells it off a trestle table. Bruin does the books.
+  Apothecary: Two? That's barely THEFT! Think of the shareholders!
+  You: It's just you, isn't it.
+  Apothecary: And I'm crying in all of our meetings.
