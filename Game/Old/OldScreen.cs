@@ -23,6 +23,8 @@ sealed partial class OldScreen
     Hero H => P.Hero; Adventure G => P.Game; Sprites Art => D.Art;
     int W => C.W; int Tall => C.H;
     /// <summary>Back to the first page, and somebody makes a gesture.</summary>
+    /// <summary>Steering by leaning in front of the camera: whether it is on, and the switch. Null where there is no camera part.</summary>
+    public Func<bool>? Leans; public Action? Lean;
     public Action? Leaves; public Action<string>? Emote; public Action? Changed;
 
     public Tab Tab = Tab.Inventory; public Pane Pane; Hand _hand; double _clock, _painted = -1; Eye _eye;

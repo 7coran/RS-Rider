@@ -7,16 +7,17 @@ using Sapien.Interface;
 namespace Rider.Game;
 
 /// <summary>
-/// Jogging in the game: turns the camera on and off, keeps what was measured, runs the setup and looks after the player. The camera never goes on by itself:
+/// The camera in the game, for jogging in place of the bike and for steering by leaning on it: turns the camera on and off, keeps what was measured, runs the setup and looks after the player. The camera never goes on by itself:
 /// a player who has said yes before still presses the key each time.
 /// </summary>
 public sealed class OnFoot : IDisposable
 {
-    public enum Page : byte { None, Ask, Setup }
+    public enum Page : byte { None, Ask, Setup, LeanAsk, LeanTry }
     readonly BikeLink _bike; readonly string _file, _nets; readonly Func<string, ICamera> _open; readonly Care _care = new();
     public readonly Jogger Jogger; public Page Now { get; private set; }
     /// <summary>A quiet word about water, breaks and an easy start.</summary>
     public string Advice { get; private set; } = ""; double _adviceUntil, _time;
+    /// <summary>Jogging.</summary>
     public bool On => _bike.Body == Jogger || Now == Page.Setup;
 
     /// <param name="open">Makes the camera of this name; tests and pictures give a made-up one.</param>
@@ -26,87 +27,131 @@ public sealed class OnFoot : IDisposable
         Jogger = new(JogStore.Load(file), bike.Press);
     }
 
+    // ---------- leaning, while the bike gives the watts ----------
+    public readonly Leaner Leaner = new();
+    /// <summary>Steering by leaning is on, or its try is running: the switch in the settings shows this.</summary>
+    public bool Leans => _bike.Lean == Leaner || Now is Page.LeanAsk or Page.LeanTry;
+    /// <summary>A page that waits for yes or no; Enter means yes there and nothing else.</summary>
+    public bool Asks => Now is Page.Ask or Page.LeanAsk || Now == Page.LeanTry && Leaner.Try is { Unclear: true };
+    /// <summary>The switch: asks, or starts the short try, or turns the camera off. Whoever jogs steers with a side step already.</summary>
+    public void ToggleLean()
+    {
+        if (Leans) { StopLean(); return; } if (On || Now != Page.None) { Tell("You steer by stepping aside or leaning over already", 6); return; }
+        if (Jogger.Who.Leans) TryLean(true); else Now = Page.LeanAsk;
+    }
+    /// <param name="camera">False for somebody made up: see <see cref="Leaner.Pretend"/>.</param>
+    public void TryLean(bool camera) { Leaner.Try = new(); Now = Page.LeanTry; if (!camera) return; var name = Jogger.Who.Camera; Leaner.Watch(() => _open(name), _nets); }
+    public void StopLean() { _bike.Lean = null; Leaner.Stop(); Leaner.Try = null; if (Now is Page.LeanAsk or Page.LeanTry) Now = Page.None; Advice = ""; }
+    void StepLean(float dt)
+    {
+        Leaner.Cadence(_bike.Now.Cadence);
+        if (Now == Page.LeanTry && Leaner.Try is { Done: true }) { Leaner.Try = null; Now = Page.None; _bike.Lean = Leaner; Tell("You're set. Lean and hold to turn, sit up to go straight on", 9); }
+        if (_bike.Lean != Leaner) return;
+        _unseen = Leaner.Step(0).Seen ? 0 : _unseen + dt; if (_unseen > 4) Tell(Leaner.Trouble ?? "I can't see you, so leaning doesn't steer just now. The ride goes on", 1);
+    }
+    float _unseen;
+
     /// <summary>The one key: asks, or starts, or stops.</summary>
     public void Toggle()
     {
-        if (On || Now != Page.None) { Leave(); return; }
+        if (Leans) StopLean(); if (On || Now != Page.None) { Leave(); return; }
         if (Jogger.Who.Ready) Begin(); else Now = Page.Ask;
     }
     /// <summary>Yes on the asking page.</summary>
-    public void Yes(bool gentle) { if (Now != Page.Ask) return; Now = Page.Setup; Jogger.Setup = new(gentle); Watch(); }
+    public void Yes(bool gentle)
+    {
+        if (Now == Page.LeanAsk) { Jogger.Who = Jogger.Who with { Leans = true }; JogStore.Save(_file, Jogger.Who); TryLean(true); return; }
+        if (Now == Page.LeanTry) { if (Leaner.Try is { Unclear: true } t) t.Again(); return; }
+        if (Now != Page.Ask) return; Now = Page.Setup; Jogger.Setup = new(gentle); Watch();
+    }
     /// <summary>Yes, with somebody made up instead of the camera: see <see cref="Jogger.Pretend"/>.</summary>
     public void Pretend() { Now = Page.Setup; Jogger.Setup = new(); }
     /// <summary>Measures again: new shoes, another room, another player.</summary>
-    public void Again() { _bike.Body = null; Jogger.Stop(); Jogger.Setup = null; Now = Page.Ask; }
-    public void Leave() { _bike.Body = null; Jogger.Stop(); Jogger.Setup = null; Now = Page.None; Advice = ""; }
+    public void Again() { StopLean(); _bike.Body = null; Jogger.Stop(); Jogger.Setup = null; Now = Page.Ask; }
+    public void Leave() { if (Leans) { StopLean(); return; } _bike.Body = null; Jogger.Stop(); Jogger.Setup = null; Now = Page.None; Advice = ""; }
     void Begin() { Watch(); _bike.Body = Jogger; }
     void Watch() { var name = Jogger.Who.Camera; Jogger.Watch(() => _open(name), _nets); }
 
     public void Step(float dt)
     {
-        _time += dt; Jogger.Heart(_bike.Now.Heart);
+        _time += dt; Jogger.Heart(_bike.Now.Heart); StepLean(dt); if (_time > _adviceUntil) Advice = "";
         if (Now == Page.Setup && Jogger.Setup is { Done: true }) { Jogger.Setup = null; Now = Page.None; _bike.Body = Jogger; JogStore.Save(_file, Jogger.Who); Tell("You're set. One hand up is yes, both are back", 9); }
         if (Jogger.Learned) JogStore.Save(_file, Jogger.Who);
         if (_bike.Body != Jogger) return;
         _care.Step(dt, _bike.Now.Effort); if (_care.TryAdvice(out var a)) Tell(a, 12);
-        if (_time > _adviceUntil) Advice = "";
     }
     void Tell(string text, float seconds) => (Advice, _adviceUntil) = (text, _time + seconds);
-    public void Dispose() => Jogger.Dispose();
+    public void Dispose() { Jogger.Dispose(); Leaner.Dispose(); }
 }
 
 /// <summary>`-note FILE`: one line a second of a try-out, in numbers only. Says how well the camera follows and what it costs in frames.</summary>
 public sealed class FootNote(string file, OnFoot foot, BikeLink bike) : IDisposable
 {
+    int _lines;
     readonly StreamWriter _to = new(file) { AutoFlush = true }; double _since; float _longest; int _frames, _pictures; string _trouble = ""; bool _begun; int _second;
     public void Frame(float dt)
     {
         if (!_begun) { _begun = true; _to.WriteLine($"{Environment.ProcessorCount} threads, {Environment.OSVersion}\nsecond fps longest-ms camera pictures ms-each sight people light page step steps effort watts-kg cadence steer"); }
         _since += dt; _frames++; _longest = Math.Max(_longest, dt); if (_since < 1) return;
+        if (foot.Leans) { Lean(); return; }
         var j = foot.Jogger; var s = j.Shown; var n = bike.Now; int seen = Math.Max(0, j.Pictures - _pictures); _pictures = j.Pictures;
         if ((j.Trouble ?? "") != _trouble) { _trouble = j.Trouble ?? ""; _to.WriteLine("trouble: " + (_trouble == "" ? "over" : _trouble)); }
         _to.WriteLine($"{++_second} {_frames / _since:0} {_longest * 1000:0} {(j.Watching ? "on" : "off")} {seen} {j.Took:0.0} {s.Sight} {s.People} {s.Light:0.00} {foot.Now} {j.Setup?.Part.ToString() ?? "-"} {j.Count} {n.Effort:0.00} {j.Working:0.0} {n.Cadence:0} {n.Steer:0.00}");
         (_since, _frames, _longest) = (0, 0, 0);
     }
+    void Lean()
+    {
+        if (_lines++ == 0) _to.WriteLine("leaning: second fps longest-ms camera pictures ms-each sight people light page part watts cadence over busy steer trouble");
+        var j = foot.Leaner; var s = j.Shown; var n = bike.Now; int seen = Math.Max(0, j.Pictures - _pictures); _pictures = j.Pictures; var (over, busy) = j.Leans;
+        _to.WriteLine($"lean {++_second} {_frames / _since:0} {_longest * 1000:0} {(j.Watching ? "on" : "off")} {seen} {j.Took:0.0} {s.Sight} {s.People} {s.Light:0.00} {foot.Now} {j.Try?.Part.ToString() ?? "-"} {n.Watts:0} {n.Cadence:0} {over:0.00} {(busy ? 1 : 0)} {n.Steer:0.00} {j.Trouble}"); (_since, _frames, _longest) = (0, 0, 0);
+    }
     public void Dispose() => _to.Dispose();
 }
 
-/// <summary>The setup on one screen, and while jogging the red dot with a small stick figure. The camera's picture itself is never shown or handed to the screen.</summary>
+/// <summary>The setup on one screen, and while the camera is on the red dot with a small stick figure. The camera's picture itself is never shown or handed to the screen.</summary>
 sealed class FootScreen
 {
-    readonly OnFoot _foot; readonly Screen _on, _sign; readonly Element _ask, _go, _ring, _light; readonly Label _title, _help, _say, _advice; readonly Bar _part = new("bar-call foot-part"); readonly Figure _large, _small; readonly Label[] _steps = new Label[5];
+    readonly OnFoot _foot; readonly Screen _on, _sign; readonly Element _ask, _leanAsk, _go, _ring, _box; readonly Label? _head; readonly Label _title, _help, _say, _advice; readonly Bar _part = new("bar-call foot-part"); readonly Figure _large, _small; readonly Label[] _steps = new Label[5];
     static readonly string[] Names = ["Place", "Stand", "Jog", "Step aside", "Sprint"];
 
     public FootScreen(Stage stage, OnFoot foot)
     {
         _foot = foot;
         _on = stage.Screen(30, "Hud", "Rider"); _on.Shown = false;
-        var w = Ui.Window(_on, "foot", "Run on the spot", out _);
+        var w = Ui.Window(_on, "foot", "Run on the spot", out _head);
         _ask = Ui.Box(w, "foot-ask"); Ui.Text(_ask, "foot-title", Setup.Ask); Ui.Text(_ask, "foot-text", Setup.Promise); Ui.Text(_ask, "page-head", "Before you start");
         foreach (var s in Setup.Safety) Ui.Text(_ask, "foot-safe", s);
         var keys = Ui.Box(_ask, "foot-keys"); foreach (var (key, text) in new[] { ("Enter", "Yes, jogging"), ("M", "Yes, marching"), ("Esc", "Not now") }) { var k = Ui.Box(keys, "foot-key"); Ui.Key(k, key); Ui.Text(k, "foot-keytext", text); }
+        _leanAsk = Ui.Box(w, "foot-ask"); Ui.Text(_leanAsk, "foot-title", LeanTry.Ask); Ui.Text(_leanAsk, "foot-text", LeanTry.Promise); Ui.Text(_leanAsk, "page-head", "How it works");
+        foreach (var s in LeanTry.Tips) Ui.Text(_leanAsk, "foot-safe", s);
+        var yes = Ui.Box(_leanAsk, "foot-keys"); foreach (var (key, text) in new[] { ("Enter", "Yes, watch me lean"), ("Esc", "Not now") }) { var k = Ui.Box(yes, "foot-key"); Ui.Key(k, key); Ui.Text(k, "foot-keytext", text); }
         _go = Ui.Box(w, "foot-go"); var left = Ui.Box(_go, "foot-view"); _large = new(left, 520, 520, 9);
         var right = Ui.Box(_go, "foot-words"); var list = Ui.Box(right, "foot-steps"); for (int i = 0; i < _steps.Length; i++) _steps[i] = Ui.Text(list, "foot-step", Names[i]);
         _title = Ui.Text(right, "foot-title"); _help = Ui.Text(right, "foot-text"); right.Add(_part);
 
         _sign = stage.Screen(12, "Hud", "Rider"); _sign.Shown = false;
-        var box = Ui.Box(_sign, "eye"); _light = Ui.Box(box, "eye-dot"); Ui.Text(box, "eye-text", "Camera on"); _small = new(Ui.Box(box, "eye-view"), 96, 96, 3);
+        var box = _box = Ui.Box(_sign, "eye"); Ui.Box(box, "eye-dot"); Ui.Text(box, "eye-text", "Camera on"); _small = new(Ui.Box(box, "eye-view"), 96, 96, 3);
         _ring = Ui.Box(_sign, "eye-hold"); _say = Ui.Text(_sign, "eye-say"); _advice = Ui.Text(_sign, "eye-advice");
     }
 
     public void Frame()
     {
-        var j = _foot.Jogger; var s = j.Shown; bool page = _foot.Now != OnFoot.Page.None;
-        _on.Shown = page; _sign.Shown = j.Watching || j.Trouble != null && _foot.On;
-        Ui.On(_ask, "gone", _foot.Now != OnFoot.Page.Ask); Ui.On(_go, "gone", _foot.Now != OnFoot.Page.Setup);
+        var j = _foot.Jogger; bool leans = _foot.Leans; var s = leans ? _foot.Leaner.Shown : j.Shown; bool page = _foot.Now != OnFoot.Page.None, watching = j.Watching || _foot.Leaner.Watching;
+        _on.Shown = page; _sign.Shown = watching || j.Trouble != null && _foot.On || _foot.Advice != ""; if (page && _head != null) _head.Text = leans ? "Steer by leaning" : "Run on the spot";
+        Ui.On(_ask, "gone", _foot.Now != OnFoot.Page.Ask); Ui.On(_leanAsk, "gone", _foot.Now != OnFoot.Page.LeanAsk); Ui.On(_go, "gone", _foot.Now is not (OnFoot.Page.Setup or OnFoot.Page.LeanTry));
         if (_foot.Now == OnFoot.Page.Setup && j.Setup is { } u)
         {
             _title.Text = u.Title; _help.Text = j.Trouble ?? u.Help; _part.Set(u.Progress); _large.Show(s, j.Who.Mirrored);
-            for (int i = 0; i < _steps.Length; i++) { Ui.On(_steps[i], "done", i < (int)u.Part); Ui.On(_steps[i], "now", i == (int)u.Part); }
+            for (int i = 0; i < _steps.Length; i++) { _steps[i].Text = Names[i]; Ui.On(_steps[i], "done", i < (int)u.Part); Ui.On(_steps[i], "now", i == (int)u.Part); }
         }
-        if (!_sign.Shown) return;
-        Ui.On(_light, "gone", !j.Watching); _small.Show(s, j.Who.Mirrored);
-        string say = page ? "" : j.Trouble ?? (j.Step(0).Seen ? "" : Setup.Say(s.Sight)); _say.Text = say; Ui.On(_say, "gone", say == "");
+        if (_foot.Now == OnFoot.Page.LeanTry && _foot.Leaner.Try is { } t)
+        {
+            _title.Text = t.Title; _help.Text = _foot.Leaner.Trouble ?? (t.Unclear ? t.Help + " Enter: again. Esc: leave it off." : t.Help); _part.Set(t.Progress); _large.Show(s, false);
+            for (int i = 0; i < _steps.Length; i++) { _steps[i].Text = LeanTry.Names[i]; Ui.On(_steps[i], "done", i < (int)t.Part && !t.Unclear); Ui.On(_steps[i], "now", i == (int)t.Part); }
+        }
+        if (!_sign.Shown) return; Ui.On(_box, "gone", !watching);
+        _small.Show(s, !leans && j.Who.Mirrored);
+        string say = page || !_foot.On ? "" : j.Trouble ?? (j.Step(0).Seen ? "" : Setup.Say(s.Sight)); _say.Text = say; Ui.On(_say, "gone", say == "");
         _advice.Text = _foot.Advice; Ui.On(_advice, "gone", page || say != "" || _foot.Advice == "");
         Ui.On(_ring, "gone", page || s.HandsUp <= 0); _ring.Width = 220 * s.HandsUp;
     }
