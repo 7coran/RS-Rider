@@ -106,7 +106,7 @@ public sealed class BikeLink : IAsyncDisposable
     void Add(string address, string name)
     {
         // an address starts with the kind of radio it belongs to, when there is more than one
-        var radio = radios.FirstOrDefault(r => seen.TryGetValue(address, out var s) && s.radio == r) ?? radios.FirstOrDefault(r => address.StartsWith(r is Network.DirectRadio ? "net:" : "ble:")) ?? radios.FirstOrDefault();
+        var radio = radios.FirstOrDefault(r => seen.TryGetValue(address, out var s) && s.radio == r) ?? radios.FirstOrDefault(r => address.StartsWith(r switch { Network.DirectRadio => "net:", Ant.AntRadio => "ant:", _ => "ble:" })) ?? radios.FirstOrDefault();
         if (radio != null) devices.Add((new(address, name, radio), radio));
     }
 

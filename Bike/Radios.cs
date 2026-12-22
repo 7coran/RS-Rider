@@ -24,7 +24,7 @@ public static class Radios
             }
             catch (Exception e) { all.Add(new Missing("Bluetooth could not be started: " + (e.InnerException ?? e).Message)); }
         if (blue != null) all.Add(blue); else if (all.Count == 0) all.Add(new Missing("Bluetooth is only available on Windows 10 and later, with Rider.Bike.Windows.dll beside the game."));
-        all.Add(new DirectRadio());
+        all.Add(new DirectRadio()); all.Add(new Ant.AntRadio());
         return [.. all];
     }
     static Assembly? Beside(AssemblyLoadContext c, AssemblyName n) { var f = Path.Combine(AppContext.BaseDirectory, n.Name + ".dll"); return File.Exists(f) ? c.LoadFromAssemblyPath(f) : null; }
