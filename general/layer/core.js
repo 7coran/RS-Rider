@@ -3,14 +3,14 @@ const clampN = (v, a, b) => Math.min(b, Math.max(a, v)), turnTo = a => Math.atan
 class Ride {
   constructor(world) {
     this.world = world; const s = world.start || { x: 0, z: 0, heading: 0 };
-    Object.assign(this, { x: s.x, z: s.z, y: 0, heading: s.heading || 0, speed: 0, watts: 0, cadence: 0, crank: 0, grade: 0, turnRate: 0, lean: 0, distance: 0, climb: 0, time: 0, mass: 85, pace: 1, hills: 1, extra: 0, turnLeft: 0, idle: 9, trail: null, on: null, seek: false, near: null, nearIn: 0 });
+    Object.assign(this, { x: s.x, z: s.z, y: 0, heading: s.heading || 0, speed: 0, watts: 0, cadence: 0, crank: 0, grade: 0, turnRate: 0, lean: 0, distance: 0, climb: 0, time: 0, mass: 85, pace: 1, hills: 1, gap: 4, look: 7, reach: 1, extra: 0, turnLeft: 0, idle: 9, trail: null, on: null, seek: false, near: null, nearIn: 0 });
     this.input = { left: false, right: false, axis: 0 }; this.y = this.ground(this.x, this.z);
   }
   ground(x, z) { return this.world.heightAt ? this.world.heightAt(x, z) : 0; }
   turnAround() { if (this.on) this.on.dir *= -1; else { this.turnLeft = Math.PI; this.seek = false; } }
   setTrail(t) { // t: { name, loop, points: [[x, z], ...] }
     this.trail = this.on = this.near = null; if (!t || t.points.length < 2) return; const p = t.points, n = p.length, at = i => p[t.loop ? (i + n) % n : clampN(i, 0, n - 1)], X = [], Z = [];
-    for (let i = 0; i < (t.loop ? n : n - 1); i++) { const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)], k = Math.max(1, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / 4)); for (let j = 0; j < k; j++) { const u = j / k, f = q => .5 * (2 * b[q] + (c[q] - a[q]) * u + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * u * u + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * u * u * u); X.push(f(0)); Z.push(f(1)); } }
+    for (let i = 0; i < (t.loop ? n : n - 1); i++) { const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)], k = Math.max(1, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / this.gap)); for (let j = 0; j < k; j++) { const u = j / k, f = q => .5 * (2 * b[q] + (c[q] - a[q]) * u + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * u * u + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * u * u * u); X.push(f(0)); Z.push(f(1)); } }
     if (!t.loop) { X.push(p[n - 1][0]); Z.push(p[n - 1][1]); } let length = 0; for (let i = 1; i < X.length; i++) length += Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1]); this.trail = { name: t.name, loop: !!t.loop, X, Z, n: X.length, length }; this.seek = true;
   }
   idx(i) { const t = this.trail; return t.loop ? (i % t.n + t.n) % t.n : clampN(i, 0, t.n - 1); }
@@ -25,7 +25,7 @@ class Ride {
     }
     const f = this.on, far = i => Math.hypot(t.X[i] - this.x, t.Z[i] - this.z); for (let k = 0; k < 40; k++) { const j = this.idx(f.i + f.dir); if (j !== f.i && far(j) <= far(f.i)) f.i = j; else break; }
     if (!t.loop && (f.dir > 0 ? f.i >= t.n - 2 : f.i <= 1)) f.dir *= -1;
-    const q = this.idx(f.i + f.dir * Math.max(2, Math.round(clampN(go, 7, 45) / 4))); return clampN(turnTo(this.bearing(t.X[q], t.Z[q]) - this.heading) * 2.6, -max, max);
+    const q = this.idx(f.i + f.dir * Math.max(2, Math.round(clampN(go * this.reach, this.look, 45) / this.gap))); return clampN(turnTo(this.bearing(t.X[q], t.Z[q]) - this.heading) * 2.6, -max, max);
   }
   step(dt) {
     const I = this.input, axis = clampN((I.right ? 1 : 0) - (I.left ? 1 : 0) + I.axis, -1, 1), go = this.speed * this.pace; let want = 0; this.time += dt;
