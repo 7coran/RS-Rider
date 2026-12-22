@@ -30,6 +30,10 @@ sealed class Faces(string level, Folk folk)
     public (Sprite Picture, float X, float Z, float Scale)? Land()
     {
         string file = Path.Combine(level, "map.png"); if (!File.Exists(file)) return null;
-        float[] at = [.. File.ReadAllText(Path.ChangeExtension(file, ".txt")).Trim().Split(' ').Select(float.Parse)]; return (Sprites.Whole(file), at[0], at[1], at[2]);
+        float[] at = [.. File.ReadAllText(Path.ChangeExtension(file, ".txt")).Trim().Split(' ').Select(float.Parse)];
+        // beyond the edge of the world the camera saw only sky, and a map shows nothing there
+        var (pixels, w, h) = Sprites.Picture(file); uint sky = pixels[0]; static int Off(uint a, uint b, int k) => Math.Abs((int)(a >> k & 255) - (int)(b >> k & 255));
+        for (int i = 0; i < pixels.Length; i++) if (Off(pixels[i], sky, 0) + Off(pixels[i], sky, 8) + Off(pixels[i], sky, 16) < 7) pixels[i] = 0xFF0C0E10;
+        return (new(pixels, w, 0, 0, w, h), at[0], at[1], at[2]);
     }
 }

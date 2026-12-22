@@ -253,6 +253,6 @@ sealed partial class OldScreen
         if (P.Goal is { } g) { var at = To(new(g.At.X, g.At.Z)); C.Show(Art[P.Wish != null ? "map_flag" : "hint_arrow"], (int)at.X - (P.Wish != null ? 1 : 7), (int)at.Y - (P.Wish != null ? 13 : 26)); }
         { var at = To(new(P.Riding.At.X, P.Riding.At.Z)); var d = new Vector2(MathF.Sin(P.Riding.Yaw), -MathF.Cos(P.Riding.Yaw)); C.Disc((int)at.X, (int)at.Y, 5, 0); C.Disc((int)at.X, (int)at.Y, 4, Tint.White); C.Line(at, at + d * 10, 2, Tint.White); }
         C.Whole(); C.Edge(mx - 1, my - 1, mw + 2, mh + 2, 0x0E0E0C); { const string how = "Drag to look about, wheel to come closer, click a place to be led there"; int hw = D.Small.Wide(how) + 12; C.Fill(mx + (mw - hw) / 2, my + mh - 18, hw, 15, 0, 150); D.Middle(D.Small, how, mx, my + mh - 16, mw, Tint.White); }
-        if (P.Wish != null) D.Button(x + 12, y + 6, 90, 20, "Forget the way", false, "Forget", "the way", () => P.Lead((Spot?)null), D.Small);
+        if (P.Wish != null) D.Button(x + w - 122, y + 6, 90, 20, "Forget the way", false, "Forget", "the way", () => P.Lead((Spot?)null), D.Small);
     }
 }

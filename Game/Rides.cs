@@ -61,10 +61,11 @@ static class Rides
         return 0;
     }
 
-    /// <summary>`Rider chart -level DIR`: the level photographed from high above, for the minimap and the world map, south first. It goes into the level's folder, which never goes into git.</summary>
+    /// <summary>`Rider chart -level DIR`: the level photographed from high above (`-one X,Z,METRES,FILE` takes a single piece), for the minimap and the world map, south first. It goes into the level's folder, which never goes into git.</summary>
     public static int Chart(string[] args)
     {
         const int Side = 64, Dots = 4; (Renderer.Width, Renderer.Height) = (Side * Dots * 2, Side * Dots * 2); using var gpu = new Gpu(false, Start.Option(args, "-card"), 0, 0); var play = Start.Game([.. args, "-plain"], new KeyLegs(), null); var view = new View(gpu, play, 0);
+        if (Start.Option(args, "-one")?.Split(',') is { Length: 4 } one) { Save(one[3], view.Above(new(float.Parse(one[0]), 0, float.Parse(one[1])), float.Parse(one[2]), 90)); return 0; }
         float x0 = MathF.Floor(play.Roads.At.Min(a => a.X) - 24), z0 = MathF.Floor(play.Roads.At.Min(a => a.Z) - 24); int nx = (int)MathF.Ceiling((play.Roads.At.Max(a => a.X) + 24 - x0) / Side), nz = (int)MathF.Ceiling((play.Roads.At.Max(a => a.Z) + 24 - z0) / Side), w = nx * Side * Dots, h = nz * Side * Dots; var all = new byte[w * h * 4];
         for (int j = 0; j < nz; j++) for (int i = 0; i < nx; i++)
         {
