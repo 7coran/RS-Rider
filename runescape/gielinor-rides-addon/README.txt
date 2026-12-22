@@ -25,6 +25,15 @@ Page Up and Page Down turn 30 degrees, so a cheap slide clicker on the handlebar
 Steer off a route whenever you like. Ride back to the arrows to pick it up again, or press Back to route.
 On a route the height is known. In free roam, hold Lower or Higher until the wheels touch the ground.
 
+RACE YOURSELF
+Finish a route once and that ride becomes the one to beat. Next time a pale blue ghost rides it beside you, and the top of the screen shows how many seconds you are ahead or behind.
+Each map scale has its own best. Rides with "Test without bike" have a separate ghost and never replace a real one.
+
+GOBLIN CHASES
+On a route, after about half a minute, a goblin may run off up the road with your lunch. Ride about a quarter harder than your usual power for 15 seconds or so to catch it.
+It is measured against your own riding, so hills and fitness make no difference. On longer rides another comes every 3 to 5 minutes. "Test without bike" speeds up by itself so you can see one caught.
+Both can be switched off under Menu, Settings.
+
 MAKE A ROUTE
 Menu, Make a route. Ride along, set the ground height, and press "Add point here" at every bend and at the top and bottom of hills.
 Add checkpoints and harder stretches the same way, name it, and save it. "Save routes to file" makes a copy to hand over.

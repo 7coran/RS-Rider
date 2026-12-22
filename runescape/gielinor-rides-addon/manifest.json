@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "KICKR rides",
-  "version": "2.1",
+  "version": "2.2.1",
   "description": "Turns a smart trainer into a standard game controller for the page you switch it on for.",
   "permissions": ["activeTab", "scripting", "storage", "unlimitedStorage"],
   "background": { "service_worker": "background.js" },

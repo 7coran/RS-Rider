@@ -14,7 +14,7 @@ Ride a bike on a smart trainer through 3D worlds, with free steering. Pedalling 
 | `general/layer` | The ride layer: trainer, steering, cameras, rider, trails, triggers and history over any 3D world |
 | `general/controller` | Trainer gamepad, a browser add-on that makes the trainer look like a standard game controller to a web page |
 | `runescape/rs3-map-addon` | A browser add-on that pans the RuneApps RS3 map page as you pedal |
-| `runescape/gielinor-rides-addon` | A browser add-on for rides on the osrs.world map viewer: a Lumbridge to Varrock route and back, checkpoints, a drawn rider and large interiors to ride into |
+| `runescape/gielinor-rides-addon` | A browser add-on for rides on the osrs.world map viewer: a Lumbridge to Varrock route and back, checkpoints, a ghost of your best ride, goblin chases, a drawn rider and large interiors to ride into |
 
 `general` has no RuneScape content (its add-on only names the live game's sites to refuse to run there) and does not depend on `runescape`, so it can be split off by itself. `runescape` holds only our own code: no game or map files.
 The Gielinor rides add-on uses the ride layer's code from `general/layer`.
@@ -34,7 +34,7 @@ This writes to `general/dist`:
 - `tarrowmere.html` and `ride-layer.html`: open in Chrome or Edge on Windows. Press Connect trainer, or ride with simulated pedalling.
 - `trainer-gamepad.zip`: unzip it, open `chrome://extensions`, switch on Developer mode, press Load unpacked and choose the folder. Then press its toolbar button on a page that accepts a game controller. Allow file access for the add-on to try it on `test.html`.
 
-`python3 runescape/build.py` writes the Gielinor rides add-on to `runescape/dist/KICKR rides`. Load that folder the same way. Its [instructions](runescape/gielinor-rides-addon/README.txt) cover riding and making routes.
+`python3 runescape/build.py` writes the Gielinor rides add-on to `runescape/dist/KICKR rides`. Load that folder the same way. Its [instructions](runescape/gielinor-rides-addon/README.txt) cover riding and making routes. Its checks are in [tests](runescape/gielinor-rides-addon/tests/README.md).
 
 `runescape/rs3-map-addon` needs no build. Load the folder the same way, then open https://runeapps.org/apps/map/.
 
