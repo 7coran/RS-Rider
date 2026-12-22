@@ -35,6 +35,9 @@ static class Charms
         // nobody turns a thing into more than it is worth
         var rich = Of(99); foreach (var (r, n) in Spells.Of("high_alchemy").Costs) rich.Bag[r] = n; rich.Bag["bar7"] = 1; int coins = rich.Bag.GetValueOrDefault("coins"); Spells.Cast(rich, Spells.Of("high_alchemy"), "bar7"); Is(rich.Bag.GetValueOrDefault("coins") - coins <= Items.Of("bar7").Value && !rich.Bag.ContainsKey("bar7"), "alchemy makes money out of nothing");
 
+        // bags full of ore are no reason not to smelt
+        var full = Of(1); full.Bag.Clear(); while (full.Load + Items.Of("ore0").Weight <= full.Room) Hero.Add(full.Bag, "ore0", 1); int had = full.Bag["ore0"]; var a = new Adventure(full, new Dictionary<string, Quest>(), 3, null, null); a.Begin(Jobs.List.First(j => j.Out.Item == "bar0")); for (int i = 0; i < 60 * 60 && a.Work != null; i++) a.Step(new(0.8f, 85)); Is(full.Bag.GetValueOrDefault("bar0") > 0 && full.Bag.GetValueOrDefault("ore0") < had, "full bags of ore can't be smelted");
+
         // kept in the save
         var keeps = Of(70); Prayers.Switch(keeps, "piety"); keeps.PrayerLeft = 12.5f; keeps.HomeAt = 321; keeps.Seconds = 400; var back = Save.Read(Save.Text(keeps)); Is(back.Praying.SetEquals(["piety"]) && back.PrayerLeft == 12.5f && back.HomeAt == 321, "a save loses prayers or the way home");
     }

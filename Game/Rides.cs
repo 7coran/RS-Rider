@@ -150,15 +150,24 @@ static class Rides
         using var f = File.Create(file); new ImageWriter().WritePng(pixels, (int)Renderer.Width, (int)Renderer.Height, ColorComponents.RedGreenBlueAlpha, f);
     }
 
-    /// <summary>`Rider`: the game itself. Keys: W and S more and less, Space sprint, C coast, A and D steer, Enter, Backspace, Down turns round, Up, Tab. J jogs in front of the camera, Shift and J measures anew. `-note FILE` keeps a diary of a jogging try-out, `-free` doesn't wait for the screen.</summary>
+    /// <summary>How many pixels the first screen has.</summary>
+    static unsafe (uint, uint) Screens()
+    {
+        if (!SDL3.SDL_InitSubSystem(SDL_InitFlags.SDL_INIT_VIDEO)) return (1920, 1080);
+        var mode = SDL3.SDL_GetDesktopDisplayMode(SDL3.SDL_GetPrimaryDisplay()); return mode == null ? (1920, 1080) : ((uint)(mode->w * mode->pixel_density) & ~1u, (uint)(mode->h * mode->pixel_density) & ~1u);
+    }
+
+    /// <summary>`Rider`: the game itself, on the whole screen; `-window` keeps it in a window. Keys: W and S more and less, Space sprint, C coast, A and D steer, Enter, Backspace, Down turns round, Up, Tab. J jogs in front of the camera, Shift and J measures anew. `-note FILE` keeps a diary of a jogging try-out, `-free` doesn't wait for the screen.</summary>
     public static int Window(string[] args)
     {
         string home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RS Rider"), save = Start.Option(args, "-save") ?? Path.Combine(home, "rider.save");
-        using var window = new Window("RS Rider", 1600, 900, args.Contains("-full"), !args.Contains("-free")) { OwnEscape = true, Free = true };
+        string self = Path.Combine(home, "person.json"); var person = Person.Load(self); if (args.Contains("-full")) person.Wants.Whole = true; if (args.Contains("-window")) person.Wants.Whole = false;
+        var (wide, high) = Screens(); bool small = high < 1160; using var window = new Window("RS Rider", small ? 1600 : 1920, small ? 900 : 1080, person.Wants.Whole, !args.Contains("-free")) { OwnEscape = true, Free = true };
+        // the picture is as large as the screen, or half as large on a very fine one, so that the interface keeps whole pixels
+        (Renderer.Width, Renderer.Height) = !person.Wants.Whole || high < 700 ? (small ? 1600u : 1920u, small ? 900u : 1080u) : high > 1650 ? (wide / 2, high / 2) : (wide, high);
         var needs = Sapien.Engine.Window.Needs();
         using var gpu = new Gpu(false, Start.Option(args, "-card"), needs.names, needs.count);
         window.Attach(gpu);
-        string self = Path.Combine(home, "person.json"); var person = Person.Load(self);
         var legs = new KeyLegs(); var play = Start.Game(args, legs, save, person);
         using var foot = new OnFoot(play.Bike, Path.Combine(home, "jog.json"));
         using var note = Start.Option(args, "-note") is { } to ? new FootNote(to, foot, play.Bike) : null;
@@ -167,7 +176,7 @@ static class Rides
         using var noise = new Noise(play, Path.Combine(Start.Content, "sound")); if (!args.Contains("-silent")) noise.Open();
         void Remember() => (person with { Wants = wants, Kilograms = play.Bike.Rider.Kilograms, Ftp = play.Bike.Rider.Ftp, Mode = begin.At, Bike = play.Bike.Settings }).Save(self);
         void Leave() { play.Training.End(); play.Keep(); Remember(); begin.Show(); }
-        void Want() { noise.Volume(wants.Volume); (play.Game.Hard, play.Game.EatsAlone) = (wants.Hard, wants.EatsAlone); }
+        void Want() { noise.Volume(wants.Volume); window.Full = wants.Whole; (play.Game.Hard, play.Game.EatsAlone) = (wants.Hard, wants.EatsAlone); }
         Want(); screen.Changed = () => { Want(); Remember(); }; screen.Leaves = Leave;
         var clock = Stopwatch.StartNew(); double was = 0;
         while (!window.Closed)

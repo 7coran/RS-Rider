@@ -50,7 +50,8 @@ sealed partial class OldScreen
         for (int u = 0; u < FireW; u++) { float m = 1 - MathF.Abs(u - FireW / 2f) / (FireW / 2f); heat[(FireH - 1) * FireW + u] = (byte)(m > 0.12f && Next() % 100 < 74 ? 170 + Next() % 86 : 0); }
         for (int v = 0; v < FireH - 1; v++) for (int u = 1; u < FireW - 1; u++)
         {
-            int b = (v + 1) * FireW + u, b2 = Math.Min(FireH - 1, v + 2) * FireW + u; int sum = heat[b - 1] + heat[b] * 2 + heat[b + 1] + heat[b2]; int t = sum / 5 - (int)(Next() % 100 < 58 ? 1 + Next() % 3 : 0); heat[v * FireW + Math.Clamp(u + (int)(Next() % 3) - 1, 0, FireW - 1)] = (byte)Math.Clamp(t, 0, 255);
+            // taken from beside where it goes, never put there: what is written twice would lean to one side
+            int from = Math.Clamp(u + (int)(Next() % 3) - 1, 1, FireW - 2), b = (v + 1) * FireW + from, b2 = Math.Min(FireH - 1, v + 2) * FireW + from; float up = 1 - v / (float)FireH, mid = FireW / 2f + MathF.Sin((float)_clock * 5 + v * 0.05f + x) * 16 * up, side = MathF.Abs(u - mid) / (FireW / 2f) - (1 - up * 1.05f) * (0.82f + 0.18f * MathF.Sin((float)_clock * 9 + v * 0.11f + u * 0.16f)); int edge = side > 0 ? (int)(side * 11) + 1 : 0; int sum = heat[b - 1] + heat[b] * 2 + heat[b + 1] + heat[b2]; int t = sum / 5 - (int)(Next() % 100 < 58 ? 1 + Next() % 3 : 0) - edge; heat[v * FireW + u] = (byte)Math.Clamp(t, 0, 255);
         }
         for (int v = 0; v < FireH; v++) for (int u = 0; u < FireW; u++) { int t = heat[v * FireW + u]; if (t < 14) continue; int r = Math.Min(255, 60 + t * 3), g = Math.Clamp((t - 60) * 2, 0, 235), b = Math.Clamp((t - 170) * 3, 0, 170); C.Blend(x + u, y + v, r << 16 | g << 8 | b, Math.Min(255, t * 5)); }
     }

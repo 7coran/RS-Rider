@@ -66,7 +66,7 @@ public sealed class Robot(Play play, KeyLegs legs)
         {
             string what = wish.What == "make" ? "smelt" : wish.What;
             play.Wish = play.Roads.Spots.First(s => s.What == what);
-            if (g.Work is { } job && job.Job.Id.StartsWith(what) && job.Made >= wish.Count) { Did($"{what} {job.Made}"); Wishes.Dequeue(); play.Bike.Press(Press.Back); }
+            if (g.Work is { } job && job.Job.Id.StartsWith(what) && job.Made >= wish.Count) { Did($"{what} {job.Made}"); Wishes.Dequeue(); play.Bike.Press(Press.Back); _next = play.Time + 2; }
         }
         if (Wishes.Count == 0 && g.Doing == Doing.Working && play.Time > _next && !(play.Goal is { Kind: "job" } on && g.Work!.Job.Id.StartsWith(on.What))) { play.Bike.Press(Press.Back); _next = play.Time + 2; }
         if (g.Doing == Doing.Hunting && play.Time > _next && play.Goal is not { Kind: "job", What: "hunt" }) { play.Bike.Press(Press.Back); _next = play.Time + 2; }

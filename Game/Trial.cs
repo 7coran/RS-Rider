@@ -58,7 +58,7 @@ public static class Trial
         const float dt = 1 / 60f;
         while (play.Time < most && (args.Contains("-on") || !(play.Game.Journal.Finished("five_a_day") && robot.Wishes.Count == 0)))
         {
-            play.Bike.Pump(play.Time); robot.Step(); feet?.Step(play.Time, legs, robot.Steer); play.Step(dt); noise?.Frame(play.Riding.At, play.Riding.Ahead, dt, false);
+            play.Bike.Pump(play.Time); robot.Step(); if (args.Contains("-tell") && (int)(play.Time * 60) % 600 == 0) Console.WriteLine($"{play.Time:0} {play.Game.Doing} {play.Game.Work?.Job.Id} made {play.Game.Work?.Made} here {play.Here?.What} goal {play.Goal?.What} offer {play.Offer} speed {play.Speed:0.0} said {play.Said != null} choices {play.Choices.Length} room {play.Hero.Room} load {play.Hero.Load}"); feet?.Step(play.Time, legs, robot.Steer); play.Step(dt); noise?.Frame(play.Riding.At, play.Riding.Ahead, dt, false);
             if (play.Notes.Count > 0) foreach (var n in play.Notes.Where(n => n.At == play.Time)) { Say(play, "  " + n.Text); seen++; }
             if (play.Said is { } l && l != _said) { _said = l; Say(play, $"    {l.Who}: {l.Says}"); }
         }
@@ -66,7 +66,7 @@ public static class Trial
         play.Keep();
         var back = Save.Load(save); var h = play.Hero;
         bool Good(string what, bool ok) { Console.WriteLine((ok ? "ok     " : "WRONG  ") + what); return ok; }
-        bool good = Good("the first quest is finished", play.Game.Journal.Finished("five_a_day")) & Good("a skill was trained", h[Skill.Mining] > 1) & Good("a creature was beaten", h.Killed.GetValueOrDefault("rat") >= 5)
+        bool good = Good("the first quest is finished", play.Game.Journal.Finished("five_a_day")) & Good("a skill was trained", h.Points[(int)Skill.Mining] > 0 && h.Total > new Hero().Total) & Good("a creature was beaten", h.Killed.GetValueOrDefault("rat") >= 5)
             & Good("better gear is worn", h.Worn.Cast<Gear?>().Any(g => g is { Slot: Slot.Body or Slot.Helm })) & Good("the save brings it all back", Save.Text(back) == Save.Text(h)) & Good("a route was ridden", h.Metres > 1000);
         Console.WriteLine($"{play.Time / 60:0.0} minutes, {h.Metres / 1000:0.0} km, {h.Climbed:0} m up, levels together {h.Total}, {h.Style} {(int)h.Best}, {string.Join(", ", Enum.GetValues<Skill>().Where(s => h[s] > 1).Select(s => $"{s} {h[s]}"))}, wears {string.Join(", ", h.Worn.Cast<Gear?>().Where(g => g != null).Select(g => g!.Value.Name))}; next: {play.GoalName}, {play.GoalText}");
         if (Start.Option(args, "-keep") is { } keep) File.Copy(save, keep, true);

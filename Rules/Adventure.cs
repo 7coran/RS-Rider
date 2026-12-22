@@ -304,7 +304,8 @@ public sealed partial class Adventure
         var w = Work!; var job = w.Job;
         bool supplied = true;
         foreach (var (i, n) in job.In) supplied &= Hero.Has(i) >= n;
-        bool full = job.Out.Count > 0 && Hero.Load + Items.Of(job.Out.Item).Weight * job.Out.Count > Hero.Room;
+        // what goes into it leaves the bags: whoever carries nothing but ore can still smelt
+        bool full = job.Out.Count > 0 && Hero.Load - job.In.Sum(i => Items.Of(i.Item).Weight * i.Count) + Items.Of(job.Out.Item).Weight * job.Out.Count > Hero.Room;
         double before = w.Points; bool was = w.In;
         bool made = w.Step(p, worth * (1 + (Hero.Smooth - 1) * w.Groove), supplied && !full, 1 + Hero.Gift(job.Skill, Gift.Speed) + Hero.Has(Boon.Speed));
         Learn(job.Skill, (w.Points - before) * (job.Skill == Skill.Prayer ? 1 + Hero.Gift(Skill.Prayer, Gift.Bones) + Home.Pews(Hero.Grade("chapel")) : 1));

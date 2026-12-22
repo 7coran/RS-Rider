@@ -6,7 +6,7 @@ using Sapien.Interface;
 namespace Rider.Game.Old;
 
 /// <summary>What the rider set in the settings tab. Kept with the person, not with the character.</summary>
-public sealed class Wants { public float Volume { get; set; } = 1; public float Hard { get; set; } = 1; public bool EatsAlone { get; set; } = true; public bool ClearChat { get; set; } public bool Numbers { get; set; } = true; }
+public sealed class Wants { public float Volume { get; set; } = 1; public float Hard { get; set; } = 1; public bool EatsAlone { get; set; } = true; public bool ClearChat { get; set; } public bool Numbers { get; set; } = true; public bool Whole { get; set; } = true; }
 
 /// <summary>The fourteen tabs of the side panel, as they lie in two rows.</summary>
 public enum Tab { Combat, Skills, Quests, Inventory, Worn, Prayer, Magic, Company, People, Rider, Logout, Settings, Emotes, Workouts }
@@ -14,7 +14,7 @@ public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, P
 
 /// <summary>
 /// The whole interface over the ride, built and working as Old School RuneScape's: the stone panel with its tabs, the chatbox, the minimap with its orbs, a
-/// menu under the right mouse button. It paints on a <see cref="Desk"/> of 540 lines and decides nothing of the game itself. Parts: Side (the tabs), Chat, Round
+/// menu under the right mouse button. It paints on a <see cref="Desk"/> of 540 lines or a few more and decides nothing of the game itself. Parts: Side (the tabs), Chat, Round
 /// (minimap and orbs), Over (what lies over the world), Panes (windows).
 /// </summary>
 sealed partial class OldScreen
@@ -32,7 +32,8 @@ sealed partial class OldScreen
     public OldScreen(Gpu gpu, Stage stage, Flats flats, Play play, Ground land, Folk? folk, Wants wants, int inFlight)
     {
         (P, _land, _folk, _wants) = (play, land, folk, wants);
-        int high = 540, wide = (int)(high * Renderer.Width / Renderer.Height) & ~1;
+        // whole pixels wherever it can be: 540 lines on 1080 or 2160, 720 on 1440; only what lies between is stretched
+        int times = Math.Max(1, (int)((Renderer.Height + 20) / 540)), high = (int)Renderer.Height / times is var h and <= 800 ? h : 540, wide = (int)(high * Renderer.Width / Renderer.Height) & ~1;
         D = new(Path.Combine(AppContext.BaseDirectory, "look", "osrs"), wide, high); C = D.C;
         _glass = new(gpu, stage, flats, C, 10, inFlight);
         foreach (var s in play.Roads.Spots) _stand[s] = land.Beside(s).At + Vector3.UnitY * land.Tall(s);
