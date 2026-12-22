@@ -84,13 +84,25 @@ sealed class Hours(Renderer renderer, Sapien.Engine.Way way, Roads roads)
         s_night = new(Towards(-30, 48), L(0.50f, 0.62f, 0.95f, 0.42f), L(0.34f, 0.40f, 0.56f, 0.55f), L(0.10f, 0.13f, 0.24f, 0.6f), 1);
     Light _now; bool _set; Hour _was; readonly List<Vector3> _posts = [.. roads.All.SelectMany(r => r.Points.Where((_, i) => i % 26 == 8)).Where(p => p.Z < roads.WildFrom)];
 
+    // the finished level: the day it was made for, and three hours that keep its colours but move the sun
+    readonly Mood? _made = renderer.Fine?.Mood; Mood? _mood;
+    Mood Fine(Hour hour) => hour switch
+    {
+        Hour.Dawn => _made! with { SunWay = Towards(80, 9), Haze = 1.6f, FogThick = 0.005f, FogColour = new(1, 0.95f, 0.92f), Clouds = 0.35f },
+        Hour.Dusk => _made! with { SunWay = Towards(-75, 6), Haze = 2, FogThick = 0.003f, FogColour = new(1, 0.93f, 0.86f), Clouds = 0.5f },
+        // bright enough to see the road by the moon alone, dark enough that a lamp is worth riding to
+        Hour.Night => _made! with { SunWay = Towards(150, -35), MoonWay = Towards(-30, 48), MoonPower = new(0.30f, 0.38f, 0.58f), Stars = 0.5f, NightGlow = new(0.010f, 0.014f, 0.028f), Clouds = 0.2f, ExposeHigh = 5 },
+        _ => _made!,
+    };
+
     /// <summary>Hands the light over at once at a cut, otherwise within some seconds.</summary>
     public void Frame(Hour hour, Vector3 rider, Vector3 ahead, float dt, bool cut)
     {
         var want = hour switch { Hour.Dawn => s_dawn, Hour.Dusk => s_dusk, Hour.Night => s_night, _ => _day }; float part = !_set || cut ? 1 : MathF.Min(1, dt * 0.5f);
         if (!_set) _now = want;
         // the sun itself jumps while it is hardly to be seen changing: a wandering one would have every shadow drawn anew each frame
-        if (hour != _was || !_set) { _was = hour; _now = _now with { Sun = want.Sun }; renderer.SunChanged(); }
+        if (hour != _was || !_set) { _was = hour; _now = _now with { Sun = want.Sun }; if (_made != null) _mood = Fine(hour); renderer.SunChanged(); }
+        if (_mood != null) renderer.Fine!.Mood = _mood;
         _set = true;
         _now = new(_now.Sun, Vector3.Lerp(_now.SunColour, want.SunColour, part), Vector3.Lerp(_now.Around, want.Around, part), Vector3.Lerp(_now.Sky, want.Sky, part), _now.Lamps + (want.Lamps - _now.Lamps) * part);
         renderer.PlainLight(_now.Sun, _now.SunColour, _now.Around, _now.Sky);
