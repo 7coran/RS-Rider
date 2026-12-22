@@ -60,7 +60,7 @@ static class Rides
         return 0;
     }
 
-    /// <summary>`Rider film-route OUT ID -at 5,20,50`: somebody rides one route, and the named percents of it become pictures. "list" and "end" are the list before it and the finish. "-foot" jogs, "-twice" rides against a ghost.</summary>
+    /// <summary>`Rider film-route OUT ID -at 5,20,50`: somebody rides one route, and the named percents of it become pictures. "list" and "end" are the list before it and the finish, "bag", "coins" and "mud" the first of them on the way. "-foot" jogs, "-twice" rides against a ghost.</summary>
     public static int FilmRoute(string[] args)
     {
         string dir = args[1]; Directory.CreateDirectory(dir);
@@ -82,7 +82,12 @@ static class Rides
         var want = (Start.Option(args, "-at") ?? "list,30").Split(',').ToList();
         if (args.Contains("-twice")) { play.Routes.Begin(r); while (play.Routes.Last == null) Once(); }
         if (want.Remove("list")) { play.Menu.Open(); while (play.Menu.List[play.Menu.At] != r) play.Menu.Press(Press.Right); Take("list"); play.Menu.Close(); }
-        bool end = want.Remove("end"); play.Routes.Begin(r); play.Routes.Last = null;
+        bool end = want.Remove("end"); var things = new[] { "bag", "coins", "mud" }.Where(want.Remove).ToList(); play.Routes.Begin(r); play.Routes.Last = null;
+        while (things.Count > 0 && play.Routes.Last == null)
+        {
+            Once(); if (play.Routes.Now != RouteRide.Stage.On) continue; float m = play.Routes.Metres;
+            if (things.Find(t => t == "mud" ? play.Routes.Track!.On(Lies.Mud, m - 4) != null : play.Routes.Ahead(13).Any(f => f.At > m + 9 && f.Item == "coins" == (t == "coins"))) is { } seen) { things.Remove(seen); Take(seen); }
+        }
         foreach (float at in want.Select(float.Parse).Order()) { while (play.Routes.Last == null && (play.Routes.Now != RouteRide.Stage.On || play.Routes.Metres < at / 100 * play.Routes.Track!.Length)) Once(); Take($"{at:00}"); }
         if (end) { while (play.Routes.Last == null) Once(); Take("end"); }
         return 0;

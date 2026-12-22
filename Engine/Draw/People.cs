@@ -54,6 +54,7 @@ sealed partial class People
         public Beast.Memory Beast;
         public Beast.State Does;
         public float Size;
+        public uint Paint = Scene.None;
         public State State;
         public Held Left, Right;
         public bool Prize;
@@ -171,6 +172,9 @@ sealed partial class People
         Change(i);
     }
 
+    /// <summary>One material over all of somebody, for ghosts; <see cref="Scene.None"/> gives them their own back.</summary>
+    public void Paint(int i, uint material) { if (_all[i].Paint == material) return; _all[i].Paint = material; Change(i); }
+
     void Change(int i) { if (_all[i].Changed) return; _all[i].Changed = true; _changed.Enqueue(i); Asked++; }
 
     /// <summary>Puts all changes into the scene's lists at once: before the renderer is made, which takes them whole.</summary>
@@ -214,6 +218,7 @@ sealed partial class People
         void Put(Span<Placed> objects, Span<Bounds> bounds, Shape s, uint material, uint levels, uint bones, uint bone = 0)
         {
             if (k == _pieces) return;
+            if (p.Paint != Scene.None) material = p.Paint;
             ref var o = ref objects[k];
             (o.Clusters, o.ClusterCount, o.Triangles, o.TriangleCount, o.Material, o.Bones) = (s.Clusters, s.ClusterCount, s.Triangles, s.TriangleCount, material, bones + bone);
             bool holes = Scene.MayHaveHoles(_scene.Materials[(int)material]);
