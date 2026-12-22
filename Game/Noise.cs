@@ -10,7 +10,7 @@ namespace Rider.Game;
 /// </summary>
 sealed class Noise : IDisposable
 {
-    readonly Play _play; readonly SoundEngine _sound; readonly Vector3? _church; float _until, _steps, _work, _warned; bool _sheet; int _coins; double _gain, _bell = 600; Offer _offer; Blow _blow;
+    readonly Play _play; readonly SoundEngine _sound; readonly Vector3? _church; float _until, _steps, _work, _warned; bool _sheet; int _coins; double _bell = 600; Offer _offer; Blow _blow;
     enum Offer : byte { None, Something }
 
     public Noise(Play play, string content)

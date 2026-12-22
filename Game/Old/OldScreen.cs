@@ -25,7 +25,7 @@ sealed partial class OldScreen
     /// <summary>Back to the first page, and somebody makes a gesture.</summary>
     public Action? Leaves; public Action<string>? Emote; public Action? Changed;
 
-    public Tab Tab = Tab.Inventory; public Pane Pane; Hand _hand; double _clock, _painted = -1; Eye _eye; int _seen = -1;
+    public Tab Tab = Tab.Inventory; public Pane Pane; Hand _hand; double _clock, _painted = -1; Eye _eye;
     /// <summary>Where the foe of a fight stands and how tall they are, told by whoever draws them.</summary>
     public (Vector3 At, float Tall)? Foe;
 

@@ -31,7 +31,7 @@ public sealed class Robot(Play play, KeyLegs legs)
     /// <summary>"mine 10": the spot's work, and how many pieces; "make": whatever the smithy offers.</summary>
     public readonly Queue<(string What, int Count)> Wishes = [];
     public Action<string> Did = _ => { };
-    double _next, _around = -100; int _made; string _doing = "";
+    double _next, _around = -100; string _doing = "";
 
     /// <summary>Somebody else moves the body, and steers with it.</summary>
     public bool OnFoot; public float Steer { get; private set; }
@@ -77,6 +77,6 @@ public sealed class Robot(Play play, KeyLegs legs)
         if (play.Offer.StartsWith("Make ") && !quest && Wishes.TryPeek(out var make) && make.What == "make") Wishes.Dequeue();
         if (play.Offer != _doing) Did(_doing = play.Offer);
         play.Bike.Press(Press.Ok);
-        _next = play.Time + 2; _made = 0;
+        _next = play.Time + 2;
     }
 }
