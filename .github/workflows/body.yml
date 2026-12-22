@@ -1,0 +1,18 @@
+# The nets and the camera part load other files on Windows than here, so both are tried there. By hand, or when they change.
+name: Body on Windows
+on:
+  workflow_dispatch:
+  push:
+    paths: ["Body/Eyes/**", "Body/Rider.Body.csproj", ".github/workflows/body.yml"]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "10.0.x" }
+      - run: dotnet run -c Release --project Tests/Body -- cameras
+      - run: dotnet run -c Release --project Tests/Body

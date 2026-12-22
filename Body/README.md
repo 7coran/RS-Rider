@@ -27,6 +27,6 @@ link.Body = jogger;                                        // link.Body = null a
 **Why these nets.** Seven trackers on eight clips of real workouts, against RTMPose-x as the measure (ms a picture on two threads of a 2.1 GHz server core; share of pictures with the right leg up; steps found in poor light):
 RTMPose-s 12 ms, 99.5 %; RTMPose-m 32 ms, 99.7 %; DWPose-t 14 ms, 88 %; DWPose-s 16 ms, 97 %; MoveNet Lightning 9 ms, 99.1 % but loses half the steps in the dark; MoveNet Thunder 20 ms, 100 %, the same; BlazePose full 18 ms, 89 %. Only timed: RTMO-t 57 ms, YOLO26n 63 ms, RTMO-s 132 ms, all too dear because they look at the whole picture.
 
-**Known limits.** Feet that hardly leave the floor (under about three centimetres) are not steps. Skipping with both feet together, squats and jumping jacks are not steps either. Never tried yet: a real camera on a real PC, see `SdlCamera`.
+**Known limits.** Feet that hardly leave the floor (under about three centimetres) are not steps. A room so dark that a person can hardly be made out loses steps: with films darkened by hand, two clips of eight lost a third or more (30 to 21, 32 to 9), the others up to a fifth. Skipping with both feet together, squats and jumping jacks are not steps either. Never tried yet: a real camera on a real PC, see `SdlCamera`.
 
-Tests: `dotnet run -c Release --project Tests/Body`. With films of your own: `... films OUT FILE@from+seconds`, then `... tracks OUT/*.bin`.
+Tests: `dotnet run -c Release --project Tests/Body`; `... cameras` lists the cameras and turns none on. The workflow "Body on Windows" runs both there. With films of your own: `... films OUT FILE@from+seconds`, then `... tracks OUT/*.bin`.
