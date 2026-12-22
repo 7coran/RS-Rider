@@ -125,7 +125,14 @@ public sealed class Journal(Hero hero, IReadOnlyDictionary<string, Quest> all)
 {
     public IReadOnlyDictionary<string, Quest> All => all;
     public bool Finished(string id) => hero.Quests.TryGetValue(id, out int s) && s < 0;
-    public bool Open(Quest q) => !hero.Quests.ContainsKey(q.Id) && hero.Seals >= q.Seals && q.After.All(Finished) && q.Needs.All(n => hero[n.Skill] >= n.Level);
+    public bool Open(Quest q) => Known(q) && Hardest(q) <= hero.Best + 3;
+    bool Known(Quest q) => !hero.Quests.ContainsKey(q.Id) && hero.Seals >= q.Seals && q.After.All(Finished) && q.Needs.All(n => hero[n.Skill] >= n.Level);
+    /// <summary>The level of the hardest foe in it. Nobody offers a job that would only get the rider killed.</summary>
+    static int Hardest(Quest q) => q.Steps.Where(s => s.Aim == Aim.Kill).Select(s => Foes.Of(s.What).Level).DefaultIfEmpty(0).Max();
+    /// <summary>What would be offered if the rider fought a little better, the story first, and the fighting level it takes.</summary>
+    public (Quest Quest, int Level)? Soon => all.Values.Where(q => Known(q) && !Open(q)).OrderBy(q => (q.Sort != Sort.Story, q.Tier)).Select(q => ((Quest, int)?)(q, Hardest(q) - 3)).FirstOrDefault();
+    /// <summary>What to offer next, of everything or of what one person has: the story as soon as it can go on, then the easiest.</summary>
+    public Quest? Next(string? giver = null) => all.Values.Where(q => (giver == null || q.Giver == giver) && Open(q)).MinBy(q => (q.Sort != Sort.Story, q.Tier, q.Sort));
     /// <summary>Quest points of all that is finished.</summary>
     public int Points => all.Values.Where(q => Finished(q.Id)).Sum(q => q.Points);
     public IEnumerable<(Quest Quest, Step Step, int Count)> Running

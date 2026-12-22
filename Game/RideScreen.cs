@@ -87,7 +87,7 @@ sealed class RideScreen
         Ui.On(_gauge, "quiet", g.Work == null); Ui.On(_band, "gone", g.Work == null); Ui.On(_groove, "gone", g.Work == null);
 
         _goalName.Text = p.GoalName; _goal.Text = p.GoalText;
-        _far.Text = g.Doing != Doing.Riding || p.Goal == null || p.Riding.Goal == null ? "" : p.Riding.GoalBehind ? "It's behind you: press Down to turn round" : $"{(int)(p.Riding.Goal[p.Riding.Node] + p.Riding.ToNext) / 10 * 10} m";
+        _far.Text = g.Doing != Doing.Riding || p.Goal == null || p.Riding.Goal == null ? "" : p.Riding.GoalBehind ? "It's behind you: press Down to turn round" : $"{(int)(p.Riding.GoalFar) / 10 * 10} m";
 
         var f = g.Fight; var c = g.Chase;
         Ui.On(_body, "gone", f == null);

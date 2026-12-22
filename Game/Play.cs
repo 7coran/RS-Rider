@@ -159,6 +159,7 @@ public sealed class Play
             Tell(sold > 0 ? $"Banked. The loot sold for {sold} coins" : "Banked", 1);
             return;
         }
+        if (near == Goal && near.Kind != "foe") (_again, Offer) = (null, null);   // who is waited for comes before another round
         if (Offer != null || near == _left) return;
         Offer = Offered(near);
     }
@@ -214,7 +215,7 @@ public sealed class Play
         int before = Game.News.Count;
         foreach (var (q, step, _) in Game.Journal.Running.ToArray()) if (step.Aim == Aim.Bring && q.Giver == s.What) Game.Tell(Aim.Bring, step.What);
         if (Game.News.Count == before) Game.Tell(Aim.Talk, s.What);
-        if (Game.News.Count == before && Game.Journal.All.Values.Where(q => q.Giver == s.What && Game.Journal.Open(q)).MinBy(q => q.Tier) is { } fresh)
+        if (Game.News.Count == before && Game.Journal.Next(s.What) is { } fresh)
         {
             Game.Journal.Begin(fresh); Tell("New quest: " + fresh.Name, 2);
             Game.Tell(Aim.Talk, s.What);
@@ -265,15 +266,28 @@ public sealed class Play
             Goal = s.Aim switch
             {
                 Aim.Talk => Find("talk", s.What), Aim.Kill => Find("foe", s.What), Aim.Hold => Find("job", Jobs.List.First(j => j.Skill.ToString() == s.What).Id.TrimEnd('0')),
-                Aim.Bring when Hero.Has(s.What) >= s.Count => Find("talk", q.Giver), Aim.Make => Find("job", Jobs.List.First(j => j.Out.Item == s.What).Id.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7')), _ => null,
+                Aim.Bring when Hero.Has(s.What) >= s.Count => Find("talk", q.Giver), Aim.Make => Find("job", Jobs.List.First(j => j.Out.Item == s.What).Id.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7')), Aim.Climb => Roam(false), Aim.Chase => Roam(true), Aim.Ride => Place(Array.IndexOf(Roads.Nodes, s.What)), _ => null,
             };
             if (s.Aim == Aim.Bring && Hero.Has(s.What) < s.Count) GoalText = $"{s.Short} ({Hero.Has(s.What)}/{s.Count})";
             else if (s.Count > 1 && s.Aim != Aim.Bring) GoalText += $" ({n}/{s.Count}{(s.Aim == Aim.Hold ? " s" : "")})";
             break;
         }
-        if (GoalName == "" && Wish == null && Game.Journal.All.Values.Where(q => Game.Journal.Open(q)).MinBy(q => q.Tier) is { } fresh && Find("talk", fresh.Giver) is { } who) (GoalName, GoalText, Goal) = ("Somebody needs you", who.Say, who);
+        if (GoalName == "" && Wish == null && Game.Journal.Next() is { } fresh && Find("talk", fresh.Giver) is { } who) (GoalName, GoalText, Goal) = ("Somebody needs you", who.Say, who);
+        if (GoalName == "" && Wish == null && Game.Journal.Soon is { } soon && Foes.List.Where(f => !f.Boss && f.Level <= Hero.Best + 1 && Game.MayFight(f) && Find("foe", f.Id) != null).MaxBy(f => f.Level) is { } prey)
+            (GoalName, GoalText, Goal) = ("Get stronger", $"Fighting level {soon.Level} opens {soon.Quest.Name}", Find("foe", prey.Id));
         if (Wish != null) (GoalName, GoalText, Goal) = ("Way to", Wish.Say, Wish);
-        if (Goal != was || Riding.Goal == null != (Goal == null)) Riding.Goal = Goal == null ? null : Roads.Far(Roads.Nearest(Goal.At));
+        if (Goal != was || Riding.Goal == null != (Goal == null)) Riding.Lead(Goal?.At);
+    }
+    /// <summary>A junction to ride to. Nothing is offered there.</summary>
+    Spot? Place(int node) => node < 0 ? null : new("", "place", "", Roads.At[node], 0, "");
+    int _roam = -1;
+    /// <summary>Up the highest hill and down again, or from one end of the Wilderness to the other, for as long as it is asked for.</summary>
+    Spot? Roam(bool wild)
+    {
+        if (_roam >= 0 && Vector3.Distance(Roads.At[_roam], Riding.At) > 20 && (!wild || Roads.Wild(Roads.At[_roam]))) return Place(_roam);
+        var fit = Enumerable.Range(0, Roads.At.Length).Where(i => !wild || Roads.Wild(Roads.At[i]));
+        _roam = wild ? fit.MaxBy(i => Vector3.Distance(Roads.At[i], Riding.At)) : fit.MaxBy(i => MathF.Abs(Roads.At[i].Y - Riding.At.Y));
+        return Place(_roam);
     }
     /// <summary>Somewhere the rider asked to be led to, before any quest.</summary>
     public Spot? Wish;
