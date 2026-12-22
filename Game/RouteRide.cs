@@ -192,7 +192,7 @@ public sealed class RouteRide
         {
             float took = (float)(Clock - _lapFrom); _lapFrom = Clock; _lap++;
             if (ends.Length == 1) continue;
-            string more = _bestLap < float.MaxValue && Clean ? took < _bestLap ? $", {_bestLap - took:0.0} s faster" : $", {took - _bestLap:0.0} s slower" : "";
+            string more = _bestLap < float.MaxValue && Clean && Track.SameLaps ? took < _bestLap ? $", {_bestLap - took:0.0} s faster" : $", {took - _bestLap:0.0} s slower" : "";
             if (Track.Route.Laps.Length > 1) more = "";
             _bestLap = MathF.Min(_bestLap, took);
             if (_lap < ends.Length) Say($"Lap {_lap} of {ends.Length}: {Time(took)}{more}");

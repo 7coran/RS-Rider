@@ -57,7 +57,7 @@ public static class RouteTrial
 {
     static readonly Somebody[] People = [new("weak", 110, 62, 0.62f, 0.7f), new("ordinary", 200, 75, 0.72f, 0.9f), new("strong", 330, 72, 0.9f, 1), new("on foot", 200, 75, 0.72f, 0.9f, true)];
 
-    static (Play, KeyLegs) Game(string[] args, Somebody who, int agility, int seals, string? save = null)
+    public static (Play, KeyLegs) Game(string[] args, Somebody who, int agility, int seals, string? save = null)
     {
         var legs = new KeyLegs();
         var play = Start.Game([.. args, "-ftp", who.Ftp.ToString(), "-kilograms", who.Kilograms.ToString()], legs, save);

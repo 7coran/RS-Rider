@@ -7,6 +7,7 @@ return args.FirstOrDefault() switch
 {
     "try" => Trial.Run(args),
     "routes" => RouteTrial.Run(args),
+    "film-route" => Rides.FilmRoute(args),
     "film" => Rides.Film(args),
     null or "ride" => Rides.Window(args),
     _ => Unknown(args[0]),

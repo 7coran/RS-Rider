@@ -15,14 +15,15 @@ sealed class Dolls(Scene scene)
 
     /// <param name="turn">Radians the cranks have turned, and the wheels.</param>
     /// <param name="push">0 to 1: how low the rider leans over it.</param>
-    public void Bike(Boxes b, Vector3 at, float yaw, float slope, float lean, float turn, float wheel, float push, Hero h)
+    public void Bike(Boxes b, Vector3 at, float yaw, float slope, float lean, float turn, float wheel, float push, Hero h, uint? all = null)
     {
         var ahead = Vector3.Normalize(new(MathF.Sin(yaw), slope, MathF.Cos(yaw)));
         var right = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, ahead)); var up = Vector3.Cross(ahead, right);
         (right, up) = (right * MathF.Cos(lean) - up * MathF.Sin(lean), up * MathF.Cos(lean) + right * MathF.Sin(lean));
         var pose = new Pose(right, up, ahead, at);
         Vector3 P(float x, float y, float z) => pose.Move(new(x, y, z));
-        void S(Vector3 a, Vector3 c, float thick, uint tone) => b.Stick(a, c, thick, tone);
+        // a ghost is all of one colour
+        void S(Vector3 a, Vector3 c, float thick, uint tone) => b.Stick(a, c, thick, all ?? tone);
         int Tier(Slot s) => h.Worn[0, (int)s]?.Tier ?? 0;
         uint frame = Tier(Slot.Frame) == 0 ? _frame : _tiers[Tier(Slot.Frame)], rim = Tier(Slot.Wheels) == 0 ? _black : _tiers[Tier(Slot.Wheels)];
         const float R = 0.34f;
@@ -43,8 +44,8 @@ sealed class Dolls(Scene scene)
         int body = h.Worn[(int)h.Style, (int)Slot.Body]?.Tier ?? -1, helm = h.Worn[(int)h.Style, (int)Slot.Helm]?.Tier ?? -1;
         uint shirt = body < 0 ? _shirt : _tiers[body];
         S(hip, chest, 0.30f, shirt);
-        b.Put(pose with { At = skull }, new(0.2f, 0.26f, 0.23f), _skin);
-        b.Put(pose with { At = skull + pose.Turn(new(0, 0.11f, -0.02f)) }, new(0.24f, 0.13f, 0.31f), helm < 0 ? _white : _tiers[helm]);
+        b.Put(pose with { At = skull }, new(0.2f, 0.26f, 0.23f), all ?? _skin);
+        b.Put(pose with { At = skull + pose.Turn(new(0, 0.11f, -0.02f)) }, new(0.24f, 0.13f, 0.31f), all ?? (helm < 0 ? _white : _tiers[helm]));
         foreach (int side in new[] { -1, 1 })
         {
             float a = turn + (side > 0 ? MathF.PI : 0);
@@ -56,7 +57,7 @@ sealed class Dolls(Scene scene)
             S(shoulder, elbow, 0.10f, shirt); S(elbow, hand, 0.075f, _skin);
         }
         // what is carried shows on the back
-        if (h.Load > 1) { float s = 0.16f + 0.28f * MathF.Min(1, h.Load / h.Room); b.Put(pose with { At = (hip + chest) / 2 + pose.Turn(new(0, 0.17f + s * 0.3f, -0.16f)) }, new(0.3f + s * 0.3f, s, s * 1.1f), _coats[6]); }
+        if (h.Load > 1 && all == null) { float s = 0.16f + 0.28f * MathF.Min(1, h.Load / h.Room); b.Put(pose with { At = (hip + chest) / 2 + pose.Turn(new(0, 0.17f + s * 0.3f, -0.16f)) }, new(0.3f + s * 0.3f, s, s * 1.1f), _coats[6]); }
     }
     static Vector3 Bend(Vector3 a, Vector3 c, float ab, float bc, Vector3 towards)
     {

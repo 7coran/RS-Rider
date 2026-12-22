@@ -40,6 +40,27 @@ static class Rides
         return when.Count == 0 ? 0 : 1;
     }
 
+    /// <summary>`Rider film-route OUT ID -at 5,20,50`: somebody rides one route, and the named percents of it become pictures. "list" and "end" are the list before it and the finish. "-foot" jogs, "-twice" rides against a ghost.</summary>
+    public static int FilmRoute(string[] args)
+    {
+        string dir = args[1]; Directory.CreateDirectory(dir);
+        if (Start.Option(args, "-size")?.Split('x').Select(uint.Parse).ToArray() is { } size) (Renderer.Width, Renderer.Height) = (size[0], size[1]);
+        using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0);
+        var who = new Somebody("film", 200, 75, 0.74f, 1, args.Contains("-foot")); var (play, legs) = RouteTrial.Game([.. args, "-ftp", "200"], who, 90, 8); var robot = new RouteRobot(play, legs, who, 4); var r = play.Routes.All.First(x => x.Id == args[2]);
+        if (!args.Contains("-quests")) foreach (var q in play.Game.Journal.All.Keys) play.Hero.Quests[q] = -1;
+        if (r.Of != null) play.Hero.Counts["route " + r.Of] = 1;
+        var view = new View(gpu, play, 0); const float dt = 1 / 60f; void Once() { robot.Step(); play.Bike.Pump(play.Time); play.Step(dt); }
+        void Take(string name) { view.Cut(); for (int i = 0; i < 40; i++) { Once(); if (i > 36 || i % 8 == 0) view.Frame(i > 36 ? dt : 8 * dt, null); } Save(Path.Combine(dir, $"{r.Id}-{name}.png"), view.Picture()); Console.WriteLine($"{r.Id} {name}: {play.Routes.Now} {play.Routes.Metres:0} m, {play.Speed * 3.6f:0} km/h, slope {play.Routes.Slope:P1}, felt {play.Now.FeltSlope:P1}"); }
+        for (int i = 0; i < 300; i++) Once();
+        var want = (Start.Option(args, "-at") ?? "list,30").Split(',').ToList();
+        if (args.Contains("-twice")) { play.Routes.Begin(r); while (play.Routes.Last == null) Once(); }
+        if (want.Remove("list")) { play.Menu.Open(); while (play.Menu.List[play.Menu.At] != r) play.Menu.Press(Press.Right); Take("list"); play.Menu.Close(); }
+        bool end = want.Remove("end"); play.Routes.Begin(r); play.Routes.Last = null;
+        foreach (float at in want.Select(float.Parse).Order()) { while (play.Routes.Last == null && (play.Routes.Now != RouteRide.Stage.On || play.Routes.Metres < at / 100 * play.Routes.Track!.Length)) Once(); Take($"{at:00}"); }
+        if (end) { while (play.Routes.Last == null) Once(); Take("end"); }
+        return 0;
+    }
+
     static bool Is(string what, Play p) => what switch
     {
         "ride" => p.Time > 6, "talk" => p.Said != null, "choice" => p.Choices.Length > 0, "junction" => p.Riding.ToNext < 20 && p.Game.Doing == Doing.Riding && p.Speed > 5, "offer" => p.Offer != null && p.Said == null,
@@ -85,6 +106,6 @@ static class Rides
     static readonly (SDL_Scancode, Press)[] Keys =
     [
         (SDL_Scancode.SDL_SCANCODE_RETURN, Press.Ok), (SDL_Scancode.SDL_SCANCODE_E, Press.Ok), (SDL_Scancode.SDL_SCANCODE_BACKSPACE, Press.Back), (SDL_Scancode.SDL_SCANCODE_DOWN, Press.UTurn), (SDL_Scancode.SDL_SCANCODE_UP, Press.Up),
-        (SDL_Scancode.SDL_SCANCODE_Q, Press.Action1), (SDL_Scancode.SDL_SCANCODE_F, Press.Action2), (SDL_Scancode.SDL_SCANCODE_TAB, Press.Map),
+        (SDL_Scancode.SDL_SCANCODE_Q, Press.Action1), (SDL_Scancode.SDL_SCANCODE_F, Press.Action2), (SDL_Scancode.SDL_SCANCODE_TAB, Press.Map), (SDL_Scancode.SDL_SCANCODE_R, Press.Action3),
     ];
 }

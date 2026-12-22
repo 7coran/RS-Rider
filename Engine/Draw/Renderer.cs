@@ -116,7 +116,7 @@ sealed unsafe class Renderer
     readonly Pipeline[] _holes = new Pipeline[6];        // for the camera, a map of the sun, a kept one; then the same with mesh shaders
     readonly Slot[] _slots;
     readonly Vector3 _fill;
-    readonly (Vector3, Vector3) _sky;
+    (Vector3, Vector3) _sky;
     Frame _f;
     ulong _n;
     bool _fresh = true, _cut = true;
@@ -520,6 +520,9 @@ sealed unsafe class Renderer
 
     /// <summary>Towards the sun in the plain light. It may wander: see Keep.</summary>
     public Vector3 PlainSun { get => _plainSun; set => _plainSun = Vector3.Normalize(value); }
+
+    /// <summary>RS Rider's addition: the plain light of another hour. Follow it with SunChanged when the sun itself has moved.</summary>
+    public void PlainLight(Vector3 sun, Vector3 colour, Vector3 around, Vector3 sky) => (_plainSun, _plainSunColour, _sky) = (Vector3.Normalize(sun), colour, (around, sky));
 
     /// <summary>Forgets the kept maps: everything that stands still has changed.</summary>
     public void SunChanged() { Array.Clear(_window); foreach (var s in _stale) s.Clear(); }
