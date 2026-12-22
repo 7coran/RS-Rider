@@ -1,0 +1,25 @@
+name Bread
+kind job
+giver Duck
+tier 0
+teaches Defence 6
+gives food0 6
+gives flag_duck 1
+
+talk Duck Talk to the duck
+  Duck: Bread.
+  You: You can TALK?
+  Duck: I can say bread.
+
+bring food0 3 Bring the duck three rat kebabs. It's all you've got
+  Duck: That's not bread.
+  Duck: ... Continue.
+
+kill imp 2 Beat two imps for the duck
+  Duck: Those two. They know what they did.
+
+talk Duck Ask the duck what they did
+  You: It's done. What was it they did?
+  Duck: Bread.
+  You: Did we just do a murder over bread?
+  Duck: WE?

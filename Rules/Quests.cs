@@ -4,13 +4,16 @@ namespace Rider.Rules;
 
 public enum Aim : byte { Talk, Ride, Kill, Bring, Make, Hold, Climb, Chase }
 
-public sealed record Line(string Who, string Says);
+/// <param name="When">Said only if this is so, see <see cref="Hearsay.Is"/>; nothing means always.</param>
+public sealed record Line(string Who, string Says, string When = "");
+/// <summary>The story, the city's own long quests, and small jobs.</summary>
+public enum Sort : byte { Story, City, Job }
 /// <param name="Mark">Remembered for later lines ("if"), or nothing.</param>
 public sealed record Choice(string Says, string Mark, Line[] After);
 /// <param name="What">Somebody, a place, a foe, an item or a skill, by the aim.</param>
 /// <param name="Hands">What the rider is given when the step is done, for the next one.</param>
 public sealed record Step(Aim Aim, string What, int Count, string Short, Line[] Lines, Choice[] Choices, (string Item, int Count)[] Hands);
-public sealed record Quest(string Id, string Name, string Giver, int Tier, (Skill Skill, int Level)[] Needs, string[] After, int Seals, Step[] Steps, (Skill Skill, int Minutes)[] Teaches, (string Item, int Count)[] Gives, Gear[] Wear, int Points = 1);
+public sealed record Quest(string Id, string Name, string Giver, int Tier, (Skill Skill, int Level)[] Needs, string[] After, int Seals, Step[] Steps, (Skill Skill, int Minutes)[] Teaches, (string Item, int Count)[] Gives, Gear[] Wear, int Points = 1, Sort Sort = Sort.City);
 
 /// <summary>
 /// Quests are text files (Content/quests, how to write one: its README). Riders hear the lines while they ride, nobody has to stop,
@@ -22,7 +25,7 @@ public static class QuestText
 
     public static Quest Read(string id, string text)
     {
-        string name = id, giver = ""; int tier = 0, seals = 0, points = 0;
+        string name = id, giver = ""; int tier = 0, seals = 0, points = 0; var sort = Sort.City;
         List<(Skill, int)> needs = [], teaches = []; List<string> after = []; List<(string, int)> gives = []; List<Gear> wear = []; List<Step> steps = []; List<(string, int)> hands = [];
         List<Line> lines = [], own = []; List<Choice> choices = [];
         (Aim aim, string what, int count, string goal)? open = null;
@@ -59,16 +62,19 @@ public static class QuestText
                     hands.Add((w[1], Number(w[2])));
                     continue;
                 }
+                (string when, s) = Hearsay.Condition(s);
                 int colon = s.IndexOf(": ", StringComparison.Ordinal);
                 if (colon < 1) throw Bad("a line needs somebody who says it");
-                var line = new Line(s[..colon], s[(colon + 2)..].Trim());
+                var line = new Line(s[..colon], s[(colon + 2)..].Trim(), when);
                 if (line.Says.Split(' ').Length > MostWords) throw Bad($"more than {MostWords} words, nobody reads that at 90 rpm");
+                if (Hearsay.Wrong(line) is { } wrong) throw Bad(wrong);
                 (says != null ? own : lines).Add(line);
                 continue;
             }
             switch (w[0])
             {
                 case "name": name = s[5..]; break;
+                case "kind": if (!Enum.TryParse(w[1], true, out sort)) throw Bad("not a kind: " + w[1]); break;
                 case "giver": giver = w[1]; break;
                 case "tier": tier = Number(w[1]); break;
                 case "points": points = Number(w[1]); break;
@@ -93,7 +99,7 @@ public static class QuestText
         }
         EndStep();
         if (steps.Count == 0) throw Bad("no steps");
-        return new(id, name, giver, tier, [.. needs], [.. after], seals, [.. steps], [.. teaches], [.. gives], [.. wear], points > 0 ? points : 1 + tier / 2);
+        return new(id, name, giver, tier, [.. needs], [.. after], seals, [.. steps], [.. teaches], [.. gives], [.. wear], points > 0 ? points : 1 + tier / 2, sort);
     }
 
     /// <summary>All quests of a folder, checked against each other.</summary>
@@ -101,6 +107,15 @@ public static class QuestText
     {
         var all = Directory.GetFiles(path, "*.quest").Order(StringComparer.Ordinal).Select(f => Read(Path.GetFileNameWithoutExtension(f), File.ReadAllText(f))).ToDictionary(q => q.Id);
         foreach (var q in all.Values) foreach (string a in q.After) if (!all.ContainsKey(a)) throw new InvalidDataException($"{q.Id}: comes after {a}, which there is not");
+        // a line that waits for a choice nobody can make would never be heard, and nobody would notice
+        var marks = all.Values.SelectMany(q => q.Steps).SelectMany(s => s.Choices).Select(c => c.Mark).ToHashSet();
+        foreach (var q in all.Values)
+        {
+            List<string> asked = [], done = [];
+            foreach (var l in q.Steps.SelectMany(s => s.Lines.Concat(s.Choices.SelectMany(c => c.After)))) Hearsay.Wrong(l, asked, done);
+            if (asked.FirstOrDefault(m => !marks.Contains(m)) is { } mark) throw new InvalidDataException($"{q.Id}: nobody ever chooses {mark}");
+            if (done.FirstOrDefault(d => !all.ContainsKey(d)) is { } other) throw new InvalidDataException($"{q.Id}: there is no quest {other}");
+        }
         return all;
     }
 }

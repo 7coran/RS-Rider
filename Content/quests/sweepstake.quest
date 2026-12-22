@@ -1,0 +1,26 @@
+name Death by Misadventure
+kind job
+giver Barman
+tier 2
+seals 1
+needs Defence 16
+teaches Strength 14
+gives food2 8
+gives coins 650
+
+talk Barman Ask the barman what's written on the board
+  Barman: Sweepstake. It's how you're going to die. I've got bears.
+  You: Who's got "old age"?
+  Barman: Ha!
+  Barman: Oh, you meant it.
+
+kill skeleton 4 Beat four skeletons. Horvik's got skeletons
+  Barman: Horvik's brought a flag. It isn't for you.
+
+kill bear 2 Beat two grizzly bears, and make the barman watch
+  Barman: Don't rush it! Do you like honey? Here, hold this honey.
+
+talk Barman Tell the barman you're still alive
+  Barman: Nobody bet on you living. So it rolls over.
+  You: How much is it now?
+  Barman: Nine hundred coins. People are starting to WANT it. I'd stay off the honey.

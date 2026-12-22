@@ -1,0 +1,20 @@
+name Crop Circles
+kind job
+giver Farmer
+tier 0
+teaches Strength 6
+gives coins 160
+
+talk Farmer Ask the farmer about the circles in his wheat
+  Farmer: Perfect circles! Overnight! That's not of this world!
+  You: ... How wide are they?
+  Farmer: About as wide as you'd need to turn round if you'd missed your turning.
+
+kill rat 5 Beat five giant rats who've put a barrier up
+  Farmer: Coach parties, I've got! And now rats at the gate, charging nine coins a head! I only charge EIGHT!
+
+talk Farmer Tell the farmer something about the circles
+  ? Must be aliens. -> farmer_aliens
+    Farmer: That's what I tell people. I've put my mother in a silver hat. She thinks it's for the sun.
+  ? It was me. I got lost. -> farmer_told
+    Farmer: You keep your mouth shut. I've just bought a HOT TUB.

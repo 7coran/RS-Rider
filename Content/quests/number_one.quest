@@ -1,0 +1,51 @@
+name Complaint Number One
+kind story
+giver Clerk
+tier 7
+seals 8
+after into_the_wind
+teaches Cooking 40
+teaches Hitpoints 40
+teaches Agility 40
+gives cape_complaints 1
+gives coins 80000
+
+talk Clerk Ask the clerk about complaint number one
+  Clerk: That's four thousand closed. There's only number one.
+  Clerk: "He won't come down for his dinner." It's nineteen years old. Signed, Jean.
+  You: ... You're Jean.
+  Jean: You could have asked. You only ever pressed "talk".
+  Jean: I started this whole department so I'd have somewhere to send it. Take it round, would you?
+
+talk Colin Take complaint number one to Colin
+  Colin: I went down, you know. The dinner was still there. It's more of a building now.
+  You: I've got a complaint here. It's about you.
+  Colin: ... That's her writing. Look how hard she's pressed.
+  Colin: She likes the gravy thick. I've always known that. I never once made it.
+  + raw7 24
+
+hold Cooking 150 Cook a dinner for two
+  Colin: What do I say to her? I've only got "five minutes".
+  The Parrot: DINNER! It's going COLD!
+  Colin: Not now, Jean. ... Sorry. Habit.
+
+talk Clerk Fetch Jean
+  Jean: I'm not going in. I'm walking you to the door, that's all.
+  Colin: JEAN? IS THAT YOU? IT'S READY!
+  Jean: ... FIVE MINUTES, COLIN!
+
+talk Man Say goodbye to your understudy
+  Understudy: They've let me have a name. Gertrude's cat had four, and he could spare one. I'm Gary.
+  Gary: You stopped last night, and I had a dream. I've never had one. It rained, and then it finished.
+  Gary: It was never your fault, you know. It's only the bit in between.
+  Gary: What happens to us, if one day you don't come back?
+  ? I don't know. -> end_honest
+    Gary: Thank you. Everybody else said "nothing to worry about", and they were all holding hands.
+  ? I'll always come back. -> end_promise
+    Gary: You won't. But you said it straight off. That was nice.
+
+talk Clerk Sign the last form
+  Jean: {hours} hours, all told. You can stop now, you know. You're allowed. Go and have your tea.
+  You: What's that one?
+  Jean: It came in this morning. The whole city's signed it. We've only got the one kind of form.
+  Jean: "You're late. We missed you."

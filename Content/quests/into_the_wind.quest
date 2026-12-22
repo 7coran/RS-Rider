@@ -1,8 +1,9 @@
 name Both Ways
+kind story
 giver Aris
 tier 7
 seals 7
-after excellent_metre
+after one_more_thing
 teaches Agility 40
 teaches Strength 35
 teaches Prayer 25
@@ -10,40 +11,41 @@ teaches Hitpoints 20
 gives relic7 1
 gives coins 50000
 
-talk Aris Ask Aris what's coming
-  Aris: I see a great wind. It has blown in your face since the day you started.
-  You: That's just cycling.
-  Aris: No, love. This one's PERSONAL. It follows you on Brag.
+talk Aris Ask Aris about the wind
+  Aris: It's been in your face since the day you started. Did you never think that was a bit much?
+  You: Everybody gets a headwind.
+  Aris: Everybody gets weather. You've got four hundred people breathing out at once.
 
-talk Lawrence Ask Father Lawrence to do something about the wind
-  Lawrence: Wind's not my department. I can do you a light drizzle.
-  Lawrence: Still kept your place in the queue, though. The crusade won, so they've stopped ringing.
+talk Lawrence Ask Father Lawrence how you fight a breath
+  Lawrence: I'd ask God, but that's you, and you never get back to me.
+  Lawrence: They're not angry. They're holding on. Go and sit in there, and let them see you not running off.
   + bones 48
 
-hold Prayer 180 Pray for a tailwind
-  Lawrence: In thirty years, nobody's thanked Him for a tailwind.
-  Lawrence: They all just come in and say "I had great legs today".
+hold Prayer 180 Sit in the church and let them see you're still here
+  Lawrence: In thirty years, nobody's ever come in to say thanks for a tailwind.
+  Lawrence: They all just say "I had great legs today".
 
-talk Horvik Let Horvik take one last gram off the bike
-  Horvik: I've done the sums. The slowest part of the bike is you.
-  Horvik: Could you stay at home?
-  You: No.
-  Horvik: Then breathe out before you start. Air's heavy.
+talk Horvik Let Horvik make you lighter for the hill
+  Horvik: I've weighed everything you own. What are these?
+  You: My keys.
+  Horvik: Do you NEED to go home?
 
-climb any 50 Climb fifty metres to find the wind. Any hill counts
-  Gertrude: The whole city's behind you, dear! We're all in the group chat!
-  Gertrude: We've muted it. But we're in it.
+climb any 50 Climb fifty metres to where the wind comes from. Any hill counts
+  Gertrude: We're all behind you, dear! Well. In front. That's the trouble.
 
-kill gate8 1 Beat the Headwind
-  The Headwind: Every ride. Every direction. Did you think that was WEATHER?
-  You: Out AND back. How did you do out and back?
-  The Headwind: Spite.
+kill gate8 1 Beat the Headwind. It's everybody at once
+  The Headwind: STAY FOR ONE MORE.
+  You: You got me on the way out and on the way BACK. How?
+  The Headwind: You WAVED at the top, you smug bastard. We thought that was IT.
+  Understudy: I'm in here too. I've been holding this since Wednesday. How do you just STOP?
+  You: I finish. Then I have my tea. Then it's tomorrow.
 
-talk Aris Ride home and tell Aris it's over
-  You: It's dead. And I had a headwind the whole way home.
+talk Aris Ride home and tell Aris what happened
+  You: They let go. All of them. It went quiet, and somebody laughed.
+  You: And I still had a headwind the whole way home.
   Aris: Yes, love. That one's just wind.
-  Aris: Here's your reward. A bell. It was God's, but He's switched to jogging. He won't shut up about it.
+  Aris: Here. God's own bicycle bell. It was in lost property. Under G.
   ? So that's it? I'm finished? -> wind_finished
-    Aris: You've got a dozen skills nowhere near ninety-nine. Sit back down.
+    Aris: Nearly. The lady at the complaints window's got her coat on. She's had it on since noon.
   ? Same time tomorrow? -> wind_tomorrow
-    Aris: I foresaw it. I also foresaw the state of your arse. Bring a cushion.
+    Aris: Go past the complaints window on your way out. She's been putting something off.

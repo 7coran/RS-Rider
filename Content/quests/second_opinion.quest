@@ -1,0 +1,25 @@
+name A Second Opinion
+kind job
+giver Harlow
+tier 3
+seals 2
+teaches Herblore 14
+gives potion3 5
+
+talk Harlow Ask Dr Harlow for a check-up
+  Harlow: Good news! You're pregnant.
+  You: I came in about my knee.
+  Harlow: The mice ate my medical book. I've only got the one page left. It's a very happy page.
+
+talk Rovin Ask Captain Rovin what the doctor told him
+  Rovin: Twins. The sergeant's due in March. We've cancelled the siege.
+  You: Didn't anybody question it?
+  Rovin: He's a DOCTOR. And I have been feeling different.
+
+hold Herblore 75 Pick something for your knee yourself
+  Harlow: While you're down there, look for page two. It's got a drawing of a leg on it. Or a parsnip.
+
+talk Harlow Bring Dr Harlow page two
+  Harlow: Oh, marvellous. This changes everything. Sit down. You're a horse.
+  You: What's the treatment for a horse?
+  Harlow: ... Do you know, I shouldn't worry about that knee.

@@ -1,0 +1,30 @@
+name The Queue
+kind job
+giver Tea
+tier 6
+seals 5
+after nice_sit_down
+teaches Thieving 20
+teaches Strength 16
+gives potion6 5
+gives coins 12000
+
+talk Tea Ask the tea seller where the queue goes now
+  Tea Seller: No idea, love. It goes out of the gate and over the hill.
+  Tea Seller: They're not here for tea. I shut at four, and they were still queuing at midnight.
+
+talk Romeo Ask Romeo what he's queuing for
+  Romeo: I don't know, but there's a lot of people behind me. I've never had that before.
+
+kill champion 3 Beat three skeleton champions who've pushed in
+  Skeleton Champion: I was here before you! I was here before the CITY!
+
+talk Charlie Ask Charlie, who's at the very front
+  You: You're first. What's it for?
+  Charlie: Dunno. I sat down on a kerb on Monday, and this lot formed up behind me.
+  Charlie: I daren't get up. They've come such a long way.
+  ? Get up, Charlie. -> queue_up
+    Charlie: All right. ... They've all shuffled forward one. They look so HAPPY.
+  ? Stay where you are. -> queue_stay
+    Charlie: What if I need a wee?
+    You: Then there's two queues.

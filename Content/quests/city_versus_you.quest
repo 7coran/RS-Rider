@@ -1,0 +1,34 @@
+name The City Versus You
+kind job
+giver Clerk
+tier 4
+seals 3
+after the_hendersons
+teaches Defence 16
+teaches Thieving 10
+gives hat_wig 1
+
+talk Clerk Ask the clerk about the summons
+  Clerk: You're being sued by the whole city, for stopping. I'm the prosecution, so I can't smile.
+  [longest 1] Clerk: Exhibit A. Your longest ride. You kept us going for {longest} minutes, and my soup BURNED.
+  [shortest 1] Clerk: Exhibit B. Your shortest. {shortest} minutes. My soup was RAW.
+  You: Where did you get all this?
+  Clerk: You write it down yourself. Every time you get off.
+
+talk Rovin Hear the witness for the prosecution
+  Rovin: You stopped while I was in the bath. I stop. The bath doesn't. I came back in a block of ice.
+  Rovin: They had to chip me out in front of my men. They saluted, but they were looking DOWN.
+
+kill black_knight 3 Beat three lawyers. The black knights do law on the side
+  Black Knight: Objection!
+  You: That's an axe.
+  Black Knight: It's how I was TAUGHT!
+
+talk Roald Hear the verdict
+  Roald: The jury finds you guilty! I haven't told them of what. They're so pleased!
+  You: What's the sentence?
+  Roald: Come back tomorrow.
+  ? For how long? -> court_long
+    Roald: Just tomorrow. Then we'll see. That's all anybody gets.
+  ? And if I don't? -> court_dont
+    Roald: Then the case collapses. So does the witness. He's on a ladder.

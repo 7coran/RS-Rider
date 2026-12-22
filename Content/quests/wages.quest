@@ -1,0 +1,23 @@
+name Follow the Money
+kind job
+giver Brugsen
+tier 4
+seals 3
+after timothy
+teaches Slayer 14
+teaches Thieving 8
+gives coins 4200
+
+talk Brugsen Ask Brugsen where money comes from
+  Brugsen: I've studied this economy for thirty years. All the coins come out of dead rats.
+  You: Where do the rats get them?
+  Brugsen: They won't let me ask that at the conference any more.
+
+kill rat 12 Audit twelve giant rats
+  Brugsen: Turn out all their pockets. If one of them asks for a lawyer, we're getting close.
+
+talk Brugsen Show Brugsen what the rats had on them
+  You: It's a payslip. "Employer: palace kitchen. Position: rat."
+  Brugsen: So you're not a murderer. You're the BANK.
+  You: I just like hitting them.
+  Brugsen: Then please don't get a hobby. I've just bought a house.

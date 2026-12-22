@@ -105,3 +105,29 @@ upper climb any 25 from 1
   Twenty-five metres nearer to the gods. They can hear you breathing.
 uppest climb any 40 from 2
   Forty metres straight up, in as many pieces as you like. The hill does not mind.
+
+# the city knows you by now
+pots hold Crafting 60
+  Make something useless with your own two hands, and be proud of it for a minute.
+weeds hold Herblore 75
+  Go and stand in some weeds until you can tell which of them is worth money.
+knees hold Prayer 60 at church
+  Your knees and the cold floor have been apart too long. Bring them together for a minute.
+apology hold Prayer 90 from 1
+  Think of everything you have hit this week. Now say sorry to all of it. A minute and a half.
+stairs_up ride west_wall
+  Behind one small door someone is working very hard to get nowhere. Go and stand under his window.
+buffet ride palace
+  Someone in there is waving at you. Someone in there is always waving at you.
+moss ride graveyard from 2
+  Go and see how everybody looks who stopped for good. Then don't.
+edge ride far_end from 3
+  Ride until whoever drew this ran out of paper.
+jumpers kill rat 5
+  Five small people in knitwear. Somebody will miss them at supper.
+errand kill guard 3 from 1
+  They are only doing their jobs. Three of them. Make their jobs harder.
+soup_night kill zombie 4 from 2
+  Four husbands who were locked out in January.
+relief climb any 20
+  Go up until you can hear four hundred people waiting for you to come down.

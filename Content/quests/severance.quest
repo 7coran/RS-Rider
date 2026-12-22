@@ -1,0 +1,28 @@
+name Severance
+kind job
+giver Jack
+tier 7
+seals 7
+after one_more_thing wages
+teaches Thieving 30
+teaches Hitpoints 20
+gives hat_timothy 1
+gives coins 32000
+
+talk Jack Ask Hooknosed Jack about the rat in the tie
+  Jack: The cook's let them all go. Four hundred rats, no notice. That one's Timothy.
+  You: I killed Timothy. I've got his jumper.
+  Jack: You killed A Timothy. It's a grade.
+
+kill rat 20 Beat twenty giant rats. It's their leaving do, and they've asked for you
+  You: They've made a banner. "Hit us like you used to."
+  You: I'm about to hit a rat, and I'm welling up.
+
+talk Cook Ask the palace cook what he'll do without the rats
+  Cook: I shook every one of their hands. That's sixteen hundred little hands.
+  Cook: I might do pastry again. I'm a pastry chef. Does anybody remember that?
+
+talk Jack Say goodbye to Timothy
+  Jack: He's opening a restaurant.
+  You: What's on the menu?
+  Jack: He won't say. But he's asked me if you've got any family.

@@ -1,0 +1,50 @@
+name Just One More Thing
+kind story
+giver Cook
+tier 7
+seals 7
+after played_by_man excellent_metre
+teaches Agility 36
+teaches Strength 30
+teaches Hitpoints 22
+gives food7 12
+gives coins 40000
+
+talk Cook Ask the palace cook why he is crying
+  Cook: The Duke's on a cleanse. No carbs, no joy. He wants rat. Could you get five giant rats?
+  You: I've done that. It was the first thing I ever did here.
+  Cook: Could you do it slower?
+
+talk Gertrude Ask Gertrude what's got into everybody
+  Gertrude: My cat's been out three nights running, dear. Follow him. There's no rush.
+  You: Gertrude, he's on your lap.
+  Gertrude: ... Then follow my lap.
+
+kill foreman 4 Beat four giant foremen who are bending the road into a circle
+  Giant Foreman: Lovely new route! It goes past everything twice!
+  You: Who ordered this?
+  Giant Foreman: Everybody. There was a whip-round.
+
+chase hunter 1 The whole city's after you with errands. Outrun them in the Wilderness
+  Rovin: Come back! It's one sword! It only has to go nine miles!
+  Baraek: Eight peaches! For my brother! I'll THINK of a brother!
+  You: No! No more! I've got a drawer full of teeth and I don't know whose they ARE!
+
+talk Cook Make the cook tell you the truth
+  Cook: There isn't a Duke.
+  Cook: There's never been a Duke. We made him up, so you'd come back the next day.
+  You: And the rats?
+  Cook: I breed them. I do their little jumpers.
+  You: {quests} quests, I've done.
+  Cook: Some of them were real. Charlie did want a bench.
+  ? I knew. Nobody needs that many rats. -> knew_rats
+    Cook: Then why did you keep coming?
+    You: It was nice to be asked.
+  ? You absolute shits. -> angry_rats
+    Cook: Yes. We only ever had the one idea, and it was rats.
+
+talk Clerk Ask the clerk what they're all so frightened of
+  Clerk: The last one finished everything, too. They waved, and we all waved back. Then there was moss.
+  Clerk: So when we feel you slow down, we all breathe in, and we hold it. Four hundred of us. We can't help it.
+  You: And when I start again, you let it out.
+  Clerk: Which way's the wind been blowing, love?

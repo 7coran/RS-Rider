@@ -1,0 +1,21 @@
+name Timothy
+kind job
+giver Jack
+tier 1
+after five_a_day
+teaches Thieving 9
+gives food1 6
+gives scroll0 1
+
+talk Jack Ask Hooknosed Jack what's wrong with the rats
+  Jack: I've sold rats for thirty years. Wild ones. These new ones have had their teeth done.
+  Jack: Somebody's breeding them. See if they're carrying anything with a name on.
+
+kill rat 8 Beat eight giant rats and see what they've got on them
+  Jack: Eyes open. If one of them says "good morning", come straight back.
+
+talk Jack Show Hooknosed Jack what you found
+  You: This one had a little jumper on. There's a label. "Timothy. If lost, please bring me home to the palace kitchen."
+  Jack: Right. And where's Timothy?
+  You: ... I've got the jumper.
+  Jack: Somebody sat up nights, knitting that. Somebody'll be putting his supper out about now.

@@ -1,0 +1,27 @@
+name The Dip
+kind job
+giver Knight
+tier 4
+seals 3
+teaches Strength 12
+teaches Hitpoints 10
+gives food4 6
+gives coins 2600
+
+talk Knight Ask the black knight why he won't let anybody into the inn
+  Black Knight: I'm not blocking the door. I'm working up to it. I've been here since October.
+  Black Knight: I've burned down eleven villages. I've never been to a quiz.
+
+kill black_knight 3 Beat three of his old friends
+  Old Friend: He's made a DIP! Eleven villages, that man burned! Look at him! He's brought NAPKINS!
+
+talk Barman Ask the barman to be nice to him
+  Barman: The big lad outside? We've been trying to get him in since October.
+  Barman: We've got a stool with his name on. Well. It says "Door".
+
+talk Knight Tell the black knight they've kept him a stool
+  Black Knight: They've got a STOOL? What do I say? What do people say?
+  ? Ask them how they are. -> knight_ask
+    Black Knight: And then they TELL me? How long does that go on?
+  ? Just bring the dip. -> knight_dip
+    Black Knight: It's got chives in it. They'll think I think I'm better than them.

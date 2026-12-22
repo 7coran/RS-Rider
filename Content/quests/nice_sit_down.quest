@@ -1,0 +1,20 @@
+name A Nice Sit-Down
+kind job
+giver Tea
+tier 0
+teaches Woodcutting 7
+gives potion0 4
+
+talk Tea Ask the tea seller what the queue's for
+  Tea Seller: It's not the tea, it's the chair. Nobody's sat down since you turned up.
+  You: I can't stop. When I stop, everybody stops.
+  Tea Seller: That IS the sit-down, you div. I pour one cup, and it's morning.
+
+hold Woodcutting 45 Chop wood for a second chair
+  Tea Seller: There's a man in the first one who won't get up. He says you stopped halfway through his go.
+
+talk Tea Take the tea seller her chair
+  Tea Seller: Too late. He's put up curtains. He's let the arm to a student.
+  Tea Seller: Here's a flask for the road, love. It'll do nothing for your speed.
+  You: What's it for, then?
+  Tea Seller: It's for stopping with.

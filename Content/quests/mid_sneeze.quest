@@ -1,0 +1,41 @@
+name Mid-Sneeze
+kind story
+giver Clerk
+tier 0
+after five_a_day
+teaches Agility 9
+teaches Strength 8
+gives food0 6
+gives coins 90
+
+talk Clerk Ask at the complaints window why everyone's staring at you
+  Clerk: Department of Complaints. Oh, look. It's the complaint.
+  You: What have I done?
+  Clerk: When you stop moving, everybody stops. We don't wait. We're just not there. The food goes off, though.
+  [gap 7] Clerk: It's been {gap} days. No, don't explain. I hope it was somewhere nice.
+  [gap 2, !gap 7] Clerk: It's been {gap} days. The baker was mid-sneeze.
+  [!gap 2] Clerk: Last night the baker was mid-sneeze. He finished it this morning, on a different customer.
+  Clerk: Go and calm a few of them down. Start with Baraek.
+
+talk Baraek Hear Baraek's complaint
+  Baraek: I'd just bitten into a peach. Next thing I know, it's got a beard.
+  You: How was it?
+  Baraek: I'd already SWALLOWED.
+
+kill rat 4 Get four rats off the people they were biting
+  You: Nobody move. Oh. Right. You couldn't, could you?
+  Man: I put my hand down for one second. It's got a FAMILY on it.
+
+talk Lawrence Ask Father Lawrence who's behind all this
+  Lawrence: I've prayed on it. It's either sin or the drains.
+  You: It's me. I got off to have a wee.
+  Lawrence: ... That can't be it. We've already burned a vegetarian.
+
+talk Clerk Tell the clerk how it went
+  Clerk: One closed. That only leaves four thousand.
+  You: What's complaint number one?
+  Clerk: That one's mine. We don't touch number one.
+  ? Sorry about all the stopping. -> clerk_sorry
+    Clerk: Don't be. It's allowed, love. Just wave before you go.
+  ? I'll stop when I like. -> clerk_proud
+    Clerk: I'll put "difficult". There's a box for that. There isn't one for "thanks", I've looked.

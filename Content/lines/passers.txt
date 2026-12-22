@@ -1,0 +1,267 @@
+# What people call out to somebody who goes past. How lines and conditions are written: Content/quests/README.md.
+# "# at PLACE" (a node of the world, town or wild) and "# back" (the legs have just stood still) open a part, "# anywhere" closes it.
+
+# back
+Woman: ...choo! ... Why's my hanky FROZEN?
+Baraek: ...four coins each, or... You did it again, didn't you?
+Guard: ...halt! Who... How long have I been pointing?
+Woman: Where did you GO? I was mid-blink!
+Man: Welcome back. My soup's got a skin on it, and something's living under the skin.
+[pause 300] Guard: There's a pigeon on my face. It's moved IN.
+Cook: ...and flip! ... Where's my pancake? Where's it GONE?
+Lawrence: ...amen. Sorry, were you on the toilet? I only ask as a priest.
+[done mid_sneeze] Woman: No, no, don't mind us. We were only existing.
+[done mid_sneeze] Man: It's fine. I don't mind. I'd only have been standing here.
+[done one_more_thing] Woman: Did you have a nice rest? You're allowed, you know.
+[done number_one] Jean: There you are. Did you drink something?
+[done number_one] Gary: You stopped! I had a lovely one that time. I think I dreamt.
+
+# anywhere
+Man: Hello.
+Woman: It's them. Don't look. I said don't LOOK.
+[quests 20] Woman: {quests} jobs you've done for this city, and not one of them was my gutter.
+[km 50] Man: {km} kilometres, and you're still HERE.
+[km 200] Woman: {km} kilometres. You could have been in Paris. I've heard there's a Paris.
+[km 1000] Woman: {km} kilometres! There's a groove. That's not a road, that's your groove.
+[climbed 1000] Man: {climbed} metres, up. And every time, you come straight back down. I'd have stayed.
+[climbed 8849] Woman: {climbed} metres of climbing. That's Everest, that is. And there's still no shop.
+[hours 10] Woman: {hours} hours, my sister says you've done. She's got it on a chart. It's a big chart.
+[hours 50] Man: {hours} hours. I've had marriages shorter than you.
+[hours 80] Woman: {hours} hours! And you've never learned my name. It's all right. I haven't got one.
+[kills 100] Woman: {kills} of them, you've killed. And you've got such a kind face.
+[rats 50] Rat Catcher: {rats} rats! I've got a wife and children, you know!
+[coins 1000000] Baraek: A millionaire! And you still picked up that bun off the floor. I saw you.
+[gap 2] Man: {gap} days, you were gone. I'd have written, but, you know. Frozen solid.
+[gap 4] Woman: {gap} days! My milk's got a personality.
+[gap 7] Man: {gap} days! The pigeons had started nesting on us.
+[gap 14] Woman: {gap} days. Something's laid eggs in the priest.
+[gap 30] Man: {gap} days. I'm not crying. I've had this in my eye for {gap} days.
+[rides 10] Man: That's {rides} times you've come back. I'd started to think it was me.
+[rides 30] Woman: {rides} times you've come here. My son lives next door, and I've seen him twice.
+[late] Man: It's {clock}. Does anybody know you're here?
+[late] Woman: {clock}! There's nobody up but you, me and the murderers.
+[late] Woman: {clock}. Go to bed, love. We'll all still be stood here.
+[early] Man: {clock} in the morning. What are you running from?
+[early] Woman: {clock}! The BAKER'S not up, and he hates his life.
+[early] Man: You're keen. It's {clock}. I've still got my night teeth in.
+[today 90] Woman: {today} minutes. That's plenty, love. Go home. We'll hold it here.
+[foot] Woman: Look at them go! Where's your bike? Did it leave you?
+[wheels] Man: Oi! You want to be on the ROAD! ... Oh. You are. Carry on.
+[seals 1] Man: You beat the Toll Collector? My uncle paid him. Every day. He never even crossed.
+[seals 2] Woman: I heard what you did to Sir Reginald. He's telling people it was the wind.
+[seals 4] Woman: You did the Curator! He's in a glass case now. He's thrilled.
+[seals 5] Man: You got rid of the Landlady! My rent's gone down to only ruinous!
+[seals 7] Man: The Triplets have gone home. Their mum's taken the wheels off.
+[seals 8] Woman: No wind today. I can hear what everybody's saying. It's awful.
+[done mid_sneeze] Man: If you're going to stop, could you do it while I'm smiling?
+[done higher_power, !done better_as_a_symbol] Woman: Bless me, Rider! Just do the wheel thing. Lovely.
+[done higher_power, !done better_as_a_symbol] Man: I prayed to you last night. You didn't answer. My wife says you were at your tea.
+[done higher_power] Left-Legger: LEFT! LEFT! LEFT!
+[done higher_power] Right-Legger: The left one's a FRAUD, and you know it!
+[done five_minutes, !done never_locked] A Voice: DINNER! It's going COLD!
+[done in_case_of_rider, !done played_by_man] Man: There's another one of you round the corner. He held the door.
+[done nearly_you, !done played_by_man] Woman: Oh. It's you. We were hoping for the nice one.
+[done nearly_you, !done played_by_man] Man: Were you always that rude, or is that the other one?
+[done better_as_a_symbol] Woman: I still think you'd have made a lovely candle.
+[done number_one] The Parrot: FIVE MINUTES! FIVE MINUTES!
+[done played_by_man] Woman: I'm me again. It's not as good as I remembered.
+[done played_by_man] Man: He did me better than I do. I've kept some of it.
+[done one_more_thing] Man: I haven't got a quest. I just wanted to say hello. Is that allowed?
+[done number_one] Man: I'm on my third name. I'm trying them on. Today I'm Keith. It's heavy.
+[done number_one] Woman: You don't have to do anything today. You could just go round. It's nice, going round.
+[done number_one] Gary: Hello! ... I've got loads of lines now, but I still like that one.
+[done shut_the_door] Woman: Sit up straight, love. You'll hurt somebody's back.
+[done timothy] Rat Lover: Have you seen a rat? Answers to Timothy. Little jumper.
+[done flowers] Woman: I thought you were dead! I'd bought a hat!
+[done chicken] Harald's Widow: How is she? Is she eating well? ... I know what she's eating.
+[done city_versus_you] Man: I was on your jury. I said guilty. No hard feelings. You looked guilty.
+[done bin_day] Man: Quick. What have they put out next door? Is it GREEN?
+[done nice_things] Man: Lovely funeral, Gertrude's. She gave me nine out of ten for weeping.
+[done open_day] Doris: Can you do the pit on Thursday? Jean's got her knees.
+[done severance] Man: I ate at Timothy's. You know, the rat's place. Has anybody seen my cousin?
+[done downstream] Man: The river's back to normal. I miss my hand.
+
+# Choices are remembered
+[romeo_truth] Romeo: You were right about Juliet. I've stopped writing. I SING now.
+[romeo_lie] Romeo: You said she needs time! It's been ages! How much time does she HAVE?
+[romeo_lodge] Romeo: They hugged me at the lodge! All of them! At ONCE! I've got a rash!
+[cook_asked] Cook: You asked if it was legal. That's stayed with me. No.
+[gang_merged] Thief: Two hundred families, thanks to your merger. I'm retraining. As a mime.
+[gang_feud] Thief: Long live the feud! I've got a mortgage riding on that feud!
+[courier_union] Imp: Solidarity! ... Have you got a sandwich?
+[cat_locked] Gertrude: I locked the flap. He's hired a LADDER.
+[cat_shared] Harlow: It's my weekend with the cat. We're going to look at boats.
+[bench_ten] Charlie: Ten coins a look, now. There's a season ticket.
+[bench_artist] Charlie: I've been called "raw". It was the council, about the smell.
+[prayer_cancelled] Lawrence: You cancelled! You'll go on getting the emails, though. For ever and ever.
+[harlow_dry] Harlow: I've cut down, like you said. I've gone from a glass to a bucket. It's just the one bucket.
+[demon_date] Demon: Aris is lovely. She already knew what I was going to order.
+[demon_rent] Demon: Did you mention the damp? She's charging me for a POOL.
+[benny_burn] Benny: I burned the sandal. The whole street smells of foot. I feel wonderful.
+[benny_write] Benny: I've written about her sister! They're BOTH not talking to me!
+[barter_bet] Barter: My wife's found out about the horse. The HORSE told her.
+[barter_job] Barter: I got a real job! I've already sold it.
+[spoon_back] Barbarian: You gave back our spoon! Come for soup! There is only one spoon!
+[spoon_kept] Barbarian: We eat soup with our HANDS now. HOT SOUP. Because of YOU.
+[clerk_sorry] Clerk: I've framed your apology. It's behind the door, but it's framed.
+[clerk_proud] Clerk: Afternoon, Difficult.
+[crier_alive] Town Crier: CORRECTION! Rider not dead! Merely LATE! More on page nine!
+[dog_good] Dog: You called me a good boy, and then you called the BIN lorry one.
+[dog_nobody] Dog: Nobody's a good boy! Do you know how FREE that's made me? I've done it on the altar!
+[farmer_aliens] Farmer: They've been back! Your aliens! They dropped a water bottle!
+[knight_dip] Black Knight: They finished the DIP! They asked for the RECIPE!
+[knight_ask] Black Knight: I asked one how he was. It's been three days. He's got a sister in Falador.
+[cleaner_sorry] Cleaner: I've still got that "sorry" you gave me. I get it out sometimes.
+[colin_kept, !done never_locked] Gertrude: Colin says his wife's in good voice. I didn't know where to look, dear.
+[end_promise] Gary: You came back! I know you said so. People say all sorts.
+
+# at square
+Romeo: Do I look like somebody who'd be waited for?
+Baraek: Fresh buns! Fresh when I bought them! Which was before you STOPPED!
+Man: That's my spot, by the fountain. You can have it. I'm mostly behind it.
+
+# at palace
+Roald: Is my statue still up? Is my statue still BIGGER?
+Cook: Don't come in, I'm crying! ... You can come in. I'm nearly done.
+Rovin: Straighten up, that guard! Oh, it's a coat. Straighten up, that coat!
+
+# at church
+Choir: ...and lead us not into temptation, brought to you by LOWE'S!
+
+# at bank_west
+
+# at bank_east
+Banker: This window's open! It's the PERSON that's closed!
+Man: It's my own money, and he looked at me as if I'd licked it.
+
+# at south_gate
+
+# at east_gate
+Mugger: Your money or your life! It's a FORM! You just tick one!
+Tea Seller: Tea! Hot tea! Yesterday's tea! Same tea!
+
+# at meadow
+
+# at smithy
+Horvik: You're carrying four grams of mud! FOUR! I can SEE them!
+
+# at mine_west
+Miner: Eleven years down that hole, and all I've ever found is more hole.
+Benny: She said it was the happiest day of her life. RIGHT there. By the bucket.
+
+# at mine_east
+
+# at west_wall
+[!done never_locked, done higher_power] Colin: LEFT a bit! I said LEFT! Do I have to do everything?
+
+# at west_gate
+Gertrude: Have you seen the cat? No, not that one. No, nor that one. How many of them ARE there?
+Gunthor: You ride past our village each day. We used to chase. Now we just think, "there goes Tuesday".
+
+# at north_gate
+
+# at ditch
+Treznor: Mind the ditch. There isn't a ditch. It was cheaper to put up a sign.
+Man: I'm only going out there for five minutes. I've told my wife. She waved a lot.
+Mage: One moment of your time for DARKNESS? We've got pens!
+
+# at graveyard
+Skeleton: Nice legs. Are you using both of them?
+Skeleton: It's quiet up here. It was QUIETER.
+
+# at ruins
+Bear: ...
+Estate Agent: Three bedrooms, no roof, and a sitting bear. You won't find that in town!
+
+# at hill
+Hermit: I came up here to be alone! And then you came! Every DAY!
+Hermit: It's lovely when you've gone. I look forward to it all morning.
+
+# at far_end
+Hermit: That's it. That's the end. There's supposed to be more, but they ran out.
+[done shut_the_door] Hermit: I touched it once, the end. It was warm. Somebody was on the other side, breathing.
+
+# at wild
+Skeleton: Turn back! I DIDN'T! LOOK at me!
+Bandit: I'll be with you in a minute! I'm just killing somebody else!
+Skeleton: I had legs like yours. Well. I had these. But with leg ON them.
+Lost Man: Don't trust the one that looks like me.
+Lost Man: Don't trust the OTHER one that looks like me.
+
+# at town
+Woman: He's not a guard. He just stood there once, and somebody gave him a hat.
+Man: What are they building? ... Nobody knows. It's been nice to have the hammering.
+Woman: I don't mind the demon. He takes his shoes off.
+Treznor: That pothole's not a pothole. It's a LOWERED ZONE.
+Woman: That statue looked at me. ... It's looking at YOU now.
+
+# anywhere
+Woman: My husband's been behind that wall since Easter. He says he's nearly got the shelf straight.
+Man: I bought a map of the city. It's got me on it. I'm looking at a map.
+Woman: They've put my rent up because of the view. It's a view of my rent.
+Man: I'd wave, but I'm holding this up.
+Woman: He proposed! I said yes! Then I turned round, and it was a different one!
+Man: I'm forty-one. I've just had my first thought. I didn't like it.
+Woman: I've been told I walk past here every four minutes. I thought it was a big street.
+Man: Excuse me. Are you the main one?
+[gap 5] Woman: {gap} days! There's a bird's egg in my hat. I've grown attached. I've named him.
+[gap 10] Man: {gap} days! I was carrying an ice sculpture!
+[last 1, !last 20] Woman: Little and often, that's the way. My husband was the other way, and he's dead.
+[last 60] Man: They say you did {last} minutes last time. I sat down just hearing about it.
+[quests 10] Woman: So you've helped {quests} people. Did any of them ever ask how YOU were?
+[quests 30] Man: Gertrude says it's {quests} favours now. She keeps a list. She thinks you're after something.
+[km 100] Man: I worked it out. If you'd gone in a straight line, you'd be {km} kilometres away. You're at the bakery.
+[hours 30] Woman: You've spent {hours} hours with us. What do you tell them at home?
+[kills 300] Man: Good morning, sir! Not me, sir! {kills} is a lovely round number, sir!
+[rats 100] Rat Widow: He went out for cheese. That's {rats} of us now, in the group.
+[coins 50000] Tramp: I had {coins} coins once. Well. I stood next to a man.
+[foot] Woman: You've forgotten your bike! ... They've forgotten their BIKE!
+[done bin_day, !done caution_murder] Treznor: It's Thursday somewhere!
+[done strong_silent] Outlaw: The boss says hello. Well. He leaned.
+[done second_opinion] Rovin: It's kicking! ... No. It was the soup.
+[done one_star] Barbarian: WE BURNED IT AGAIN! HE GAVE US LITTLE MINTS!
+[done seven_foot_of_oak] Zaff: The wall's come back. It won't say where it's been.
+[done bowls] Horvik: They've made me Captain of the Gate. I can't feel my stomach.
+[done downstream] Gunthor: The porch is finished. We sit on it. We hate each other again. It is a very good porch.
+[done locked_out] Zombie: She's changed the lock, bless her. It's got a little lamb on it.
+[boss_birthday] Outlaw: He's still got your present. He won't let GO of it.
+[survey_ten] Mugger: You gave me a ten! My mum's had it FRAMED! ... Your money or your life!
+[queue_up] Charlie: I've stood up. They're still there. One of them's asked me what NUMBER he is.
+[gertrude_wanted] Man at the Back: Phwoar! ... Gertrude's paying me.
+[cast_back] Understudy: It's your name. I know. I still turn round when they shout it.
+[cast_clapped, !done number_one] Understudy: You said sorry. I've been trying to be angry. It keeps coming out as "morning".
+
+# at bank_west
+Banker: Don't lean on the vault, please. It isn't a vault. It's painted on.
+
+# at south_gate
+Guard: Halt! Who goes there? ... Sorry, is it rude to ask?
+Charlie: Spare a coin? No? Spare a bun? No? Spare a room?
+
+# at smithy
+Horvik: I took the holes out of a sieve. Saved nothing. NOTHING. I've not told my wife.
+
+# at mine_east
+
+# at bank_east
+
+
+# anywhere
+[done played_by_man] Charlie: The other one asked about my heart, you know. You can ask. I won't make a thing of it.
+[done five_minutes, !done number_one] Clerk: I don't cook, no. I shouted up the stairs once. It didn't take.
+Man: There's a hole in my roof, and a man lives in it. We split the rain.
+Woman: I left my husband for his twin. It's the same, but he's surprised.
+Man: I said "after you" to a man at that door in March. We're both still very polite.
+Woman: They've put a plaque on my house. "Nothing happened here." I've never been so insulted.
+
+# at mine_east
+Miner: We struck gold! Then gold went on strike! I've been waiting all YEAR to say that!
+
+# at bank_east
+Banker: To take your money out, I just need your mother's maiden name, your mother, and a maiden.
+
+# at north_gate
+Bounty Clerk: Wanted, dead or alive! ... No, he's back. He'd only popped out. Wanted, HOME!
+
+# at west_wall
+Dark Wizard: I summoned a demon! He was busy! He's sent a FORM!

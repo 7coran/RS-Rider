@@ -40,13 +40,14 @@ public sealed class Play
     {
         (Roads, Bike, SaveTo) = (roads, bike, saveTo);
         Game = new(hero, quests, seed);
+        _voices = new(hero);
         int at = Array.IndexOf(roads.Nodes, hero.At);
         Riding = new(roads, at >= 0 ? at : roads.Start);
     }
 
     void Tell(string text, byte weight = 0) { Notes.Add(new(text, weight, Time)); if (Notes.Count > 40) Notes.RemoveAt(0); }
     void Shout(string text, float seconds = 2.5f) => (Big, BigUntil) = (text, Time + seconds);
-    void Say(IEnumerable<Line> lines, Choice[]? after = null) { foreach (var l in lines) _lines.Enqueue(l); if (after is { Length: > 0 }) _after = after; }
+    void Say(IEnumerable<Line> lines, Choice[]? after = null) { foreach (var l in _voices.Say(lines)) _lines.Enqueue(l); if (after is { Length: > 0 }) _after = after; }
 
     public void Step(float dt)
     {
@@ -54,6 +55,7 @@ public sealed class Play
         Now = Bike.Now;
         Presses();
         Talk(dt);
+        if (_voices.Step(this, dt) is { } heard) Say([heard]);
 
         bool stands = Game.Doing == Doing.Working || Sheet && Game.Doing == Doing.Riding && !Now.Pedalling;
         float mass = Bike.Rider.Mass + Hero.Load;
@@ -80,6 +82,7 @@ public sealed class Play
         if (Time - _saved > 60) Keep();
     }
     float _rode, _climbed;
+    readonly Voices _voices;
 
     /// <summary>What the pedals should feel like: the road's own hill, or how heavy the work is.</summary>
     BikeAsk Ask()

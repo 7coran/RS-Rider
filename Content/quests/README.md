@@ -5,6 +5,7 @@ One text file a quest. The file's name is its id: saves keep it, so never rename
 ```
 # a comment
 name Bad Soup                      what riders see
+kind job                           story, city (when left out) or job
 giver Harlow                       one word, and a talk spot in the world file
 tier 1                             0 to 7: how much its lessons are worth, and which open quest is offered first
 seals 1                            bosses that must be down already (needs, after and seals can all be left out)
@@ -26,7 +27,7 @@ hold Cooking 60 Cook the soup until it stops
   You: It's humming.
 ```
 
-Steps: `talk who`, `kill foe n`, `bring item n`, `make item n`, `hold Skill seconds`, `climb any metres`, `chase hunter 1`, then the short goal. `ride` is read, but nothing in the game tells it yet: don't use it.
+Steps: `talk who`, `kill foe n`, `bring item n`, `make item n`, `hold Skill seconds`, `climb any metres`, `chase hunter 1`, `ride place` (a node of the world), then the short goal.
 `+ item n` puts things in the bag when that step is done. Item and foe names: `Rules/Items.cs`, `Rules/Foes.cs`.
 
 The notes on the right are only for this page: a file has none, they would be read as names.
@@ -35,7 +36,21 @@ The notes on the right are only for this page: a file has none, they would be re
 
 - `talk` and `bring`: on meeting them, when the step is done.
 - All others: when the step begins, as a word on the way. The rider hasn't done it yet, so a result belongs in the next talk.
-- Always two choices, short, only on `talk` and `bring`: left is the first, right the last, and a third can't be picked. Nobody has to choose, after ten seconds the first is taken. Lines can't ask for a mark yet: refer back so that it works either way.
+- Two choices, short, only on `talk` and `bring`: left is the first, right the last. Nobody has to choose, after ten seconds the first is taken. The mark behind the arrow is remembered for ever.
+
+## Lines that know the rider
+
+```
+  [gap 2] Clerk: It's been {gap} days.
+  [!gap 2] Clerk: You were only gone a night.
+  [cat_locked, late] Gertrude: He's hired a ladder. At this hour!
+```
+
+- In front, in brackets, when a line is said: a number that must be reached (`gap 2`), a choice once made, `done quest_id`, `foot`, `wheels`, `late` (22 to 5), `early` (5 to 8). `!` turns one round, a comma means both.
+- In braces, what is filled in: `km climbed hours kills rats quests seals combat total coins`, from the log of rides `rides gap away longest shortest last today` (days since the ride before, longest absence in days, the rest in minutes), `pause` (seconds of standing still just now), and the words `name day lastday clock`. All but the words can be conditions. A name before the colon can have braces too.
+- It all comes from the save on this computer (`Rules/Hearsay.cs`). Numbers of 1 read badly ("1 days"): ask for 2.
+- Coming back after a long time must be met with a joke on the city, never with blame. Stopping is always allowed: that is what the story is about.
+- `Content/lines/passers.txt` is what people call out to whoever rides past, written the same way.
 
 ## What makes it finishable
 
@@ -55,6 +70,18 @@ The notes on the right are only for this page: a file has none, they would be re
 - Two to five lines a step, most under 14 words, none over 24: it is read at 90 rpm. Whatever a rider must know stands in the short goal.
 - One idea a quest, taken further each step, and the last line is the best one. If a line only explains, cut it.
 - Things that come back: Brag (where rides are shown off), the group chat, rat, the queue for prayers, Charlie's bench, the Landlady.
+
+## The story
+
+In play order: mid_sneeze, higher_power, five_minutes (seal 1), in_case_of_rider (2), nearly_you (3), better_as_a_symbol (4), never_locked (5), played_by_man (6), one_more_thing (7), into_the_wind, number_one (8), shut_the_door. What must stay true in every quest:
+
+- When the rider stops, everybody stops. They don't wait and don't feel it: for them it is no time at all. Food, weather, water and pigeons go on.
+- Colin sits upstairs by the west wall on a bike that is nailed down and says he pedals the rider. He has always known better. The door was never locked. The voice that shouts "dinner" is a parrot.
+- The clerk of the complaints window is Jean, who left him. Nobody may say so before number_one; complaint number one is hers.
+- Man is one of fourteen with the same face. He becomes the understudy, learns to go on while the rider is away, has one Wednesday, and gives it back. Later he is Gary, after Gertrude's cat.
+- There was a rider before this one, who finished everything and one day didn't come. That is what they are all afraid of.
+- The cook made up the Duke and breeds the rats (timothy, wages and severance know).
+- The Headwind is four hundred people breathing out. When it is beaten they stop being afraid, and from then on they dream while the rider is away.
 
 ## Try it
 

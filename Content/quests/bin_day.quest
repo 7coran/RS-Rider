@@ -1,0 +1,28 @@
+name Bin Day
+kind job
+giver Treznor
+tier 3
+seals 2
+after spikes
+teaches Slayer 8
+teaches Agility 10
+gives coins 1400
+
+talk Treznor Ask Treznor when the bins go out
+  Treznor: Blue's on Monday, green's on Thursday. The black one's for people who've asked.
+  You: Asked what?
+  Treznor: When the bins go out.
+
+kill bear 3 Beat three bears who've been putting glass in with paper
+  Treznor: That's not a bear, that's a repeat offender.
+  You: He's a bear.
+  Treznor: He's had LETTERS.
+
+talk Aris Ask Aris to foresee the right day
+  Aris: I've looked. On bin day the whole future goes black.
+  You: Is that bad?
+  Aris: It's the end of the world, or it's the black one. I'd put it out, to be safe.
+
+talk Treznor Tell Treznor nobody understands the bins
+  You: Everybody just copies next door.
+  Treznor: I know. I live at the end of the row. I put out whatever I'm feeling.

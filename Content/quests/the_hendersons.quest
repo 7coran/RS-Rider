@@ -1,0 +1,26 @@
+name Complaint 212: The Hendersons
+kind job
+giver Clerk
+tier 1
+after mid_sneeze cheese_sword
+teaches Agility 8
+gives coins 240
+gives food1 6
+
+talk Clerk Ask the clerk about complaint 212
+  Clerk: It's Sir Prysin. You know how everybody stops when you do? You stopped at a delicate moment.
+  You: How delicate?
+  Clerk: I've had to file it upright.
+
+talk Prysin Say sorry to Sir Prysin
+  Prysin: It was fondue night. The Hendersons were round. There was a position.
+  [away 2] Prysin: To us it was a second. To the cheese it was {away} days. It's SET.
+  [!away 2] Prysin: To us it was a second. To the cheese it was a whole night. It's SET.
+  Mr Henderson: Hello! I'm down here!
+
+climb any 6 Climb six metres so everybody comes unstuck
+  Prysin: Take the hill hard, and we'll feel it. Mind Mr Henderson. He's been a table since Tuesday.
+
+talk Clerk Tell the clerk it's sorted
+  You: They're all standing up again. They've booked a cottage together.
+  Clerk: I don't do dinners any more. I did one once. It went cold. ... Wash your hands.

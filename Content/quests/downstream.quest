@@ -1,0 +1,27 @@
+name Downstream
+kind job
+giver Apothecary
+tier 4
+seals 3
+after left_on_read
+teaches Herblore 20
+gives potion4 5
+gives coins 1800
+
+talk Apothecary Ask the apothecary why the fish are singing
+  Apothecary: I've spilled some love potion in the river. Well. All of it.
+  You: Wasn't it labelled?
+  Apothecary: It was labelled "NOT IN THE RIVER". I took that as a tip.
+
+hold Herblore 120 Pick herbs for something that puts people off
+  Apothecary: Quick as you can. A trout's proposed to a heron, and the heron's said yes.
+
+talk Gunthor See how the barbarians are taking it
+  Gunthor: I drank. Then I looked upon my enemy across the river. He has such EYES.
+  You: You were going to burn his house down.
+  Gunthor: We are going to burn it down together, and build one with a porch.
+
+talk Apothecary Tell the apothecary the river's clean again
+  Apothecary: Good. It's all worn off, then?
+  You: Mostly. What happened to the trout?
+  Apothecary: Lovely wedding. Then they cut the cake, and she looked at him, and she was a heron again.
