@@ -1,24 +1,33 @@
 namespace Rider.Rules;
 
 /// <summary>Saved by number: only ever add at the end.</summary>
-public enum Skill : byte { Strength, Ranged, Magic, Defence, Hitpoints, Prayer, Slayer, Agility, Thieving, Mining, Smithing, Woodcutting, Crafting, Cooking, Runecraft }
+public enum Skill : byte { Strength, Ranged, Magic, Defence, Hitpoints, Prayer, Slayer, Agility, Thieving, Mining, Smithing, Woodcutting, Crafting, Cooking, Runecraft, Attack, Fishing, Firemaking, Fletching, Herblore }
 
 /// <summary>Levels 1 to 99. Everything here is thought of as minutes of riding, not as points: see <see cref="Minutes"/>.</summary>
 public static class Levels
 {
-    public const int Most = 99, Count = (int)Skill.Runecraft + 1;
-
-    /// <summary>Points a minute of ordinary riding earns at something made for this level.</summary>
-    public static double Rate(int level) => 40 * Math.Pow(1.04, level);
+    public const int Most = 99, Count = (int)Skill.Herblore + 1;
 
     /// <summary>Minutes of ordinary riding from this level to the next: two at the start, a quarter of an hour at 60, an hour at the end.</summary>
-    public static double Minutes(int level) => 1.9 * Math.Pow(1.035, level);
+    public static double Minutes(double level) => 1.9 * Math.Pow(1.035, level);
+
+    /// <summary>Points from this level to the next, on RuneScape's own curve but without its rounding: twice as many every seven levels.</summary>
+    static double Need(double level) => (level + 300 * Math.Pow(2, level / 7)) / 4;
+
+    /// <summary>Points a minute of ordinary riding earns for somebody of this level at something made for it.</summary>
+    public static double Rate(double level) => Need(level) / Minutes(level);
+
+    /// <summary>
+    /// Points a minute at something made for one level by somebody of another. The curve is steep, so a practised hand gets more out of old work (as a good
+    /// miner does out of iron); without that the last levels before the next metal would take twice as long as they should.
+    /// </summary>
+    public static double Pays(double made, double own) => Rate(made + 0.4 * (own - made));
 
     static readonly long[] s_total = Make();
     static long[] Make()
     {
-        var t = new long[Most + 1];
-        for (int l = 1; l < Most; l++) t[l + 1] = t[l] + (long)Math.Round(Minutes(l) * Rate(l));
+        var t = new long[Most + 1]; long sum = 0;
+        for (int l = 1; l < Most; l++) { sum += (long)Math.Floor(l + 300 * Math.Pow(2, l / 7.0)); t[l + 1] = sum / 4; }
         return t;
     }
 

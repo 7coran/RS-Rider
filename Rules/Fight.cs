@@ -1,6 +1,6 @@
 namespace Rider.Rules;
 
-public enum Told : byte { Nothing, Coming, Dodged, Broke, Struck, Ate, Finisher, Won, Lost }
+public enum Told : byte { Nothing, Coming, Dodged, Broke, Struck, Ate, Finisher, Won, Lost, Prayed }
 
 /// <summary>
 /// One fight, a tick at a time and always the same from the same pedalling. Three ways to hurt, each its own kind of riding:
@@ -18,7 +18,7 @@ public sealed class Fight
     /// <summary>Measured seconds between the legs and us knowing (the bike library's Delay). A blow is judged that much after it lands on the screen.</summary>
     public float Delay = 0.5f;
 
-    public const float GrudgeEach = 0.04f, GrudgeMost = 0.2f;
+    public const float GrudgeEach = 0.04f, GrudgeMost = 0.16f;
 
     public readonly Foe Foe;
     public readonly Style Style;
@@ -36,8 +36,16 @@ public sealed class Fight
     /// <summary>The foe is nearly down: a sprint ends it at once and doubles what it leaves.</summary>
     public bool CanFinish => !Foe.Boss && FoeHealth < Foe.Health * 0.18f;
     public bool Finished { get; private set; }
+    /// <summary>Arrows for a bow, runes for a staff: each one makes a shot a little better (<see cref="Sharp"/>), and without any it still flies.</summary>
+    public int Ammo; public float Sharp;
+    /// <summary>A prayer said with the last breath is heard once a fight. Riders who hardly ever fall never need it.</summary>
+    public bool Prayed { get; private set; }
+    public const float Breath = 0.12f;
 
-    readonly float _hit, _hurt, _heal;
+    /// <summary>What the next bite gives back.</summary>
+    public float Heal;
+
+    float _hit, _hurt; readonly float _grudge; readonly int _prayer;
     float _steady, _mean, _sprint, _eased, _eatIn;
     bool _pressed;
     ulong _dice;
@@ -45,31 +53,47 @@ public sealed class Fight
     /// <param name="attack">Level in the style's skill and the weapon's power, together.</param>
     /// <param name="grudge">What lost fights against this very boss have taught, up to <see cref="GrudgeMost"/>: harder blows given, softer ones taken.</param>
     /// <param name="defence">Level in Defence and the armour's power, together.</param>
-    public Fight(Foe foe, Style style, float attack, float defence, int hitpoints, int food, float heal, ulong seed, float grudge = 0)
+    /// <param name="warmth">What a fire has added to health, a share of it.</param>
+    /// <param name="prayer">Level in Prayer, 0 for nobody listening.</param>
+    public Fight(Foe foe, Style style, float attack, float defence, int hitpoints, int food, float heal, ulong seed, float grudge = 0, float warmth = 0, int prayer = 0)
     {
-        (Foe, Style, Food, _heal, _dice) = (foe, style, food, heal, seed * 2 + 1);
+        (Foe, Style, Food, Heal, _dice, _grudge, _prayer) = (foe, style, food, heal, seed * 2 + 1, grudge, prayer);
         FoeHealth = foe.Health;
-        Health = MaxHealth = Hp(hitpoints);
-        float par = Par(foe.Level), up = attack / par, down = par / defence;
-        // short of an equal, blows glance off: half the strength does a tenth of the harm. That is what keeps early riders from late bosses
-        _hit = Dps(attack) * (up < 1 ? MathF.Pow(up, 2.6f) : MathF.Min(1.35f, MathF.Pow(up, 0.4f))) * (style == foe.Weak ? 1.2f : 1) * (1 + grudge);
-        _hurt = Hp(foe.Level) * (down > 1 ? MathF.Pow(down, 2.4f) : MathF.Pow(down, 0.8f)) * (1 - grudge);
+        Health = MaxHealth = Hp(hitpoints) * (1 + warmth);
+        Arm(attack, defence);
         Until = foe.Every * 0.7f;
         Next = Pick();
     }
+
+    void Arm(float attack, float defence)
+    {
+        float par = Par(Foe.Level), up = attack / par, down = par / defence;
+        // short of an equal, blows glance off: half the strength does a tenth of the harm. That is what keeps early riders from late bosses,
+        // and a boss forgives least, or potion, fire and prayer together would do for a whole tier
+        _hit = Dps(attack) * (up < 1 ? MathF.Pow(up, Foe.Boss ? 3.4f : 2.6f) : MathF.Min(1.35f, MathF.Pow(up, 0.4f))) * (Style == Foe.Weak ? 1.2f : 1) * (1 + _grudge);
+        _hurt = Hp(Foe.Level) * (down > 1 ? MathF.Pow(down, Foe.Boss ? 3.2f : 2.4f) : MathF.Pow(down, 0.8f)) * (1 - _grudge);
+    }
+    /// <summary>A potion in the middle of it: the new strength, and a little health at once.</summary>
+    public void Sip(float attack, float defence) { Arm(attack, defence); Health = MathF.Min(MaxHealth, Health + MaxHealth * 0.12f); }
 
     public static float Hp(float level) => 20 + level * 1.6f;
 
     float Roll() { _dice ^= _dice << 13; _dice ^= _dice >> 7; _dice ^= _dice << 17; return (_dice >> 40) / (float)(1 << 24); }
     Blow Pick() => Foe.Blows[(int)(Roll() * Foe.Blows.Length) % Foe.Blows.Length];
 
-    /// <summary>What this pedalling does for a style, 1 for doing it as asked at an hour's best.</summary>
+    /// <summary>
+    /// What this pedalling does for a style, 1 for doing it as asked at an hour's best. On foot a blow is force or knees that come up,
+    /// a bow wants quick strides, and a spell the same steady pace.
+    /// </summary>
     public static float Quality(Style style, in Pedal p, float steady) => style switch
     {
-        Style.Melee => p.Effort >= 0.9f ? 1.12f : 0.8f + 0.2f * Math.Clamp(p.Effort / 0.9f, 0, 1),
-        Style.Ranged => 0.75f + 0.62f * Math.Clamp((p.Cadence - 75) / 25, 0, 1),
+        Style.Melee => p.Effort >= 0.9f || p.OnFoot && p.Knees >= Ride.HighKnees ? 1.12f : 0.8f + 0.2f * Math.Clamp(p.Effort / 0.9f, 0, 1),
+        Style.Ranged => 0.75f + 0.62f * Math.Clamp(p.OnFoot ? (p.Cadence - 74) / 15 : (p.Cadence - 75) / 25, 0, 1),
         _ => 0.75f + 0.8f * steady,
     };
+    /// <summary>In words, for the screen.</summary>
+    public static string How(Style s, bool onFoot) => (s, onFoot) switch { (Style.Melee, false) => "push hard", (Style.Melee, true) => "knees up", (Style.Ranged, false) => "spin fast", (Style.Ranged, true) => "quick feet", _ => "hold steady" };
+    public static string Call(Blow b, bool onFoot) => b switch { Blow.Ease => onFoot ? "Stand still" : "Stop pedalling", Blow.Break => onFoot ? "Run! Break free" : "Push! Break free", Blow.SweepLeft => onFoot ? "Step right" : "Swerve right", _ => onFoot ? "Step left" : "Swerve left" };
 
     public Told Step(in Pedal p, float worth)
     {
@@ -81,23 +105,25 @@ public sealed class Fight
         // steadiness: how close effort stays to its own middle over the last seconds
         _mean += (p.Effort - _mean) * dt / 4;
         float off = MathF.Abs(p.Effort - _mean) / MathF.Max(_mean, 0.3f);
-        _steady += ((off < 0.07f ? 1 : off < 0.14f ? 0.4f : 0) - _steady) * dt / 1.5f;
+        float near = p.OnFoot ? 0.1f : 0.07f;       // a camera's guess wavers more than the runner does
+        _steady += ((off < near ? 1 : off < near * 2 ? 0.4f : 0) - _steady) * dt / 1.5f;
 
         float now = _hit * worth * Quality(Style, p, _steady) * dt;
         if (Style == Style.Melee) Hurt(now);
-        else { Charge += now; if (Charge >= _hit * 3) { Hurt(Charge); Charge = 0; } }
+        else { Charge += now; if (Charge >= _hit * 3) { Hurt(Charge * (Ammo > 0 ? 1 + Sharp : 1)); Charge = 0; if (Ammo > 0) Ammo--; } }
 
         // small hits; pray for less of them
         Bleed(_hurt * Foe.Bite / Foe.Seconds * dt);
         Blows(p);
         _eatIn -= dt;
-        if (p.Eat && Food > 0 && _eatIn <= 0 && Health < MaxHealth) { Food--; Health = MathF.Min(MaxHealth, Health + _heal); _eatIn = 6; Say(Told.Ate); }
+        if (p.Eat && Food > 0 && _eatIn <= 0 && Health < MaxHealth) { Food--; Health = MathF.Min(MaxHealth, Health + Heal); _eatIn = 6; Say(Told.Ate); }
         if (p.Special && Spirit >= 1) { Spirit = 0; Hurt(_hit * 14); }
         if (CanFinish)
         {
             _sprint = p.Effort >= 1.3f ? _sprint + dt : MathF.Max(0, _sprint - dt);
             if (_sprint > 2.5f) { Finished = true; FoeHealth = 0; Say(Told.Finisher); }
         }
+        if (Health < MaxHealth * Breath && _prayer > 0 && !Prayed && FoeHealth > 0) { Prayed = true; Health = MathF.Max(Health, 0) + MaxHealth * (0.1f + 0.003f * _prayer) * (Foe.Boss ? 0.6f : 1); Say(Told.Prayed); }
         if (FoeHealth <= 0) { FoeHealth = 0; (Over, Won) = (true, true); if (!Finished) Say(Told.Won); }
         else if (Health <= 0) { Health = 0; Over = true; Say(Told.Lost); }
         return News;
@@ -135,5 +161,5 @@ public sealed class Fight
 
     void Hurt(float by) { by = MathF.Min(by, FoeHealth); FoeHealth -= by; Dealt += by; }
     void Bleed(float by) { Health -= by; Taken += by; }
-    void Say(Told t) { if (News == Told.Nothing || t is Told.Won or Told.Lost or Told.Finisher) News = t; }
+    void Say(Told t) { if (News == Told.Nothing || t is Told.Won or Told.Lost or Told.Finisher or Told.Prayed) News = t; }
 }

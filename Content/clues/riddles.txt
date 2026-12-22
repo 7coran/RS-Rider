@@ -1,0 +1,107 @@
+# Riddles of the clue scrolls. One is a line and what it says:
+#   id aim what [count] [at place] [from kind]
+# ride PLACE, hold SKILL seconds, kill FOE count, climb any metres. "at" is a place of the world file (its nodes); riddles about
+# places a world doesn't have are left out there. "from" is the easiest scroll it may stand in: 0 easy, 1 medium, 2 hard, 3 elite.
+# Our own words only, 26 at most, and never a place's name.
+
+# go there
+middle ride square
+  Every road starts here and every pigeon ends here. Go where the city keeps its crumbs.
+south ride south_gate
+  Leave by the way the rats come in. You need not go any further than the arch.
+grass ride meadow
+  Green, quiet and moving slightly. Something small has eaten all the picnics.
+sunset ride west_gate
+  The last stones the evening sun touches before it clocks off.
+sunrise ride east_gate
+  Early light, early muggers. Stand where the morning gets in.
+rich ride bank_west
+  It guards your gold and lends you your own pen on a chain. The side where the sun goes down.
+richer ride bank_east
+  Same queue, same pen, other side of town. Your money has never been there either.
+crown ride palace
+  A hundred rooms, one toilet. Ride to whoever taxes your bicycle.
+sparks ride smithy
+  It is always summer in there, and somebody is always angry at a piece of metal.
+sunday ride church
+  They sing on Sundays and limp on Mondays. Go where the roof points at the reason.
+north ride north_gate
+  Behind it is weather. Go to the last door that anybody bothers to lock.
+wall ride west_wall
+  Too long to climb, too tall to go round, and a wizard is sick behind it. North and west.
+hole_west ride mine_west
+  A hole that pays by the kilo. Take the one where the day ends.
+hole_east ride mine_east
+  A hole that pays by the kilo. Take the one where the day begins.
+line ride ditch from 1
+  A step to the left is a city, a step to the right is a lawsuit. Stand on the line.
+quiet ride graveyard from 1
+  The neighbours never complain, though lately they have been getting up.
+broken ride ruins from 1
+  A lovely home, needs some work. No roof, no floor, one bear.
+windy ride hill from 2
+  From here you see everything you still have to ride down again. Hold on to your hat.
+end ride far_end from 2
+  After this there is no more road, and nobody who turned back has said why.
+
+# work there
+dig_west hold Mining 60 at mine_west
+  The west hole has been resting since you left. Wake it up for a minute.
+dig_east hold Mining 60 at mine_east
+  Something in the east hole owes me a stone. Swing for a minute, it will understand.
+trees hold Woodcutting 60 at west_gate
+  Beyond the western arch stands something taller than you with nothing to say. Interrupt it for a minute.
+fingers hold Thieving 60 at square
+  Where the crowd is thickest, nobody counts their buns. Be a disgrace for a minute.
+sweat hold Mining 90
+  Any rock will do. It isn't about the rock. A minute and a half.
+bark hold Woodcutting 90
+  Find some wood that is still attached to itself. Disagree with it for a minute and a half.
+patience hold Fishing 90
+  Hold a stick over some water until you believe in something. A minute and a half does it.
+light_hands hold Thieving 90 from 1
+  Take something that isn't yours, then keep taking it for a minute and a half.
+
+# beat somebody
+tails kill rat 3
+  Three tails, twelve feet, no manners.
+small_red kill imp 2
+  Two of them, red, knee high, and they think they are hilarious.
+wallet kill thug 2
+  Two men will ask you for your wallet. Give them something else.
+badge kill guard 2
+  Twice, resist arrest.
+beard kill dark_wizard 2 from 1
+  A pointed hat, a pointed beard, and no point. Two of those.
+rattle kill skeleton 3 from 1
+  Three thin gentlemen who died of it and still go out every night.
+drum kill barbarian 2 from 1
+  Two large men with one shirt between them. They aren't wearing it.
+honey kill bear 2 from 1
+  Two of what you play dead for. Don't play dead.
+sparkle kill unicorn 2 from 1
+  It only comes to the pure of heart. Two came at you anyway.
+brains kill zombie 3 from 1
+  Three slow people who want what you are using to read this.
+draught kill ghost 3 from 2
+  Three cold draughts with opinions.
+tin kill black_knight 2 from 2
+  Two dark suits, polished every morning, laundered never.
+bad_luck kill black_unicorn 2 from 2
+  Two horses that somebody has told the truth.
+stairs kill hill_giant 2 from 2
+  Two people who have never needed a ladder, or a thought.
+pit kill dark_mage 2 from 3
+  Two scholars who read the book you are told never to open. They did the exercises too.
+belt kill champion 2 from 3
+  Two dead men who both say they won.
+whistle kill foreman 2 from 3
+  Two bosses who shout from the shade. Give them something to do.
+
+# climb
+up climb any 15
+  I am fifteen metres above you. No lifts.
+upper climb any 25 from 1
+  Twenty-five metres nearer to the gods. They can hear you breathing.
+uppest climb any 40 from 2
+  Forty metres straight up, in as many pieces as you like. The hill does not mind.

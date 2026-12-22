@@ -1,7 +1,7 @@
 namespace Rider.Rules;
 
 public enum Doing : byte { Riding, Working, Fighting, Hunted, Down }
-public enum What : byte { Made, Level, Ran_Out, Blow, Won, Lost, Seal, Drop, Hunted, Escaped, Caught, QuestStep, QuestDone, Contract, Enough, Full }
+public enum What : byte { Made, Level, Ran_Out, Blow, Won, Lost, Seal, Drop, Hunted, Escaped, Caught, QuestStep, QuestDone, Contract, Enough, Full, Drank, Fell, Scroll, Riddle, Casket }
 /// <summary>Something happened. The picture, the sound and the words over the road are made from these.</summary>
 public readonly record struct Event(What What, string Who = "", int Count = 0, Told Told = Told.Nothing, Quest? Quest = null, Step? Step = null, Skill Skill = default);
 
@@ -24,10 +24,15 @@ public sealed class Adventure
     /// <summary>Eats by itself when it gets tight, for whoever wants their hands on the bars.</summary>
     public bool EatsAlone = true;
     public float Down;
+    /// <summary>What the last step brought. What is called between two steps (Begin, Open, Arrive, Drink, NewContract) adds to it, and the next step clears it.</summary>
     public readonly List<Event> News = [];
+    /// <summary>The riddles of this world; without them nobody drops a scroll.</summary>
+    public readonly Clues? Clues;
+    /// <summary>The place the rider is at, a node of the world, or nothing between two. See <see cref="Arrive"/>.</summary>
+    public string Here { get; private set; } = "";
     ulong _dice; bool _toldEnough; double _calm; float _fromClimb;
 
-    public Adventure(Hero hero, IReadOnlyDictionary<string, Quest> quests, ulong seed) => (Hero, Journal, _dice) = (hero, new(hero, quests), seed * 2 + 1);
+    public Adventure(Hero hero, IReadOnlyDictionary<string, Quest> quests, ulong seed, Clues? clues = null) => (Hero, Journal, _dice, Clues) = (hero, new(hero, quests), seed * 2 + 1, clues);
 
     float Roll() { _dice ^= _dice << 13; _dice ^= _dice >> 7; _dice ^= _dice << 17; return (_dice >> 40) / (float)(1 << 24); }
 
@@ -41,20 +46,49 @@ public sealed class Adventure
     }
     void Take(Foe f)
     {
-        int best = -1, food = 0;
-        for (int t = 7; t >= 0 && best < 0; t--) if ((food = Hero.Bag.GetValueOrDefault("food" + t)) > 0) best = t;
-        _food = "food" + Math.Max(best, 0);
-        Fight = new(f, Hero.Style, Hero.Attack, Hero.Defence + Hero[Skill.Prayer] * 0.15f, Hero[Skill.Hitpoints], food, Items.Of(_food).Heals, (_dice = _dice * 6364136223846793005 + 1) >> 8, Grudge(f));
+        float grudge = Grudge(f);
+        // whoever eats by themselves also drinks by themselves, before what matters
+        if (EatsAlone && (f.Boss || grudge > 0)) Drink();
+        int food = 0; foreach (string m in Items.Meals) food += Hero.Bag.GetValueOrDefault(m);
+        _drawn = Hero.Worn[(int)Hero.Style, (int)Slot.Weapon]?.Tier ?? 0; _ammo = Quiver();
+        Fight = new(f, Hero.Style, Hero.Attack, Guard, Hero[Skill.Hitpoints], food, Bite(), (_dice = _dice * 6364136223846793005 + 1) >> 8, grudge, Hero.Warmth, Hero[Skill.Prayer]);
+        Load();
         Doing = Doing.Fighting;
     }
-    string _food = "food0";
-    /// <summary>Every fight lost to a boss makes the next a little easier, until it falls.</summary>
-    public float Grudge(Foe f) => f.Boss ? MathF.Min(Fight.GrudgeMost, Fight.GrudgeEach * Hero.Counts.GetValueOrDefault("grudge " + f.Id)) : 0;
+    float Guard => Hero.Defence + Hero[Skill.Prayer] * 0.15f;
+    string? _ammo; int _drawn;
+    string? Meal() { foreach (string m in Items.Meals) if (Hero.Bag.ContainsKey(m)) return m; return null; }
+    float Bite() => Meal() is { } m ? Items.Of(m).Heals : 0;
+    /// <summary>The best arrows or runes for the weapon in hand. Runes that a robe and a hat will ask for are left alone.</summary>
+    string? Quiver()
+    {
+        if (Hero.Style == Style.Melee) return null;
+        for (int t = _drawn; t >= 0; t--) if (Hero.Style == Style.Ranged ? Hero.Has("arrow" + t) > 0 : Hero.Has("rune" + t) > 120) return (Hero.Style == Style.Ranged ? "arrow" : "rune") + t;
+        return null;
+    }
+    void Load()
+    {
+        if (_ammo == null) { Fight!.Ammo = 0; return; }
+        Fight!.Ammo = Hero.Has(_ammo) - (Hero.Style == Style.Magic ? 120 : 0);
+        Fight.Sharp = MathF.Max(0.02f, 0.1f - 0.02f * (_drawn - (_ammo[^1] - '0')));
+    }
+
+    /// <summary>Drinks the best potion there is: ten minutes of a little more strength, and in a fight some health at once. Nothing happens while one still works.</summary>
+    public bool Drink()
+    {
+        if (Hero.BoostLeft > 0 || Hero.Potion is not { } p || !Hero.Drink()) return false;
+        News.Add(new(What.Drank, p));
+        Fight?.Sip(Hero.Attack, Guard);
+        return true;
+    }
+
+    /// <summary>Every fight lost to somebody makes the next against them a little easier. A boss forgets it all by falling, others a step with each defeat.</summary>
+    public float Grudge(Foe f) => MathF.Min(Fight.GrudgeMost, Fight.GrudgeEach * Hero.Counts.GetValueOrDefault("grudge " + f.Id));
 
     public bool Begin(Job j)
     {
         if (Hero[j.Skill] < j.Level || Doing is Doing.Down or Doing.Fighting or Doing.Hunted) return false;
-        Work = new(j, Ways.Of(j.Skill), Hard);
+        Work = new(j, Ways.Of(j.Skill), Hard, Hero[j.Skill]);
         Doing = Doing.Working;
         return true;
     }
@@ -62,10 +96,17 @@ public sealed class Adventure
     /// <summary>Rides away from whatever it was. A lost fight is only a lost fight.</summary>
     public void Leave() { (Work, Fight) = (null, null); if (Doing is Doing.Working or Doing.Fighting) Doing = Doing.Riding; }
 
-    /// <summary>At a bank: all but food goes in. Loot turns into coins, and only now is it anybody's.</summary>
+    /// <summary>What a rider carries to eat; a bag full of other people's lunch would leave no room for ore.</summary>
+    public const int Bites = 12;
+    /// <summary>At a bank: all goes in but the best twelve bites. Loot turns into coins, and only now is it anybody's.</summary>
     public int PutAway()
     {
-        int sold = 0;
+        int sold = 0, stay = Bites;
+        foreach (string m in Items.Meals)
+        {
+            int n = Hero.Bag.GetValueOrDefault(m), keeps = Math.Min(stay, n); stay -= keeps;
+            if (n > keeps) { Hero.Add(Hero.Bag, m, keeps - n); Hero.Add(Hero.Bank, m, n - keeps); }
+        }
         foreach (var (i, n) in Hero.Bag.ToArray())
         {
             var item = Items.Of(i);
@@ -77,37 +118,94 @@ public sealed class Adventure
         return sold;
     }
     /// <summary>Best food first, up to twelve pieces.</summary>
-    public void Pack(int most = 12)
+    public void Pack(int most = Bites)
     {
-        for (int t = 7; t >= 0; t--)
+        int have = 0; foreach (string m in Items.Meals) have += Hero.Bag.GetValueOrDefault(m);
+        foreach (string m in Items.Meals)
         {
-            int have = 0; for (int k = 0; k < 8; k++) have += Hero.Bag.GetValueOrDefault("food" + k);
-            int n = Math.Min(most - have, Hero.Bank.GetValueOrDefault("food" + t));
-            if (n > 0) { Hero.Add(Hero.Bank, "food" + t, -n); Hero.Add(Hero.Bag, "food" + t, n); }
+            int n = Math.Min(most - have, Hero.Bank.GetValueOrDefault(m));
+            if (n > 0) { Hero.Add(Hero.Bank, m, -n); Hero.Add(Hero.Bag, m, n); have += n; }
         }
     }
 
     public void NewContract()
     {
-        int own = Math.Max(Hero[Skill.Strength], Math.Max(Hero[Skill.Ranged], Hero[Skill.Magic]));
+        float own = Hero.Best;
         var fit = Foes.List.Where(f => !f.Boss && f.Level <= own + 3 && f.Level >= own * 0.6f - 4).ToArray();
         var f = fit[(int)(Roll() * fit.Length) % fit.Length];
         (Hero.Contract, Hero.ContractLeft) = (f.Id, 6 + (int)(Roll() * 8));
         News.Add(new(What.Contract, f.Id, Hero.ContractLeft));
     }
 
+    /// <summary>What it costs to be given somebody else instead.</summary>
+    public int SwapPrice => Hero.Contract is { } c ? (int)(60 * Math.Pow(1.06, Foes.Of(c).Level)) : 0;
+    public bool SwapContract()
+    {
+        if (Hero.Contract == null || !Hero.Take("coins", SwapPrice)) return false;
+        NewContract();
+        return true;
+    }
+
+    /// <summary>The rider is at a place of the world, or between two (""). May be told as often as one likes, only coming there counts.</summary>
+    public void Arrive(string place)
+    {
+        bool came = Here != place; Here = place;
+        if (place == "") return;
+        // a scroll that asks for the very place it was read at has been answered
+        if (came) Tell(Aim.Ride, place); else if (Hero.Scroll != null) Follow(Aim.Ride, place, 1);
+    }
+
+    /// <summary>Opens a scroll of this kind out of the bag or the bank. Only one can be followed at a time.</summary>
+    public bool Open(int kind)
+    {
+        if (Clues == null || Hero.Scroll != null || !Hero.Take("scroll" + kind, 1)) return false;
+        Hero.Scroll = Clues.Write(kind, Hero, Roll);
+        News.Add(new(What.Scroll, "scroll" + kind));
+        return true;
+    }
+    /// <summary>What the scroll asks now. A riddle that a newer game no longer knows counts as solved.</summary>
+    public Riddle? Riddle
+    {
+        get
+        {
+            while (Clues != null && Hero.Scroll is { } s)
+            {
+                if (s.At < s.Steps.Length && Clues.All.TryGetValue(s.Steps[s.At], out var r)) return r;
+                Solved(s);
+            }
+            return null;
+        }
+    }
+    void Solved(Scroll s)
+    {
+        if (s.At + 1 < s.Steps.Length) { Hero.Scroll = s with { At = s.At + 1, Count = 0 }; News.Add(new(What.Riddle, "scroll" + s.Kind, s.At + 1)); return; }
+        Hero.Scroll = null;
+        Hero.Counts["caskets"] = Hero.Counts.GetValueOrDefault("caskets") + 1;
+        News.Add(new(What.Casket, "scroll" + s.Kind));
+        foreach (var (item, n) in Clues.Casket(s.Kind, Roll)) { Hero.Add(Hero.Bank, item, n); News.Add(new(What.Drop, item, n)); }
+    }
+    void Follow(Aim aim, string what, int count)
+    {
+        if (Riddle is not { } r || r.Aim != aim || r.Aim != Aim.Climb && r.What != what || r.Place != null && r.Place != Here) return;
+        var s = Hero.Scroll!;
+        if (s.Count + count < r.Count) Hero.Scroll = s with { Count = s.Count + count }; else Solved(s);
+    }
+
     /// <summary>For talking, arriving and choosing; everything else tells the quests by itself.</summary>
     public void Tell(Aim aim, string what, int count = 1)
     {
         foreach (var (q, s, whole) in Journal.Did(aim, what, count)) News.Add(new(whole ? What.QuestDone : What.QuestStep, q.Id, 0, Told.Nothing, q, s));
+        if (Hero.Scroll != null) Follow(aim, what, count);
     }
-    void Learn(Skill s, double points) { int up = Hero.Learn(s, points); if (up > 0) News.Add(new(What.Level, s.ToString(), Hero[s], Skill: s)); }
+    void Learn(Skill s, double points) { int up = Hero.Learn(s, points); if (up <= 0) return; News.Add(new(What.Level, s.ToString(), Hero[s], Skill: s)); if (Hero[s] == Levels.Most) News.Add(new(What.Drop, "cape_" + s, 1)); }
 
     public void Step(in Pedal p, float metres = 0, float climbed = 0)
     {
         News.Clear();
         Session.Step(p);
         Hero.Seconds += Ride.Dt; Hero.Metres += metres; Hero.Climbed += climbed;
+        if (Hero.Warm > 0) Hero.Warm -= Ride.Dt;
+        if (Hero.BoostLeft > 0) Hero.BoostLeft -= Ride.Dt;
         if (Session.Enough && !_toldEnough) { _toldEnough = true; News.Add(new(What.Enough)); }
         float worth = Session.Worth(p.Effort);
         // the road itself teaches Agility, hills twice over
@@ -154,26 +252,35 @@ public sealed class Adventure
         if (!supplied || full) { News.Add(new(full ? What.Full : What.Ran_Out, job.Id)); Leave(); return; }
         if (!made) return;
         foreach (var (i, n) in job.In) Hero.Take(i, n);
+        if (job.Skill == Skill.Firemaking) Hero.Warm = Math.Min(Hero.WarmMost, Hero.Warm + Hero.WarmEach);
         if (job.Out.Count > 0) { Hero.Add(Hero.Bag, job.Out.Item, job.Out.Count); News.Add(new(What.Made, job.Out.Item, job.Out.Count)); Tell(Aim.Make, job.Out.Item, job.Out.Count); }
     }
 
+    /// <summary>How much better a fight teaches than work does, for the three skills it has to be shared out to.</summary>
+    const double Paid = 2.4;
     void Battle(in Pedal p, float worth)
     {
-        var f = Fight!; float had = f.Dealt; int food = f.Food;
+        var f = Fight!; float had = f.Dealt; int food = f.Food, shot = f.Ammo;
         var told = f.Step(p with { Eat = p.Eat || EatsAlone && f.Health < f.MaxHealth * 0.45f }, worth);
-        if (f.Food < food) Hero.Add(Hero.Bag, _food, -1);
-        // points for what was dealt: a foe met as an equal pays its own level's rate for the time it stands
-        double points = (f.Dealt - had) / f.Foe.Health * f.Foe.Seconds / 60 * Levels.Rate(f.Foe.Level) * 1.25;
-        Learn(Hero.Of(f.Style), points); Learn(Skill.Defence, points * 0.55); Learn(Skill.Hitpoints, points * 0.4);
-        if (Hero.Contract == f.Foe.Id) Learn(Skill.Slayer, points * 0.9);
+        if (f.Food < food) { if (Meal() is { } m) Hero.Add(Hero.Bag, m, -1); f.Heal = Bite(); }
+        if (f.Ammo < shot) { Hero.Take(_ammo!, 1); if (f.Ammo == 0) { _ammo = Quiver(); Load(); } }
+        // points for what was dealt: a foe met as an equal pays its own level's rate for the time it stands. A sword arm has three skills to
+        // learn and a bow or a staff two, so those learn theirs at nine tenths of the pace
+        double points = (f.Dealt - had) / f.Foe.Health * f.Foe.Seconds / 60 * Paid;
+        void Teach(Skill s, double share) => Learn(s, points * share * Levels.Pays(f.Foe.Level, Hero[s]));
+        if (f.Style == Style.Melee) Teach(Hero.Stance switch { Stance.Accurate => Skill.Attack, Stance.Aggressive => Skill.Strength, _ => Skill.Defence }, 1);
+        else if (Hero.Stance != Stance.Defensive) Teach(Hero.Of(f.Style), 0.9);
+        else { Teach(Hero.Of(f.Style), 0.45); Teach(Skill.Defence, 0.45); }
+        Teach(Skill.Hitpoints, 1 / 3.0);
+        if (Hero.Contract == f.Foe.Id) Teach(Skill.Slayer, 0.5);
         if (told != Told.Nothing) News.Add(new(What.Blow, f.Foe.Id, 0, told));
         if (!f.Over) return;
         Fight = null;
         if (f.Won) { Doing = Doing.Riding; _calm = 45; Spoils(f); return; }
         News.Add(new(What.Lost, f.Foe.Id));
-        if (f.Foe.Boss) Hero.Counts["grudge " + f.Foe.Id] = Hero.Counts.GetValueOrDefault("grudge " + f.Foe.Id) + 1;
-        // gear stays, points stay. Only what was carried home from the Wilderness and not yet banked is gone
-        if (Depth > 0) foreach (var (i, n) in Hero.Bag.ToArray()) if (Items.Of(i).Kind is Kind.Loot or Kind.Raw or Kind.Made) Hero.Add(Hero.Bag, i, -n);
+        Hero.Add(Hero.Counts, "grudge " + f.Foe.Id, 1);
+        // gear stays, points stay, and outside the Wilderness everything does
+        if (Depth > 0) { int gone = Hero.Fall(); if (gone > 0) News.Add(new(What.Fell, f.Foe.Id, gone)); }
         Doing = Doing.Down; Down = 20;       // twenty seconds of easy legs
     }
 
@@ -184,30 +291,49 @@ public sealed class Adventure
         Hero.Killed[foe.Id] = Hero.Killed.GetValueOrDefault(foe.Id) + 1;
         News.Add(new(What.Won, foe.Id));
         void Drop(string item, int count) { if (count <= 0) return; Hero.Add(Hero.Bag, item, count); News.Add(new(What.Drop, item, count)); }
-        Drop("coins", (int)(10 * Math.Pow(1.055, foe.Level) * (0.6f + Roll()) * times));
-        Drop(foe.Level >= 46 ? "dragon_bones" : foe.Level >= 30 ? "big_bones" : "bones", 1);
-        // meat of a kind this rider can cook, or a good fighter who cooks badly would starve
-        Drop("raw" + Math.Min(t, Tiers.For(Hero[Skill.Cooking])), Roll() < 0.8f ? 2 * times : 0);
-        Drop("hide" + n, Roll() < 0.7f ? times : 0);
-        Drop("essence", Roll() < 0.4f ? 6 * times : 0);
+        var table = Drops.Of(foe.Id);
+        Drop("coins", (int)(10 * Math.Pow(1.055, foe.Level) * (0.6f + Roll()) * times * table.Purse));
+        foreach (var d in table.Often) if (Roll() < d.Chance) Drop(Known(d.Item), d.Count * times);
+        if (Roll() < 1f / Drops.Now * times)
+        {
+            float all = 0; foreach (var d in table.Seldom) all += d.Chance;
+            float at = Roll() * all;
+            foreach (var d in table.Seldom) if ((at -= d.Chance) < 0) { Drop(d.Item, d.Count); break; }
+        }
+        // the rare one: three times as likely once somebody has waited longer than they should have to
+        int dry = Hero.Counts.GetValueOrDefault("dry " + foe.Id) + 1;
+        if (Roll() * table.OneIn < (dry > table.OneIn ? 3 : 1))
+        {
+            Hero.Counts.Remove("dry " + foe.Id);
+            if (table.Wear is { } worn) Prize(worn); else Drop(table.Rare!, 1);
+        }
+        else Hero.Counts["dry " + foe.Id] = dry;
         if (Depth > 0 && Roll() < 0.12f * times) Drop("relic" + n, 1);
+        if (Clues != null && Roll() < (foe.Boss ? 0.2f : 1f / 25)) Drop("scroll" + Clues.Kind(foe.Level), 1);
         if (Hero.Contract == foe.Id && --Hero.ContractLeft <= 0)
         {
-            Learn(Skill.Slayer, Levels.Rate(foe.Level) * 6);
+            Learn(Skill.Slayer, Levels.Pays(foe.Level, Hero[Skill.Slayer]) * 6);
             Hero.Contract = null; News.Add(new(What.Contract, foe.Id, 0));
         }
+        if (!foe.Boss && Hero.Counts.GetValueOrDefault("grudge " + foe.Id) > 0) Hero.Add(Hero.Counts, "grudge " + foe.Id, -1);
         if (foe.Boss)
         {
             Hero.Counts.Remove("grudge " + foe.Id);
             if (Hero.Seals < foe.Seal) { Hero.Seals = foe.Seal; Hero.WearBest(); News.Add(new(What.Seal, foe.Id, foe.Seal)); }
             // the first time always, later one time in five
             if (Hero.Killed[foe.Id] == 1 || Roll() < 0.2f)
-            {
-                var g = new Gear((Slot)(int)(Roll() * 3), Math.Min(foe.Seal, 7), f.Style, true);
-                Hero.Give(g); News.Add(new(What.Drop, g.Name, 1));
-            }
+                Prize(new((Slot)(int)(Roll() * 3), Math.Min(foe.Seal, 7), f.Style, true));
         }
         Tell(Aim.Kill, foe.Id);
+
+        // meat of a kind this rider can cook, or a good fighter who cooks badly would starve
+        string Known(string item) => item.StartsWith("raw") ? "raw" + Math.Min(item[^1] - '0', Tiers.For(Hero[Skill.Cooking])) : item;
+        // a second one of the same is somebody else's: it goes for its metal
+        void Prize(Gear g)
+        {
+            if (Hero.Owned.Contains(g)) { Drop("coins", Exchange.Ask(g) / 3); return; }
+            Hero.Give(g); News.Add(new(What.Drop, g.Name, 1));
+        }
     }
 
     /// <summary>Brings a quest what it asks for, when somebody is where it is asked for.</summary>
