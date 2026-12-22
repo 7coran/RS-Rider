@@ -106,7 +106,7 @@ static class Rides
     static bool Is(string what, Play p) => what switch
     {
         "ride" => p.Time > 6, "talk" => p.Said != null, "choice" => p.Choices.Length > 0, "junction" => p.Riding.ToNext < 20 && p.Game.Doing == Doing.Riding && p.Speed > 5, "offer" => p.Offer != null && p.Said == null,
-        "fight" => p.Game.Fight is { Until: > 0.9f and < 1.7f }, "work" => p.Game.Work is { Time: > 25 }, "smith" => p.Game.Work is { Job.Skill: Skill.Smithing, Time: > 10 }, "page" or "page1" or "page2" or "page3" or "page4" => p.Time > 10, "workout" => p.Training.Run is { Index: > 0 },
+        "fight" => p.Game.Fight is { Until: > 0.9f and < 1.7f }, "work" => p.Game.Work is { Time: > 25 }, "smith" => p.Game.Work is { Job.Skill: Skill.Smithing, Time: > 10 }, "page" or "page1" or "page2" or "page3" or "page4" or "page5" => p.Time > 10, "workout" => p.Training.Run is { Index: > 0 },
         "wild" => p.Game.Depth > 5, "gear" => p.Hero.Worn[0, (int)Slot.Helm] != null && p.Speed > 5 || p.Hero.Worn[0, (int)Slot.Body] != null && p.Speed > 5, _ => throw new ArgumentException("No such moment: " + what),
     };
 
@@ -128,7 +128,7 @@ static class Rides
         var legs = new KeyLegs(); var play = Start.Game(args, legs, save, person);
         using var foot = new OnFoot(play.Bike, Path.Combine(home, "jog.json"));
         using var note = Start.Option(args, "-note") is { } to ? new FootNote(to, foot, play.Bike) : null;
-        var begin = new Begin(play.Bike, foot, legs, person.Mode); begin.Show();
+        var begin = new Begin(play.Bike, foot, legs, person.Mode) { Grey = play.Level == null }; begin.Show();
         var view = new View(gpu, play, 1, foot, begin); play.Bike.Start();
         using var noise = new Noise(play, Path.Combine(Start.Content, "sound")); if (!args.Contains("-silent")) noise.Open();
         void Remember() => (person with { Kilograms = play.Bike.Rider.Kilograms, Ftp = play.Bike.Rider.Ftp, Mode = begin.At, Bike = play.Bike.Settings }).Save(self);
