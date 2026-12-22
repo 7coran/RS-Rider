@@ -16,7 +16,7 @@ public static class Start
         var roads = new Roads(asked != null && asked != "gielinor" ? asked : Path.Combine(Content, "world", (level != null || asked != null ? "gielinor" : "grey") + ".world.json"));
         var link = new BikeLink(new RiderProfile { Kilograms = float.TryParse(Option(args, "-kilograms"), out float kilograms) ? kilograms : 75, Ftp = float.TryParse(Option(args, "-ftp"), out float ftp) ? ftp : 0 }, new BikeSettings()) { Pretend = legs };
         var hero = save != null && File.Exists(save) ? Save.Load(save) : new Hero();
-        return new(roads, hero, QuestText.Folder(Path.Combine(Content, "quests")), link, ulong.TryParse(Option(args, "-seed"), out ulong seed) ? seed : 1, save) { Level = level, Plain = args.Contains("-plain") };
+        return new(roads, hero, QuestText.Folder(Path.Combine(Content, "quests")), link, ulong.TryParse(Option(args, "-seed"), out ulong seed) ? seed : 1, save, new Clues(File.ReadAllText(Path.Combine(Content, "clues", Directory.GetFiles(Path.Combine(Content, "clues"))[0])), roads.Nodes), Diaries.Folder(Path.Combine(Content, "diary"), roads.Nodes)) { Level = level, Plain = args.Contains("-plain") };
     }
 }
 
@@ -42,7 +42,7 @@ public static class Trial
         bool Good(string what, bool ok) { Console.WriteLine((ok ? "ok     " : "WRONG  ") + what); return ok; }
         bool good = Good("the first quest is finished", play.Game.Journal.Finished("five_a_day")) & Good("a skill was trained", h[Skill.Mining] > 1) & Good("a creature was beaten", h.Killed.GetValueOrDefault("rat") >= 5)
             & Good("better gear is worn", h.Worn.Cast<Gear?>().Any(g => g is { Slot: Slot.Body or Slot.Helm })) & Good("the save brings it all back", Save.Text(back) == Save.Text(h)) & Good("a route was ridden", h.Metres > 1000);
-        Console.WriteLine($"{play.Time / 60:0.0} minutes, {h.Metres / 1000:0.0} km, {h.Climbed:0} m up, levels together {h.Total}");
+        Console.WriteLine($"{play.Time / 60:0.0} minutes, {h.Metres / 1000:0.0} km, {h.Climbed:0} m up, levels together {h.Total}, {h.Style} {(int)h.Best}, {string.Join(", ", Enum.GetValues<Skill>().Where(s => h[s] > 1).Select(s => $"{s} {h[s]}"))}, wears {string.Join(", ", h.Worn.Cast<Gear?>().Where(g => g != null).Select(g => g!.Value.Name))}; next: {play.GoalName}, {play.GoalText}");
         foreach (string f in Directory.GetFiles(Path.GetTempPath(), Path.GetFileName(save) + "*")) File.Delete(f);
         return good ? 0 : 1;
     }

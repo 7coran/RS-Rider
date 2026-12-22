@@ -1,0 +1,47 @@
+# What there is to do on the real map beside what gielinor.world.json says, which its makers write anew whenever the roads change.
+# kind, what, where (a node, or @ and who stands there), reach in metres, and what the button says.
+
+# work
+job fish pond 18 Fish
+job fish ponds 18 Fish
+job fish lum_bridge 14 Fish
+job fire outlaws 14 Light a fire
+job fire fort_s 14 Light a fire
+job fletch @Lowe 12 Make arrows
+job brew @Apothecary 12 Brew
+job craft @Thessalia 12 Craft
+job craft barbarians 12 Craft
+job runes altar 15 Bind runes
+job mine_essence runes 12 Break rune stone
+job herbpick manor 15 Pick herbs
+job herbpick fork1 12 Pick herbs
+job chop red_wood 16 Chop wood
+job mine lava_foot 14 Mine
+job hunt bridge_w 16 Track
+job hunt fork11 14 Track
+job hunt fork10 14 Track
+
+# what grows, what is built, and who buys
+patch farm farm 16 The farm bed
+patch farmhouse farmhouse 14 The bed by the farmhouse
+patch palace palace 12 The palace flower bed
+patch camp edgeville 12 The bed nobody weeds
+home home crossroads 14 Your home
+sawmill sawmill sawmill 16 Buy planks
+exchange exchange exchange 16 Sell at the Grand Exchange
+exchange exchange exchange_gate 12 Sell at the Grand Exchange
+
+# whoever nobody put on the map yet
+foe zombie pillars 18 Fight a zombie
+foe black_knight fort_n 16 Fight a black knight
+foe black_knight fort_e 16 Fight a black knight
+foe dark_mage mages 16 Fight a mage of the pit
+foe champion lava_w 14 Fight a skeleton champion
+foe foreman far_end 16 Fight a giant foreman
+foe gate2 west_gate 14 Fight Sir Reginald
+foe gate3 edgeville_road 16 Fight Barrelchest Barry
+foe gate4 museum 12 Fight the Curator
+foe gate5 inn 14 Fight the Landlady
+foe gate6 fork8 16 Fight Bruin
+foe gate7 ash_mid 16 Fight the Triplets
+foe gate8 hill 20 Fight the Headwind

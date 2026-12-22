@@ -11,7 +11,7 @@ sealed class View
 {
     readonly Play _play; readonly Dolls _dolls; readonly Boxes _boxes; readonly Stage _stage; readonly RideScreen _screen; readonly Ground _land; readonly Town? _town; readonly Bicycle? _bike; readonly RouteDolls _route; readonly Hours _hours; bool _cut;
     readonly Renderer _renderer; readonly FootScreen? _foot; readonly Way _way = new() { Sun = true, Corners = true, KeepSun = true, Interface = true, Fill = false };
-    Vector3 _at, _look; bool _first = true; float _side, _tip;
+    Vector3 _at, _look; bool _first = true; float _side, _tip, _still, _fell = -1; string? _foe; Vector3 _foeAt; float _foeYaw; int _spot; Line? _told; Folk.Person? _waved;
 
     readonly Scene _scene; float _rise; Eye _eye;
 
@@ -50,7 +50,7 @@ sealed class View
     public void Frame(float dt, IShow? to)
     {
         var p = _play; var r = p.Riding; var g = p.Game;
-        _boxes.Begin(); _town?.Folk.Begin();
+        _boxes.Begin(); _town?.Folk.Begin(); _spot = 0;
         float yaw = r.Yaw; var ahead = r.Ahead; var right = new Vector3(ahead.Z, 0, -ahead.X);
         if (_town != null) Rider(yaw, dt);
         else if (p.Now.OnFoot) _dolls.Runner(_boxes, r.At + Vector3.UnitY * 0.06f, yaw, g.Work == null ? r.Lean * 0.5f : 0, p.Turned, p.Now.Cadence > 0 ? 0.35f + p.Now.Knees * 0.65f : 0, p.Hero);
@@ -59,7 +59,8 @@ sealed class View
         {
             float until = f.Until, strike = until < 1 ? 1 - until : until > f.Foe.Every * 0.6f ? 0 : 0;
             var at = r.At + ahead * (p.FoeAt - 2.2f * MathF.Max(0, strike - 0.5f) * 2) - right * (r.Across + 0.3f); at.Y = OnRoad(at);
-            Foe(f.Foe.Id, at, yaw + MathF.PI * (until < 2.5f || p.FoeAt > 9 ? 1 : 0), (float)p.Time * (4 + p.Speed), p.Speed, strike, p.Time - p.HitAt < 0.25);
+            Foe(f.Foe.Id, 0, at, yaw + MathF.PI * (until < 1.6f || p.FoeAt > 9 || p.Speed < 0.5f ? 1 : 0), (float)p.Time * (4 + p.Speed), p.FoeAt > 9 ? 0 : p.Speed, strike, p.Time - p.HitAt < 0.25);
+            (_foe, _foeAt, _foeYaw) = (f.Foe.Id, at, yaw + MathF.PI);
             if (until < Fight.Warned && f.Next is Blow.SweepLeft or Blow.SweepRight && until < Fight.Warned)
             {
                 float side = f.Next == Blow.SweepLeft ? -1 : 1;
@@ -68,15 +69,23 @@ sealed class View
         }
         else foreach (var s in p.Roads.Spots)
         {
+            _spot++;
             if (s.Kind != "foe" || Vector3.Distance(s.At, r.At) > 90 || _town?.Folk.Stands(s.What, s.At, 14) == true) continue;
             var (at, turn) = _land.Beside(s); float walk = (float)p.Time;
             for (int i = 0; i < (Foes.Of(s.What).Boss ? 1 : 3); i++)
             {
                 float a = i * 2.1f + walk * 0.15f; var q = at + new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * (i == 0 ? 0.3f : 2.2f); q.Y = _land.Height(q.X, q.Z);
-                Foe(s.What, q, a + MathF.PI / 2, walk * 3 + i, 0.6f, 0, false);
+                Foe(s.What, _spot * 4 + i, q, a + MathF.PI / 2, walk * 3 + i, i == 0 ? 0 : 0.33f, 0, false);
             }
         }
-        if (g.Doing == Doing.Hunted && g.Chase is { } c) { var at = r.At - ahead * MathF.Min(c.Gap, 30); at.Y = OnRoad(at); Foe("black_knight", at, yaw, (float)p.Time * 12, 5, 0, false); }
+        // whoever was beaten falls where they stood; whoever won is simply left behind
+        if (g.Fight == null && _foe != null && _town != null)
+        {
+            if (_fell < 0) _fell = p.FellAt > p.Time - 1 ? 0 : 99;
+            _fell += dt; if (_fell > 9 || !_town.Folk.Foe(_foe, 0, _foeAt with { Y = _town.Height(_foeAt.X, _foeAt.Z) }, _foeYaw, 0, 0, false, (float)p.Time, _fell)) (_foe, _fell) = (null, -1);
+        }
+        if (g.Doing == Doing.Hunted && g.Chase is { } c) { var at = r.At - ahead * MathF.Min(c.Gap, 30); at.Y = OnRoad(at); Foe("black_knight", 1, at, yaw, (float)p.Time * 12, 5, 0, false); }
+        if (g.Hunt is { } hunt) { var at = r.At + ahead * MathF.Min(hunt.Gap + 2.5f, 40) + right * 0.5f; at.Y = OnRoad(at); Foe("prey" + hunt.Prey.Id[^1], 2, at, yaw, (float)p.Time * 11, 5, 0, false); }
         _route.Frame(_boxes, p);
         if (p.Goal != null && (p.Routes.Now == RouteRide.Stage.None || p.Routes.Detour != null) && g.Doing == Doing.Riding && Vector3.Distance(p.Goal.At, r.At) < 120) _dolls.Beacon(_boxes, p.Goal.At, (float)p.Time);
         _boxes.End();
@@ -91,16 +100,31 @@ sealed class View
         float follow = _first ? 1 : MathF.Min(1, dt * 7);
         _at = _first || Vector3.Distance(_at, eye) > 25 ? eye : Vector3.Lerp(_at, eye, follow); _look = _first || Vector3.Distance(_look, look) > 25 ? look : Vector3.Lerp(_look, look, MathF.Min(1, dt * 10));
         _at.Y = MathF.Max(_at.Y, _land.Height(_at.X, _at.Z) + 0.8f); _first = false;
-        if (_town != null) { var head = r.At + Vector3.UnitY * 1.5f; _at = head + (_at - head) * _town.Free(head, _at); _town.Folk.End(_at, dt); }
+        if (_town != null) { var head = r.At + Vector3.UnitY * 1.5f; _at = head + (_at - head) * _town.Free(head, _at); People(dt); _town.Folk.End(_at, _still > 2.5f ? 0 : dt); }
         var camera = _eye = Renderer.Camera(_at, _look - _at, 58 + Math.Clamp(p.Speed - 6, 0, 8), 0.15f, (float)p.Time);
         _hours.Frame(p.Routes.Now == RouteRide.Stage.None ? Hour.Day : p.Routes.Track!.Route.Hour, r.At, ahead, dt, _cut); _cut = false;
         _screen.Frame(camera, dt); _foot?.Frame();
         _stage.Frame(dt, (int)Renderer.Width, (int)Renderer.Height);
         _renderer.Draw(camera, _way, to);
     }
-    void Foe(string id, Vector3 at, float yaw, float stride, float speed, float strike, bool hurt)
+    /// <summary>What those who stand about do: they speak with their hands, wave now and then, and hold still while nobody pedals. The last is what the story is about.</summary>
+    void People(float dt)
     {
-        if (_town != null) _town.Folk.Foe(id, at with { Y = _town.Height(at.X, at.Z) }, yaw, stride, speed, strike, hurt, (float)_play.Time); else _dolls.Foe(_boxes, id, at, yaw, stride, strike, hurt);
+        var p = _play; var folk = _town!.Folk; var at = p.Riding.At;
+        _still = p.Game.Doing == Doing.Riding && p.Now.Cadence < 1 && p.Said == null && p.Speed < 0.3f ? _still + dt : 0;
+        if (p.Said != _told && (_told = p.Said) is { } line && line.Who != "You" && p.Here is { } here && folk.Of(here) is { } who) folk.Gesture(who, at, Hands(line.Says), 0);
+        if (p.Said == null && folk.Near(at, 7) is { } by && by != _waved && p.Speed > 1) { _waved = by; if (by.Number % 3 == 0) folk.Gesture(by, at, by.Number % 2 == 0 ? "wave" : "cheer"); }
+    }
+    static string Hands(string says)
+    {
+        string s = says.ToLowerInvariant(); bool Has(params string[] any) => any.Any(s.Contains);
+        return Has("ha!", "haha", "funny") ? "laugh" : s.StartsWith("no") ? "no" : s.StartsWith("yes") ? "yes" : Has("sorry", "dead", "died", "miss ") ? "cry" : says.Any(char.IsUpper) && says.Split(' ').Any(w => w.Length > 3 && w == w.ToUpperInvariant() && w.Any(char.IsLetter)) ? "angry"
+            : s.Contains('?') ? "shrug" : Has("...") ? "think" : Has("!") ? "clap" : Has("come", "bring", "there") ? "beckon" : "think";
+    }
+
+    void Foe(string id, int key, Vector3 at, float yaw, float stride, float speed, float strike, bool hurt)
+    {
+        if (_town != null) _town.Folk.Foe(id, key, at with { Y = _town.Height(at.X, at.Z) }, yaw, speed, strike, hurt, (float)_play.Time); else _dolls.Foe(_boxes, id, at, yaw, stride, strike, hurt);
     }
 
     /// <summary>Whoever plays, on the finished level's ground.</summary>
@@ -112,7 +136,8 @@ sealed class View
         var at = r.At with { Y = back + (front - back) * 0.42f }; var folk = _town!.Folk; float lean = p.Game.Work == null ? r.Lean : 0;
         if (p.Now.OnFoot)
         {
-            _bike!.Hide(); float stride = p.Now.Cadence > 0 ? 0.35f + p.Now.Knees * 0.65f : 0;
+            _bike!.Hide(); if (p.Game.Work == null && p.Speed > 0.2f && folk.Runs(at, yaw, p.Speed)) return;
+            float stride = p.Now.Cadence > 0 ? 0.35f + p.Now.Knees * 0.65f : 0;
             folk.Rides(folk.Body.Walk(p.Turned, stride, (float)p.Time), at, yaw, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, lean * 0.5f));
             return;
         }

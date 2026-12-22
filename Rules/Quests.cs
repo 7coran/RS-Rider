@@ -133,6 +133,11 @@ public sealed class Journal(Hero hero, IReadOnlyDictionary<string, Quest> all)
     public (Quest Quest, int Level)? Soon => all.Values.Where(q => Known(q) && !Open(q)).OrderBy(q => (q.Sort != Sort.Story, q.Tier)).Select(q => ((Quest, int)?)(q, Hardest(q) - 3)).FirstOrDefault();
     /// <summary>What to offer next, of everything or of what one person has: the story as soon as it can go on, then the easiest.</summary>
     public Quest? Next(string? giver = null) => all.Values.Where(q => (giver == null || q.Giver == giver) && Open(q)).MinBy(q => (q.Sort != Sort.Story, q.Tier, q.Sort));
+    /// <summary>All that would be offered now, in the order of <see cref="Next"/>.</summary>
+    public IEnumerable<Quest> Offers => all.Values.Where(Open).OrderBy(q => (q.Sort != Sort.Story, q.Tier, q.Sort));
+    /// <summary>The quest a little skill would open soonest: what it lacks, and how many levels of it.</summary>
+    public (Quest Quest, Skill Skill, int Level)? Lacks => all.Values.Where(q => !hero.Quests.ContainsKey(q.Id) && hero.Seals >= q.Seals && q.After.All(Finished) && q.Needs.Any(n => hero[n.Skill] < n.Level))
+        .Select(q => (Quest: q, Need: q.Needs.Where(n => hero[n.Skill] < n.Level).MaxBy(n => n.Level - hero[n.Skill]))).OrderBy(x => x.Need.Level - hero[x.Need.Skill]).Select(x => ((Quest, Skill, int)?)(x.Quest, x.Need.Skill, x.Need.Level)).FirstOrDefault();
     /// <summary>Quest points of all that is finished.</summary>
     public int Points => all.Values.Where(q => Finished(q.Id)).Sum(q => q.Points);
     public IEnumerable<(Quest Quest, Step Step, int Count)> Running

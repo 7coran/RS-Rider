@@ -12,7 +12,7 @@ public readonly record struct Note(string Text, byte Weight, double At);
 /// The whole game but for its picture: the bike's signals go in, the roads and the rules move on, and what is to be seen and said comes out. Runs as fast as
 /// it is stepped, so a script can ride an evening in seconds.
 /// </summary>
-public sealed class Play
+public sealed partial class Play
 {
     /// <summary>Metres in this small world for one metre ridden. The distance told and kept is the one ridden.</summary>
     public const float Pace = 0.75f;
@@ -36,13 +36,13 @@ public sealed class Play
     public string Big = ""; public double BigUntil;
     public bool Sheet;
     /// <summary>The foe's stand on the road ahead of the rider, metres.</summary>
-    public float FoeAt = 14; public double StruckAt = -10, HitAt = -10;
+    public float FoeAt = 14; public double StruckAt = -10, HitAt = -10, FellAt = -10;
     Foe? _again; double _againUntil; Spot? _left; string _aim = ""; double _saved, _goalAt = -10; float _tick; bool _ok, _eat, _special; string? _banked;
 
-    public Play(Roads roads, Hero hero, IReadOnlyDictionary<string, Quest> quests, BikeLink bike, ulong seed, string? saveTo)
+    public Play(Roads roads, Hero hero, IReadOnlyDictionary<string, Quest> quests, BikeLink bike, ulong seed, string? saveTo, Clues? clues = null, Diaries? diaries = null)
     {
         (Roads, Bike, SaveTo) = (roads, bike, saveTo);
-        Game = new(hero, quests, seed);
+        Game = new(hero, quests, seed, clues, diaries);
         _voices = new(hero);
         int at = Array.IndexOf(roads.Nodes, hero.At);
         Riding = new(roads, at >= 0 ? at : roads.Start);
@@ -101,6 +101,7 @@ public sealed class Play
         FoeAt += ((Game.Fight != null ? 5.5f : 16) - FoeAt) * MathF.Min(1, dt * 2);
         Around();
         if (Time - _goalAt > 1) { _goalAt = Time; Aims(); }
+        if (Time > _placeAt) { _placeAt = Time + 0.5; Places(); }
         if (Time - _saved > 60) Keep();
     }
     float _rode, _climbed;
@@ -156,7 +157,7 @@ public sealed class Play
         Said = null;
         if (_after.Length > 0) { Choices = _after; _after = []; _chooseFor = 10; }
     }
-    void Pick(int i) { var c = Choices[i]; Choices = []; Game.Journal.Choose(c); Said = null; _lines.Clear(); Say([new("You", c.Says), .. c.After, .. _later]); _later.Clear(); }
+    void Pick(int i) { var c = Choices[i]; Choices = []; if (_picks is { } own) { _picks = null; own(i); return; } Game.Journal.Choose(c); Said = null; _lines.Clear(); Say([new("You", c.Says), .. c.After, .. _later]); _later.Clear(); }
 
     /// <summary>What is close by, and what the one button would do about it.</summary>
     void Around()
@@ -185,7 +186,7 @@ public sealed class Play
             int sold = Game.PutAway(); Game.Pack();
             Hero.At = Roads.Nodes[Roads.Nearest(near.At)];
             Keep();
-            Tell(sold > 0 ? $"Banked. The loot sold for {sold} coins" : "Banked", 1);
+            Tell(sold > 0 ? $"Banked. The loot sold for {sold} coins" : "Banked", 1); Unpack();
             return;
         }
         if (near == Goal && near.Kind != "foe") (_again, Offer) = (null, null);   // who is waited for comes before another round
@@ -199,12 +200,12 @@ public sealed class Play
         "contract" => Hero.Contract == null ? s.Say : null,
         "foe" => Game.MayFight(Foes.Of(s.What)) ? s.Say : null,
         "job" => s.What == "smelt" && Best() is { } g ? $"Make {g.Name}" : Pickable(s.What) is { } j ? $"{s.Say}: {j.Name.ToLowerInvariant()}" : null,
-        _ => null,
+        _ => OfferedMore(s),
     };
     public static string Low(Foe f) => f.Name.StartsWith("The ") ? f.Name : f.Name.ToLowerInvariant();
 
     /// <summary>The best of this work that the rider is good enough for and has everything for.</summary>
-    Job? Pickable(string what) => Jobs.List.Where(j => j.Id.StartsWith(what) && Hero[j.Skill] >= j.Level && j.In.All(i => Hero.Has(i.Item) >= i.Count)).MaxBy(j => j.Level);
+    Job? Pickable(string what) => Jobs.List.Where(j => j.Id.StartsWith(what) && Hero[j.Skill] >= j.Level && j.In.All(i => Hero.Has(i.Item) >= i.Count)).MaxBy(j => (j.Out.Item == _want, j.Level));
 
     /// <summary>The best thing that can be made now and beats what is worn.</summary>
     Gear? Best()
@@ -237,6 +238,7 @@ public sealed class Play
                 if (s.What == "smelt" && Best() is { } g) { Hero.Make(g); Tell("New: " + g.Name, 2); Shout(g.Name + "!"); Keep(); }
                 else if (Pickable(s.What) is { } j && Game.Begin(j)) Shout(j.Name, 1.5f);
                 break;
+            default: UseMore(s); break;
         }
     }
 
@@ -264,9 +266,9 @@ public sealed class Play
             case What.Drop: Tell(Items.All.TryGetValue(e.Who, out var item) ? $"+{e.Count} {item.Name}" : e.Who, (byte)(item == null ? 2 : 0)); break;
             case What.Level: Tell($"{e.Skill} {e.Count}", 2); Shout($"{e.Skill} level {e.Count}"); break;
             case What.Ran_Out: Tell("Nothing left to work with", 1); _left = Here; break;
-            case What.Full: Tell("The bags are full. Find a bank", 1); _left = Here; break;
-            case What.Won: var foe = Foes.Of(e.Who); Tell($"{foe.Name} is down", 1); _again = foe.Boss ? null : foe; _againUntil = Time + 12; break;
-            case What.Lost: Shout("You're down. Easy legs", 4); Tell("Beaten by " + Low(Foes.Of(e.Who)), 1); break;
+            case What.Full: if (!_full) Tell("The bags are full. Find a bank", 1); _full = true; _left = Here; break;
+            case What.Won: var foe = Foes.Of(e.Who); _beaten = 0; FellAt = Time; Tell($"{foe.Name} is down", 1); _again = foe.Boss ? null : foe; _againUntil = Time + 12; break;
+            case What.Lost: _beaten++; Shout("You're down. Easy legs", 4); Tell("Beaten by " + Low(Foes.Of(e.Who)), 1); break;
             case What.Seal: Shout("Seal " + e.Count + " is yours", 4); Tell("Better gear can be worn now", 2); Keep(); break;
             case What.Hunted: Shout("Somebody's behind you. Ride!", 3); break;
             case What.Escaped: Shout("Lost them"); break;
@@ -282,6 +284,7 @@ public sealed class Play
                 else if (e.Quest!.Steps[Hero.Quests[e.Quest.Id]] is { Aim: not (Aim.Talk or Aim.Bring) } next) { if (_after.Length > 0) _later.AddRange(next.Lines); else Say(next.Lines, next.Choices); }
                 _goalAt = -10;
                 break;
+            default: HearMore(e); break;
         }
     }
 
@@ -308,10 +311,12 @@ public sealed class Play
             if (Goal != null) break;
             if (name != "") (GoalName, GoalText) = (name, text);      // nowhere to lead to: the first stays on the sign, unless another has a place
         }
-        if (Goal == null && (Game.Journal.Next() ?? Game.Journal.Soon?.Quest) != null) (GoalName, GoalText) = ("", "");
-        if (GoalName == "" && Wish == null && Game.Journal.Next() is { } fresh && Find("talk", fresh.Giver) is { } who) (GoalName, GoalText, Goal) = ("Somebody needs you", who.Say, who);
-        if (GoalName == "" && Wish == null && Game.Journal.Soon is { } soon && Foes.List.Where(f => !f.Boss && f.Level <= Hero.Best + 1 && Game.MayFight(f) && Find("foe", f.Id) != null).MaxBy(f => f.Level) is { } prey)
-            (GoalName, GoalText, Goal) = ("Get stronger", $"Fighting level {soon.Level} opens {soon.Quest.Name}", Find("foe", prey.Id));
+        _want = null;
+        // whoever keeps being beaten is better dressed first, whatever the quest says
+        if (Wish == null && (GoalName == "" || _beaten >= 2) && Lacking() is { } gear && ToGet(gear, Find) is { } way) (GoalName, GoalText, Goal) = way;
+        if (GoalName == "" && Wish == null) (GoalName, GoalText, Goal) = After(Find);
+        _full &= Hero.Load > Hero.Room * 0.6f;
+        if (_full && Wish == null && Find("bank", "") is { } bank) (GoalName, GoalText, Goal) = ("Bags full", "Put it all in the bank", bank);
         if (Wish != null) (GoalName, GoalText, Goal) = ("Way to", Wish.Say, Wish);
         // whoever is wanted again for something new is spoken to at once, not only after riding off and coming back
         string aim = GoalName + Game.Journal.Running.Select(r => r.Item2.Short).FirstOrDefault();
@@ -319,6 +324,56 @@ public sealed class Play
         if (Routes.Now != RouteRide.Stage.None) return;      // a route leads by itself
         if (Goal != was || Riding.Goal == null != (Goal == null)) Riding.Lead(Goal?.At);
     }
+    /// <summary>With no quest running: somebody who has one, the next seal, or what makes the rider strong enough for either. There is always something, and it says what it is for.</summary>
+    (string, string, Spot?) After(Func<string, string, Spot?> find)
+    {
+        foreach (var q in Game.Journal.Offers) if (find("talk", q.Giver) is { } who) return ("Somebody needs you", who.Say, who);
+        var gate = Foes.List.FirstOrDefault(f => f.Seal == Hero.Seals + 1 && find("foe", f.Id) != null);
+        // a gate is tried when the rider is about its equal; before that it is what the training is for
+        if (gate != null && Hero.Best >= gate.Level + 3 * _beaten) return ($"Seal {gate.Seal} of 8", $"Beat {gate.Name}", find("foe", gate.Id));
+        if (Game.Journal.Lacks is { } l && l.Level - Hero[l.Skill] <= 3 && Trains(l.Skill, find) is { } at) return ("Learn", $"{l.Skill} {l.Level} opens {l.Quest.Name}", at);
+        var prey = Foes.List.Where(f => !f.Boss && f.Level <= MathF.Max(1, Hero.Best + 1 - 4 * MathF.Max(0, _beaten - 1)) && Game.MayFight(f) && find("foe", f.Id) != null).MaxBy(f => f.Level); if (prey == null) return ("", "", null);
+        string why = Game.Journal.Soon is { } soon && (gate == null || soon.Level < gate.Level) ? $"Fighting level {soon.Level} opens {soon.Quest.Name}" : gate != null ? $"Fighting level {gate.Level} for {gate.Name}, now {(int)Hero.Best}" : $"Every level counts, now {(int)Hero.Best}";
+        return ("Get stronger", why, find("foe", prey.Id));
+    }
+    /// <summary>What is being gathered: a workplace that has several kinds gives this one.</summary>
+    string? _want; int _beaten; bool _full;
+    /// <summary>The piece of gear most behind what the rider could wear, or null.</summary>
+    Gear? Lacking()
+    {
+        foreach (var slot in new[] { Slot.Weapon, Slot.Body, Slot.Helm })
+            for (int t = Tiers.All.Length - 1; t >= 0; t--) { var g = new Gear(slot, t, Hero.Style); if (!Hero.MayWear(g)) continue; if (g.Power > (Hero.Worn[(int)Hero.Style, (int)slot]?.Power ?? 0)) return g; break; }
+        return null;
+    }
+    /// <summary>The way to a piece of gear: bought when there is money for it, made otherwise, one missing thing after the other.</summary>
+    (string, string, Spot?)? ToGet(Gear g, Func<string, string, Spot?> find)
+    {
+        if (Hero.CanMake(g) && find("job", "smelt") is { } smithy) return ("Better gear", $"Make the {g.Name.ToLowerInvariant()}", smithy);
+        if (Exchange.Left(Hero, g) && find("exchange", "exchange") is { } shop) return ("Better gear", $"The Exchange sells a {g.Name.ToLowerInvariant()}", shop);
+        var (parts, skill) = Jobs.Recipe(g);
+        if (Hero[skill] < Jobs.Makes(g)) return Learns(skill, Jobs.Makes(g), g.Name, find, 0);
+        foreach (var (item, n) in parts) if (Hero.Has(item) < n) return Gather(item, n, g.Name, find, 0);
+        return null;
+    }
+    (string, string, Spot?)? Learns(Skill skill, int level, string why, Func<string, string, Spot?> find, int deep)
+    {
+        string text = $"{skill} {level} for {why}, now {Hero[skill]}"; if (Trains(skill, find) is { } at) return ("Better gear", text, at);
+        return deep < 3 && Jobs.List.Where(j => j.Skill == skill && Hero[skill] >= j.Level && j.In.Length > 0).MaxBy(j => j.Level) is { } job && job.In.MinBy(i => Hero.Has(i.Item) / (float)i.Count) is var least && Gather(least.Item, Math.Max(least.Count * 10, 1), why, find, deep + 1) is { } first ? (first.Item1, text, first.Item3) : null;
+    }
+    (string, string, Spot?)? Gather(string item, int n, string why, Func<string, string, Spot?> find, int deep)
+    {
+        string text = $"{why}: {Hero.Has(item)} of {n} {Items.Of(item).Name.ToLowerInvariant()}{(item.StartsWith("bar") || item.StartsWith("rune") || item.StartsWith("log") ? "s" : "")}";
+        if (Jobs.Making(item) is { } job)
+        {
+            if (Hero[job.Skill] < job.Level) return deep < 3 ? Learns(job.Skill, job.Level, Items.Of(item).Name.ToLowerInvariant(), find, deep + 1) : null;
+            if (job.In.FirstOrDefault(i => Hero.Has(i.Item) < i.Count) is { Item: { } first } part) return deep < 4 && Gather(part.Item, part.Count * Math.Max(1, n - Hero.Has(item)), why, find, deep + 1) is { } way ? way : null;
+            _want = item; string place = job.Id == "mine_essence" ? job.Id : job.Id.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7');
+            return find("job", place) is { } at ? ("Better gear", text, at) : null;
+        }
+        return Foes.List.Where(f => !f.Boss && Game.MayFight(f) && Drops.Of(f.Id).Often.Any(d => d.Item == item)).Select(f => find("foe", f.Id)).FirstOrDefault(at => at != null) is { } prey ? ("Better gear", text, prey) : null;
+    }
+    Spot? Trains(Skill s, Func<string, string, Spot?> find) => Jobs.List.Where(j => j.Skill == s && Hero[s] >= j.Level && j.In.All(i => Hero.Has(i.Item) >= i.Count)).OrderByDescending(j => j.Level)
+        .Select(j => find("job", j.Id == "mine_essence" ? j.Id : j.Id.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7'))).FirstOrDefault(at => at != null);
     /// <summary>A junction to ride to. Nothing is offered there.</summary>
     Spot? Place(int node) => node < 0 ? null : new("", "place", "", Roads.At[node], 0, "");
     int _roam = -1;

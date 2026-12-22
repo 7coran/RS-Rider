@@ -28,6 +28,7 @@ static class Look
             void Take(string name, Vector3 from, Vector3 at, Action put)
             {
                 var eye = Renderer.Camera(from, at - from, 40, 0.1f, time); renderer.Cut();
+                for (int i = 0; i < 26; i++) { folk.Begin(); put(); folk.End(from, 1 / 60f); }
                 for (int i = 0; i < 4; i++) { boxes.Begin(); folk.Begin(); put(); boxes.Put(Pose.Yaw(0, new(0, -0.05f, 0)), new(30, 0.1f, 30), floor); boxes.End(); folk.End(from, 1 / 60f); renderer.Draw(eye, way); }
                 renderer.Finish(); Rides.Save(Path.Combine(dir, $"{who}-{name}.png"), renderer.Read());
             }
@@ -35,7 +36,7 @@ static class Look
             if (args.Contains("-foes"))
             {
                 bike.Hide(); string[] foes = [.. Folk.Foes];
-                for (int k = 0; k * 6 < foes.Length; k++) { int n = k; Take("foes" + k, new(0, 2.2f, 9.5f), new(0, 1.1f, 0), () => { for (int i = 0; i < 6 && n * 6 + i < foes.Length; i++) folk.Foe(foes[n * 6 + i], new(i * 1.7f - 4.2f, 0, 0), i % 2 == 0 ? 0.6f : 0, 1.1f + i, i < 3 ? 1.5f : 0, i < 3 ? 0 : i * 0.17f, false, time); }); }
+                for (int k = 0; k * 6 < foes.Length; k++) { int n = k; Take("foes" + k, new(0, 2.2f, 9.5f), new(0, 1.1f, 0), () => { for (int i = 0; i < 6 && n * 6 + i < foes.Length; i++) folk.Foe(foes[n * 6 + i], i, new(i * 1.7f - 4.2f, 0, 0), i % 2 == 0 ? 0.6f : 0, i < 2 ? 1.5f + 3 * i : 0, i is 2 or 3 ? 0.5f : 0, i == 4, time, i == 5 ? 1.4f : -1); }); }
                 continue;
             }
             Take("side", new(3.0f, 1.2f, 0.4f), new(0, 0.85f, 0.05f), () => Ride(1.57f, 0.3f));

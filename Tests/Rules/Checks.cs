@@ -194,7 +194,7 @@ static class Checks
     {
         Is(new Hero().Combat == 3 && Equal(99, 7, Style.Melee).Combat == 126, $"combat levels go from {new Hero().Combat} to {Equal(99, 7, Style.Melee).Combat}");
         // the stance says who learns, and Hitpoints always get their third
-        foreach (var style in Enum.GetValues<Style>()) foreach (var stance in Enum.GetValues<Stance>())
+        foreach (var style in Enum.GetValues<Style>()) foreach (var stance in Enum.GetValues<Stance>().Where(s => s != Stance.Balanced))
         {
             var h = Equal(30, 3, style); h.Stance = stance; var before = (double[])h.Points.Clone();
             var a = new Adventure(h, quests, 9); var who = new Person("", 0.72f, 0.9f, 1); a.Begin(Foes.Of("bear"));

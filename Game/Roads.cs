@@ -70,10 +70,27 @@ public sealed class Roads
         })];
         Spots = [.. w.GetProperty("spots").EnumerateArray().Select(s => new Spot(s.GetProperty("id").GetString()!, s.GetProperty("kind").GetString()!, s.TryGetProperty("what", out var what) ? what.GetString()! : "",
             s.TryGetProperty("at", out var at) ? V(at) : At[Node(s, "node")], s.TryGetProperty("reach", out var reach) ? reach.GetSingle() : 12, s.GetProperty("say").GetString()!))];
+        string more = RouteFile[..^".routes".Length] + ".spots";
+        if (File.Exists(more)) Spots = [.. Spots, .. More(more)];
         Start = Node(w, "start");
         var wild = w.GetProperty("wild"); (_wildFrom, _wildStep) = (wild.GetProperty("from").GetSingle(), wild.GetProperty("step").GetSingle());
         foreach (int i in Enumerable.Range(0, Nodes.Length)) if (!All.Any(r => r.From == i || r.To == i)) throw new InvalidDataException($"{file}: no road leads to {Nodes[i]}");
     }
+    /// <summary>NAME.spots beside the map: a line for each, "kind what where reach Say"; where is a node, or @ and somebody of the map.</summary>
+    IEnumerable<Spot> More(string file)
+    {
+        int n = 0;
+        foreach (string line in File.ReadLines(file))
+        {
+            n++; if (line.Length == 0 || line[0] == '#') continue;
+            var p = line.Split(' ', 5); if (p.Length < 5) throw new InvalidDataException($"{file}, line {n}: kind what where reach Say");
+            Vector3 at;
+            if (p[2][0] == '@') at = (Spots.FirstOrDefault(s => s.Kind == "talk" && s.What == p[2][1..]) ?? throw new InvalidDataException($"{file}, line {n}: nobody is called {p[2][1..]}")).At;
+            else at = Array.IndexOf(Nodes, p[2]) is >= 0 and var node ? At[node] : throw new InvalidDataException($"{file}, line {n}: there is no node {p[2]}");
+            yield return new($"{p[0]}_{p[1]}_{p[2].TrimStart('@')}", p[0], p[1], at, float.Parse(p[3]), p[4]);
+        }
+    }
+
     public int Nearest(Vector3 at) { int best = 0; for (int i = 1; i < At.Length; i++) if (Vector3.DistanceSquared(At[i], at) < Vector3.DistanceSquared(At[best], at)) best = i; return best; }
 
     /// <summary>The road that passes closest, and how far along it.</summary>

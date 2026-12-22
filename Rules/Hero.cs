@@ -1,7 +1,8 @@
 namespace Rider.Rules;
 
 /// <summary>Which of the three a sword arm learns. With a bow or a staff only the defensive one matters: half of what is learned goes to Defence.</summary>
-public enum Stance : byte { Accurate, Aggressive, Defensive }
+/// <summary>What fighting teaches. Balanced, where everybody starts, always teaches what is furthest behind, so nobody has to know about it.</summary>
+public enum Stance : byte { Accurate, Aggressive, Defensive, Balanced }
 
 /// <summary>Everything one rider has. Saved whole by <see cref="Save"/>.</summary>
 public sealed class Hero
@@ -13,7 +14,15 @@ public sealed class Hero
     /// <summary>What is worn of each style, and the bike's three parts under style 0.</summary>
     public readonly Gear?[,] Worn = new Gear?[3, 6];
     public Style Style;
-    public Stance Stance;
+    public Stance Stance = Stance.Balanced;
+    /// <summary>The one of the three that a stance comes to in a fight of this style. Armour may lag a little.</summary>
+    public Stance Learns(Style style)
+    {
+        if (Stance != Stance.Balanced) return Stance;
+        int d = this[Skill.Defence] + 2;
+        return style != Style.Melee ? d < this[Of(style)] ? Stance.Defensive : Stance.Accurate
+            : d < Math.Min(this[Skill.Attack], this[Skill.Strength]) ? Stance.Defensive : this[Skill.Attack] <= this[Skill.Strength] ? Stance.Accurate : Stance.Aggressive;
+    }
     public int Seals;
     public readonly SortedDictionary<string, int> Killed = [];
     /// <summary>Quest and step; finished ones stand at -1.</summary>

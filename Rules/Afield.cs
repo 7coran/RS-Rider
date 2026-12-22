@@ -111,8 +111,8 @@ public sealed partial class Adventure
     void PetsAfter(Fight f, bool hired)
     {
         double s = f.Time;
-        Pets1(f.Style == Style.Melee ? Hero.Stance switch { Stance.Accurate => Skill.Attack, Stance.Aggressive => Skill.Strength, _ => Skill.Defence } : Hero.Of(f.Style), s);
-        if (f.Style != Style.Melee && Hero.Stance == Stance.Defensive) Pets1(Skill.Defence, s / 2);
+        Pets1(f.Style == Style.Melee ? Hero.Learns(f.Style) switch { Stance.Accurate => Skill.Attack, Stance.Aggressive => Skill.Strength, _ => Skill.Defence } : Hero.Of(f.Style), s);
+        if (f.Style != Style.Melee && Hero.Learns(f.Style) == Stance.Defensive) Pets1(Skill.Defence, s / 2);
         Pets1(Skill.Hitpoints, s / 3);
         if (hired) Pets1(Skill.Slayer, s);
         if (f.Foe.Boss) Meets("pet_" + f.Foe.Id, Pets.Kills(Hero[Skill.Slayer]), 1);

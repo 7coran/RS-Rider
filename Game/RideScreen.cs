@@ -19,7 +19,7 @@ sealed class RideScreen
     readonly Label[] _notes = new Label[7], _tags = new Label[4];
     readonly Dictionary<Spot, Vector3> _stand = [];
     readonly PageScreen _page; readonly RouteScreen _routes;
-    readonly SmallMap _map; readonly Gains _gains; readonly Element _zone, _loadBox; readonly Bar _effort = new("bar-effort"), _bagBar = new("bar-bag"); int _zoneIs = -1;
+    readonly SmallMap _map; readonly Label _scroll; readonly Gains _gains; readonly Element _zone, _loadBox; readonly Bar _effort = new("bar-effort"), _bagBar = new("bar-bag"); int _zoneIs = -1;
     float _met;
     /// <summary>The gauge reaches from nothing to this effort.</summary>
     const float Most = 1.6f;
@@ -42,7 +42,7 @@ sealed class RideScreen
         _gauge.Add(_groove);
         _under = Ui.Text(_gauge, "gauge-side gauge-left"); _over = Ui.Text(_gauge, "gauge-side gauge-right");
 
-        var goal = Ui.Box(_on, "goal"); _goalName = Ui.Text(goal, "goal-name ride-label"); _goal = Ui.Text(goal, "goal-text"); _far = Ui.Text(goal, "goal-far");
+        var goal = Ui.Box(_on, "goal"); _goalName = Ui.Text(goal, "goal-name ride-label"); _goal = Ui.Text(goal, "goal-text"); _far = Ui.Text(goal, "goal-far"); _scroll = Ui.Text(_on, "scroll");
 
         _body = Ui.Box(_on, "body"); _body.Add(_health); _body.Add(_spirit);
         var more = Ui.Box(_body, "body-more"); _food = Ui.Text(more, ""); _style = Ui.Text(more, "");
@@ -89,8 +89,13 @@ sealed class RideScreen
             _groove.Set(w.Groove);
             Ui.On(_gauge, "in", w.In); Ui.On(_gauge, "off", !w.In);
         }
+        else if (g.Hunt is { } hunt)
+        {
+            var (low, high) = hunt.Band; _band.LeftPart = low / Most; _band.WidthPart = (MathF.Min(high, Most) - low) / Most; _call.Text = hunt.Call;
+            _under.Text = hunt.Phase == Stalk.Rest ? "" : $"{hunt.Gap:0} m ahead"; _over.Text = $"{hunt.Prey.Name} {(int)(hunt.Held / hunt.Need * 100)}%"; _groove.Set(hunt.Held / hunt.Need); Ui.On(_gauge, "in", hunt.In); Ui.On(_gauge, "off", !hunt.In);
+        }
         else { _under.Text = now.Easing switch { Rider.Bike.Easing.RiderStopped => "Pedals let go", Rider.Bike.Easing.LegsEmpty or Rider.Bike.Easing.LegsBogged => "Lighter for a moment", Rider.Bike.Easing.HeartHigh => "Pulse high, easing", _ => "" }; _over.Text = ""; Ui.On(_gauge, "in", false); Ui.On(_gauge, "off", false); }
-        Ui.On(_gauge, "quiet", g.Work == null); Ui.On(_band, "gone", g.Work == null); Ui.On(_groove, "gone", g.Work == null);
+        bool asks = g.Work != null || g.Hunt != null; Ui.On(_gauge, "quiet", !asks); Ui.On(_band, "gone", !asks); Ui.On(_groove, "gone", !asks);
 
         _goalName.Text = p.GoalName; _goal.Text = p.GoalText;
         _far.Text = g.Doing != Doing.Riding || p.Goal == null || p.Riding.Goal == null ? "" : p.Riding.GoalBehind ? "It's behind you: press Down to turn round" : $"{(int)(p.Riding.GoalFar) / 10 * 10} m";
@@ -146,6 +151,7 @@ sealed class RideScreen
         }
         _effort.Set(now.Effort / Most); int zone = now.Effort < 0.55f ? 0 : now.Effort < 0.76f ? 1 : now.Effort < 0.91f ? 2 : now.Effort < 1.06f ? 3 : now.Effort < 1.21f ? 4 : 5;
         if (zone != _zoneIs) { if (_zoneIs >= 0) Ui.On(_zone, "z" + _zoneIs, false); Ui.On(_zone, "z" + zone, true); _zoneIs = zone; }
+        Ui.On(_scroll, "gone", p.Scroll == null || g.Fight != null); if (p.Scroll is { } riddle) _scroll.Text = riddle;
         _map.Frame(); _gains.Frame();
         Tags(eye);
         _page.Frame(); _routes.Frame();
@@ -162,7 +168,7 @@ sealed class RideScreen
         {
             bool there = i < _seen.Count && _play.Game.Fight == null; Ui.On(_tags[i], "gone", !there); if (!there) continue;
             var (_, s, on) = _seen[i];
-            _tags[i].Text = s.Kind switch { "talk" or "contract" => s.What, "bank" => "Bank", "foe" => Foes.Of(s.What).Name, _ => s.Say }; _tags[i].Left = on.X / _stage.Scale; _tags[i].Top = on.Y / _stage.Scale; Ui.On(_tags[i], "wanted", s == _play.Goal);
+            _tags[i].Text = s.Kind switch { "talk" or "contract" => s.What, "bank" => "Bank", "patch" => s.Say[0..1].ToUpperInvariant() + s.Say[1..], "foe" => Foes.Of(s.What).Name, _ => s.Say }; _tags[i].Left = on.X / _stage.Scale; _tags[i].Top = on.Y / _stage.Scale; Ui.On(_tags[i], "wanted", s == _play.Goal);
         }
     }
 }

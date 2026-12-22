@@ -306,8 +306,8 @@ public sealed partial class Adventure
         // learn and a bow or a staff two, so those learn theirs at nine tenths of the pace
         double points = (f.Dealt - had) / f.Foe.Health * f.Foe.Seconds / 60 * Paid;
         void Teach(Skill s, double share) => Learn(s, points * share * Levels.Pays(f.Foe.Level, Hero[s]));
-        if (f.Style == Style.Melee) Teach(Hero.Stance switch { Stance.Accurate => Skill.Attack, Stance.Aggressive => Skill.Strength, _ => Skill.Defence }, 1);
-        else if (Hero.Stance != Stance.Defensive) Teach(Hero.Of(f.Style), 0.9);
+        if (f.Style == Style.Melee) Teach(Hero.Learns(f.Style) switch { Stance.Accurate => Skill.Attack, Stance.Aggressive => Skill.Strength, _ => Skill.Defence }, 1);
+        else if (Hero.Learns(f.Style) != Stance.Defensive) Teach(Hero.Of(f.Style), 0.9);
         else { Teach(Hero.Of(f.Style), 0.45); Teach(Skill.Defence, 0.45); }
         Teach(Skill.Hitpoints, 1 / 3.0);
         if (Hero.Contract == f.Foe.Id) Teach(Skill.Slayer, 0.5);

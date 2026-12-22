@@ -140,11 +140,7 @@ sealed class Pace(Person who, IReadOnlyDictionary<string, Quest> quests, Clues c
     {
         int depth = f.Level < 20 || !boss && f.Level < 40 ? 0 : Math.Min(56, f.Level * 2 / 3);
         if (Bites < 4) Home();
-        // whoever learns three things with one sword learns what is furthest behind; armour may lag a little
         Hero.Style = _a.Doing == Doing.Riding ? _style : Hero.Style;
-        int d = Hero[Skill.Defence] + 2;
-        Hero.Stance = _style != Style.Melee ? d < Hero[Hero.Of(_style)] ? Stance.Defensive : Stance.Accurate
-            : d < Math.Min(Hero[Skill.Attack], Hero[Skill.Strength]) ? Stance.Defensive : Hero[Skill.Attack] <= Hero[Skill.Strength] ? Stance.Accurate : Stance.Aggressive;
         Travel(60 + depth * 4, depth);
         double until = Hero.Seconds + seconds; bool won = false;
         int start = Hero.Killed.GetValueOrDefault(f.Id), lost = Lost;
