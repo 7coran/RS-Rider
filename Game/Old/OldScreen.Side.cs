@@ -96,7 +96,7 @@ sealed partial class OldScreen
             C.Mid(Art[Big1(s)], cx + 2, cy, 27, 31);
             int ink = now > level ? Tint.Green : now < level ? 0xFF3030 : Tint.Yellow; D.Middle(D.Small, now.ToString(), cx + 30, cy + 4, 16, ink); for (int k = 0; k < 9; k++) C.Dot(cx + 48 - k, cy + 11 + k, 0x8A7D68); D.Middle(D.Small, level.ToString(), cx + 44, cy + 16, 16, Tint.Yellow);
             if (!D.Place(cx, cy, 62, 31, new Option("View", $"<ff981f>{s}</> guide", () => { (_skill, Pane, _scroll) = (s, Pane.Guide, 0); }, Tint.White))) continue;
-            double p = H.Points[(int)s]; D.Tip(level >= Levels.Most ? $"{s} XP: {N(p)}" : $"{s} XP: {N(p)}\nNext level at: {N(Levels.Total(level + 1))}\nRemaining XP: {N(Levels.Total(level + 1) - p)}");
+            double p = H.Points[(int)s]; string perk = Perks.Next(H, s) is { } next ? $"\n<ff981f>{next.Name}</> at {next.Level}: {next.Says}" : ""; D.Tip((level >= Levels.Most ? $"{s} XP: {N(p)}" : $"{s} XP: {N(p)}\nNext level at: {N(Levels.Total(level + 1))}\nRemaining XP: {N(Levels.Total(level + 1) - p)}") + perk);
         }
     }
     Skill _skill = Skill.Attack;
@@ -194,13 +194,17 @@ sealed partial class OldScreen
     readonly string?[] _slots = new string?[28]; readonly HashSet<string> _piled = [];
     void Sort1()
     {
+        // kept in order by itself: what is eaten first, then what is used, then what goes to the bank
+        int kinds = 17; foreach (var (i, n) in H.Bag) kinds = kinds * 31 + HashCode.Combine(i, n); if (_wants.Sorts && kinds != _sorted) { _sorted = kinds; Array.Clear(_slots); }
         _piled.Clear(); int need = 0; foreach (var (i, n) in H.Bag) { if (Stacks(i)) { _piled.Add(i); need++; } else need += n; }
         // more than fits: the biggest heaps are tied together
         foreach (var (i, n) in H.Bag.OrderByDescending(b => b.Value)) { if (need <= 28) break; if (_piled.Add(i)) need -= n - 1; }
         var want = H.Bag.ToDictionary(b => b.Key, b => _piled.Contains(b.Key) ? 1 : b.Value);
         for (int k = 0; k < 28; k++) if (_slots[k] is { } i) { if (want.GetValueOrDefault(i) > 0) want[i]--; else _slots[k] = null; }
-        foreach (var (i, n) in want) for (int k = 0, left = n; k < 28 && left > 0; k++) if (_slots[k] == null) { _slots[k] = i; left--; }
+        foreach (var (i, n) in _wants.Sorts ? want.OrderBy(w => Order1(Items.Of(w.Key))).ThenByDescending(w => w.Key[^1]).ThenBy(w => w.Key).AsEnumerable() : want) for (int k = 0, left = n; k < 28 && left > 0; k++) if (_slots[k] == null) { _slots[k] = i; left--; }
     }
+    int _sorted;
+    static int Order1(Item i) => i.Kind switch { Kind.Food => 0, Kind.Potion => 1, Kind.Ammo => 2, Kind.Rune => 3, Kind.Token => 4, Kind.Find => 5, Kind.Seed => 6, Kind.Made => 7, Kind.Load => 8, Kind.Raw => 9, Kind.Loot => 10, _ => 11 };
     void Inventory(int x, int y)
     {
         Sort1(); string? carried = null; int cx = 0, cy = 0, count = 0;

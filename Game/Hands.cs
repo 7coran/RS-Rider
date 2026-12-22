@@ -51,8 +51,23 @@ public sealed partial class Play
         // whoever was only led there decides for themselves; the wish goes once they have
         if (Here != to || !_does) return;
         Lead((Spot?)null); Goal = to;
-        if (to.Kind is "bank" or "exchange") { Speed = MathF.Min(Speed, 1); Opens?.Invoke(to.Kind); } else if (Offer != null && !_detour) { _again = null; Use(); } else Put(Refuses(to));
+        if (to.Kind is "bank" or "exchange") { Speed = MathF.Min(Speed, 1); Opens?.Invoke(to.Kind); } else if (Offer != null && !_detour) { _again = null; if (_back is { } b && b.At == to) { _back = null; if (b.Job is { } j && Game.Begin(j)) { Bench = to; Shout(j.Name, 1.5f); return; } } Use(); } else Put(Refuses(to));
     }
+    /// <summary>Full bags are ridden to the nearest bank and the work goes on afterwards, all by itself.</summary>
+    public bool BanksAlone;
+    (Spot At, Job? Job)? _back;
+    /// <summary>The way to the bank with bags that hold no more. False for whoever does that themselves, or is on a route.</summary>
+    bool ToBank()
+    {
+        if (!BanksAlone || Bench is not { } bench || Routes.Now != RouteRide.Stage.None) return false;
+        if (Roads.Spots.Where(s => s.Kind == "bank").MinBy(s => Vector3.Distance(s.At, Riding.At)) is not { } bank) return false;
+        // what was being done a moment ago: the work is still there when its last step is told
+        var job = bench.Kind == "job" ? Game.Last : null;
+        Lead(bank); _back = (bench, job); Tell("Bags full. Off to the bank, then back", 1);
+        return true;
+    }
+    void BackToWork(Spot bank) { if (_back is not { } b) return; if (Wish != null && Wish.Kind != "bank") { _back = null; return; } Lead(b.At); _does = true; }
+
     /// <summary>Why nothing begins at a place.</summary>
     string Refuses(Spot s)
     {

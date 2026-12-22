@@ -72,14 +72,18 @@ public sealed class Hero
     /// <summary>A number out of <see cref="Unlocks"/> at this rider's level.</summary>
     public float Gift(Skill s, Gift g) => Unlocks.At(s, g, this[s]);
     public float Has(Boon b) => Boons[(int)b];
+    /// <summary>What perks of a kind come to (<see cref="Perks"/>), all of them or one skill's.</summary>
+    public float Perk(Does d, Skill? of = null) => Perks.Sum(this, d, of);
+    /// <summary>Seconds of fresh legs left, and how much faster they are. Not saved: they are gone after a night's sleep.</summary>
+    public double Fresh; public float FreshBy;
     public int Grade(string room) => Home.GetValueOrDefault(room);
     /// <summary>How much likelier everything rare is: the log's rank, heads on the wall, a diary. 1 for nobody special.</summary>
-    public float Luck => 1 + Log.RankOf(this) * Log.LuckEach + Rules.Home.Heads(Grade("trophies")) + Has(Boon.Luck);
+    public float Luck => 1 + Log.RankOf(this) * Log.LuckEach + Rules.Home.Heads(Grade("trophies")) + Has(Boon.Luck) + Perk(Does.Luck);
     /// <summary>How often a piece uses nothing up, and how often two come at once.</summary>
     public float Saves(Skill s) => Gift(s, Rules.Gift.Save) is > 0 and var g ? g + Rules.Home.Tools(Grade("workshop")) + Has(Boon.Save) : 0;
     public float Seconds2(Skill s) => Gift(s, Rules.Gift.Second) is > 0 and var g ? g + Has(Boon.Second) : 0;
     /// <summary>What this rider packs to eat: twelve bites, and more from a kitchen of their own.</summary>
-    public int Bites => Adventure.Bites + Rules.Home.Bites(Grade("kitchen")) + (int)Has(Boon.Bites);
+    public int Bites => Adventure.Bites + Rules.Home.Bites(Grade("kitchen")) + (int)Has(Boon.Bites) + (int)Perk(Does.Bites);
     public string Title => Called ?? (Log.RankOf(this) is > 0 and var r ? Log.Ranks[r - 1].Title : "");
 
     public int this[Skill s] => Levels.Of(Points[(int)s]);
@@ -133,9 +137,11 @@ public sealed class Hero
     /// Kilograms that fit on the bike: ten to begin with and about thirty for a champion, as real bags hold. Every one of them is felt on a hill,
     /// so nobody is offered more than somebody with 80 watts can get over a bridge.
     /// </summary>
-    public float Room => 10 + 1.5f * Part(Slot.Frame) + Gift(Skill.Agility, Rules.Gift.Carry) + Gift(Skill.Strength, Rules.Gift.Carry) + Rules.Home.Kilos(Grade("shed")) + Has(Boon.Room);
+    public float Room => 10 + 1.5f * Part(Slot.Frame) + Gift(Skill.Agility, Rules.Gift.Carry) + Gift(Skill.Strength, Rules.Gift.Carry) + Rules.Home.Kilos(Grade("shed")) + Has(Boon.Room) + Perk(Does.Room);
     /// <summary>How much faster the wheels roll in the game's world than the legs alone would make them.</summary>
-    public float Roll => 1 + 0.03f * Part(Slot.Wheels) + Gift(Skill.Agility, Rules.Gift.Roll);
+    public float Roll => 1 + 0.03f * Part(Slot.Wheels) + Gift(Skill.Agility, Rules.Gift.Roll) + Perk(Does.Roll) + (Fresh > 0 ? FreshBy : 0);
+    /// <summary>What the bags feel like on a hill, kilograms.</summary>
+    public float Felt => Load * (1 - Perk(Does.Light));
     /// <summary>How much sooner a pattern sits.</summary>
     public float Smooth => 1 + 0.06f * Part(Slot.Drivetrain);
 
@@ -163,14 +169,15 @@ public sealed class Hero
     public float Attack => (Fights(Style) + (Worn[(int)Style, (int)Slot.Weapon]?.Power ?? 0)) * Boosted * (1 + (Style == Style.Melee ? (Prayers.Of(this, Helps.Attack) + Prayers.Of(this, Helps.Strength)) / 2 : Prayers.Of(this, Style == Style.Ranged ? Helps.Ranged : Helps.Magic)));
     public float Defence => (this[Skill.Defence] + ((Worn[(int)Style, (int)Slot.Body]?.Power ?? 1) * 0.6f + (Worn[(int)Style, (int)Slot.Helm]?.Power ?? 1) * 0.4f)) * Boosted * (1 + Prayers.Of(this, Helps.Defence));
     /// <summary>What warm legs add to health, a share of it. Better at fires, better warmed.</summary>
-    public float Warmth => Warm > 0 ? (float)Warms(this[Skill.Firemaking]) : 0;
+    public float Warmth => (Warm > 0 ? (float)Warms(this[Skill.Firemaking]) + Perk(Does.Warm) : 0) + Perk(Does.Health);
     /// <summary>The best potion there is, in the bag or the bank.</summary>
     public string? Potion { get { for (int t = 7; t >= 0; t--) if (Has("potion" + t) > 0) return "potion" + t; return null; } }
-    public bool Drink()
+    /// <param name="kept">A sip that leaves the bottle full.</param>
+    public bool Drink(bool kept = false)
     {
         if (Potion is not { } p) return false;
-        Take(p, 1);
-        (Boost, BoostLeft) = (0.03f + 0.003f * Tiers.For(Items.Of(p).Level), BoostLasts - 600 + Gift(Skill.Hitpoints, Rules.Gift.Lasts) + Gift(Skill.Herblore, Rules.Gift.Lasts));
+        if (!kept) Take(p, 1);
+        (Boost, BoostLeft) = (0.03f + 0.003f * Tiers.For(Items.Of(p).Level), BoostLasts - 600 + Perk(Does.Lasts) + Gift(Skill.Hitpoints, Rules.Gift.Lasts) + Gift(Skill.Herblore, Rules.Gift.Lasts));
         return true;
     }
 

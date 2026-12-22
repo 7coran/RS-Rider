@@ -180,7 +180,7 @@ static class Rides
         using var noise = new Noise(play, Path.Combine(Start.Content, "sound")); if (!args.Contains("-silent")) noise.Open();
         void Remember() => (person with { Wants = wants, Kilograms = play.Bike.Rider.Kilograms, Ftp = play.Bike.Rider.Ftp, Mode = begin.At, Bike = play.Bike.Settings }).Save(self);
         void Leave() { play.Training.End(); play.Keep(); Remember(); begin.Show(); }
-        bool asked = wants.Whole; void Want() { noise.Volume(wants.Volume); if (wants.Whole != asked) window.Full = asked = wants.Whole; (play.Game.Hard, play.Game.EatsAlone) = (wants.Hard, wants.EatsAlone); }
+        bool asked = wants.Whole; void Want() { noise.Volume(wants.Volume); if (wants.Whole != asked) window.Full = asked = wants.Whole; (play.Game.Hard, play.Game.EatsAlone, play.BanksAlone) = (wants.Hard, wants.EatsAlone, wants.BanksAlone); }
         Want(); screen.Changed = () => { Want(); Remember(); }; screen.Leaves = Leave;
         var clock = Stopwatch.StartNew(); double was = 0;
         while (!window.Closed)

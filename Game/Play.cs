@@ -128,7 +128,7 @@ public sealed partial class Play
             float slope = s.To == 0 ? (s.Low + s.High) / 2 * 0.03f - 0.012f : s.To < 75 ? 0.045f : 0;
             return BikeAsk.Road(slope);
         }
-        return Routes.Feels(Roads.Wild(Riding.At) ? Surface.Dirt : Surface.Paved, Game.Fight != null ? 0.5f : 0, Hero.Load / Bike.Rider.Mass * MathF.Max(0, Routes.Slope));
+        return Routes.Feels(Roads.Wild(Riding.At) ? Surface.Dirt : Surface.Paved, Game.Fight != null ? 0.5f : 0, Hero.Felt / Bike.Rider.Mass * MathF.Max(0, Routes.Slope));
     }
 
     void Presses()
@@ -196,7 +196,7 @@ public sealed partial class Play
             int sold = Game.PutAway(); Game.Pack();
             Hero.At = Roads.Nodes[Roads.Nearest(near.At)];
             Keep();
-            Tell(sold > 0 ? $"Banked. The loot sold for {sold} coins" : "Banked", 1); Unpack();
+            Tell(sold > 0 ? $"Banked. The loot sold for {sold} coins" : "Banked", 1); Unpack(); BackToWork(near);
             return;
         }
         if (near == Goal && near.Kind != "foe") (_again, Offer) = (null, null);   // who is waited for comes before another round
@@ -284,7 +284,7 @@ public sealed partial class Play
                 Put($"Congratulations, you've just advanced your {e.Skill} level. You are now level {e.Count}.", Channel.Game, "", 0x0000B0); Put($"{Hero.Name} has reached {e.Skill} level {e.Count}.", Channel.Clan);
                 _grown.Enqueue(new(e.Skill, e.Count, string.Join(". ", Unlocks.At(e.Skill, e.Count).Take(2)))); Fireworks = Time; break;
             case What.Ran_Out: Tell("Nothing left to work with", 1); _left = Here; break;
-            case What.Full: if (!_full) Tell("The bags are full. Find a bank", 1); _full = true; _left = Here; break;
+            case What.Full: _left = Here; if (!ToBank() && !_full) Tell("The bags are full. Find a bank", 1); _full = true; break;
             case What.Won: var foe = Foes.Of(e.Who); _beaten = 0; FellAt = Time; Tell($"{foe.Name} is down", 1); _again = foe.Boss ? null : foe; _againUntil = Time + 12; break;
             case What.Lost: _beaten++; Shout("You're down. Easy legs", 4); Tell("Beaten by " + Low(Foes.Of(e.Who)), 1); break;
             case What.Seal: Shout("Seal " + e.Count + " is yours", 4); Tell("Better gear can be worn now", 2); Keep(); break;
@@ -293,7 +293,7 @@ public sealed partial class Play
             case What.Caught: Shout("Caught!"); break;
             case What.Contract: Tell(e.Count > 0 ? $"Contract: {e.Count} times {Low(Foes.Of(e.Who))}" : "Contract done", 2); break;
             case What.Enough: Tell("That was plenty for today. Easy riding still counts", 2); break;
-            case What.Blow: if (e.Told == Told.Struck) StruckAt = Time; if (e.Told is Told.Dodged or Told.Broke) HitAt = Time; break;
+            case What.Blow: if (e.Told == Told.Struck) StruckAt = Time; if (e.Told == Told.Shielded) Put($"The big one lands and does nothing. {(Game.Fight!.Shields > 0 ? "You can do that again." : "That was the last of those.")}"); if (e.Told is Told.Dodged or Told.Broke) HitAt = Time; break;
             case What.QuestStep or What.QuestDone:
                 bool told = e.Step!.Aim is Aim.Talk or Aim.Bring;
                 // people talk when they are met; for everything else they have a word on the way there

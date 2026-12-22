@@ -84,13 +84,27 @@ sealed partial class OldScreen
         // the numbers a level moves, now and at the next one
         var rows = Unlocks.Numbers(H, s); int ny = by + 194; D.Text(D.Small, "Effect", bx, ny, Tint.Orange); D.Right(D.Small, "now, next", x + PaneW - 14, ny, Tint.Orange); foreach (var (named, now, next) in rows.Take(5)) { ny += 14; string name = named.StartsWith("Points a minute") ? "XP a minute" : named.StartsWith("Hours of it") ? "Hours to pet" : named; string v = next == "" || next == now ? now : $"{now}, {next}"; D.Right(D.Small, v, x + PaneW - 14, ny, Tint.White); string cut = name; while (D.Small.Wide(cut) > 108 - D.Small.Wide(v) && cut.Length > 3) cut = cut[..^1]; D.Text(D.Small, cut == name ? name : cut.TrimEnd() + ".", bx, ny, 0xC8B898); }
         int top = y + 36, h = PaneH - 46, w = PaneW - 148; D.Sunk(x + 9, top, w, h); List<(int Level, string Text)> all = []; for (int l = 1; l <= Levels.Most; l++) foreach (string t in Unlocks.At(s, l)) all.Add((l, t));
+        D.Button(x + 11, top, (w - 4) / 2, 22, "Perks", _perks, "View", "perks", () => (_perks, _scroll) = (true, 0)); D.Button(x + 11 + (w - 4) / 2, top, (w - 4) / 2, 22, "Every level", !_perks, "View", "every level", () => (_perks, _scroll, _guide) = (false, 0, null)); top += 24; h -= 24;
+        if (_perks) { Ladder(s, level, x + 11, top, w - 4, h); return; }
         List<(int Level, string[] Lines)> lines = [.. all.Select(a => (a.Level, D.Plain.Break(a.Text, w - 66).ToArray()))]; int high = lines.Sum(l => l.Lines.Length * 14 + 8) + 4;
         if (_scroll == 0 && _guide != s) { int at = 0; foreach (var l in lines) { if (l.Level > level) break; at += l.Lines.Length * 14 + 8; } _scroll = Math.Max(0, at - 80); } _guide = s;
         D.Scroll("guide", ref _scroll, x + 11, top + 2, w - 4, h - 4, high); C.Clip(x + 11, top + 2, w - 22, h - 4); int ly = top + 4 - _scroll;
         foreach (var (l, t) in lines) { int lh = t.Length * 14 + 8; if (ly > top - lh && ly < top + h) { bool has = level >= l; D.Middle(D.Bold, l.ToString(), x + 12, ly + (lh - 14) / 2, 30, has ? Tint.Yellow : 0x8A7A60); for (int i = 0; i < t.Length; i++) D.Text(D.Plain, t[i], x + 48, ly + 3 + i * 14, has ? Tint.Orange : 0x8A7A60); D.Thin(x + 12, ly + lh - 2, w - 26); } ly += lh; }
         if (D.Walks) D.Place(x + 11, top + h - 20, w - 22, 18, new Option("Scroll", "", () => _scroll += 120));
     }
-    Skill? _guide;
+    Skill? _guide; bool _perks = true;
+    /// <summary>The six perks of a skill, one above the other: what is had, what comes next and how far it is.</summary>
+    void Ladder(Skill s, int level, int x, int y, int w, int h)
+    {
+        var next = Perks.Next(H, s); int each = (h - 4) / 6;
+        for (int i = 0; i < Perks.Of(s).Count; i++)
+        {
+            var p = Perks.Of(s)[i]; int ly = y + 1 + i * each; bool has = level >= p.Level, now = p == next; C.Fill(x + 1, ly, w - 2, each - 2, has ? 0x5A4A28 : now ? 0x4A4030 : 0x2E2820, 170); if (now) C.Edge(x + 1, ly, w - 2, each - 2, 0x9A8250);
+            D.Middle(D.Bold, p.Level.ToString(), x + 2, ly + 6, 28, has ? Tint.Yellow : 0x9A8A70); D.Text(D.Bold, p.Name, x + 34, ly + 3, has ? Tint.Orange : now ? Tint.White : 0x9A8A70);
+            var lines = D.Plain.Break(p.Says, w - 42).ToArray(); for (int k = 0; k < Math.Min(2, lines.Length); k++) D.Text(D.Plain, lines[k], x + 34, ly + 17 + k * 12, has ? Tint.White : now ? Tint.Yellow : 0x8A7A60);
+            if (now) { double from = Levels.Total(i == 0 ? 1 : Perks.At[i - 1]), to = Levels.Total(p.Level); D.Bar(x + 30, ly + each - 6, w - 36, 3, (float)Math.Clamp((H.Points[(int)s] - from) / (to - from), 0, 1), 0x2F9A2F, 0x3A1A14); }
+        }
+    }
 
     int _lamp; Skill? _lampFor;
     /// <summary>What a lamp asks of whoever rubs it.</summary>

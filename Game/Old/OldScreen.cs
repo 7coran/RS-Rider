@@ -6,7 +6,7 @@ using Sapien.Interface;
 namespace Rider.Game.Old;
 
 /// <summary>What the rider set in the settings tab. Kept with the person, not with the character.</summary>
-public sealed class Wants { public float Volume { get; set; } = 1; public float Hard { get; set; } = 1; public bool EatsAlone { get; set; } = true; public bool ClearChat { get; set; } public bool Numbers { get; set; } = true; public bool Whole { get; set; } = true; }
+public sealed class Wants { public float Volume { get; set; } = 1; public float Hard { get; set; } = 1; public bool EatsAlone { get; set; } = true; public bool BanksAlone { get; set; } = true; public bool Sorts { get; set; } = true; public bool ClearChat { get; set; } public bool Numbers { get; set; } = true; public bool Whole { get; set; } = true; }
 
 /// <summary>The fourteen tabs of the side panel, as they lie in two rows.</summary>
 public enum Tab { Combat, Skills, Quests, Inventory, Worn, Prayer, Magic, Company, People, Rider, Logout, Settings, Emotes, Workouts }

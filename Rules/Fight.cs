@@ -14,9 +14,11 @@ public sealed record Edge
     public float Harder, Breath = 0.1f, Back;
     /// <summary>What prayers do: a share off a sweep, off a blow to ease under and off a grab that hit, and what a blow met takes off the foe's health.</summary>
     public float Sweeps, Over, Grabs, Smites;
+    /// <summary>What perks do: spirit to begin with, health for a blow met and for harm done (shares), big blows that do nothing, every how manieth shot hits twice, and a share off everything that hurts.</summary>
+    public float Ready, Mends, Leech, Tough; public int Shield, Double;
 }
 
-public enum Told : byte { Nothing, Coming, Dodged, Broke, Struck, Ate, Finisher, Won, Lost, Prayed }
+public enum Told : byte { Nothing, Coming, Dodged, Broke, Struck, Ate, Finisher, Won, Lost, Prayed, Shielded }
 
 /// <summary>
 /// One fight, a tick at a time and always the same from the same pedalling. Three ways to hurt, each its own kind of riding:
@@ -48,6 +50,9 @@ public sealed class Fight
     public Told News { get; private set; }
     public bool Over { get; private set; }
     public bool Won { get; private set; }
+    /// <summary>Big blows that will still do nothing.</summary>
+    public int Shields { get; private set; }
+    int _shots;
     public int Food; public float Dealt, Taken; public int Met, Missed;
     /// <summary>The foe is nearly down: a sprint ends it at once and doubles what it leaves.</summary>
     public bool CanFinish => !Foe.Boss && FoeHealth < Foe.Health * _edge.Finish;
@@ -77,7 +82,7 @@ public sealed class Fight
         FoeHealth = foe.Health * (1 - _edge.Opens);
         Health = MaxHealth = Hp(hitpoints) * (1 + warmth);
         Arm(attack, defence);
-        Until = foe.Every * 0.7f;
+        Until = foe.Every * 0.7f; (Spirit, Shields) = (_edge.Ready, _edge.Shield);
         Next = Pick();
     }
 
@@ -86,9 +91,11 @@ public sealed class Fight
         float par = Par(Foe.Level), up = attack / par, down = par / defence;
         // short of an equal, blows glance off: half the strength does a tenth of the harm. That is what keeps early riders from late bosses,
         // and a boss forgives least, or potion, fire and prayer together would do for a whole tier
-        _hit = Dps(attack) * (up < 1 ? MathF.Pow(up, Foe.Boss ? 3.8f : 2.6f) : MathF.Min(1.35f, MathF.Pow(up, 0.4f))) * (Style == Foe.Weak ? 1 + _edge.Weak : 1) * (1 + _grudge) * (1 + _edge.Harder);
-        _hurt = Hp(Foe.Level) * (down > 1 ? MathF.Pow(down, Foe.Boss ? 3.2f : 2.4f) : MathF.Pow(down, 0.8f)) * (1 - _grudge);
+        _hit = Dps(attack) * (up < 1 ? MathF.Pow(up, Foe.Boss ? 3.8f : 2.6f) : MathF.Min(1.35f, MathF.Pow(up, 0.4f))) * (Style == Foe.Weak ? 1 + _edge.Weak : 1) * (1 + _grudge) * (1 + _edge.Harder) / (1 + 0.46f * Seasoned);
+        _hurt = Hp(Foe.Level) * (down > 1 ? MathF.Pow(down, Foe.Boss ? 3.2f : 2.4f) : MathF.Pow(down, 0.8f)) * (1 - _grudge) * (1 - _edge.Tough) * (1 + 0.3f * Seasoned);
     }
+    /// <summary>Whoever comes to a late boss brings perks (<see cref="Perks"/>), and the boss has heard of them: 0 for the first, 1 for the last. A better sword still decides it.</summary>
+    float Seasoned => Foe.Boss ? Math.Clamp((Foe.Level - 15) / 75f, 0, 1) : 0;
     /// <summary>A potion in the middle of it: the new strength, and a little health at once.</summary>
     public void Sip(float attack, float defence) { Arm(attack, defence); Health = MathF.Min(MaxHealth, Health + MaxHealth * 0.12f); }
 
@@ -129,7 +136,7 @@ public sealed class Fight
 
         float now = _hit * worth * Quality(Style, p, _steady) * dt;
         if (Style == Style.Melee) Hurt(now);
-        else { Charge += now; if (Charge >= _hit * 3) { Hurt(Charge * (Ammo > 0 ? 1 + Sharp : 1)); Charge = 0; if (Ammo > 0 && !(_edge.Back > 0 && Roll() < _edge.Back)) Ammo--; } }
+        else { Charge += now; if (Charge >= _hit * 3) { Hurt(Charge * (Ammo > 0 ? 1 + Sharp : 1) * (_edge.Double > 0 && ++_shots % _edge.Double == 0 ? 2 : 1)); Charge = 0; if (Ammo > 0 && !(_edge.Back > 0 && Roll() < _edge.Back)) Ammo--; } }
 
         // small hits; pray for less of them
         Bleed(_hurt * Foe.Bite / Foe.Seconds * dt * (1 - _edge.Bites));
@@ -171,14 +178,15 @@ public sealed class Fight
             met = Next switch { Blow.SweepLeft => p.Steer > Lane, Blow.SweepRight => p.Steer < -Lane, _ => _eased >= 0.4f } || _pressed;
         }
         // the button saves the skin, but only legs and steering earn spirit
-        if (met) { Met++; if (!_pressed) Spirit = MathF.Min(1, Spirit + _edge.Spirit); Say(Next == Blow.Break ? Told.Broke : Told.Dodged); if (_edge.Smites > 0) Hurt(Foe.Health * _edge.Smites * (Foe.Boss ? 0.5f : 1)); }
+        if (met) { Met++; if (!_pressed) Spirit = MathF.Min(1, Spirit + _edge.Spirit); Say(Next == Blow.Break ? Told.Broke : Told.Dodged); Health = MathF.Min(MaxHealth, Health + MaxHealth * _edge.Mends * (Foe.Boss ? 0.5f : 1)); if (_edge.Smites > 0) Hurt(Foe.Health * _edge.Smites * (Foe.Boss ? 0.5f : 1)); }
+        else if (Shields > 0) { Shields--; Say(Told.Shielded); }
         else { Missed++; Bleed(_hurt * (Foe.Boss ? 0.34f : 0.22f) * (1 - _edge.Struck) * (1 - (Next switch { Blow.Ease => _edge.Over, Blow.Break => _edge.Grabs, _ => _edge.Sweeps }))); Say(Told.Struck); }
         Next = Pick();
         // a boss gets angrier, but there is always time to breathe
         Until = MathF.Max(9, Foe.Every * (0.85f + 0.3f * Roll()) * (Foe.Boss && FoeHealth < Foe.Health * 0.35f ? 0.85f : 1));
     }
 
-    void Hurt(float by) { by = MathF.Min(by, FoeHealth); FoeHealth -= by; Dealt += by; }
+    void Hurt(float by) { by = MathF.Min(by, FoeHealth); FoeHealth -= by; Dealt += by; if (_edge.Leech > 0) Health = MathF.Min(MaxHealth, Health + by / Foe.Health * MaxHealth * _edge.Leech * (Foe.Boss ? 0.5f : 1)); }
     void Bleed(float by) { Health -= by; Taken += by; }
     void Say(Told t) { if (News == Told.Nothing || t is Told.Won or Told.Lost or Told.Finisher or Told.Prayed) News = t; }
 }

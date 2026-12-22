@@ -25,8 +25,9 @@ public sealed partial class Adventure
             Spirit = h.Gift(Skill.Attack, Gift.Spirit) * (1 + Prayers.Of(h, Helps.Spirit)), Weak = h.Gift(Skill.Attack, Gift.Weak), Opens = h.Gift(Skill.Attack, Gift.Opens),
             Great = h.Gift(Skill.Strength, Gift.Great), Finish = h.Gift(Skill.Strength, Gift.Finish),
             Bites = h.Gift(Skill.Defence, Gift.Bites) + (h.Style == Style.Ranged ? h.Gift(Skill.Ranged, Gift.Bites) : 0), Struck = h.Gift(Skill.Defence, Gift.Struck), Grab = h.Gift(Skill.Defence, Gift.Grab),
-            Harder = hired ? h.Gift(Skill.Slayer, Gift.Bounty) + (Bounty.Has(h, "mask") ? Bounty.Mask : 0) : 0,
-            Breath = h.Gift(Skill.Prayer, Gift.Breath) * (1 + Prayers.Of(h, Helps.Breath)), Back = hand ? 0 : h.Gift(Hero.Of(h.Style), Gift.Back),
+            Harder = (hired ? h.Gift(Skill.Slayer, Gift.Bounty) + (Bounty.Has(h, "mask") ? Bounty.Mask : 0) : 0) + (hand ? h.Perk(Does.Hits, Skill.Attack) + h.Perk(Does.Hits, Skill.Strength) : h.Style == Style.Ranged ? h.Perk(Does.Hits, Skill.Ranged) + h.Perk(Does.Hits, Skill.Fletching) : h.Perk(Does.Hits, Skill.Magic) + h.Perk(Does.Hits, Skill.Runecraft)),
+            Breath = h.Gift(Skill.Prayer, Gift.Breath) * (1 + Prayers.Of(h, Helps.Breath)), Back = hand ? 0 : h.Gift(Hero.Of(h.Style), Gift.Back) + (h.Style == Style.Magic ? h.Perk(Does.Free) : 0),
+            Ready = MathF.Min(0.9f, h.Perk(Does.Ready)), Mends = h.Perk(Does.Mends), Shield = (int)h.Perk(Does.Shield), Leech = h.Perk(Does.Leech), Double = hand ? 0 : Perks.Best(h, Does.Double, Hero.Of(h.Style)), Tough = h.Perk(Does.Tough),
             Sweeps = Prayers.Of(h, Helps.Sweeps), Over = Prayers.Of(h, Helps.Over), Grabs = Prayers.Of(h, Helps.Grabs), Smites = Prayers.Of(h, Helps.Smites),
         };
     }
@@ -103,7 +104,7 @@ public sealed partial class Adventure
         if (one > 0) { var f = Finds.Of(s); if (Lucky(f.Id + " " + s, one, Hero.Luck)) { Hero.Add(Hero.Bag, f.Id, 1); News.Add(new(What.Find, f.Id, 1, Skill: s, Worth: true)); Note(f.Id); Did(Deed.Find, "any"); } }
         if (seconds > 0) Pets1(s, seconds);
     }
-    void Pets1(Skill s, double seconds) => Meets(Pets.Id(s), (float)(Pets.Hours(Hero[s]) * 3600), Math.Max(1, (int)seconds));
+    void Pets1(Skill s, double seconds) => Meets(Pets.Id(s), (float)(Pets.Hours(Hero[s]) * 3600 / (1 + Hero.Perk(Does.Pets))), Math.Max(1, (int)seconds));
     void Meets(string pet, float oneIn, int by)
     {
         if (Hero.Got.Contains(pet) || !Lucky(pet, oneIn, Hero.Luck, by)) return;
@@ -146,8 +147,8 @@ public sealed partial class Adventure
         if (!free) foreach (var (i, n) in job.In) Hero.Take(i, n);
         if (skill == Skill.Prayer) Prayers.Fill(Hero, job.In.Length == 0 ? Prayers.Altar : Prayers.Bone * (1 + job.Id[^1] - '0'));
         if (skill == Skill.Firemaking) Hero.Warm = Math.Min(Hero.WarmMost, Hero.Warm + Hero.Gift(skill, Gift.Warms));
-        int count = job.Out.Count; string item = job.Out.Item;
-        if (item == "coins") count = _site != null ? 0 : (int)(count * (1 + Hero.Gift(skill, Gift.Purse)));
+        int count = job.Out.Count; string item = job.Out.Item; bool banked = false;
+        if (item == "coins") count = _site != null ? 0 : (int)(count * (1 + Hero.Gift(skill, Gift.Purse) + Hero.Perk(Does.Coins))) * (Doubles(skill) ? 2 : 1);
         else
         {
             if (skill == Skill.Fletching)
@@ -158,10 +159,13 @@ public sealed partial class Adventure
             }
             float twice = Hero.Seconds2(skill);
             if (twice > 0 && Roll() < twice || free && job.In.Length == 0) count *= 2;
-            count = Math.Max(1, Math.Min(count, (int)((Hero.Room - Hero.Load) / Math.Max(0.001f, Items.Of(item).Weight))));
+            if (Doubles(skill)) count *= 2;
+            if (_patch == null && Chance(Does.Chain, skill)) item = item.StartsWith("ore") ? "bar" + item[3..] : item.StartsWith("fish") ? "dish" + item[4..] : item;
+            if (Chance(Does.Bank, skill)) banked = true;
+            else count = Math.Max(1, Math.Min(count, (int)((Hero.Room - Hero.Load) / Math.Max(0.001f, Items.Of(item).Weight))));
         }
         Say((int)skill);
-        if (count > 0) { Hero.Add(Hero.Bag, item, count); News.Add(new(What.Made, item, count)); Note(item); Tell(Aim.Make, item, count); }
+        if (count > 0) { Hero.Add(banked ? Hero.Bank : Hero.Bag, item, count); News.Add(new(What.Made, item, count)); Note(item); Tell(Aim.Make, item, count); if (item != job.Out.Item) { Note(job.Out.Item); Tell(Aim.Make, job.Out.Item, count); } }
         if (skill == Skill.Thieving && Roll() < Seeds) { string seed = "seed" + Tiers.For(Math.Min(Hero[Skill.Farming], job.Level)); Hero.Add(Hero.Bag, seed, 1); News.Add(new(What.Drop, seed, 1)); }
         Turned(skill, each);
         if (_patch != null) Dug(job); else if (_site != null) Laid();
@@ -184,7 +188,10 @@ public sealed partial class Adventure
     public bool Harvest(string patch) => Patch(patch) is { State: Growth.Ready } p && Dig("reap" + p.Tier, patch);
     bool Dig(string job, string patch) { if (Doing != Doing.Riding) return false; Leave(); _patch = patch; if (Begin2(Jobs.Of(job))) return true; _patch = null; return false; }
     /// <summary>Begins work that belongs to somewhere, and remembers where.</summary>
-    bool Begin2(Job j) { var (patch, site) = (_patch, _site); if (Hero[j.Skill] < j.Level) return false; Leave(); (_patch, _site) = (patch, site); Work = new(j, Ways.Of(j), Hard, Hero[j.Skill]); Doing = Doing.Working; return true; }
+    bool Begin2(Job j) { var (patch, site) = (_patch, _site); if (Hero[j.Skill] < j.Level) return false; Leave(); (_patch, _site) = (patch, site); Work = Set(j); Doing = Doing.Working; return true; }
+    /// <summary>What was worked at last.</summary>
+    public Job? Last { get; private set; }
+    Work Set(Job j) => new(Last = j, Ways.Of(j), Hard, Hero[j.Skill]) { Groove = Hero.Perk(Does.Start, j.Skill), Wider = Hero.Perk(Does.Wide, j.Skill) };
 
     void Dug(Job job)
     {
@@ -201,7 +208,7 @@ public sealed partial class Adventure
     void Grow(double by)
     {
         if (Hero.Patches.Count == 0 || by <= 0) return;
-        float faster = 1 + Hero.Gift(Skill.Farming, Gift.Grow) + Hero.Has(Boon.Grow);
+        float faster = 1 + Hero.Gift(Skill.Farming, Gift.Grow) + Hero.Has(Boon.Grow) + Hero.Perk(Does.Grows);
         foreach (var (at, p) in Hero.Patches.ToArray())
         {
             double needs = Farm.Needs(p.Tier); if (p.Grown >= needs) continue;
@@ -214,7 +221,7 @@ public sealed partial class Adventure
 
     bool Stalks(Job prey)
     {
-        Leave(); Hunt = new(prey, Hard, Hero[Skill.Hunter], Hero.Gift(Skill.Hunter, Gift.Stalk)); Doing = Doing.Hunting;
+        Leave(); Hunt = new(Last = prey, Hard, Hero[Skill.Hunter], Hero.Gift(Skill.Hunter, Gift.Stalk)) { Wider = Hero.Perk(Does.Wide, Skill.Hunter) }; Doing = Doing.Hunting;
         return true;
     }
     void Stalking(in Pedal p, float worth)
@@ -227,7 +234,7 @@ public sealed partial class Adventure
         Say((int)Skill.Hunter);
         if (!caught) { News.Add(new(What.Away, h.Prey.Id)); return; }
         News.Add(new(What.Bagged, h.Prey.Id, h.Caught, Skill: Skill.Hunter));
-        int times = Roll() < Hero.Seconds2(Skill.Hunter) ? 2 : 1;
+        int times = (Roll() < Hero.Seconds2(Skill.Hunter) ? 2 : 1) * (Doubles(Skill.Hunter) ? 2 : 1);
         foreach (var (item, count) in new[] { (h.Prey.Out.Item, h.Prey.Out.Count * times), ("raw" + n, 2 * times), ("feather", 6 * times) })
         {
             int fits = Math.Min(count, (int)((Hero.Room - Hero.Load) / Math.Max(0.001f, Items.Of(item).Weight))); if (fits <= 0) continue;

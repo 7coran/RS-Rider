@@ -144,13 +144,14 @@ public static class Unlocks
             bool named = name != null && Array.IndexOf(Named(s), level) % s_of[s].Numbers.Length == Array.IndexOf(s_of[s].Numbers, n);
             if (named) all.Insert(0, $"{name}: {n.Line(now)}"); else all.Add(n.Line(now));
         }
+        if (Perks.Of(s, level) is { } perk) all.Insert(0, $"{perk.Name}: {perk.Says}");
         return all;
     }
 
     /// <summary>The next big thing: a material, gear or a milestone. Level 0 when there is nothing left to learn.</summary>
     public static (int Level, string Text) Next(Hero h, Skill s)
     {
-        for (int l = h[s] + 1; l <= Levels.Most; l++) if (l == Levels.Most || Milestone(s, l) != null || Things(s, l).Count > 0) return (l, At(s, l)[0]);
+        for (int l = h[s] + 1; l <= Levels.Most; l++) if (l == Levels.Most || Perks.Of(s, l) != null || Milestone(s, l) != null || Things(s, l).Count > 0) return (l, At(s, l)[0]);
         return (0, "");
     }
 
