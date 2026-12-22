@@ -6,6 +6,7 @@ CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 return args.FirstOrDefault() switch
 {
     "try" => Trial.Run(args),
+    "keys" => Trial.Keys(args),
     "train" => Trial.Train(args),
     "routes" => RouteTrial.Run(args),
     "film-route" => Rides.FilmRoute(args),
