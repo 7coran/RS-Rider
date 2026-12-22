@@ -55,7 +55,8 @@ public sealed class Guard
             bogged = slow ? bogged + dt : 0; easy = legs.Cadence > GoodCadence || legs.Cadence <= 0 ? easy + dt : 0;
             if (bogged > .7f) ceiling = Math.Max(.3f, ceiling - .5f * dt);
             else if (easy > 2) ceiling = Math.Min(1, ceiling + .02f * dt);
-            var most = Math.Min(Math.Min(ask.Test ? Math.Max(rider.MostEffort, 2.5f) : rider.MostEffort, 3) * ftp, Math.Min(rider.MostWatts, reach.MostWatts));
+            // in a test the share means little, since the one-hour power is what is being looked for; the limit in watts still holds
+            var most = Math.Min(ask.Test ? float.MaxValue : Math.Min(rider.MostEffort, 3) * ftp, Math.Min(rider.MostWatts, reach.MostWatts));
             var want = Math.Min(ask.FixedEffort * ftp, most) * ceiling;
             if (ceiling < .98f && ask.FixedEffort * ftp > most * ceiling) Easing = Easing.LegsBogged;
             if (empty && !ask.Test && want > .75f * ftp) { want = .75f * ftp; Easing = Easing.LegsEmpty; }

@@ -39,7 +39,7 @@ public sealed class BikeLink : IAsyncDisposable
 
     RiderProfile rider; BikeAsk ask; double askedAt = -1e9, clock, lastPump = double.NaN, pedalledAt = -1e9;
     bool stopped, scanning, closing; float keySteer, keyBrake, smooth; BikeNow now; DeviceLine[] lines = []; Found[] found = [];
-    IPedals? pretend; Thread? thread; volatile bool run; Calibration calibration; string? trouble;
+    IPedals? pretend; IBody? body; Thread? thread; volatile bool run; Calibration calibration; string? trouble;
 
     public BikeLink(RiderProfile rider, BikeSettings settings, params IRadio[] radios)
     {
@@ -61,6 +61,9 @@ public sealed class BikeLink : IAsyncDisposable
     public void Resume() { lock (gate) stopped = false; }
     /// <summary>Rides without a bike: a script or the keyboard pedals. Null gives the real one back.</summary>
     public IPedals? Pretend { get { lock (gate) return pretend; } set { lock (gate) pretend = value; } }
+
+    /// <summary>Somebody on their feet in place of the bike. Null gives the bike back.</summary>
+    public IBody? Body { get { lock (gate) return body; } set { lock (gate) { if (body == value) return; body = value; smooth = 0; } } }
 
     // ---------- for the pairing screen ----------
     public DeviceLine[] Devices { get { lock (gate) return lines; } }
@@ -135,8 +138,14 @@ public sealed class BikeLink : IAsyncDisposable
             var heart = Best(time, 8, Settings.HeartFrom, d => d.Heart, d => (d.Can & Parts.Power) == 0 ? 2 : 1);
 
             float w = 0, c = cadence?.Cadence.Now ?? 0, h = heart?.Heart.Now ?? 0; var estimated = false; var signal = true; var gap = 1f;
-            Parts live = 0;
-            if (pretend != null)
+            Parts live = 0; BodyNow feet = default;
+            if (body != null)
+            {
+                feet = body.Step(dt); signal = feet.Seen; estimated = true; gap = RideModel.Clean(feet.Delay, 0, 5); c = 0;
+                if (signal) { w = RideModel.Clean(feet.Effort, 0, 3) * rider.FtpInUse; c = RideModel.Clean(feet.Cadence, 0, 200); }
+                live |= signal ? Parts.Cadence | Parts.Steering : 0;
+            }
+            else if (pretend != null)
             {
                 pretend.Step(dt, rider.FtpInUse, out w, out c, out var beat); if (beat > 0) h = beat; gap = 0;
                 live |= Parts.Power | Parts.Cadence | (beat > 0 ? Parts.Heart : 0);
@@ -152,7 +161,7 @@ public sealed class BikeLink : IAsyncDisposable
                 if (cadence is { Cadence.Now: 0 } && !cadence.Trainer) w = estimated ? 0 : w;
             }
             if (h > 0) live |= Parts.Heart;
-            if (wheel != null && cadence != null) Gears.Measure(cadence.Cadence.Now, wheel.WheelSpeed.Now, Settings.WheelMetres);
+            if (body == null && wheel != null && cadence != null) Gears.Measure(cadence.Cadence.Now, wheel.WheelSpeed.Now, Settings.WheelMetres);
 
             var pedalling = signal && (w > 8 && c is 0 or > 12 || c > 25);
             if (pedalling) pedalledAt = time;
@@ -163,14 +172,15 @@ public sealed class BikeLink : IAsyncDisposable
             if (!signal) smooth = 0;
 
             var legs = new Legs { Signal = signal, Watts = w, Cadence = c, Heart = h, Still = (float)Math.Min(time - pedalledAt, 1e6) };
+            var wish = body != null ? ask with { Ease = true } : ask; // nobody is on the trainer
             var reach = boss?.Reach ?? new Reach { Power = pretend != null, Slope = pretend != null };
-            var order = guard.Step(time, ask, askedAt, stopped, legs, rider, reach);
+            var order = guard.Step(time, wish, askedAt, stopped, legs, rider, reach);
             if (!order.Fixed && Gears.On && guard.Easing == Easing.None) order = order with { Slope = Gears.Slope(order.Slope, c, rider.Mass, Settings.WheelMetres, reach) };
             boss?.Tell(order, time, hurry: guard.Easing != Easing.None);
             calibration = boss?.Calibration ?? default;
             if (boss != null) live |= boss.Can & (Parts.Slope | Parts.FixedPower | Parts.Calibration);
 
-            float steer = keySteer, brake = keyBrake;
+            float steer = keySteer, brake = keyBrake; var turn = feet.Seen ? RideModel.Clean(feet.Steer, -1, 1) : 0; if (MathF.Abs(turn) > MathF.Abs(steer)) steer = turn;
             foreach (var (d, _) in devices)
             {
                 if (d.Stage != DeviceStage.Ready) continue;
@@ -182,7 +192,8 @@ public sealed class BikeLink : IAsyncDisposable
             {
                 Connected = signal, Live = live, PowerEstimated = estimated, Watts = w, Cadence = c, Heart = h, Effort = smooth < .005f ? 0 : smooth, Push = w / ftp, Ftp = ftp,
                 Zone = pedalling ? Zones.Of(smooth) : 0, Reserve = guard.Reserve, Steer = steer, Brake = brake, Gear = Gears.On ? Gears.Gear : 0, Pedalling = pedalling, Delay = gap,
-                FeltSlope = order.Slope, FixedWatts = order.Fixed ? order.Watts : 0, Easing = calibration.Running ? Easing.Calibrating : guard.Easing,
+                FeltSlope = order.Slope, FixedWatts = order.Fixed ? order.Watts : 0, Easing = calibration.Running ? Easing.Calibrating : body != null && guard.Easing == Easing.GameAsked ? Easing.None : guard.Easing,
+                OnFoot = body != null, Knees = feet.Seen ? RideModel.Clean(feet.Knees, 0, 1) : 0,
             };
             List();
         }

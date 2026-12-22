@@ -37,6 +37,7 @@ public static class Ids
         SpeedCadence = Short(0x1816), SpeedCadenceData = Short(0x2A5B),
         HeartRate = Short(0x180D), HeartData = Short(0x2A37),
         Battery = Short(0x180F), BatteryLevel = Short(0x2A19),
+        About = Short(0x180A), Firmware = Short(0x2A26), Model = Short(0x2A24),
         // shifters and handlebar controllers: Zwift's own pair of services (long name, and the short one newer firmware uses), and the open standard
         Clicker = Click(1), ClickerShort = Short(0xFC82), ClickerHeard = Click(2), ClickerTold = Click(3), ClickerAnswer = Click(4),
         OpenButtons = Open(0), OpenButtonState = Open(1);
