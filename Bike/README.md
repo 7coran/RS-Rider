@@ -42,7 +42,7 @@ await bike.DisposeAsync();
 | `Guard.cs` | **The safety rules.** Nothing reaches a trainer without passing here |
 | `Device.cs` | One device: connecting, finding out what it can do, reconnecting, telling it things, calibration |
 | `Signals/` | The bytes: sensors, trainers, controllers, and `Tape`, which writes them all down |
-| `Network/`, `Windows/` | Trainers on the network; Bluetooth |
+| `Network/`, `Ant/`, `Windows/` | Trainers on the network; ANT+ sticks; Bluetooth |
 | `RideModel.cs`, `Feats.cs`, `Gears.cs` | Speed from power; what legs do, for skills and fights; gears for a bike with one cog |
 | `Training/` | Zones, learning one-hour power, workouts, plans, tests, recording, activity files, records |
 | `Company/` | Wind shadow, pace partners, ghosts, keeping friends together |
@@ -59,6 +59,7 @@ When the connection itself breaks nobody can tell the trainer anything: what it 
 
 Two languages: Bluetooth's fitness machine standard, which nearly every trainer since about 2020 speaks, and Wahoo's own for KICKRs with older firmware. The fourth KICKR (sold 2018 to 2020) speaks the standard from firmware 3.5.1
 (June 2021) and tells cadence and allows three connections at once from 3.4.69. It has no network connection.
-Not in yet: ANT+; the Elite Sterzo steering plate (needs a table of 65,536 answers); fans; the encrypted messages of the first Zwift Play controllers.
+ANT+ needs a USB stick and the driver Windows fetches for it; it is tested on a make-believe stick only. Bluetooth devices are offered first.
+Not in yet: the Elite Sterzo steering plate (needs a table of 65,536 answers); fans; the encrypted messages of the first Zwift Play controllers.
 
 **Nothing here has met a real trainer yet.** Messages were written from the standard and from what others found out about Wahoo's and Zwift's devices; no code was taken from anybody.

@@ -6,7 +6,7 @@ namespace Rider.Bike.Signals;
 public struct Reach()
 {
     public bool Slope, Power, Level, SpinDown;
-    public float LeastWatts = 25, MostWatts = 2000, LeastSlope = -.10f, MostSlope = .20f, LeastLevel = 0, MostLevel = 100;
+    public float LeastWatts = 25, MostWatts = 2000, LeastSlope = -.10f, MostSlope = .20f, LeastLevel = 0, MostLevel = 10; // the standard only has room for 25.5, and too light is better than a wall
 }
 
 /// <summary>One thing the trainer is told.</summary>
