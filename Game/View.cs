@@ -9,36 +9,57 @@ namespace Rider.Game;
 /// <summary>The world, the bodies, the camera and the screen of one running game.</summary>
 sealed class View
 {
-    readonly Play _play; readonly Dolls _dolls; readonly Boxes _boxes; readonly Stage _stage; readonly RideScreen _screen; readonly Land _land; readonly RouteDolls _route; readonly Hours _hours; bool _cut;
+    readonly Play _play; readonly Dolls _dolls; readonly Boxes _boxes; readonly Stage _stage; readonly RideScreen _screen; readonly Ground _land; readonly Town? _town; readonly Bicycle? _bike; readonly RouteDolls _route; readonly Hours _hours; bool _cut;
     readonly Renderer _renderer; readonly FootScreen? _foot; readonly Way _way = new() { Sun = true, Corners = true, KeepSun = true, Interface = true, Fill = false };
     Vector3 _at, _look; bool _first = true; float _side, _tip;
+
+    readonly Scene _scene; float _rise; Eye _eye;
 
     public View(Gpu gpu, Play play, int inFlight, OnFoot? foot = null)
     {
         _play = play;
-        var scene = Scene.Empty("");
-        _land = new(scene, play.Roads); _dolls = new(scene); _route = new(scene, _dolls, _land);
-        scene.Close();
-        _boxes = new(scene, 1100);
+        if (play.Level is { } level)
+        {
+            var scene = _scene = Scene.Empty(Path.Combine(level, "packs"));
+            scene.Close();
+            _dolls = new(scene); _land = _town = new(scene, level, play.Roads.Name, play.Roads);
+            var moved = new Moved(scene); _bike = new(scene, moved, _dolls.Tiers); _route = new(scene, _dolls, _land); _boxes = new(scene, 1100);
+            _town.Open(gpu, scene);
+        }
+        else
+        {
+            var scene = _scene = Scene.Empty("");
+            _land = new Land(scene, play.Roads); _dolls = new(scene); _route = new(scene, _dolls, _land);
+            scene.Close();
+            _boxes = new(scene, 1100);
+        }
         _stage = new(Path.Combine(AppContext.BaseDirectory, "look"));
         _screen = new(_stage, play, _land); if (foot != null) _foot = new(_stage, foot);
-        _renderer = new(gpu, scene, inFlight) { Over = new(gpu, _stage, inFlight) };
+        _renderer = new(gpu, _scene, inFlight) { Over = new(gpu, _stage, inFlight) };
+        if (_town != null)
+        {
+            // the light the place was made for
+            _renderer.PlainSun = Town.Sun;
+            _way.Fill = true;
+            if (gpu.Rays && !play.Plain) { _renderer.UseFine(); (_way.Fine, _way.HalfCorners, _way.Parts) = (true, true, Fine.Play); }
+        }
         _hours = new(_renderer, _way, play.Roads);
-        Console.WriteLine($"{play.Roads.Name}: {scene.Objects.Count} objects, {scene.Triangles.Count / 3} triangles");
+        Console.WriteLine($"{play.Roads.Name}: {_scene.Objects.Count} objects, {(_town != null ? "the finished level" : "plain shapes")}, {(_way.Fine ? "fine" : "plain")} light");
     }
 
     public void Frame(float dt, IShow? to)
     {
         var p = _play; var r = p.Riding; var g = p.Game;
-        _boxes.Begin();
+        _boxes.Begin(); _town?.Folk.Begin();
         float yaw = r.Yaw; var ahead = r.Ahead; var right = new Vector3(ahead.Z, 0, -ahead.X);
-        if (p.Now.OnFoot) _dolls.Runner(_boxes, r.At + Vector3.UnitY * 0.06f, yaw, g.Work == null ? r.Lean * 0.5f : 0, p.Turned, p.Now.Cadence > 0 ? 0.35f + p.Now.Knees * 0.65f : 0, p.Hero);
+        if (_town != null) Rider(yaw, dt);
+        else if (p.Now.OnFoot) _dolls.Runner(_boxes, r.At + Vector3.UnitY * 0.06f, yaw, g.Work == null ? r.Lean * 0.5f : 0, p.Turned, p.Now.Cadence > 0 ? 0.35f + p.Now.Knees * 0.65f : 0, p.Hero);
         else _dolls.Bike(_boxes, r.At + Vector3.UnitY * 0.06f, yaw, r.Slope, g.Work == null ? r.Lean : 0, p.Turned, p.Wheel, Math.Clamp(p.Now.Effort - 0.4f, 0, 1), p.Hero);
         if (g.Fight is { } f)
         {
             float until = f.Until, strike = until < 1 ? 1 - until : until > f.Foe.Every * 0.6f ? 0 : 0;
             var at = r.At + ahead * (p.FoeAt - 2.2f * MathF.Max(0, strike - 0.5f) * 2) - right * (r.Across + 0.3f); at.Y = OnRoad(at);
-            _dolls.Foe(_boxes, f.Foe.Id, at, yaw + MathF.PI * (until < 2.5f || p.FoeAt > 9 ? 1 : 0), (float)p.Time * (4 + p.Speed), strike, p.Time - p.HitAt < 0.25);
+            Foe(f.Foe.Id, at, yaw + MathF.PI * (until < 2.5f || p.FoeAt > 9 ? 1 : 0), (float)p.Time * (4 + p.Speed), p.Speed, strike, p.Time - p.HitAt < 0.25);
             if (until < Fight.Warned && f.Next is Blow.SweepLeft or Blow.SweepRight && until < Fight.Warned)
             {
                 float side = f.Next == Blow.SweepLeft ? -1 : 1;
@@ -47,15 +68,15 @@ sealed class View
         }
         else foreach (var s in p.Roads.Spots)
         {
-            if (s.Kind != "foe" || Vector3.Distance(s.At, r.At) > 90) continue;
+            if (s.Kind != "foe" || Vector3.Distance(s.At, r.At) > 90 || _town?.Folk.Stands(s.What, s.At, 14) == true) continue;
             var (at, turn) = _land.Beside(s); float walk = (float)p.Time;
             for (int i = 0; i < (Foes.Of(s.What).Boss ? 1 : 3); i++)
             {
                 float a = i * 2.1f + walk * 0.15f; var q = at + new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * (i == 0 ? 0.3f : 2.2f); q.Y = _land.Height(q.X, q.Z);
-                _dolls.Foe(_boxes, s.What, q, a + MathF.PI / 2, walk * 3 + i, 0, false);
+                Foe(s.What, q, a + MathF.PI / 2, walk * 3 + i, 0.6f, 0, false);
             }
         }
-        if (g.Doing == Doing.Hunted && g.Chase is { } c) { var at = r.At - ahead * MathF.Min(c.Gap, 30); at.Y = OnRoad(at); _dolls.Foe(_boxes, "black_knight", at, yaw, (float)p.Time * 12, 0, false); }
+        if (g.Doing == Doing.Hunted && g.Chase is { } c) { var at = r.At - ahead * MathF.Min(c.Gap, 30); at.Y = OnRoad(at); Foe("black_knight", at, yaw, (float)p.Time * 12, 5, 0, false); }
         _route.Frame(_boxes, p);
         if (p.Goal != null && (p.Routes.Now == RouteRide.Stage.None || p.Routes.Detour != null) && g.Doing == Doing.Riding && Vector3.Distance(p.Goal.At, r.At) < 120) _dolls.Beacon(_boxes, p.Goal.At, (float)p.Time);
         _boxes.End();
@@ -70,13 +91,43 @@ sealed class View
         float follow = _first ? 1 : MathF.Min(1, dt * 7);
         _at = _first || Vector3.Distance(_at, eye) > 25 ? eye : Vector3.Lerp(_at, eye, follow); _look = _first || Vector3.Distance(_look, look) > 25 ? look : Vector3.Lerp(_look, look, MathF.Min(1, dt * 10));
         _at.Y = MathF.Max(_at.Y, _land.Height(_at.X, _at.Z) + 0.8f); _first = false;
-        var camera = Renderer.Camera(_at, _look - _at, 58 + Math.Clamp(p.Speed - 6, 0, 8), 0.15f, (float)p.Time);
+        if (_town != null) { var head = r.At + Vector3.UnitY * 1.5f; _at = head + (_at - head) * _town.Free(head, _at); _town.Folk.End(_at, dt); }
+        var camera = _eye = Renderer.Camera(_at, _look - _at, 58 + Math.Clamp(p.Speed - 6, 0, 8), 0.15f, (float)p.Time);
         _hours.Frame(p.Routes.Now == RouteRide.Stage.None ? Hour.Day : p.Routes.Track!.Route.Hour, r.At, ahead, dt, _cut); _cut = false;
         _screen.Frame(camera, dt); _foot?.Frame();
         _stage.Frame(dt, (int)Renderer.Width, (int)Renderer.Height);
         _renderer.Draw(camera, _way, to);
     }
+    void Foe(string id, Vector3 at, float yaw, float stride, float speed, float strike, bool hurt)
+    {
+        if (_town != null) _town.Folk.Foe(id, at with { Y = _town.Height(at.X, at.Z) }, yaw, stride, speed, strike, hurt, (float)_play.Time); else _dolls.Foe(_boxes, id, at, yaw, stride, strike, hurt);
+    }
+
+    /// <summary>Whoever plays, on the finished level's ground.</summary>
+    void Rider(float yaw, float dt)
+    {
+        var p = _play; var r = p.Riding; var ahead = r.Ahead with { Y = 0 }; ahead = Vector3.Normalize(ahead);
+        float On(Vector3 at) { float h = _land.Height(at.X, at.Z); return MathF.Abs(h - r.At.Y) < 0.8f ? h : r.At.Y; }
+        float front = On(r.At + ahead * 0.55f), back = On(r.At - ahead * 0.4f), rise = (front - back) / 0.95f; _rise = _first ? rise : _rise + (rise - _rise) * MathF.Min(1, dt * 8);
+        var at = r.At with { Y = back + (front - back) * 0.42f }; var folk = _town!.Folk; float lean = p.Game.Work == null ? r.Lean : 0;
+        if (p.Now.OnFoot)
+        {
+            _bike!.Hide(); float stride = p.Now.Cadence > 0 ? 0.35f + p.Now.Knees * 0.65f : 0;
+            folk.Rides(folk.Body.Walk(p.Turned, stride, (float)p.Time), at, yaw, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, lean * 0.5f));
+            return;
+        }
+        var tilt = Quaternion.CreateFromAxisAngle(Vector3.UnitX, -MathF.Atan(_rise)) * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -lean);
+        var facing = Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw) * tilt; Vector3 A(Vector3 v) => Vector3.Transform(v, facing);
+        _bike!.Put(new(A(Vector3.UnitX), A(Vector3.UnitY), A(Vector3.UnitZ), at), p.Turned, p.Wheel, p.Hero);
+        float push = Math.Clamp(p.Now.Effort - 0.4f, 0, 1);
+        folk.Rides(Bicycle.Sit(folk.Body, p.Turned, push, (float)p.Time, p.Now.Effort > 1.5f), at, yaw, tilt);
+    }
     float OnRoad(Vector3 at) => _land.Height(at.X, at.Z) + 0.12f;
+
+    /// <summary>Waits until everything the camera sees has come, for pictures and behind the first screen.</summary>
+    public void Load() { if (_town != null) _renderer.Load(_eye, _way with { Fine = false, KeepSun = true }, 400); }
+    /// <summary>Frames the finer light takes to come to rest.</summary>
+    public int Settles => _way.Fine ? 30 : 3;
 
     public byte[] Picture() { _renderer.Finish(); return _renderer.Read(); }
     public void Finish() => _renderer.Finish();

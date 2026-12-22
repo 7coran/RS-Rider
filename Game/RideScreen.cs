@@ -9,7 +9,7 @@ namespace Rider.Game;
 /// <summary>Everything flat over the ride. Looks at the game and says what it sees; it decides nothing.</summary>
 sealed class RideScreen
 {
-    readonly Stage _stage; readonly Play _play; readonly Land _land;
+    readonly Stage _stage; readonly Play _play; readonly Ground _land;
     readonly Screen _on;
     readonly Label _watts, _wattsName, _rpm, _rpmName, _speed, _heart, _call, _under, _over, _goalName, _goal, _far, _food, _style, _foeName, _foeSaid, _word, _big, _offer, _who, _says, _coins, _load, _deep;
     readonly Element _heartBox, _gauge, _band, _needle, _body, _foe, _callBox, _offerBox, _said, _saidBox, _choices, _ways;
@@ -19,16 +19,19 @@ sealed class RideScreen
     readonly Label[] _notes = new Label[7], _tags = new Label[4];
     readonly Dictionary<Spot, Vector3> _stand = [];
     readonly PageScreen _page; readonly RouteScreen _routes;
+    readonly SmallMap _map; readonly Gains _gains; readonly Element _zone, _loadBox; readonly Bar _effort = new("bar-effort"), _bagBar = new("bar-bag"); int _zoneIs = -1;
     float _met;
     /// <summary>The gauge reaches from nothing to this effort.</summary>
     const float Most = 1.6f;
 
-    public RideScreen(Stage stage, Play play, Land land)
+    public RideScreen(Stage stage, Play play, Ground land)
     {
         (_stage, _play, _land) = (stage, play, land);
         _on = stage.Screen(10, "Hud", "Rider");
         for (int i = 0; i < _tags.Length; i++) _tags[i] = Ui.Text(_on, "tag gone");
 
+        Ui.Box(_on, "shade-top"); Ui.Box(_on, "shade-legs");
+        _zone = Ui.Box(_on, "zone"); _zone.Add(_effort); for (int i = 1; i < 5; i++) Ui.Box(_zone, "zone-mark zone-mark" + i);
         var legs = Ui.Box(_on, "legs");
         (Element Box, Label Value, Label Name) Number(string name, string more = "") { var b = Ui.Box(legs, "legs-one " + more); var n = Ui.Text(b, "legs-number", "0"); return (b, n, Ui.Text(b, "legs-name", name)); }
         (_, _watts, _wattsName) = Number("watts", "legs-main"); (_, _rpm, _rpmName) = Number("rpm"); (_, _speed, _) = Number("km/h"); (_heartBox, _heart, _) = Number("pulse");
@@ -54,9 +57,11 @@ sealed class RideScreen
         for (int i = 0; i < _choice.Length; i++) { var c = Ui.Box(_choices, "choice"); _choice[i] = (c, Ui.Text(c, "choice-way"), Ui.Text(c, "choice-text")); }
         _ways = Ui.Box(_on, "ways");
         for (int i = 0; i < _way.Length; i++) { var w = Ui.Box(_ways, "way"); _way[i] = (w, Ui.Text(w, "way-turn"), Ui.Text(w, "way-name")); }
-        var purse = Ui.Box(_on, "purse"); _deep = Ui.Text(purse, "purse-word deep"); _load = Ui.Text(purse, "purse-word"); _coins = Ui.Text(purse, "purse-word");
+        _map = new(_on, play);
+        var purse = Ui.Box(_on, "purse"); _coins = Ui.Coins(purse, "purse-coins"); _loadBox = Ui.Box(purse, "purse-load"); Ui.Box(_loadBox, "sign sign-bag"); _load = Ui.Text(_loadBox, "purse-word");
+        _deep = Ui.Text(_on, "deep"); _gains = new(_on, play);
         var notes = Ui.Box(_on, "notes"); for (int i = 0; i < _notes.Length; i++) _notes[i] = Ui.Text(notes, "note old");
-        foreach (var s in play.Roads.Spots) _stand[s] = land.Beside(s).At + Vector3.UnitY * 2.7f;
+        foreach (var s in play.Roads.Spots) _stand[s] = land.Beside(s).At + Vector3.UnitY * land.Tall(s);
         _routes = new(stage, _on, play);
         _page = new(stage, play);
     }
@@ -132,13 +137,16 @@ sealed class RideScreen
             _way[i].Turn.Text = i == 0 && ways.Length > 1 ? "Left" : i == ways.Length - 1 ? "Right" : "Ahead"; _way[i].Name.Text = p.Roads.Signs[p.Riding.Beyond(ways[i])]; Ui.On(_way[i].Box, "next", (ways[i].Road, ways[i].Forward) == (p.Riding.Next.Road, p.Riding.Next.Forward));
         }
 
-        _coins.Text = $"{h.Has("coins")} coins"; _load.Text = h.Load > 0.5f ? $"{h.Load:0} of {h.Room:0} kg" : ""; _deep.Text = g.Depth > 0 ? $"Wilderness {g.Depth}" : "";
+        _coins.Text = h.Has("coins").ToString("N0"); Ui.On(_loadBox, "gone", h.Load <= 0.5f); Ui.On(_loadBox, "full", h.Load > h.Room * 0.95f); _load.Text = $"{h.Load:0} / {h.Room:0} kg"; _deep.Text = g.Depth > 0 ? $"Wilderness {g.Depth}" : "";
         for (int i = 0; i < _notes.Length; i++)
         {
             int k = p.Notes.Count - 1 - i; bool there = k >= 0 && p.Time - p.Notes[k].At < 7;
             Ui.On(_notes[i], "old", !there); if (!there) continue;
             _notes[i].Text = p.Notes[k].Text; Ui.On(_notes[i], "w1", p.Notes[k].Weight == 1); Ui.On(_notes[i], "w2", p.Notes[k].Weight == 2);
         }
+        _effort.Set(now.Effort / Most); int zone = now.Effort < 0.55f ? 0 : now.Effort < 0.76f ? 1 : now.Effort < 0.91f ? 2 : now.Effort < 1.06f ? 3 : now.Effort < 1.21f ? 4 : 5;
+        if (zone != _zoneIs) { if (_zoneIs >= 0) Ui.On(_zone, "z" + _zoneIs, false); Ui.On(_zone, "z" + zone, true); _zoneIs = zone; }
+        _map.Frame(); _gains.Frame();
         Tags(eye);
         _page.Frame(); _routes.Frame();
         _met += dt;
@@ -148,7 +156,7 @@ sealed class RideScreen
     void Tags(in Eye eye)
     {
         _seen.Clear();
-        foreach (var (s, at) in _stand) if (Hud.Find(eye, at, out var on, out float far) && far < 60 && on.X > 60 && on.X < Renderer.Width - 60 && on.Y > 0) _seen.Add((far, s, on));
+        foreach (var (s, at) in _stand) if (Hud.Find(eye, at, out var on, out float far) && far < (s == _play.Goal ? 90 : 26) && on.X > 60 && on.X < Renderer.Width - 60 && on.Y > 0 && _land.Free(at, eye.At) > 0.97f) _seen.Add((far, s, on));
         _seen.Sort((a, b) => a.Far.CompareTo(b.Far));
         for (int i = 0; i < _tags.Length; i++)
         {

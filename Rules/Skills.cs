@@ -1,15 +1,15 @@
 namespace Rider.Rules;
 
 /// <summary>Saved by number: only ever add at the end.</summary>
-public enum Skill : byte { Strength, Ranged, Magic, Defence, Hitpoints, Prayer, Slayer, Agility, Thieving, Mining, Smithing, Woodcutting, Crafting, Cooking, Runecraft, Attack, Fishing, Firemaking, Fletching, Herblore }
+public enum Skill : byte { Strength, Ranged, Magic, Defence, Hitpoints, Prayer, Slayer, Agility, Thieving, Mining, Smithing, Woodcutting, Crafting, Cooking, Runecraft, Attack, Fishing, Firemaking, Fletching, Herblore, Farming, Hunter, Construction }
 
 /// <summary>Levels 1 to 99. Everything here is thought of as minutes of riding, not as points: see <see cref="Minutes"/>.</summary>
 public static class Levels
 {
-    public const int Most = 99, Count = (int)Skill.Herblore + 1;
+    public const int Most = 99, Count = (int)Skill.Construction + 1;
 
-    /// <summary>Minutes of ordinary riding from this level to the next: two at the start, a quarter of an hour at 60, an hour at the end.</summary>
-    public static double Minutes(double level) => 1.9 * Math.Pow(1.035, level);
+    /// <summary>Minutes of ordinary riding from this level to the next: two and a half at the start, a quarter of an hour at 60, three quarters of one at the end.</summary>
+    public static double Minutes(double level) => 2.5 * Math.Pow(1.030, level);
 
     /// <summary>Points from this level to the next, on RuneScape's own curve but without its rounding: twice as many every seven levels.</summary>
     static double Need(double level) => (level + 300 * Math.Pow(2, level / 7)) / 4;

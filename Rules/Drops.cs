@@ -12,7 +12,7 @@ public sealed record Table(string Foe, float Purse, Drop[] Often, Drop[] Seldom,
 
 public static class Drops
 {
-    public const int Now = 5;
+    public const int Now = 4;
 
     static Table Of(string foe, float purse, Drop[] often, Drop[] seldom, string rare, int oneIn) => new(foe, purse, often, seldom, rare, null, oneIn);
     static Table Of(string foe, float purse, Drop[] often, Drop[] seldom, Gear rare, int oneIn) => new(foe, purse, often, seldom, null, rare, oneIn);
@@ -26,7 +26,7 @@ public static class Drops
         Of("thug", 1.6f, [new("bones", 1), new("food0", 1, 0.7f), new("raw0", 1, 0.6f)], [new("ore0", 8), new("ore1", 4), new("arrow0", 40), new("herb1", 2)], Cursed(Slot.Weapon, 0, Style.Melee), 60),
         Of("guard", 1.2f, [new("bones", 1), new("food1", 1, 0.7f), new("raw1", 1, 0.8f)], [new("bar1", 3), new("ore1", 8), new("arrow1", 40), new("dish1", 3)], Cursed(Slot.Body, 1, Style.Melee), 60),
         Of("dark_wizard", 1, [new("bones", 1), new("rune1", 6, 0.8f), new("essence", 5, 0.5f), new("raw1", 1, 0.8f)], [new("herb1", 3), new("rune2", 10), new("log1", 8), new("potion1", 1)], Cursed(Slot.Weapon, 1, Style.Magic), 60),
-        Of("skeleton", 0.8f, [new("bones", 2), new("arrow2", 8, 0.5f), new("raw2", 1, 0.6f)], [new("ore2", 8), new("arrow2", 60), new("herb2", 2), new("big_bones", 2)], Cursed(Slot.Helm, 2, Style.Melee), 70),
+        Of("skeleton", 0.8f, [new("bones", 2), new("arrow2", 8, 0.5f), new("raw2", 1, 0.6f)], [new("ore2", 8), new("arrow2", 60), new("herb2", 2), new("big_bones", 2)], "hat_skull", 70),
         Of("barbarian", 1, [new("bones", 1), new("raw2", 2, 0.9f), new("hide2", 1, 0.6f)], [new("bar2", 3), new("log2", 10), new("food2", 5), new("herb2", 2)], Cursed(Slot.Weapon, 2, Style.Melee), 70),
         Of("bear", 0.4f, [new("big_bones", 1), new("raw3", 2, 0.9f), new("hide3", 1, 0.9f)], [new("hide3", 5), new("fish3", 6), new("herb3", 2)], "hat_bear", 70),
         Of("unicorn", 0.4f, [new("big_bones", 1), new("raw3", 2, 0.8f), new("hide3", 1, 0.8f)], [new("herb3", 4), new("potion3", 1), new("rune3", 25)], Cursed(Slot.Weapon, 3, Style.Magic), 75),

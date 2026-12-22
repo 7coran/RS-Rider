@@ -1,0 +1,46 @@
+# Honest work. hunt, plant and harvest take a tier (0 to 7) or any, and a tier always means that one or better, for make as well.
+name The Trades
+
+easy Unpaid Intern
+gives Save 0.01
+ore make ore0 20 Mine 20 ore, any kind. Your back signed nothing.
+wood make log0 20 Chop 20 logs. Apologise to the squirrel.
+fishing make fish0 10 Catch ten fish. Lie about their size.
+bars make bar0 10 Smelt ten bars. Bronze will do: third place, in metal form.
+seed plant any 2 Plant two seeds. Look at the ground. Nod slowly.
+crop harvest any 2 Harvest two patches. That's it, you're insufferable about tomatoes now.
+rabbit hunt 0 5 Catch five rabbits. Fairly. Whatever that means out of breath.
+build build any 1 Build one thing at home. Now it's a home, legally.
+
+medium Has a Guy for That
+gives Grow 0.1
+steel make bar2 40 Smelt 40 bars, steel or better. Nobody asked what for.
+finds find any 10 Turn up ten finds. Finders keepers is the entire legal framework.
+farmer harvest any 15 Harvest 15 patches. Talk about the weather with menace.
+hunter hunt any 30 Catch 30 of anything. The animals have a meeting about you.
+home build any 8 Build eight grades. It has a downstairs, in spirit.
+arrows make arrow2 500 Fletch 500 arrows, steel or better. All that for one bear.
+brewer level Herblore 25 Herblore 25. It's a supplement.
+fire hold Firemaking 600 Tend a fire for ten minutes. Say 'that's a good fire' once.
+
+hard Certified, Self-Issued
+gives Second 0.02
+rune make bar5 60 Smelt 60 bars, rune or better. Sweat is a flux.
+yew make log4 100 Chop 100 logs, yew or better. The churchyard has noticed.
+crops harvest any 60 Harvest 60 patches. You smell like a decision.
+breakaway hunt any 100 Catch 100 of anything. Name none of them.
+builder build any 25 Build 25 grades. Neighbours use the word 'compound'.
+cook make dish4 60 Cook 60 swordfish or better. Send one back.
+finds2 find any 50 Turn up 50 finds. At this point it's burglary with extra steps.
+smith level Smithing 60 Smithing 60. The anvil flinches first.
+
+elite Trade Union of One
+gives Speed 0.03
+hell make bar7 100 Smelt 100 hellforged bars. Health and safety has left the building.
+manor build any 45 Build 45 grades. The house has started giving you errands.
+farm level Farming 75 Farming 75. You have a favourite mud.
+hunt level Hunter 75 Hunter 75. Foxes ask you for directions.
+magic make log5 200 Chop 200 logs, magic or better. They wished you'd stop.
+construct level Construction 72 Construction 72. Every wall is load-bearing if you're honest.
+finds3 find any 150 Turn up 150 finds. Give one back. For the thrill.
+all total any 1700 Total level 1700. Put it on the headstone, there'll be room.

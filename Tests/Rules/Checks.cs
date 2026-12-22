@@ -35,7 +35,7 @@ static class Checks
         return h;
     }
 
-    public static int Run(IReadOnlyDictionary<string, Quest> quests, Clues clues, string riddles, string passers)
+    public static int Run(IReadOnlyDictionary<string, Quest> quests, Clues clues, string riddles, Diaries diaries, string folder, string old, string passers)
     {
         // levels
         for (int l = 1; l <= 99; l++) { Is(Levels.Of(Levels.Total(l)) == l, $"level {l}"); if (l > 1) Is(Levels.Of(Levels.Total(l) - 1) == l - 1, $"just short of level {l}"); }
@@ -85,6 +85,7 @@ static class Checks
             Is(f.Level < 10 || rows.Max(r => r.Seconds) / rows.Min(r => r.Seconds) < 1.45f, $"{f.Name}: one style is far better than another");
         }
         Feet(); Tired(); Fighting(quests); Trade(); Said(quests, passers); Riddles(clues, riddles, quests); Leaves();
+        More.Run(Is, quests, diaries, folder, old);
 
         var hero = Equal(99, 7, Style.Melee); hero.Seals = 3;
         Is(!new Adventure(hero, quests, 1).Begin(Foes.Of("gate8")), "the last boss opens without its seals");
@@ -98,7 +99,7 @@ static class Checks
 
         // saving
         var kept = Equal(55, 5, Style.Ranged); kept.Marks.Add("x"); kept.Quests["a"] = 3; kept.Contract = "rat";
-        kept.Stance = Stance.Defensive; kept.Warm = 12.5; kept.BoostLeft = 300; kept.Boost = 0.04f; kept.Scroll = clues.Write(1, kept, () => 0.3f) with { Count = 2 }; kept.Bought["ore1"] = 7; kept.BoughtIn = 3; Hero.Add(kept.Bank, "hat_cone", 1); kept.Show("hat_cone");
+        kept.Stance = Stance.Defensive; kept.Warm = 12.5; kept.BoostLeft = 300; kept.Boost = 0.04f; kept.Scroll = clues.Write(1, kept, () => 0.3f) with { Count = 2 }; kept.Bought["ore1"] = 7; kept.BoughtIn = 3; Hero.Add(kept.Bank, "hat_cone", 1); kept.Show("hat_cone"); kept.Sweep();
         Is(Save.Text(Save.Read(Save.Text(kept))) == Save.Text(kept), "a save changes when it is read");
         Is(Save.Read(Save.Text(kept)) is { Stance: Stance.Defensive, Warm: 12.5, BoostLeft: 300, Boost: 0.04f, BoughtIn: 3, Scroll: { Kind: 1, Count: 2 } } read && read.Shown["hat"] == "hat_cone" && read.Bought["ore1"] == 7, "a save forgets something");
         string dir = Directory.CreateTempSubdirectory().FullName, file = Path.Combine(dir, "me.rider");
@@ -124,7 +125,7 @@ static class Checks
         return s_bad == 0 ? 0 : 1;
     }
 
-    static bool Bikish(string s) { string l = s.ToLowerInvariant(); return new[] { "rpm", "gear", "pedal", "seat", "saddle", "wheel", "slow legs" }.Any(l.Contains); }
+    public static bool Bikish(string s) { string l = s.ToLowerInvariant(); return new[] { "rpm", "gear", "pedal", "seat", "saddle", "wheel", "slow legs" }.Any(l.Contains); }
     /// <summary>How differently two ways are ridden over ten minutes, in effort and legs.</summary>
     static float Apart(Way a, Way b)
     {
@@ -143,16 +144,17 @@ static class Checks
             for (int seed = 0; seed < 4; seed++)
             {
                 var h = Equal(j.Level, 0, Style.Melee); foreach (var (i, n) in j.In) Hero.Add(h.Bank, i, 9999 * n);
-                var a = new Adventure(h, new Dictionary<string, Quest>(), 5); a.Session.Seconds = 600; a.Begin(j);
+                var a = new Adventure(h, new Dictionary<string, Quest>(), 5); a.Session.Seconds = 600; Go();
+                void Go() { if (j.Skill != Skill.Farming) a.Begin(j); else if (j.In.Length > 0) { h.Patches.Clear(); a.Plant("x", 0); } else { h.Patches["x"] = new(0, 1e9, 1 << 30); a.Harvest("x"); } }
                 var who = new Person("", 0.72f, 0.9f, 20 + seed, feet);
-                for (int i = 0; i < 20 * 60 * 15; i++) { if (a.Doing != Doing.Working) { a.PutAway(); a.Begin(j); } a.Step(who.Next(a)); if (a.Work is { } w) sum += w.In ? 1 : 0; }
+                for (int i = 0; i < 20 * 60 * 15; i++) { if (a.Doing is not (Doing.Working or Doing.Hunting)) { a.PutAway(); Go(); } a.Step(who.Next(a)); if (a.Work is { In: true } || a.Hunt is { In: true }) sum++; }
                 s_points += h.Points[(int)j.Skill] - Levels.Total(j.Level);
             }
             return sum / (4 * 20 * 60 * 15);
         }
         foreach (var w in Ways.All)
         {
-            var job = Jobs.List.First(j => j.Skill == w.Skill && j.Level == 1);
+            var job = Jobs.List.First(j => Ways.Of(j) == w && j.Level == 1);
             s_points = 0; double inBike = Learns(job, false), bike = s_points; s_points = 0; double inFeet = Learns(job, true), feet = s_points;
             Console.WriteLine($"{w.Name,-20} in it {inBike:P0} on the bike, {inFeet:P0} on foot; feet learn {feet / bike:0.00} of what wheels do");
             Is(feet / bike is > 0.88 and < 1.12 && inFeet > 0.6 && inBike > 0.6, $"{w.Name}: feet and wheels are not paid alike");

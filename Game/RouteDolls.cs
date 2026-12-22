@@ -5,7 +5,7 @@ using Sapien.Engine;
 namespace Rider.Game;
 
 /// <summary>What a route puts into the world: bags to steer over, ghosts, the cart, and signs for what is only in the legs, so that nobody wonders why a flat road is hard.</summary>
-sealed class RouteDolls(Scene scene, Dolls dolls, Land land)
+sealed class RouteDolls(Scene scene, Dolls dolls, Ground land)
 {
     static uint Tone(Scene s, float r, float g, float b, float shine = 0.1f) => s.Material(Scene.Plain, Scene.Srgb(r, g, b), Scene.None, Scene.None, shine, Scene.None);
     readonly uint _gold = Tone(scene, 1f, 0.78f, 0.22f, 0.5f), _bag = Tone(scene, 0.55f, 0.36f, 0.20f), _mine = Tone(scene, 0.45f, 0.75f, 0.98f), _pacer = Tone(scene, 0.98f, 0.84f, 0.42f), _wood = Tone(scene, 0.42f, 0.29f, 0.18f), _ore = Tone(scene, 0.36f, 0.33f, 0.33f, 0.3f), _black = Tone(scene, 0.1f, 0.1f, 0.1f),

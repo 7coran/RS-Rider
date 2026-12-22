@@ -18,6 +18,8 @@ public sealed class Play
     public const float Pace = 0.75f;
 
     public readonly Roads Roads; public readonly Riding Riding; public readonly Adventure Game; public readonly BikeLink Bike; public readonly string? SaveTo;
+    /// <summary>The folder of the finished level, or null: then the world is of plain shapes. <see cref="Plain"/> leaves the finer light out.</summary>
+    public string? Level { get; init; } public bool Plain { get; init; }
     public Hero Hero => Game.Hero;
     public BikeNow Now; public float Speed, Turned, Wheel; public double Time;
     public readonly List<Note> Notes = [];
@@ -35,7 +37,7 @@ public sealed class Play
     public bool Sheet;
     /// <summary>The foe's stand on the road ahead of the rider, metres.</summary>
     public float FoeAt = 14; public double StruckAt = -10, HitAt = -10;
-    Foe? _again; double _againUntil; Spot? _left; double _saved, _goalAt = -10; float _tick; bool _ok, _eat, _special; string? _banked;
+    Foe? _again; double _againUntil; Spot? _left; string _aim = ""; double _saved, _goalAt = -10; float _tick; bool _ok, _eat, _special; string? _banked;
 
     public Play(Roads roads, Hero hero, IReadOnlyDictionary<string, Quest> quests, BikeLink bike, ulong seed, string? saveTo)
     {
@@ -311,6 +313,9 @@ public sealed class Play
         if (GoalName == "" && Wish == null && Game.Journal.Soon is { } soon && Foes.List.Where(f => !f.Boss && f.Level <= Hero.Best + 1 && Game.MayFight(f) && Find("foe", f.Id) != null).MaxBy(f => f.Level) is { } prey)
             (GoalName, GoalText, Goal) = ("Get stronger", $"Fighting level {soon.Level} opens {soon.Quest.Name}", Find("foe", prey.Id));
         if (Wish != null) (GoalName, GoalText, Goal) = ("Way to", Wish.Say, Wish);
+        // whoever is wanted again for something new is spoken to at once, not only after riding off and coming back
+        string aim = GoalName + Game.Journal.Running.Select(r => r.Item2.Short).FirstOrDefault();
+        if (aim != _aim || Goal != was) { _aim = aim; if (_left == Goal) _left = null; }
         if (Routes.Now != RouteRide.Stage.None) return;      // a route leads by itself
         if (Goal != was || Riding.Goal == null != (Goal == null)) Riding.Lead(Goal?.At);
     }

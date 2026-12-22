@@ -32,7 +32,9 @@ static class Rides
             moments.RemoveAll(t => t <= play.Time); when.Remove(name);
             bool page = name == "page"; play.Sheet = page;
             view.Cut();
-            for (int i = 0; i < 40; i++) { play.Bike.Pump(play.Time); robot.Step(); play.Step(dt); if (i > 36 || i % 8 == 0) view.Frame(i > 36 ? dt : 8 * dt, null); }
+            for (int i = 0; i < 40; i++) { play.Bike.Pump(play.Time); robot.Step(); play.Step(dt); if (i > 36 || i % 8 == 0 && play.Level == null) view.Frame(i > 36 ? dt : 8 * dt, null); }
+            var clock = Stopwatch.StartNew(); view.Load(); double loaded = clock.Elapsed.TotalSeconds; for (int i = 0; i < view.Settles; i++) view.Frame(1e-4f, null);
+            if (play.Level != null) Console.WriteLine($"  there after {loaded:0} s, at rest after {clock.Elapsed.TotalSeconds - loaded:0} s more");
             Save(Path.Combine(dir, name + ".png"), view.Picture());
             Console.WriteLine($"{(int)play.Time / 60}:{(int)play.Time % 60:00} {name}");
             play.Sheet = false;
@@ -88,7 +90,7 @@ static class Rides
         "wild" => p.Game.Depth > 5, "gear" => p.Hero.Worn[0, (int)Slot.Helm] != null && p.Speed > 5 || p.Hero.Worn[0, (int)Slot.Body] != null && p.Speed > 5, _ => throw new ArgumentException("No such moment: " + what),
     };
 
-    static void Save(string file, byte[] pixels)
+    public static void Save(string file, byte[] pixels)
     {
         for (int i = 3; i < pixels.Length; i += 4) pixels[i] = 255;
         using var f = File.Create(file); new ImageWriter().WritePng(pixels, (int)Renderer.Width, (int)Renderer.Height, ColorComponents.RedGreenBlueAlpha, f);

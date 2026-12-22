@@ -7,7 +7,7 @@ namespace Rider.Game;
 /// A world of plain shapes over the road file, worked out from the roads alone: ground, roads, houses, walls, trees and something to know every spot by.
 /// It stands in wherever a map has no finished models, so the game can always be ridden and never needs anybody's files.
 /// </summary>
-sealed class Land
+sealed class Land : Ground
 {
     const float Grid = 2, Edge = 150;
     readonly Roads _roads; readonly Scene _s; readonly Shape _box; readonly (Vector3 At, float Half)[] _points;
@@ -52,7 +52,7 @@ sealed class Land
         float away = Math.Clamp((near - 2) / 40, 0, 1);
         return (float)(sum / weight) + away * (2 + 3.5f * Noise(at.X, at.Z)) - (near < 1.5f ? 0.08f : 0.02f);
     }
-    public float Height(float x, float z)
+    public override float Height(float x, float z)
     {
         float fx = Math.Clamp((x - _x0) / Grid, 0, _nx - 1.01f), fz = Math.Clamp((z - _z0) / Grid, 0, _nz - 1.01f);
         int i = (int)fx, k = (int)fz; fx -= i; fz -= k;
@@ -188,8 +188,7 @@ sealed class Land
     }
     void Stick(Vector3 a, Vector3 b, float thick, uint tone) { var d = b - a; float l = d.Length(); Box(Boxes.Along(d / l, (a + b) / 2), new(thick, thick, l), tone); }
 
-    /// <summary>Where a spot's own thing stands: beside the road, out of the way of wheels.</summary>
-    public (Vector3 At, float Yaw) Beside(Spot spot)
+    public override (Vector3 At, float Yaw) Beside(Spot spot)
     {
         Vector3 best = spot.At; float room = float.MinValue;
         for (int i = 0; i < 24; i++)
@@ -201,6 +200,8 @@ sealed class Land
         best.Y = Height(best.X, best.Z);
         return (best, MathF.Atan2(spot.At.X - best.X, spot.At.Z - best.Z) * 180 / MathF.PI);
     }
+
+    public override float Tall(Spot spot) => spot.Kind == "foe" ? Dolls.Tall(spot.What) + 0.3f : 2.7f;
 
     void Mark(Spot spot)
     {

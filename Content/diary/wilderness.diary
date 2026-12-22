@@ -1,0 +1,46 @@
+# North of the wall. "chase hunter" is getting away from one.
+name The Wilderness
+
+easy Went Outside
+gives Lead 4
+ditch ride ditch Cross the ditch. It's a legal boundary with frogs.
+bones kill skeleton 10 Put ten skeletons back down. Gently, or not.
+escape chase hunter 1 Outride one hunter. You're only fast when it matters.
+yard ride graveyard Visit the graveyard. Everyone here also meant to train more.
+back ride north_gate 5 Come home through the north gate five times. Mostly intact.
+barbarian kill barbarian 10 Argue with ten barbarians. Win on points.
+relic make relic2 1 Steal nothing, but look at a relic very hard. Then steal it.
+clerk contract any 3 Finish three contracts. The clerk still can't spell your name.
+
+medium Not Dead Yet
+gives Relics 0.2
+bears kill bear 25 Beat 25 bears. They only wanted your sandwich.
+unicorns kill unicorn 25 Beat 25 unicorns. Your inner child will be writing to you.
+runner chase hunter 10 Outride ten hunters. They've started a group chat.
+ruins ride ruins 5 See the ruins five times. They were ruins before you got here.
+hill ride hill 5 Ride up the hill five times. It isn't getting smaller. Neither are you.
+barry kill gate3 Beat Barrelchest Barry. Rack his weights afterwards, you animal.
+clerk2 contract any 15 Fifteen contracts. You have a mug at the office now.
+slayer level Slayer 35 Slayer 35. Things check under the bed for you.
+
+hard Problem Animal
+gives Keeps 1
+knights kill black_knight 50 Beat 50 black knights. One of them was only holding the coat.
+giants kill hill_giant 50 Beat 50 hill giants. Aim for the shins. It's all shins.
+far ride far_end 5 Reach the far end five times. There's nothing there. It's lovely.
+sprinter chase hunter 40 Outride 40 hunters. One has retired and cites you.
+bruin kill gate6 Beat Bruin. Then find him somebody to talk to.
+clerk3 contract any 40 Forty contracts. HR would like a word about the forty.
+defender level Defence 65 Defence 65. You now count as street furniture.
+ghosts kill ghost 40 Bust 40 ghosts. You ain't afraid. You are damp.
+
+elite What the North Tells Its Children
+gives Luck 0.05
+triplets kill gate7 5 Beat the Triplets five times. Mum has your number.
+champions kill champion 100 Beat 100 skeleton champions. The trophy goes to your knees.
+foremen kill foreman 100 Beat 100 foremen. Productivity is up.
+slayer2 level Slayer 80 Slayer 80. The bed checks under itself.
+clerk4 contract any 80 Eighty contracts. The clerk calls you 'love' now. Run.
+relics make relic7 10 Take ten bells of god's own bicycle. He walks now.
+runner2 chase hunter 100 Outride 100 hunters. Tell people you're naturally like this.
+seals seal any 8 All eight seals. The gate was open the whole time. No, it wasn't.
