@@ -1,4 +1,5 @@
 using System.Numerics;
+using Rider.Body;
 using Rider.Rules;
 using Sapien.Engine;
 using Sapien.Interface;
@@ -10,7 +11,7 @@ sealed class RideScreen
 {
     readonly Stage _stage; readonly Play _play; readonly Land _land;
     readonly Screen _on;
-    readonly Label _watts, _rpm, _speed, _heart, _call, _under, _over, _goalName, _goal, _far, _food, _style, _foeName, _foeSaid, _word, _big, _offer, _who, _says, _coins, _load, _deep;
+    readonly Label _watts, _wattsName, _rpm, _rpmName, _speed, _heart, _call, _under, _over, _goalName, _goal, _far, _food, _style, _foeName, _foeSaid, _word, _big, _offer, _who, _says, _coins, _load, _deep;
     readonly Element _heartBox, _gauge, _band, _needle, _body, _foe, _callBox, _offerBox, _said, _saidBox, _choices, _ways;
     readonly Bar _groove = new("bar-groove"), _health = new("bar-health"), _spirit = new("bar-spirit"), _foeBar = new("bar-foe"), _callBar = new("bar-call");
     readonly (Element Box, Label Way, Label Text)[] _choice = new (Element, Label, Label)[3];
@@ -29,8 +30,8 @@ sealed class RideScreen
         for (int i = 0; i < _tags.Length; i++) _tags[i] = Ui.Text(_on, "tag gone");
 
         var legs = Ui.Box(_on, "legs");
-        (Element, Label) Number(string name, string more = "") { var b = Ui.Box(legs, "legs-one " + more); var n = Ui.Text(b, "legs-number", "0"); Ui.Text(b, "legs-name", name); return (b, n); }
-        (_, _watts) = Number("watts", "legs-main"); (_, _rpm) = Number("rpm"); (_, _speed) = Number("km/h"); (_heartBox, _heart) = Number("pulse");
+        (Element Box, Label Value, Label Name) Number(string name, string more = "") { var b = Ui.Box(legs, "legs-one " + more); var n = Ui.Text(b, "legs-number", "0"); return (b, n, Ui.Text(b, "legs-name", name)); }
+        (_, _watts, _wattsName) = Number("watts", "legs-main"); (_, _rpm, _rpmName) = Number("rpm"); (_, _speed, _) = Number("km/h"); (_heartBox, _heart, _) = Number("pulse");
 
         _gauge = Ui.Box(_on, "gauge");
         _call = Ui.Text(_gauge, "gauge-call");
@@ -53,7 +54,7 @@ sealed class RideScreen
         for (int i = 0; i < _choice.Length; i++) { var c = Ui.Box(_choices, "choice"); _choice[i] = (c, Ui.Text(c, "choice-way"), Ui.Text(c, "choice-text")); }
         _ways = Ui.Box(_on, "ways");
         for (int i = 0; i < _way.Length; i++) { var w = Ui.Box(_ways, "way"); _way[i] = (w, Ui.Text(w, "way-turn"), Ui.Text(w, "way-name")); }
-        var purse = Ui.Box(_on, "purse"); _deep = Ui.Text(purse, "deep"); _load = Ui.Text(purse, ""); _coins = Ui.Text(purse, "");
+        var purse = Ui.Box(_on, "purse"); _deep = Ui.Text(purse, "purse-word deep"); _load = Ui.Text(purse, "purse-word"); _coins = Ui.Text(purse, "purse-word");
         var notes = Ui.Box(_on, "notes"); for (int i = 0; i < _notes.Length; i++) _notes[i] = Ui.Text(notes, "note old");
         foreach (var s in play.Roads.Spots) _stand[s] = land.Beside(s).At + Vector3.UnitY * 2.7f;
         _routes = new(stage, _on, play);
@@ -65,7 +66,9 @@ sealed class RideScreen
     public void Frame(in Eye eye, float dt)
     {
         var p = _play; var g = p.Game; var h = p.Hero; var now = p.Now;
-        _watts.Text = Ui.Number((int)now.Watts); _rpm.Text = Ui.Number((int)now.Cadence); _speed.Text = Ui.Number((int)MathF.Round(p.Speed * 3.6f));
+        // on foot nobody counts watts: the share of what this player can hold for an hour, steps, and the pace of the real run
+        _watts.Text = Ui.Number((int)(now.OnFoot ? now.Effort * 100 : now.Watts)); _rpm.Text = Ui.Number((int)(now.OnFoot ? now.Cadence * 2 : now.Cadence)); _speed.Text = Ui.Number((int)MathF.Round(p.Speed * 3.6f / (now.OnFoot ? RunModel.Reach : 1)));
+        _wattsName.Text = now.OnFoot ? "effort" : "watts"; _rpmName.Text = now.OnFoot ? "steps" : "rpm";
         Ui.On(_heartBox, "gone", now.Heart <= 0); if (now.Heart > 0) _heart.Text = Ui.Number((int)now.Heart);
 
         // the effort: with a band while working, else only the needle
@@ -111,7 +114,7 @@ sealed class RideScreen
         Ui.On(_callBox, "shown", call);
         _big.Text = g.Doing == Doing.Down ? $"Easy legs  {(int)g.Down + 1}" : p.Big; Ui.On(_big, "shown", !call && (p.Time < p.BigUntil || g.Doing == Doing.Down));
 
-        Ui.On(_offerBox, "gone", p.Offer == null || p.Said != null || p.Choices.Length > 0); if (p.Offer != null) _offer.Text = p.Offer;
+        Ui.On(_offerBox, "gone", p.Offer == null || p.Menu.Shown || p.Said != null || p.Choices.Length > 0); if (p.Offer != null) _offer.Text = p.Offer;
         Ui.On(_said, "gone", p.Said == null && p.Choices.Length == 0);
         Ui.On(_saidBox, "gone", p.Said == null); Ui.On(_choices, "gone", p.Choices.Length == 0);
         if (p.Said is { } l) { _who.Text = l.Who; _says.Text = l.Says; }
@@ -122,7 +125,7 @@ sealed class RideScreen
         }
 
         var ways = p.Riding.Ways(); bool ahead = g.Doing is Doing.Riding or Doing.Hunted && ways.Length > 1 && p.Riding.ToNext < 45;
-        Ui.On(_ways, "shown", ahead && f == null);
+        Ui.On(_ways, "shown", ahead && f == null); Ui.On(_ways, "under", p.Routes.Now == RouteRide.Stage.On);
         if (ahead) for (int i = 0; i < _way.Length; i++)
         {
             Ui.On(_way[i].Box, "gone", i >= ways.Length); if (i >= ways.Length) continue;

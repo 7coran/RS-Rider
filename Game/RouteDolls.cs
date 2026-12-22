@@ -9,7 +9,7 @@ sealed class RouteDolls(Scene scene, Dolls dolls, Land land)
 {
     static uint Tone(Scene s, float r, float g, float b, float shine = 0.1f) => s.Material(Scene.Plain, Scene.Srgb(r, g, b), Scene.None, Scene.None, shine, Scene.None);
     readonly uint _gold = Tone(scene, 1f, 0.78f, 0.22f, 0.5f), _bag = Tone(scene, 0.55f, 0.36f, 0.20f), _mine = Tone(scene, 0.45f, 0.75f, 0.98f), _pacer = Tone(scene, 0.98f, 0.84f, 0.42f), _wood = Tone(scene, 0.42f, 0.29f, 0.18f), _ore = Tone(scene, 0.36f, 0.33f, 0.33f, 0.3f), _black = Tone(scene, 0.1f, 0.1f, 0.1f),
-        _mud = Tone(scene, 0.23f, 0.16f, 0.10f, 0.35f), _air = Tone(scene, 0.92f, 0.95f, 0.97f);
+        _mud = Tone(scene, 0.25f, 0.16f, 0.09f, 0.05f), _air = Tone(scene, 0.92f, 0.95f, 0.97f);
     readonly uint[] _steep = [Tone(scene, 0.66f, 0.64f, 0.30f), Tone(scene, 0.86f, 0.64f, 0.22f), Tone(scene, 0.90f, 0.44f, 0.16f), Tone(scene, 0.84f, 0.20f, 0.14f)]; readonly uint _down = Tone(scene, 0.30f, 0.56f, 0.70f);
 
     Vector3 On(Vector3 at) => at with { Y = MathF.Max(at.Y, land.Height(at.X, at.Z)) + 0.08f };
@@ -45,7 +45,7 @@ sealed class RouteDolls(Scene scene, Dolls dolls, Land land)
             if (g == null) return; float m = g.At((float)r.Clock);
             // never inside the rider, and not worth drawing far away or behind the camera
             if (m >= t.Length || m - r.Metres is < 2.5f and > -2.5f || m < r.Metres - 6 || m > r.Metres + 130) return;
-            var (at, ahead) = t.At(m, across); dolls.Bike(b, On(at) - Vector3.UnitY * 0.02f, Yaw(ahead), 0, 0, m * 0.9f, m / 0.34f, 0.3f, p.Hero, tone);
+            var (at, ahead) = t.At(m, across); if (p.Now.OnFoot) dolls.Runner(b, On(at) - Vector3.UnitY * 0.02f, Yaw(ahead), 0, m * 2.4f, 0.8f, p.Hero, tone); else dolls.Bike(b, On(at) - Vector3.UnitY * 0.02f, Yaw(ahead), 0, 0, m * 0.9f, m / 0.34f, 0.3f, p.Hero, tone);
         }
 
         var way = ride.Ahead; var right = new Vector3(way.Z, 0, -way.X);

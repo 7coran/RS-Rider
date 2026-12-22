@@ -1,5 +1,6 @@
 using System.Numerics;
 using Rider.Bike;
+using Rider.Body;
 using Rider.Rules;
 
 namespace Rider.Game;
@@ -87,7 +88,7 @@ public sealed class Play
         _climbed += up; _rode += metres;
         for (_tick += dt; _tick >= Ride.Dt - 1e-5f; _tick -= Ride.Dt)
         {
-            var pedal = new Pedal(Now.Effort, Now.Cadence, Now.Steer, _eat, _special, _ok);
+            var pedal = new Pedal(Now.Effort, Now.Cadence, Now.Steer, _eat, _special, _ok, Now.OnFoot, Now.Knees);
             Game.Step(pedal, _rode, MathF.Min(_climbed, 1));
             (_rode, _climbed, _eat, _special, _ok) = (0, 0, false, false, false);
             foreach (var e in Game.News.ToArray()) Hear(e);

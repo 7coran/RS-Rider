@@ -100,7 +100,7 @@ sealed class RouteScreen
         Gaps(_gapMine, "Your best", r.Lead(r.Mine)); Gaps(_gapPace, r.PacerName, r.Lead(r.Pacer));
         void Gaps(Label to, string who, float? s) { Ui.On(to, "gone", s == null); if (s is not { } x) return; to.Text = Gap(who, x); Ui.On(to, "ahead", x >= 0); }
 
-        float slope = r.Slope; _slope.Text = $"{MathF.Round(slope * 100):0}%"; Ui.On(_slope, "steep", slope > 0.045f);
+        float slope = r.Slope; _slope.Text = $"{(int)MathF.Round(slope * 100)}%"; Ui.On(_slope, "steep", slope > 0.045f);
         bool asks = r.Asking >= 0; Ui.On(_ask, "gone", !asks);
         if (asks)
         {
@@ -128,7 +128,7 @@ sealed class RouteScreen
         {
             !l.Clean ? "It waited for you on the way, so there is no time" : l.Won > 0 ? $"{l.Won:0.0} s faster than your best" : l.Record ? "Your first time here: this is your ghost now" : "",
             l.Asked > 0 ? $"{l.Met} of {l.Asked} tasks met, {l.Found} bags found" : $"{l.Found} bags found",
-            $"{l.Coins} coins and {l.Lesson:0} Agility experience",
+            $"{l.Coins:N0} coins and {l.Lesson:N0} Agility experience",
             l.First ? "First time: the lesson counted extra" : "", l.Today ? "Route of the day: half as much again" : "",
             RoutePrizes.Next(h) is { } n ? $"{have} of {n.Medals} medals to the {Items.Of(n.Item).Name}{(l.Medal > 1 ? $" ({Medals[l.Medal].ToLower()} counts {l.Medal})" : "")}" : "",
         }.Where(s => s != ""));
@@ -156,14 +156,14 @@ sealed class RouteScreen
         }.Where(s => s != ""));
         Lines(_gives, new[]
         {
-            $"{pay.Coins} coins, half of them on the road", $"{pay.Lesson:0} Agility experience at the finish", asked == "" ? "" : "All tasks: half as much again",
-            $"Silver under {RouteRide.Time(silver)}: a tenth more", $"Gold under {RouteRide.Time(gold)}: a fifth more", routes.Finishes(r.Id) > 0 ? "" : $"First time: {pay.First:0} more Agility{(r.Prize is { } z ? $", {z.Count} {Items.Of(z.Item).Name}" : "")}",
+            $"{pay.Coins:N0} coins, half of them on the road", $"{pay.Lesson:N0} Agility experience at the finish", asked == "" ? "" : "All tasks: half as much again",
+            $"Silver under {RouteRide.Time(silver)}: a tenth more", $"Gold under {RouteRide.Time(gold)}: a fifth more", routes.Finishes(r.Id) > 0 ? "" : $"First time: {pay.First:N0} more Agility{(r.Prize is { } z ? $", {(z.Count > 1 ? z.Count + " " : "")}{Items.Of(z.Item).Name}" : "")}",
             r.Finds.Length > 0 ? "To find: " + string.Join(", ", r.Finds.Select(f => Items.Of(f + r.Tier).Name.ToLowerInvariant())) : "",
         }.Where(s => s != ""));
         var best = routes.Book.Of(t, foot); int medal = routes.Medal(r.Id);
         Lines(_yours, new[]
         {
-            routes.Finishes(r.Id) is > 0 and var n ? $"Finished {n} {(n == 1 ? "time" : "times")}, {Medals[medal].ToLowerInvariant()}" : "Never finished", best != null ? $"Best time {RouteRide.Time(best.Seconds)}" : "", best is { Lap: < 1e6f } && t.LapEnds.Length > 1 ? $"Best lap {RouteRide.Time(best.Lap)}" : "",
+            routes.Finishes(r.Id) is > 0 and var n ? $"Finished {n} {(n == 1 ? "time" : "times")}{(medal > 0 ? ", " + Medals[medal].ToLowerInvariant() : "")}" : "Never finished", best != null ? $"Best time {RouteRide.Time(best.Seconds)}" : "", best is { Lap: < 1e6f } && t.LapEnds.Length > 1 ? $"Best lap {RouteRide.Time(best.Lap)}" : "",
             RoutePrizes.Next(h) is { } next ? $"All routes: {RoutePrizes.Medals(h)} of {next.Medals} medals to the {Items.Of(next.Item).Name}" : $"All routes: {RoutePrizes.Medals(h)} medals", r.Both && routes.Finishes(r.Id) == 0 ? "Finish it to ride it backwards" : "",
         }.Where(s => s != ""));
         _does.Text = m.Does;

@@ -34,6 +34,8 @@ public sealed class OnFoot : IDisposable
     }
     /// <summary>Yes on the asking page.</summary>
     public void Yes(bool gentle) { if (Now != Page.Ask) return; Now = Page.Setup; Jogger.Setup = new(gentle); Watch(); }
+    /// <summary>Yes, with somebody made up instead of the camera: see <see cref="Jogger.Pretend"/>.</summary>
+    public void Pretend() { Now = Page.Setup; Jogger.Setup = new(); }
     /// <summary>Measures again: new shoes, another room, another player.</summary>
     public void Again() { _bike.Body = null; Jogger.Stop(); Jogger.Setup = null; Now = Page.Ask; }
     public void Leave() { _bike.Body = null; Jogger.Stop(); Jogger.Setup = null; Now = Page.None; Advice = ""; }
@@ -66,7 +68,7 @@ sealed class FootScreen
         var w = Ui.Window(_on, "foot", "Run on the spot", out _);
         _ask = Ui.Box(w, "foot-ask"); Ui.Text(_ask, "foot-title", Setup.Ask); Ui.Text(_ask, "foot-text", Setup.Promise); Ui.Text(_ask, "page-head", "Before you start");
         foreach (var s in Setup.Safety) Ui.Text(_ask, "foot-safe", s);
-        var keys = Ui.Box(_ask, "foot-keys"); foreach (var (key, text) in new[] { ("Enter", "Yes, jogging"), ("M", "Yes, marching"), ("Esc", "Not now") }) { var k = Ui.Box(keys, "foot-key"); Ui.Key(k, key); Ui.Text(k, "", text); }
+        var keys = Ui.Box(_ask, "foot-keys"); foreach (var (key, text) in new[] { ("Enter", "Yes, jogging"), ("M", "Yes, marching"), ("Esc", "Not now") }) { var k = Ui.Box(keys, "foot-key"); Ui.Key(k, key); Ui.Text(k, "foot-keytext", text); }
         _go = Ui.Box(w, "foot-go"); var left = Ui.Box(_go, "foot-view"); _large = new(left, 520, 520, 9);
         var right = Ui.Box(_go, "foot-words"); var list = Ui.Box(right, "foot-steps"); for (int i = 0; i < _steps.Length; i++) _steps[i] = Ui.Text(list, "foot-step", Names[i]);
         _title = Ui.Text(right, "foot-title"); _help = Ui.Text(right, "foot-text"); right.Add(_part);
@@ -113,5 +115,29 @@ sealed class FootScreen
             float r = MathF.Max(_thick * 1.5f, (s.Skeleton.Shoulders - s.Skeleton.Hips).Length() * .19f * k); var n = At(s.Skeleton.Point(Joint.Nose));
             (_head.Width, _head.Height, _head.Left, _head.Top) = (r * 2, r * 2, n.X - r, n.Y - r);
         }
+    }
+}
+
+/// <summary>The robot on its feet: somebody made up jogs what the robot's legs should do, and the game sees them only through the thinking behind the camera. For `Rider try -foot`.</summary>
+sealed class RobotFeet
+{
+    readonly Jogger _jogger = new(new()); readonly Rider.Body.Sim.MadeUp _body = new() { Lift = 0.3f }; readonly BikeLink _bike; double _next; float _rate = 150;
+    public RobotFeet(BikeLink bike)
+    {
+        _bike = bike; bike.Pretend = null; double t = -30;
+        // the own chatting jog and the own sprint first, as the setup measures them
+        float Work(float rate, float lift, double until) { (_body.Rate, _body.Lift) = (rate, lift); for (; t < until; t += 1 / 30.0) _jogger.See(true, _body.Step(t, 1 / 30f), t); return _jogger.Working; }
+        float chat = Work(150, 0.3f, -12), sprint = Work(210, 0.6f, -4); _jogger.Who = new() { Chat = chat, Sprint = sprint }; Work(0, 0.3f, 0); bike.Body = _jogger;
+    }
+    /// <param name="steer">Where the robot wants to go: it steps aside for it.</param>
+    public void Step(double time, KeyLegs want, float steer)
+    {
+        if (time < _next) return; _next = time + 1 / 30.0;
+        bool quick = want.From >= 90, heavy = want.To is > 0 and <= 76; float now = _jogger.Step(0).Effort;
+        // like anybody: a little faster when it should be harder, and higher knees when asked
+        _body.Lift += ((heavy ? 0.75f : quick ? 0.12f : want.Effort > 1 ? 0.55f : 0.3f) - _body.Lift) * 0.1f; _body.Bounce = quick ? 0.05f : 0.08f;
+        _rate = Math.Clamp(_rate + Math.Clamp(want.Effort - now, -0.4f, 0.4f) * 2.5f, quick ? 176 : 70, 235);
+        _body.Rate = want.Effort <= 0 ? 0 : _rate; _body.Aside += Math.Clamp(steer * 0.5f - _body.Aside, -0.07f, 0.07f);
+        _jogger.See(true, _body.Step(time, 1 / 30f), time + 0.03);
     }
 }

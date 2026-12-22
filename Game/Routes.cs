@@ -115,7 +115,9 @@ public readonly record struct Leg(int Road, bool Forward, float Start, float End
 /// </summary>
 public sealed class Track
 {
-    public readonly Route Route; public readonly Leg[] Legs; public readonly float[] LapEnds; public readonly float Climb; readonly Roads _roads;
+    public readonly Route Route; public readonly Leg[] Legs; public readonly float[] LapEnds; public readonly float Climb;
+    /// <summary>Every lap asks the same, so their times can stand beside each other.</summary>
+    public readonly bool SameLaps; readonly Roads _roads;
     public float Length => Legs[^1].End;
     /// <summary>What is asked for or waits, in the order it comes, in metres.</summary>
     public readonly (Part Part, float From, float To)[] Asks;
@@ -149,6 +151,9 @@ public sealed class Track
         (Legs, LapEnds) = ([.. legs], [.. ends]);
         Asks = [.. route.Parts.Where(p => p.What is not (Lies.Hill or Lies.Cart or Lies.Mud)).Select(p => p.What == Lies.Sprint ? (p, MathF.Max(0, MathF.Min(p.From * at, at - SprintLong)), MathF.Min(at, MathF.Max(p.From * at + SprintLong, 0))) : (p, p.From * at, p.To * at))];
         for (float m = 0; m < at; m += 5) Climb += MathF.Max(0, Slope(m) * 5);
+
+        float LapSlope(int i) { float from = i == 0 ? 0 : LapEnds[i - 1], sum = 0; for (int k = 0; k < 20; k++) sum += Hill(from + (LapEnds[i] - from) * (k + 0.5f) / 20); return sum / 20; }
+        SameLaps = route.Laps.Length == 1 && Enumerable.Range(0, LapEnds.Length).All(i => MathF.Abs(LapSlope(i) - LapSlope(0)) < 0.004f);
 
         void Lead(int to, int lap)
         {
