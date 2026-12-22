@@ -1,6 +1,7 @@
 using System.Numerics;
 using Rider.Bike.Training;
 using Rider.Rules;
+using Aim = Rider.Rules.Aim;
 
 namespace Rider.Game.Old;
 

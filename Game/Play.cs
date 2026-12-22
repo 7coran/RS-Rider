@@ -37,7 +37,7 @@ public sealed partial class Play
     /// <summary>Told large in the middle for a moment.</summary>
     public string Big = ""; public double BigUntil;
     /// <summary>The rider's pages are open, and who looks after what is pressed in them.</summary>
-    public bool Sheet; public Func<Press, bool>? Page; float _leant;
+    public bool Sheet; public Func<Press, bool>? Page; float _leant; public Action<string>? Opens;
     /// <summary>The foe's stand on the road ahead of the rider, metres.</summary>
     public float FoeAt = 14; public double StruckAt = -10, HitAt = -10, FellAt = -10;
     Foe? _again; double _againUntil; Spot? _left; string _aim = ""; double _saved, _goalAt = -10; float _tick; bool _ok, _eat, _special; string? _banked;
