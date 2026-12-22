@@ -11,7 +11,7 @@ sealed class View
 {
     readonly Play _play; readonly Dolls _dolls; readonly Boxes _boxes; readonly Stage _stage; readonly RideScreen _screen; readonly Ground _land; readonly Town? _town; readonly Bicycle? _bike; readonly RouteDolls _route; readonly Hours _hours; bool _cut;
     readonly Renderer _renderer; readonly FootScreen? _foot; readonly Way _way = new() { Sun = true, Corners = true, KeepSun = true, Interface = true, Fill = false };
-    Vector3 _at, _look; bool _first = true; Vector3 _toWork; float _side, _tip, _still, _fell = -1; string? _foe; Vector3 _foeAt; float _foeYaw; int _spot; Line? _told; Folk.Person? _waved;
+    Vector3 _at, _look; bool _first = true; Vector3 _toWork; float _side, _pull, _tip, _still, _fell = -1; string? _foe; Vector3 _foeAt; float _foeYaw; int _spot; Line? _told; Folk.Person? _waved;
 
     readonly Begin? _begin; readonly BeginScreen? _beginScreen; double _loading;
     readonly Scene _scene; float _rise; Eye _eye;
@@ -24,14 +24,15 @@ sealed class View
             var scene = _scene = Scene.Empty(Path.Combine(level, "packs"));
             scene.Close();
             _dolls = new(scene); _land = _town = new(scene, level, play.Roads.Name, play.Roads);
-            var moved = new Moved(scene); _bike = new(scene, moved, _dolls.Tiers); _route = new(scene, _dolls, _land); _boxes = new(scene, 1100);
+            var moved = new Moved(scene); _bike = new(scene, moved, _dolls.Tiers); _route = new(scene, _dolls, _land, moved, _town.Folk); _boxes = new(scene, 1100);
             _town.Open(gpu, scene);
         }
         else
         {
             var scene = _scene = Scene.Empty("");
-            _land = new Land(scene, play.Roads); _dolls = new(scene); _route = new(scene, _dolls, _land);
+            _land = new Land(scene, play.Roads); _dolls = new(scene);
             scene.Close();
+            _route = new(scene, _dolls, _land, new(scene), null);
             _boxes = new(scene, 1100);
         }
         _stage = new(Path.Combine(AppContext.BaseDirectory, "look"));
@@ -53,7 +54,7 @@ sealed class View
         var p = _play; var r = p.Riding; var g = p.Game;
         _boxes.Begin(); _town?.Folk.Begin(); _spot = 0;
         float yaw = r.Yaw; var ahead = r.Ahead; var right = new Vector3(ahead.Z, 0, -ahead.X);
-        if (_town != null) Rider(yaw, dt);
+        if (_town != null) { _town.Folk.Passes = (r.At, g.Doing == Doing.Riding && g.Fight == null ? Vector3.Normalize(ahead with { Y = 0 }) * p.Speed : default); Rider(yaw, dt); }
         else if (p.Now.OnFoot) _dolls.Runner(_boxes, r.At + Vector3.UnitY * 0.06f, yaw, g.Work == null ? r.Lean * 0.5f : 0, p.Turned, p.Now.Cadence > 0 ? 0.35f + p.Now.Knees * 0.65f : 0, p.Hero);
         else _dolls.Bike(_boxes, r.At + Vector3.UnitY * 0.06f, yaw, r.Slope, g.Work == null ? r.Lean : 0, p.Turned, p.Wheel, Math.Clamp(p.Now.Effort - 0.4f, 0, 1), p.Hero);
         if (g.Fight is { } f)
@@ -88,13 +89,14 @@ sealed class View
         if (g.Doing == Doing.Hunted && g.Chase is { } c) { var at = r.At - ahead * MathF.Min(c.Gap, 30); at.Y = OnRoad(at); Foe("black_knight", 1, at, yaw, (float)p.Time * 12, 5, 0, false); }
         if (g.Hunt is { } hunt) { var at = r.At + ahead * MathF.Min(hunt.Gap + 2.5f, 40) + right * 0.5f; at.Y = OnRoad(at); Foe("prey" + hunt.Prey.Id[^1], 2, at, yaw, (float)p.Time * 11, 5, 0, false); }
         _route.Frame(_boxes, p);
-        if (p.Goal != null && p.Routes.Now == RouteRide.Stage.None && g.Doing == Doing.Riding && !r.GoalBehind) Trail(r);
+        if (p.Goal != null && r.Goal != null && p.Routes.Now == RouteRide.Stage.None && g.Doing == Doing.Riding && !r.GoalBehind) Trail(r);
         if (p.Goal != null && (p.Routes.Now == RouteRide.Stage.None || p.Routes.Detour != null) && g.Doing == Doing.Riding && Vector3.Distance(p.Goal.At, r.At) < 120) _dolls.Beacon(_boxes, p.Goal.At, (float)p.Time);
         _boxes.End();
 
         // behind the rider; beside them while the bike stands and turns a millstone; a little back in a fight
         _side += ((g.Work != null ? 1 : 0) - _side) * MathF.Min(1, dt * 1.5f);
-        float back = g.Fight != null ? 5.2f : g.Doing == Doing.Hunted ? 6 : 4.4f + p.Speed * 0.05f, swing = _side * (1.9f + 0.25f * MathF.Sin((float)p.Time * 0.12f));
+        _pull += ((p.Routes is { Now: RouteRide.Stage.On, Track: { } track } && track.Cart(p.Routes.Metres) > 0 ? 1.3f : 0) - _pull) * MathF.Min(1, dt * 1.5f);
+        float back = g.Fight != null ? 5.2f : g.Doing == Doing.Hunted ? 6 : 4.4f + p.Speed * 0.05f + _pull, swing = _side * (1.9f + 0.25f * MathF.Sin((float)p.Time * 0.12f));
         var way = Vector3.Normalize(ahead * MathF.Cos(swing) + right * MathF.Sin(swing));
         // at work the eye goes round until what is worked at lies behind the rider: the pit, the furnace, the man with the pestle
         if (_town != null && g.Work != null && p.Bench is { } work && _town.Beside(work).At - r.At is var there && new Vector2(there.X, there.Z).LengthSquared() > 4)
