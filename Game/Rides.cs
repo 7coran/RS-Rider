@@ -60,7 +60,7 @@ static class Rides
         return 0;
     }
 
-    /// <summary>`Rider film-route OUT ID -at 5,20,50`: somebody rides one route, and the named percents of it become pictures. "list" and "end" are the list before it and the finish. "-foot" jogs, "-twice" rides against a ghost.</summary>
+    /// <summary>`Rider film-route OUT ID -at 5,20,50`: somebody rides one route, and the named percents of it become pictures. "list" and "end" are the list before it and the finish, "bag", "coins" and "mud" the first of them on the way. "-foot" jogs, "-twice" rides against a ghost.</summary>
     public static int FilmRoute(string[] args)
     {
         string dir = args[1]; Directory.CreateDirectory(dir);
@@ -70,12 +70,24 @@ static class Rides
         if (!args.Contains("-quests")) foreach (var q in play.Game.Journal.All.Keys) play.Hero.Quests[q] = -1;
         if (r.Of != null) play.Hero.Counts["route " + r.Of] = 1;
         var view = new View(gpu, play, 0); const float dt = 1 / 60f; void Once() { robot.Step(); play.Bike.Pump(play.Time); play.Step(dt); }
-        void Take(string name) { view.Cut(); for (int i = 0; i < 40; i++) { Once(); if (i > 36 || i % 8 == 0) view.Frame(i > 36 ? dt : 8 * dt, null); } Save(Path.Combine(dir, $"{r.Id}-{name}.png"), view.Picture()); Console.WriteLine($"{r.Id} {name}: {play.Routes.Now} {play.Routes.Metres:0} m, {play.Speed * 3.6f:0} km/h, slope {play.Routes.Slope:P1}, felt {play.Now.FeltSlope:P1}"); }
+        void Take(string name)
+        {
+            view.Cut();
+            // a hill tips the camera slowly, so with the finished level the last steps go by in longer pictures
+            for (int i = 0; i < 40; i++) { Once(); if (i > 36 || i % 8 == 0 && play.Level == null) view.Frame(i > 36 ? 0.3f : 8 * dt, null); }
+            view.Load(); for (int i = 0; i < view.Settles; i++) view.Frame(1e-4f, null);
+            Save(Path.Combine(dir, $"{r.Id}-{name}.png"), view.Picture()); Console.WriteLine($"{r.Id} {name}: {play.Routes.Now} {play.Routes.Metres:0} m, {play.Speed * 3.6f:0} km/h, slope {play.Routes.Slope:P1}, felt {play.Now.FeltSlope:P1}");
+        }
         for (int i = 0; i < 300; i++) Once();
         var want = (Start.Option(args, "-at") ?? "list,30").Split(',').ToList();
         if (args.Contains("-twice")) { play.Routes.Begin(r); while (play.Routes.Last == null) Once(); }
         if (want.Remove("list")) { play.Menu.Open(); while (play.Menu.List[play.Menu.At] != r) play.Menu.Press(Press.Right); Take("list"); play.Menu.Close(); }
-        bool end = want.Remove("end"); play.Routes.Begin(r); play.Routes.Last = null;
+        bool end = want.Remove("end"); var things = new[] { "bag", "coins", "mud" }.Where(want.Remove).ToList(); play.Routes.Begin(r); play.Routes.Last = null;
+        while (things.Count > 0 && play.Routes.Last == null)
+        {
+            Once(); if (play.Routes.Now != RouteRide.Stage.On) continue; float m = play.Routes.Metres;
+            if (things.Find(t => t == "mud" ? play.Routes.Track!.On(Lies.Mud, m - 4) != null : play.Routes.Ahead(13).Any(f => f.At > m + 9 && f.Item == "coins" == (t == "coins"))) is { } seen) { things.Remove(seen); Take(seen); }
+        }
         foreach (float at in want.Select(float.Parse).Order()) { while (play.Routes.Last == null && (play.Routes.Now != RouteRide.Stage.On || play.Routes.Metres < at / 100 * play.Routes.Track!.Length)) Once(); Take($"{at:00}"); }
         if (end) { while (play.Routes.Last == null) Once(); Take("end"); }
         return 0;

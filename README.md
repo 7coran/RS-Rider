@@ -49,7 +49,7 @@ For Windows: `sh tools/windows.sh OUTDIR` writes the folder `RS Rider` with ever
 `Content/world/NAME.routes` (the format is explained at its top) holds the named routes of the world file with the same name. A route names places and is laid on the roads by itself, so it survives a new road map as long as the names stay.
 
 - `Rider routes [part of an id]`: on the bike and on foot, and leave, stop, lose the signal and come back. `-table` prints what each route asks and pays.
-- `Rider film-route OUT ID -at list,5,40,end [-foot] [-twice]`: pictures of one route; `-twice` rides against a ghost.
+- `Rider film-route OUT ID -at list,5,40,end [-foot] [-twice]`: pictures of one route; `-twice` rides against a ghost; `bag`, `coins` and `mud` in the list are the first of them on the way.
 
 ## What was here before
 

@@ -10,11 +10,11 @@ namespace Rider.Game;
 /// <summary>Everybody with a finished body: those the level has standing about, whoever is fought or runs, and the rider. Names of models are known here and nowhere else.</summary>
 sealed class Folk
 {
-    public sealed class Person { public required string Who, Model; public Vector3 At, Home; public float Yaw, Size, Tall, Faces, Turn, Busy; public int Doing = -1; public int Number; public bool Gone; }
+    public sealed class Person { public required string Who, Model; public Vector3 At, Home, Moved; public float Yaw, Size, Tall, Faces, Turn, Busy; public int Doing = -1; public int Number; public bool Gone; }
 
-    const float Far = 110;
+    const float Far = 110, Wide = 0.95f;
     /// <summary>Bodies for foes, hunters and other riders; the first is the rider's own.</summary>
-    const int Players = 1, Foes_ = 12, Moving = Players + Foes_;
+    public const int Players = 3; const int Foes_ = 12, Moving = Players + Foes_;
     /// <summary>Which model plays a foe, how big, and whether it walks on two legs.</summary>
     static readonly Dictionary<string, (string Model, float Size, bool Legs)> s_foes = new()
     {
@@ -59,7 +59,8 @@ sealed class Folk
         Puppet(rider);
         _people.Ready(scene.Material(Scene.Plain, Scene.Srgb(0.12f, 0.12f, 0.13f), Scene.None, Scene.None, 0.3f, Scene.None));
         for (int i = 0; i < _all.Length; i++) { var a = _all[i]; _people.Dress(a.Number, _models[i], a.Size); a.At.Y = MathF.Abs(ground.Height(a.At.X, a.At.Z) - a.At.Y) < 0.6f ? ground.Height(a.At.X, a.At.Z) : a.At.Y; }
-        _people.Dress(0, Puppet(rider).Model);
+        // the rider, and two who only ride along: their own best time and the pace asked for
+        for (int i = 0; i < Players; i++) _people.Dress(i, Puppet(rider).Model);
         // everybody starts where they stand, or the first picture has them all in one heap
         Begin(); foreach (var a in _all) Stand(a); End(default, 1 / 60f, true);
         _people.Settle();
@@ -80,13 +81,31 @@ sealed class Folk
 
     public void Begin() { for (int i = 0; i < Moving; i++) _slots[i].Used = false; }
 
+    /// <summary>Who comes by and how fast: the feet, and the way with its metres a second.</summary>
+    public (Vector3 At, Vector3 Way) Passes;
+
+    /// <summary>Whoever stands where somebody rides takes a step to the side, and goes back afterwards.</summary>
+    Vector3 Aside(Person p, out float steps)
+    {
+        Vector3 want = default; float speed = Passes.Way.Length();
+        if (speed > 1.5f && MathF.Abs(p.At.Y - Passes.At.Y) < 1.5f)
+        {
+            Vector3 way = Passes.Way / speed, side = new(way.Z, 0, -way.X), to = p.At - Passes.At; float ahead = Vector3.Dot(to, way), off = Vector3.Dot(to, side);
+            if (ahead > -1.2f && ahead < speed * 0.9f + 1 && MathF.Abs(off) < Wide) want = side * ((off < 0 ? -1 : 1) * Wide - off);
+        }
+        var step = (want - p.Moved) * MathF.Min(1, _dt * (want == default ? 1.5f : 5)); p.Moved += step; steps = _dt > 0 ? step.Length() / _dt : 0;
+        if (p.Moved.LengthSquared() < 1e-4f) return p.At;
+        var at = p.At + p.Moved; float h = _ground.Height(at.X, at.Z); return at with { Y = MathF.Abs(h - p.At.Y) < 0.5f ? h : p.At.Y };
+    }
+
     void Stand(Person p)
     {
         // whoever is busy with something turns back to it afterwards
         float want = p.Busy > 0 ? p.Turn : p.Yaw; p.Busy -= _dt;
         p.Faces += (MathF.IEEERemainder(want - p.Faces, 360)) * MathF.Min(1, _dt * 5);
         if (p.Busy <= 0) p.Doing = -1;
-        _people.ShowAnimal(p.Number, new() { At = p.At, Yaw = p.Faces, Doing = p.Doing });
+        var at = Aside(p, out float steps);
+        _people.ShowAnimal(p.Number, new() { At = at, Yaw = p.Faces, Speed = steps, Doing = steps > 0.2f ? -1 : p.Doing });
     }
 
     /// <summary>Somebody turns to a point and makes a gesture, if they have it: "wave", "think", "laugh" ...</summary>
@@ -99,13 +118,16 @@ sealed class Folk
     public Person? Near(Vector3 at, float within) => _all.Where(p => !p.Gone && p.Busy <= 0 && Vector3.DistanceSquared(p.At, at) < within * within).MinBy(p => Vector3.DistanceSquared(p.At, at));
 
     /// <summary>The rider; <paramref name="tilt"/> is how the bike under them stands, in their own axes.</summary>
-    public void Rides(in Puppet.Pose pose, Vector3 at, float yaw, Quaternion tilt)
+    public void Rides(in Puppet.Pose pose, Vector3 at, float yaw, Quaternion tilt, int who = 0)
     {
         var rows = Body.Set(pose); Span<Rows> all = stackalloc Rows[rows.Length]; var m = Matrix4x4.CreateFromQuaternion(tilt);
         Vector4 x = new(m.M11, m.M21, m.M31, 0), y = new(m.M12, m.M22, m.M32, 0), z = new(m.M13, m.M23, m.M33, 0);
         for (int k = 0; k < rows.Length; k++) { var r = rows[k]; all[k] = new() { X = r.X * x.X + r.Y * x.Y + r.Z * x.Z, Y = r.X * y.X + r.Y * y.Y + r.Z * y.Z, Z = r.X * z.X + r.Y * z.Y + r.Z * z.Z }; }
-        _people.Show(0, all, at, yaw * 180 / MathF.PI);
+        _people.Show(who, all, at, yaw * 180 / MathF.PI);
     }
+    /// <summary>One of those who are not really there: a single tone from head to foot.</summary>
+    public void Ghost(int who, uint tone) => _people.Paint(who, tone);
+    public void Gone(int who) => _people.Hide(who);
 
     /// <summary>Whether the level has one of these standing about here already.</summary>
     public bool Stands(string foe, Vector3 at, float within) => s_foes.TryGetValue(foe, out var f) && _all.Any(p => p.Model.StartsWith("creatures/" + f.Model) && Vector3.DistanceSquared(p.At, at) < within * within);

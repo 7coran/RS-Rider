@@ -30,7 +30,7 @@ sealed class Bicycle
     readonly Moved _moved; readonly int _frame, _fork, _dark, _bright, _chain; readonly int[] _tyre = new int[2], _rim = new int[2], _spokes = new int[2], _arm = new int[2], _pedal = new int[2];
     readonly uint[] _tones; readonly uint _black, _steel, _rubber, _grey;
 
-    sealed class Mesh
+    internal sealed class Mesh
     {
         readonly List<Vector3> _at = [], _normal = []; readonly List<int> _tris = [];
         /// <summary>A round tube along a line; thick at each point, or the same all along.</summary>
@@ -116,8 +116,19 @@ sealed class Bicycle
     static Vector3 Pedal(int side, float turn) { float a = turn + (side == 0 ? 0 : MathF.PI); return s_bottom + new Vector3((side == 0 ? 1 : -1) * 0.10f, MathF.Cos(a) * Crank, MathF.Sin(a) * Crank); }
 
     /// <param name="pose">Where the bike stands: x to its right, z ahead, the ground at 0.</param>
-    public void Put(in Pose pose, float turn, float wheel, Hero h)
+    /// <param name="ghost">One tone for all of it, for a rider who is not really there.</param>
+    public void Put(in Pose pose, float turn, float wheel, Hero h, uint? ghost = null)
     {
+        if (ghost is { } g)
+        {
+            foreach (int i in (int[])[_frame, _fork, _dark, _bright, _chain]) _moved.Put(i, pose, g);
+            for (int i = 0; i < 2; i++)
+            {
+                var at = Turned(pose, i == 0 ? s_rear : s_front, wheel); foreach (int k in (int[])[_tyre[i], _rim[i], _spokes[i]]) _moved.Put(k, at, g);
+                _moved.Put(_arm[i], Turned(pose, s_bottom + new Vector3((i == 0 ? 1 : -1) * 0.058f, 0, 0), turn + (i == 0 ? MathF.PI : 0)), g); _moved.Put(_pedal[i], Turned(pose, Pedal(i, turn), 0), g);
+            }
+            return;
+        }
         int Tier(Slot s) => h.Worn[0, (int)s]?.Tier ?? 0;
         _moved.Put(_frame, pose, _tones[Tier(Slot.Frame)]); _moved.Put(_fork, pose, _tones[Tier(Slot.Frame)]); _moved.Put(_dark, pose); _moved.Put(_chain, pose); _moved.Put(_bright, pose, Tier(Slot.Drivetrain) == 0 ? _steel : _tones[Tier(Slot.Drivetrain)]);
         for (int i = 0; i < 2; i++)
