@@ -162,7 +162,8 @@ sealed partial class Scene
             return (uint)i;
         }
         if (m.Role > 0 && m.Look != null) Look = LookNumber(m.Look);
-        float most = MathF.Max(m.Glow[0], MathF.Max(m.Glow[1], m.Glow[2]));
+        // a picture of what glows isn't drawn yet, and without it the glow would lie white over the whole of a tree or a tent: better none (added for RS Rider)
+        float most = m.GlowMap != null ? 0 : MathF.Max(m.Glow[0], MathF.Max(m.Glow[1], m.Glow[2]));
         uint glow = 0;
         if (most > 0)
         {
