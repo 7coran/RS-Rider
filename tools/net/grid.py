@@ -1,7 +1,13 @@
+"""What stands where in the private Varrock level, on a grid of 25 cm, for roads.py.
+
+    python tools/net/grid.py CONTENT Content/world/gielinor.world.json GRID.npz
+
+CONTENT is the unpacked level before baking (GLBs; private, never in git). Prints how far the ground lies from the
+heights of the roads there are: some centimetres, or something is mirrored."""
 import numpy as np,json,struct,glob,sys,re
 from numba import njit
 from multiprocessing import Pool
-S=4;N=1280;OX,OZ=-141.,-100.; R='/tmp/src/content/'
+S=4;N=1280;OX,OZ=-141.,-100.; R=sys.argv[1].rstrip('/')+'/'
 CT={5120:'i1',5121:'u1',5122:'<i2',5123:'<u2',5125:'<u4',5126:'<f4'}
 def load(n):
     b=open(f'{R}{n}/{n.split("/")[-1]}.glb','rb').read(); l=struct.unpack('<I',b[12:16])[0]; j=json.loads(b[20:20+l]); B=b[20+l+8:]
@@ -41,19 +47,21 @@ if __name__=='__main__':
     earth=np.full((N,N),-99.); 
     G=by('g')
     first=load(G[0]['model']); print({k:(v.reshape(-1,3).min(0).round(1),v.reshape(-1,3).max(0).round(1)) for k,v in first.items()},G[0]['at'])
-    FL=np.array([1,1,float(sys.argv[1]) if len(sys.argv)>1 else 1])
+    FL=np.array([1,1,-1.])
     for i in G:
         for k,v in load(i['model']).items():
             if 'earth' in k: height(v*FL+at(i),earth)
-    w=json.load(open('/home/user/rs-rider/Content/world/gielinor.world.json')); P=np.array([p for r in w['roads'] for p in r['via']]); h=earth[((P[:,2]-OZ)*S).astype(int),((P[:,0]-OX)*S).astype(int)]
+    w=json.load(open(sys.argv[2])); P=np.array([p for r in w['roads'] for p in r['via']]); h=earth[((P[:,2]-OZ)*S).astype(int),((P[:,0]-OX)*S).astype(int)]
     print('height against roads',np.nanpercentile(np.abs(h-P[:,1]),[50,90,99]),(earth<-90).mean())
     water=np.full((N,N),-99.)
     for i in by('w'):
         for v in load(i['model']).values(): height(v*FL+at(i),water)
-    solid=np.zeros((N,N),'i4'); low=solid.copy(); roof=solid.copy(); leaf=solid.copy()
+    solid=np.zeros((N,N),'i4'); low=solid.copy(); roof=solid.copy(); leaf=solid.copy(); crowns=np.zeros((8,N,N),'i4')
+    def over(v):                                # half a metre each from 1.25 m up, for where the eye can be
+        for k in range(8): hits(v,earth,crowns[k],1.25+k*.5,1.75+k*.5)
     for i in by('s'):
-        for v in load(i['model']).values(): v=v*FL+at(i); hits(v,earth,solid,.3,2.2); hits(v,earth,low,.12,.3); hits(v,earth,roof,2.2,9.)
+        for v in load(i['model']).values(): v=v*FL+at(i); hits(v,earth,solid,.3,2.2); hits(v,earth,low,.12,.3); hits(v,earth,roof,2.2,9.); over(v)
     for i in by('t'):
-        for v in load(i['model']).values(): hits(v*FL+at(i),earth,leaf,.2,1.6)
-    np.savez('/tmp/net/grid.npz',earth=earth,water=water,solid=solid,low=low,roof=roof,leaf=leaf)
+        for v in load(i['model']).values(): v=v*FL+at(i); hits(v,earth,leaf,.2,1.6); over(v)
+    np.savez(sys.argv[3],earth=earth,water=water,solid=solid,low=low,roof=roof,leaf=leaf,crowns=crowns>0)
     print([(x>0).mean() for x in(solid,low,roof,leaf)],(water>earth+.05).mean())

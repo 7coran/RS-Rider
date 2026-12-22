@@ -96,7 +96,7 @@ static class Rides
             // a hill tips the camera slowly, so with the finished level the last steps go by in longer pictures
             for (int i = 0; i < 40; i++) { Once(); if (i > 36 || i % 8 == 0 && play.Level == null) view.Frame(i > 36 ? 0.3f : 8 * dt, null); }
             view.Load(); for (int i = 0; i < view.Settles; i++) view.Frame(1e-4f, null);
-            Save(Path.Combine(dir, $"{r.Id}-{name}.png"), view.Picture()); Console.WriteLine($"{r.Id} {name}: {play.Routes.Now} {play.Routes.Metres:0} m, {play.Speed * 3.6f:0} km/h, slope {play.Routes.Slope:P1}, felt {play.Now.FeltSlope:P1}");
+            Save(Path.Combine(dir, $"{r.Id}-{name}.png"), view.Picture()); Console.WriteLine($"{r.Id} {name}: {play.Routes.Now} {play.Routes.Metres:0} m at {play.Riding.At:0.0} on road {play.Riding.Road}, {play.Speed * 3.6f:0} km/h, slope {play.Routes.Slope:P1}, felt {play.Now.FeltSlope:P1}");
         }
         for (int i = 0; i < 300; i++) Once();
         var want = (Start.Option(args, "-at") ?? "list,30").Split(',').ToList();

@@ -21,6 +21,8 @@ public sealed record Route(string Id, string Name, string Says, float Km, int Ag
 {
     /// <summary>The hours of the day one after another over the whole way, or empty for <see cref="Hour"/> alone.</summary>
     public Hour[] Hours = [];
+    /// <summary>How many others ride it: 0 for a route, more for a race.</summary>
+    public int Riders;
     public Hour HourAt(float share) => Hours.Length == 0 ? Hour : Hours[Math.Clamp((int)(share * Hours.Length), 0, Hours.Length - 1)];
     /// <summary>The same roads the other way round. The hills stay where they are on the way, the wind and every turn change.</summary>
     public Route Back => this with { Id = Id + "_back", Of = Id, Name = Name + ", backwards", Prize = null, Laps = [.. Laps.Select(l => l.Take(1).Concat(l.Skip(1).Reverse()).ToArray())] };
@@ -83,6 +85,7 @@ public static class RouteText
                 case "agility": r = r with { Agility = (int)Number(w[1]) }; continue;
                 case "seals": r = r with { Seals = (int)Number(w[1]) }; continue;
                 case "hour": r = r with { Hour = Enum.TryParse(w[1], true, out Hour h) ? h : throw Bad("no such hour: " + w[1]) }; continue;
+                case "race": r = r with { Riders = (int)Number(w[1]) }; if (r.Riders is < 5 or > 19) throw Bad("a race has 5 to 19 others"); continue;
                 case "hours": r = r with { Hours = [.. w.Skip(1).Select(h => Enum.TryParse(h, true, out Hour one) ? one : throw Bad("no such hour: " + h))] }; continue;
                 case "wind": if (w.Count < 3) throw Bad("wind needs metres a second and where from"); r = r with { Wind = (Number(w[1]), w[2] switch { "north" => 0, "east" => 90, "south" => 180, "west" => 270, _ => Number(w[2]) }) }; continue;
                 case "finds": foreach (string f in w.Skip(1)) if (!Items.All.ContainsKey(f + "0")) throw Bad("nobody finds " + f); r = r with { Finds = [.. w.Skip(1)] }; continue;

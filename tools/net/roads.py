@@ -128,7 +128,21 @@ def room(P):
                 q = P + a * along + o * r; j = np.clip((q[:, 1] + Z0) * CELL, 0, N - 1).astype(int); i = np.clip((q[:, 0] + X0) * CELL, 0, N - 1).astype(int); far = np.where(shut[j, i], np.minimum(far, max(0, r - .125)), far)
         got.append([round(float(x), 2) for x in far])
     return got
-roads, total, planted = [], 0, 0
+EYES = [(5.5, 3.), (5.5, 2.3), (4.2, 2.4), (5.5, 4.4), (3.4, 2.9), (3., 2.1)]     # behind the rider and up, the best first; the same list is in Game/View.cs
+def eyes(P):
+    """For every point, which of EYES sees the rider without leaves or eaves in front of it."""
+    P = np.array(P); n = len(P); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, [0, 2]], axis=0), axis=1))]; u = np.arange(0, s[-1] + .5, .5); q = np.stack([np.interp(u, s, P[:, k]) for k in range(3)], 1)
+    a = np.gradient(q[:, [0, 2]], axis=0); a = np.stack([np.convolve(np.pad(a[:, k], 4, 'edge'), np.ones(9) / 9, 'valid') for k in (0, 1)], 1); a /= np.linalg.norm(a, axis=1)[:, None] + 1e-9; shut = []
+    for back, up in EYES:
+        hid = np.zeros(len(q))
+        for t in np.linspace(0, .85, 12):
+            x = q[:, 0] - a[:, 0] * back * (1 - t); z = q[:, 2] - a[:, 1] * back * (1 - t); j = np.clip((z + Z0) * CELL, 1, N - 2).astype(int); i = np.clip((x + X0) * CELL, 1, N - 2).astype(int)
+            k = np.floor((q[:, 1] + up * (1 - t) + 1.3 * t - floor[j, i] - LOW) / .5).astype(int); ok = (k >= 0) & (k < len(crowns)); k = np.clip(k, 0, len(crowns) - 1)
+            hid += ok * np.maximum.reduce([crowns[k, j + v, i + w] for v, w in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))]) * (6 if t < .3 else 1)      # what is near the eye hides most
+        shut.append(hid)
+    shut = np.array(shut) + np.arange(len(EYES))[:, None] * .4; return [int(np.argmin(shut[:, np.abs(u - x) < 2.5].mean(1))) for x in s], shut
+roads, total, planted, seen, blind = [], 0, 0, 0, 0
+crowns, LOW = Q['crowns'], 1.25
 for q0 in C:
     a, b = name[q0[0]], name[q0[-1]]; q = np.array(q0, float)
     for _ in range(30):
@@ -136,9 +150,10 @@ for q0 in C:
     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1)) / CELL]; n = max(1, int(round(s[-1] / 4))); u = np.linspace(0, s[-1], n + 1)[1:-1]
     via = [metres((np.interp(x, s, q[:, 0]), np.interp(x, s, q[:, 1]))) for x in u]; cl = clear[tuple(q.round().astype(int).T)]
     left, right = room([metres(nodes[a]), *via, metres(nodes[b])]) if via else ([1., 1.], [1., 1.])
-    roads.append({'from': a, 'to': b, 'wide': round(float(np.clip(2 * np.quantile(cl, .1) - .8, 1.2, 7)), 1), 'via': via, 'left': left, 'right': right}); total += s[-1]; planted += s[-1] * (green[tuple(q.round().astype(int).T)] > .6).mean()
+    P = [metres(nodes[a]), *via, metres(nodes[b])]; (on, h0), (off, h1) = eyes(P), eyes(P[::-1]); seen += h0.shape[1] + h1.shape[1]; blind += (h0[0] >= 6).sum() + (h1[0] >= 6).sum()
+    roads.append({'from': a, 'to': b, 'wide': round(float(np.clip(2 * np.quantile(cl, .1) - .8, 1.2, 7)), 1), 'via': via, 'left': left, 'right': right, 'eye': [on, off]}); total += s[-1]; planted += s[-1] * (green[tuple(q.round().astype(int).T)] > .6).mean()
 there = {r[k] for r in roads for k in ('from', 'to')}
-print(f'{total:.0f} m in {len(roads)} roads, {planted:.0f} m through plants, {len(there)} places')
+print(f'{total:.0f} m in {len(roads)} roads, {planted:.0f} m through plants, {len(there)} places; the usual eye is in the leaves for {blind / seen:.0%} of the way')
 def parts():
     left = set(there); got = []
     while left:

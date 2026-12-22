@@ -7,7 +7,7 @@ namespace Rider.Game;
 public sealed record Spot(string Id, string Kind, string What, Vector3 At, float Reach, string Say);
 
 /// <summary>One road, as a smooth line of points about a metre apart.</summary>
-public sealed class Road(int from, int to, float wide, Vector3[] points, float[]? left = null, float[]? right = null)
+public sealed class Road(int from, int to, float wide, Vector3[] points, float[]? left = null, float[]? right = null, int[][]? eye = null)
 {
     public readonly int From = from, To = to; public readonly float Wide = wide; public readonly Vector3[] Points = points;
     readonly float[] _along = Along(points);
@@ -23,6 +23,13 @@ public sealed class Road(int from, int to, float wide, Vector3[] points, float[]
         return (Vector3.Lerp(Points[i - 1], Points[i], part), Vector3.Normalize(Points[i] - Points[i - 1]));
     }
     readonly float[]? _left = left, _right = right;
+    /// <summary>Which of the eyes behind the rider (<see cref="View.Eyes"/>) sees them without leaves in front there; the road file knows, 0 is the usual one.</summary>
+    public int Eye(float along, bool forward)
+    {
+        if (eye == null) return 0; int i = 0; while (i < _along.Length - 1 && _along[i + 1] < along) i++;
+        if (i < _along.Length - 1 && along - _along[i] > _along[i + 1] - along) i++;
+        return forward ? eye[0][i] : eye[1][^(i + 1)];
+    }
     /// <summary>Metres to the left and to the right of the middle in which one can ride there, looking forwards.</summary>
     public (float Left, float Right) Room(float along)
     {
@@ -66,7 +73,7 @@ public sealed class Roads
             Vector3[] via = r.TryGetProperty("via", out var v) ? [.. v.EnumerateArray().Select(V)] : [];
             Vector3[] along = [At[a], .. via, At[b]], points = Smooth(along);
             float[]? Side(string name) => r.TryGetProperty(name, out var free) ? Sides(along, points, [.. free.EnumerateArray().Select(m => m.GetSingle())]) : null;
-            return new Road(a, b, r.TryGetProperty("wide", out var wide) ? wide.GetSingle() : 5, points, Side("left"), Side("right"));
+            return new Road(a, b, r.TryGetProperty("wide", out var wide) ? wide.GetSingle() : 5, points, Side("left"), Side("right"), r.TryGetProperty("eye", out var eye) ? [.. eye.EnumerateArray().Select(e => e.EnumerateArray().Select(x => x.GetInt32()).ToArray())] : null);
         })];
         Spots = [.. w.GetProperty("spots").EnumerateArray().Select(s => new Spot(s.GetProperty("id").GetString()!, s.GetProperty("kind").GetString()!, s.TryGetProperty("what", out var what) ? what.GetString()! : "",
             s.TryGetProperty("at", out var at) ? V(at) : At[Node(s, "node")], s.TryGetProperty("reach", out var reach) ? reach.GetSingle() : 12, s.GetProperty("say").GetString()!))];

@@ -16,6 +16,8 @@ sealed class View
     readonly Begin? _begin; double _loading;
     /// <summary>The interface, and what the mouse and the keyboard do to it in this picture.</summary>
     public Old.OldScreen Screen => _screen; public Old.Hand Hand;
+    /// <summary>Where the eye can be, metres behind the rider and up, the usual one first. tools/net/roads.py picks among the same ones for every place of the road.</summary>
+    public static readonly Vector2[] Eyes = [new(5.5f, 3), new(5.5f, 2.3f), new(4.2f, 2.4f), new(5.5f, 4.4f), new(3.4f, 2.9f), new(3, 2.1f)]; Vector2 _from = Eyes[0];
     readonly Scene _scene; float _rise; Eye _eye;
 
     public View(Gpu gpu, Play play, int inFlight, OnFoot? foot = null, Begin? begin = null, Old.Wants? wants = null)
@@ -100,7 +102,10 @@ sealed class View
         _side += ((g.Work != null ? 1 : 0) - _side) * MathF.Min(1, dt * 1.5f);
         _pull += ((p.Routes is { Now: RouteRide.Stage.On, Track: { } track } && track.Cart(p.Routes.Metres) > 0 ? 1.3f : 0) - _pull) * MathF.Min(1, dt * 1.5f);
         // far and high enough that the whole bike stands above the chatbox
+        // under branches and eaves the eye comes closer, or goes over or under them, a little before it gets there
+        if (g.Work == null) { float soon = r.Along + (r.Forward ? 1 : -1) * p.Speed * Play.Pace * 0.5f; var eyeAt = Eyes[p.Roads.All[r.Road].Eye(soon, r.Forward)]; _from = _first ? eyeAt : Vector2.Lerp(_from, eyeAt, MathF.Min(1, dt * 3)); }
         float back = g.Fight != null ? 6 : g.Doing == Doing.Hunted ? 6.6f : 5.5f + p.Speed * 0.05f + _pull, swing = _side * (1.9f + 0.25f * MathF.Sin((float)p.Time * 0.12f));
+        back *= _from.X / Eyes[0].X;
         var way = Vector3.Normalize(ahead * MathF.Cos(swing) + right * MathF.Sin(swing));
         // at work the eye goes round until what is worked at lies behind the rider: the pit, the furnace, the man with the pestle
         if (_town != null && g.Work != null && p.Bench is { } work && _town.Beside(work).At - r.At is var there && new Vector2(there.X, there.Z).LengthSquared() > 4)
@@ -109,7 +114,7 @@ sealed class View
             _toWork = Vector3.Normalize(there * 0.86f + aside * (0.5f + 0.12f * MathF.Sin((float)p.Time * 0.12f)));
         }
         if (_town != null && _toWork != default) way = Vector3.Normalize(Vector3.Lerp(ahead, _toWork, _side * _side * (3 - 2 * _side)) + new Vector3(1e-4f, 0, 0));
-        Vector3 eye = r.At - way * back + Vector3.UnitY * (3 - (_town != null ? 0.5f : 0.9f) * _side - r.Slope * back), look = r.At + (_town != null ? way : ahead) * (5 * (1 - _side) + (_town != null ? 2 * _side : 0)) + Vector3.UnitY * (-0.1f + 0.4f * _side + r.Slope * 4);
+        Vector3 eye = r.At - way * back + Vector3.UnitY * (_from.Y - (_town != null ? 0.5f : 0.9f) * _side - r.Slope * back), look = r.At + (_town != null ? way : ahead) * (5 * (1 - _side) + (_town != null ? 2 * _side : 0)) + Vector3.UnitY * (-0.1f + 0.4f * _side + r.Slope * 4);
         // a hill that is only in the legs tips the picture like a real one: the road ahead comes up, the eye behind drops back
         float tip = _tip += (p.Routes.Hill - _tip) * (_first ? 1 : MathF.Min(1, dt * 1.5f)); eye.Y += back * tip; look.Y -= 5 * tip;
         float follow = _first ? 1 : MathF.Min(1, dt * 7);

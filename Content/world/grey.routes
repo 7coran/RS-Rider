@@ -5,6 +5,7 @@
 # loop NAME A B C       before any route: places under one name, for laps as @NAME
 # hours dawn day dusk   instead of hour: one after another over the whole way
 # km                  as many whole laps as come closest
+# race 12             that many others ride it too, 5 to 19 (Content/world/racers.txt); medals go by place, "first" by the first win
 # both                can also be ridden backwards once it is finished
 # wind 6 north        metres a second, and where it blows from
 # finds ore log       what lies on the road between the coins. first ITEM n: only for the first finish

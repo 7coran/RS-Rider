@@ -85,7 +85,7 @@ public static class RouteTrial
             Console.WriteLine($"{r.Id,-20} {(r.Seals > 0 ? $"{r.Agility} + {r.Seals}s" : r.Agility),9} {t.Length / 1000,5:0.0} {t.LapEnds.Length,4} {t.Climb,5:0} {steep * 100,4:0}% {t.Asks.Count(a => a.Part.What != Lies.Foe),4} {t.Asks.Count(a => a.Part.What == Lies.Foe),4} | {RouteRide.Time(told.Easy),8} {RouteRide.Time(told.Silver),8} {RouteRide.Time(told.Gold),8} | {told.Pay.Lesson / Levels.Rate(r.Agility),4:0.0} min {told.Pay.Coins,7}  {told.Pay.First / Levels.Rate(r.Agility):0} min{(r.Prize is { } p ? $", {p.Count} {Items.Of(p.Item).Name}" : "")}");
             if (t.Asks.Length > 31) Wrong(r.Id + " asks for more than 31 things"); if (MathF.Abs(t.Length / 1000 - r.Km) > MathF.Max(0.6f, r.Km * 0.15f)) Wrong($"{r.Id} is {t.Length / 1000:0.0} km, not {r.Km}");
             if (!(told.Gold < told.Silver && told.Silver < told.Easy)) Wrong(r.Id + ": medals out of order");
-            for (int lap = 1; lap < t.LapEnds.Length && r.Km >= 3; lap++)
+            for (int lap = 1; lap < t.LapEnds.Length && r.Km >= 3 && r.Riders == 0 && first.Routes.All.Any(o => o.Hours.Length > 0); lap++)
             {
                 var (was, now) = (t.Legs.Where(l => l.Lap == lap - 1).Select(l => (l.Road, l.Forward)).ToHashSet(), t.Legs.Where(l => l.Lap == lap).ToArray()); float same = now.Where(l => was.Contains((l.Road, l.Forward))).Sum(l => l.End - l.Start) / now.Sum(l => l.End - l.Start);
                 if (same > 0.7f) Wrong($"{r.Id}: lap {lap + 1} is {same:P0} the lap before");
@@ -93,6 +93,8 @@ public static class RouteTrial
             for (int i = 1; i < t.Legs.Length; i++) { var (a, b) = (t.Legs[i - 1], t.Legs[i]); var (x, y) = (first.Roads.All[a.Road], first.Roads.All[b.Road]); if ((a.Forward ? x.To : x.From) != (b.Forward ? y.From : y.To)) Wrong(r.Id + ": a gap in the road"); }
         }
         if (args.Contains("-table")) { lines.ForEach(Console.WriteLine); return bad; }
+
+        Fields(first, all, Wrong, args.Contains("-field")); if (args.Contains("-field")) { lines.ForEach(Console.WriteLine); return bad; }
 
         // longest first, so that nobody waits for the last one
         var rides = all.SelectMany(r => People.Select(w => (r, w))).OrderByDescending(x => x.r.Km / x.w.Ftp).ToArray(); var said = new System.Collections.Concurrent.ConcurrentDictionary<(string, string), string>();
@@ -117,6 +119,31 @@ public static class RouteTrial
 
         if (only == null) Mishaps(args, Wrong);
         lines.ForEach(Console.WriteLine); Console.WriteLine(bad == 0 ? "ok" : $"{bad} wrong"); return bad == 0 ? 0 : 1;
+    }
+
+    /// <summary>Races on paper, many of each: riding easily must not win them, riding for gold must win some and not all, and nobody may be left alone on the road.</summary>
+    static void Fields(Play play, List<Route> all, Action<string> wrong, bool alone)
+    {
+        var races = all.Where(r => r.Riders > 0).ToArray(); if (races.Length == 0) return; const int Times = 24;
+        Console.WriteLine($"\n{"races on paper",-20} riders | place when riding easily, for silver, for gold, and wins of {Times} | first to last, seconds | in a slipstream | metres to the nearest wheel");
+        double eased = 0, golden = 0, wins = 0;
+        var rows = races.Select(r => { var t = play.Routes.Lay(r); var (_, easy, silver, gold) = play.Routes.Tell(r); return (r, t, Efforts: new[] { Forecast.Easy(easy), Forecast.Silver(silver), Forecast.Gold(gold) }); }).ToArray(); var legs = play.Routes.Legs; var said = new string[rows.Length];
+        Parallel.For(0, rows.Length, k =>
+        {
+            var (r, t, efforts) = rows[k]; var places = new float[3]; var won = new int[3]; double spread = 0, near = 0, shade = 0, steps = 0;
+            for (int e = 0; e < 3; e++) for (int n = 0; n < Times; n++)
+            {
+                var race = new Race(t, play.Roads, legs, r.Riders, efforts[2], 0, (ulong)(n * 7919 + k * 31 + 5)); race.Go(6); float m = 0, v = 6, across = 1.1f;
+                while (m < t.Length)
+                {
+                    var (at, ahead) = t.At(m); v = legs.Step(v, Race.Dt, efforts[e] * (t.Length - m < 190 ? 1.15f : 1), t.Feels(m, t.Ground(m), ahead, Track.Under(play.Roads, at), v, legs.Mass, race.Shelter)); m = MathF.Min(t.Length, m + v * Race.Dt * legs.Roll); race.Step(Race.Dt, m, v, across);
+                    if (e == 2) { steps++; near += Math.Min(200, race.Field.Min(o => MathF.Abs(o.Metres - m))); if (race.Shelter > 0.2f) shade++; }
+                }
+                race.Finish(); places[e] += race.Place / (float)Times; if (race.Place == 1) won[e]++; if (e == 2) { var all = race.Field.Select(o => o.Done ?? 0).ToArray(); spread += (all.Max() - all.Min()) / Times; }
+            }
+            lock (said) { said[k] = $"{r.Id,-20} {r.Riders + 1,6} | {places[0],5:0.0} {places[1],5:0.0} {places[2],5:0.0}   {won[0],2} {won[1],2} {won[2],2} | {spread,4:0} | {shade / steps,4:P0} | {near / steps,4:0}"; eased += places[0] / (r.Riders + 1) / rows.Length; golden += places[2] / (r.Riders + 1) / rows.Length; wins += won[2] / (double)Times / rows.Length; if (won[0] > Times / 8) wrong(r.Id + " is won by riding easily"); if (won[2] < Times / 8) wrong(r.Id + " can't be won"); }
+        });
+        foreach (string s in said) Console.WriteLine(s); Console.WriteLine($"{"on average",-20} easy at {eased:P0} of the field, gold at {golden:P0}, wins {wins:P0} of races ridden for gold");
     }
 
     /// <summary>What people do on a route besides riding it.</summary>

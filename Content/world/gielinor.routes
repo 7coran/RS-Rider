@@ -476,3 +476,113 @@ wind 5 west
 10x steady 72 92 Think about your choices
 finds log ore herb fish raw rune
 first cape_carpet 1
+
+# ---- races. "race N" puts N others on the road; medals go by place. No foes and no bags on the road: the hills, the wind and the people.
+
+route race_market
+name The Market Dash
+says Eleven others, five laps of the square. Baraek has money on himself.
+km 3.4
+agility 1
+race 11
+lap @market
+lap square smithy bank_east lane_e runes alley south_gate lane_mid
+sprint 60 The prime at the baker's
+first scroll0
+
+route race_milk
+name The Milk Run
+says To the farm and back with nine others. Nobody has ever brought milk.
+km 4.5
+agility 5
+race 9
+lap @farm lane_mid
+first coins 500
+
+route race_palace
+name The King's Criterium
+says Past the palace, again and again. The King waves from a window. It's a painting.
+km 6
+agility 12
+race 13
+hours day dusk
+lap @palace
+lap @lawn
+2x hill 20 34 3 4 3 The palace steps
+first scroll1
+
+route race_town
+name Tour of the Walls
+says Out of one gate, in at the other. The guards count you. They can't count.
+km 9
+agility 20
+seals 1
+race 15
+lap @market
+lap @lawn
+lap @altar smithy
+lap @bazaar
+wind 4 west
+3x sprint 45 The city sign
+first scroll1
+
+route race_river
+name Down by the Lum
+says River air, soft ground, twelve elbows. Someone always goes in.
+km 11
+agility 30
+seals 2
+race 12
+hours dawn day
+lap @river
+lap @westwoods
+2x mud 30 36 Wet banks
+3x hill 60 72 4 5 4 The bank above the mill
+first scroll2
+
+route race_stones
+name Paris to Varrock
+says They got lost. Cobbles, wind and eighteen people who blame each other.
+km 16
+agility 42
+seals 3
+race 17
+hours dawn day dusk
+lap @tea
+lap @quarry
+lap @fields
+lap @altar smithy
+wind 5 east
+5x mud 40 48 Bad cobbles
+3x sprint 85 The old gate
+first scroll2
+
+route race_kings
+name King of the Ditch
+says Up to the Wilderness and down again. Skeletons may enter. One has.
+km 12
+agility 52
+seals 4
+race 14
+lap @fort fort_s sawmill
+lap @ash
+3x hill 15 45 5 7 8 6 The Ditch wall
+first scroll3
+
+route race_wild
+name The Wilderness Hundred
+says It's twenty four kilometres. The other seventy six are how it feels.
+km 24
+agility 66
+seals 5
+race 19
+hours day dusk night dawn
+lap @bones
+lap @flats
+lap @lava ash_mid
+lap @siege
+lap @bears graveyard
+wind 5 north
+4x hill 20 40 4 6 5 Dead man's climb
+6x sprint 70 Whoever is left
+first scroll3 3
