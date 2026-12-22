@@ -8,7 +8,9 @@ namespace Rider.Game.Old;
 /// <summary>The windows in the middle: bank, Exchange, skill guides, journals, routes, the world map.</summary>
 sealed partial class OldScreen
 {
-    const int PaneW = 488, PaneH = 330; int WX => Math.Max(W < 880 ? 4 : 142, (W - PaneW) / 2 > ChatW - PaneW / 2 && W >= 1200 ? (W - PaneW) / 2 : (W - PanelW - PaneW) / 2); static int WY => 22;
+    const int PaneW = 488, PaneH = 330; int WX => Math.Max(W < 880 ? 4 : 142, (W - PaneW) / 2 > ChatW - PaneW / 2 && W >= 1200 ? (W - PaneW) / 2 : (W - PanelW - PaneW) / 2); 
+    /// <summary>Below the bar that says how hard to push: a window never hides it.</summary>
+    int WY => Math.Min(Tall - PaneH - 24, !P.Need.Must ? 48 : G.Fight != null ? 208 : 160);
     void Panes()
     {
         int x = WX, y = WY;
@@ -16,6 +18,7 @@ sealed partial class OldScreen
         {
             case Pane.Bank: Bank(x, y); break; case Pane.Shop: Shop(x, y); break; case Pane.Guide: Guide(x, y); break; case Pane.Journal: Journal1(x, y); break; case Pane.Diary: DiaryPage(x, y); break; case Pane.Log: Collection(x, y); break;
             case Pane.Stats: Stats(x, y); break; case Pane.Death: Kept(x, y); break; case Pane.Prices: Worth(x, y); break; case Pane.Routes: Routes1(x, y); break; case Pane.Bounties: Deals(x, y); break; case Pane.Map: Map(); break; case Pane.Workout: Plan(x, y); break; case Pane.Lamp: Wish(x, y); break;
+            case Pane.Trainer: Trainer(x, y); break; case Pane.Loot: Loot(x, y); break;
         }
         C.Whole();
     }

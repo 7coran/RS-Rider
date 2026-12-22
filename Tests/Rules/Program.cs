@@ -11,6 +11,14 @@ string riddles = File.ReadAllText(Path.Combine(root, "Content/clues/riddles.txt"
 var clues = new Clues(riddles, nodes);
 var diaries = Diaries.Folder(Path.Combine(root, "Content/diary"), nodes);
 int seed = args.Length > 1 && int.TryParse(args[^1], out int own) ? own : 5;     // "pace 7" plays the same riders with other luck
+if (args.Contains("grades"))
+{
+    // the same rider on each of the four: easier takes longer and never opens anything early
+    var rows = new string[4];
+    Parallel.For(0, 4, i => { var p = new Pace(new Person("ordinary", 0.72f, 0.9f, 2), quests, clues, diaries, 45, seed, Style.Melee, (Difficulty)i); p.Play(500); rows[i] = $"{(Difficulty)i,-7} last boss after {p.Hours:0} h, seals {p.Hero.Seals}, hard {p.Hard / Math.Max(p.All, 1):P0} of the time, {p.Lost} of {p.Fought} fights lost, {p.Hero.Counts.GetValueOrDefault("superiors")} superior foes, {p.Hero.Owned.Count(g => g.Prize)} cursed pieces, earned {p.Earned:N0}"; });
+    foreach (string r in rows) Console.WriteLine(r);
+    return 0;
+}
 if (args.Contains("pace"))
 {
     var riders = new (Person, Style)[]

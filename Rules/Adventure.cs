@@ -16,6 +16,8 @@ public enum What : byte { Made, Level, Ran_Out, Blow, Won, Lost, Seal, Drop, Hun
     Ripe, Built,
     /// <summary>Prey was caught or got away (Who is its job).</summary>
     Bagged, Away,
+    /// <summary>The foe (Who) is a superior one.</summary>
+    Superior,
     /// <summary>Contract points came in (Count).</summary>
     Points,
     /// <summary>Something came along in passing (Who, Count of it), or a seed went into the ground (Count -1).</summary>
@@ -38,8 +40,11 @@ public sealed partial class Adventure
     public Chase? Chase { get; private set; }
     /// <summary>Wilderness depth, 0 outside of it to 56 at the far end.</summary>
     public int Depth;
-    /// <summary>0.85, 1 or 1.1, as chosen by the rider.</summary>
-    public float Hard = 1;
+    /// <summary>How hard it all is, as chosen by the rider. What a step is given is measured against it at once, so nothing behind it needs to know.</summary>
+    public Grade Grade = Grade.Elite;
+    /// <summary>The trainer holds the right power at work and the rider only turns the pedals: easier on the head, and a shallower groove.</summary>
+    public bool Held;
+    float Luck => Hero.Luck * Grade.Luck;
     /// <summary>Eats by itself when it gets tight, for whoever wants their hands on the bars.</summary>
     public bool EatsAlone = true;
     public float Down;
@@ -73,11 +78,13 @@ public sealed partial class Adventure
     void Take(Foe f)
     {
         float grudge = Grudge(f);
+        // now and then it isn't the usual one who turns round
+        if (!f.Boss && Hero.Best >= f.Level && Roll() < Grade.Superior) { f = Foes.Better(f); News.Add(new(What.Superior, f.Id)); }
         // whoever eats by themselves also drinks by themselves, before what matters
         if (EatsAlone && (f.Boss || grudge > 0)) Drink();
         int food = 0; foreach (string m in Items.Meals) food += Hero.Bag.GetValueOrDefault(m);
         _drawn = Hero.Worn[(int)Hero.Style, (int)Slot.Weapon]?.Tier ?? 0; _ammo = Quiver();
-        Fight = new(f, Hero.Style, Hero.Attack, Guard, Hero[Skill.Hitpoints], food, Bite(), (_dice = _dice * 6364136223846793005 + 1) >> 8, grudge, Hero.Warmth, Hero[Skill.Prayer], Edge(f));
+        Fight = new(f, Hero.Style, Hero.Attack, Guard, Hero[Skill.Hitpoints], food, Bite(), (_dice = _dice * 6364136223846793005 + 1) >> 8, grudge, Hero.Warmth, Hero[Skill.Prayer], Edge(f), Grade);
         Load();
         Doing = Doing.Fighting;
     }
@@ -259,7 +266,7 @@ public sealed partial class Adventure
     void Learn(Skill s, double points)
     {
         if (points <= 0) return;
-        points *= 1 + (Rested ? Home.Rested : 0) + Hero.Perk(Does.Learns);
+        points *= Grade.Pays; points *= 1 + (Rested ? Home.Rested : 0) + Hero.Perk(Does.Learns);
         Gain(s, points);
     }
     void Gain(Skill s, double points)
@@ -268,10 +275,10 @@ public sealed partial class Adventure
         int up = Hero.Learn(s, points); if (up <= 0) return; News.Add(new(What.Level, s.ToString(), Hero[s], Skill: s)); if (Hero[s] == Levels.Most) News.Add(new(What.Drop, "cape_" + s, 1, Worth: true));
     }
 
-    public void Step(in Pedal p, float metres = 0, float climbed = 0)
+    public void Step(in Pedal legs, float metres = 0, float climbed = 0)
     {
         News.Clear();
-        Session.Step(p);
+        Session.Step(legs); var p = legs with { Effort = legs.Effort / Grade.Asks };
         Hero.Seconds += Ride.Dt; Hero.Metres += metres; Hero.Climbed += climbed;
         if (Hero.Warm > 0) Hero.Warm -= Ride.Dt;
         if (Hero.Fresh > 0) Hero.Fresh -= Ride.Dt;
@@ -362,19 +369,25 @@ public sealed partial class Adventure
     void Spoils(Fight f)
     {
         var foe = f.Foe; int t = Tiers.For(foe.Level); string n = t.ToString();
-        int times = (f.Finished ? 2 : 1) + (Chance(Does.Twice) ? 1 : 0);
+        int times = (f.Finished ? 2 : 1) + (Chance(Does.Twice) ? 1 : 0) + (foe.Superior ? 1 : 0);
         Hero.Killed[foe.Id] = Hero.Killed.GetValueOrDefault(foe.Id) + 1;
-        News.Add(new(What.Won, foe.Id));
-        bool hired = Hero.Contract == foe.Id; float luck = Hero.Luck + (hired ? Hero.Gift(Skill.Slayer, Gift.Luck) : 0);
+        News.Add(new(What.Won, foe.Id, foe.Superior ? 1 : 0));
+        bool hired = Hero.Contract == foe.Id; float luck = Luck * (foe.Superior ? 6 : 1) + (hired ? Hero.Gift(Skill.Slayer, Gift.Luck) : 0);
         void Drop(string item, int count, bool worth = false) { if (count <= 0) return; Hero.Add(Hero.Bag, item, count); News.Add(new(What.Drop, item, count, Worth: worth)); }
         var table = Drops.Of(foe.Id);
-        Drop("coins", (int)(10 * Math.Pow(1.055, foe.Level) * (0.6f + Roll()) * times * table.Purse * (1 + Hero.Gift(Skill.Magic, Gift.Coins) + Hero.Has(Boon.Coins) + Hero.Perk(Does.Coins) + (hired ? Hero.Gift(Skill.Slayer, Gift.Coins) : 0))));
+        Drop("coins", (int)(10 * Math.Pow(1.055, foe.Level) * (0.6f + Roll()) * times * Grade.Pays * (foe.Superior ? 4 : 1) * table.Purse * (1 + Hero.Gift(Skill.Magic, Gift.Coins) + Hero.Has(Boon.Coins) + Hero.Perk(Does.Coins) + (hired ? Hero.Gift(Skill.Slayer, Gift.Coins) : 0))));
         foreach (var d in table.Often) if (Roll() < d.Chance) { string item = Known(d.Item); if (Buried(item, d.Count * times)) continue; Drop(item, d.Count * times); }
-        if (Lucky("seldom", Drops.Now, times))
+        for (int more = foe.Superior ? 2 : Lucky("seldom", Drops.Now, Grade.Luck, times) ? 1 : 0; more > 0; more--)
         {
             float all = 0; foreach (var d in table.Seldom) all += d.Chance;
             float at = Roll() * all;
             foreach (var d in table.Seldom) if ((at -= d.Chance) < 0) { Drop(d.Item, d.Count, true); break; }
+        }
+        // whoever rides harder now and then gets what the next tier is made of
+        if (foe.Superior || foe.Boss && Grade.Better && Roll() < 0.35f * Grade.Luck)
+        {
+            var better = Drops.Better(foe); var d = better[(int)(Roll() * better.Length) % better.Length]; Drop(d.Item, d.Count, true);
+            if (foe.Superior) { Learn(Skill.Slayer, Levels.Pays(foe.Level, Hero[Skill.Slayer]) * 2); Hero.Add(Hero.Counts, "superiors", 1); if (Clues != null) Drop("scroll" + Math.Min(3, Clues.Kind(foe.Level) + 1), 1, true); }
         }
         // the rare one: three times as likely once somebody has waited longer than they should have to
         int dry = Hero.Counts.GetValueOrDefault("dry " + foe.Id) + 1;
@@ -401,7 +414,7 @@ public sealed partial class Adventure
             Hero.Counts.Remove("grudge " + foe.Id);
             if (Hero.Seals < foe.Seal) { Hero.Seals = foe.Seal; Hero.WearBest(); Hero.Lamps[Math.Min(3, foe.Seal / 2)]++; News.Add(new(What.Seal, foe.Id, foe.Seal)); }
             // the first time always, and then the weapon they won with; later one time in five and any of the three
-            if (Hero.Killed[foe.Id] == 1 || Roll() < 0.2f)
+            if (Hero.Killed[foe.Id] == 1 || Roll() < 0.2f * Grade.Luck)
                 Prize(new(Hero.Killed[foe.Id] == 1 ? Slot.Weapon : (Slot)(int)(Roll() * 3), Math.Min(foe.Seal, 7), f.Style, true));
         }
         PetsAfter(f, hired);

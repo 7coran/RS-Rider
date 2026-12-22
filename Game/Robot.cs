@@ -8,7 +8,7 @@ namespace Rider.Game;
 public sealed class KeyLegs : IPedals
 {
     public bool More, Less, Sprint, Coast; public float Effort; public int From, To;
-    /// <summary>What they do when no key is held (<see cref="Play.Legs"/>). A key takes over for a few seconds.</summary>
+    /// <summary>What they do when no key is held (<see cref="Play.Unmoved"/>). A key takes over for a few seconds.</summary>
     public float Alone;
     float _now, _turn, _held;
     public void Step(float dt, float ftp, out float watts, out float cadence, out float heart)
@@ -46,20 +46,9 @@ public sealed class Robot(Play play, KeyLegs legs)
         var g = play.Game; float steer = 0;
         (legs.From, legs.To) = (0, 0);
         legs.Effort = 0.72f;
-        if (g.Work is { } w) { var s = w.Way.At(w.Time + 0.8); legs.Effort = (s.Low + s.High) / 2; (legs.From, legs.To) = (s.From, s.To); }
-        else if (g.Doing == Doing.Down) legs.Effort = 0.3f;
-        else if (g.Doing == Doing.Hunted) legs.Effort = 1.05f;
-        else if (g.Fight is { } f)
-        {
-            legs.Effort = f.CanFinish ? 1.5f : 0.95f;
-            if (f.Until < Fight.Warned) switch (f.Next)
-            {
-                case Blow.Ease when f.Until < Fight.Window + 0.4f: legs.Effort = 0; break;
-                case Blow.Break: legs.Effort = 1.2f; break;
-                case Blow.SweepLeft when f.Until < 0.8f: steer = 1; break;
-                case Blow.SweepRight when f.Until < 0.8f: steer = -1; break;
-            }
-        }
+        var n = play.Asked(0.8f);
+        if (n.Must) { legs.Effort = n.High <= 0.45f ? 0 : g.Doing == Doing.Down ? 0.3f : n.Aim; if (n.Cadence > 0) (legs.From, legs.To) = (n.Cadence, n.Cadence); }
+        if (n.Steer != 0 && g.Fight!.Until < 0.8f) steer = n.Steer;
         Steer = steer; if (!OnFoot) play.Bike.Steer(steer);
 
         // wishes come when no quest runs

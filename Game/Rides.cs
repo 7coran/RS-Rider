@@ -30,6 +30,8 @@ static class Rides
         {
             play.Bike.Pump(play.Time); robot.Step(); play.Step(dt);
             if (when.Contains("workout") && play.Time > 5 && play.Training.Run == null) play.Training.Begin(play.Training.All[6]); if (play.Time > 12 && play.Training.Run is { Index: 0 } warm) warm.Skip();
+            // straight into a fight or a piece of work, for a picture of it: -foe gate1 (with ! the superior kind), -job mine2
+            if (play.Time > 6 && play.Game.Doing == Doing.Riding) { if (Start.Option(args, "-foe") is { } foe) { play.Hero.Seals = 8; play.Game.Grade = Grade.Elite with { Superior = foe.EndsWith('!') ? 1 : 0 }; if (play.Game.Begin(Foes.Of(foe.TrimEnd('!')))) play.FoeAt = 14; } else if (Start.Option(args, "-job") is { } job) play.Game.Begin(Jobs.Of(job)); }
             string? name = moments.FirstOrDefault(t => t <= play.Time, -1) is > 0 and var at ? at.ToString("0000") : when.FirstOrDefault(w => Is(w, play));
             if (name == null) continue;
             moments.RemoveAll(t => t <= play.Time); when.Remove(name);
@@ -163,7 +165,7 @@ static class Rides
     static bool Is(string what, Play p) => what switch
     {
         "ride" => p.Time > 6, "done" => p.Finished != null, "level" => p.Grown != null && p.Said == null && p.Offer == null, "talk" => p.Said != null, "choice" => p.Choices.Length > 0, "junction" => p.Riding.ToNext < 20 && p.Game.Doing == Doing.Riding && p.Speed > 5, "offer" => p.Offer != null && p.Said == null,
-        "fight" => p.Game.Fight is { Until: > 0.9f and < 1.7f }, "work" => p.Game.Work is { Time: > 25 }, "smith" => p.Game.Work is { Job.Skill: Skill.Smithing, Time: > 10 }, "walk" or "first" => p.Time > 10, _ when what.StartsWith("tab-") || what.StartsWith("pane-") => p.Time > 10 && p.Said == null && p.Game.Doing == Doing.Riding, "workout" => p.Training.Run is { Index: > 0 },
+        "blow" => p.Game.Fight is { } b && Fight.Test(b.Next) != null && b.Until is > 0 and < 2.6f, "style" => p.Game.Fight is { Until: > 5, Time: > 6 },         "fight" => p.Game.Fight is { Until: > 0.9f and < 1.7f }, "work" => p.Game.Work is { Time: > 25 }, "smith" => p.Game.Work is { Job.Skill: Skill.Smithing, Time: > 10 }, "walk" or "first" => p.Time > 10, _ when what.StartsWith("tab-") || what.StartsWith("pane-") => p.Time > 10 && p.Said == null && p.Game.Doing == Doing.Riding, "workout" => p.Training.Run is { Index: > 0 },
         "wild" => p.Game.Depth > 5, "gear" => p.Hero.Worn[0, (int)Slot.Helm] != null && p.Speed > 5 || p.Hero.Worn[0, (int)Slot.Body] != null && p.Speed > 5, _ => throw new ArgumentException("No such moment: " + what),
     };
 
@@ -199,7 +201,7 @@ static class Rides
         using var noise = new Noise(play, Path.Combine(Start.Content, "sound")); if (!args.Contains("-silent")) noise.Open();
         void Remember() => (person with { Wants = wants, Kilograms = play.Bike.Rider.Kilograms, Ftp = play.Bike.Rider.Ftp, Mode = begin.At, Bike = play.Bike.Settings }).Save(self);
         void Leave() { play.Training.End(); play.Keep(); Remember(); foot.StopLean(); begin.Show(); }
-        bool asked = wants.Whole; void Want() { noise.Volume(wants.Volume); if (wants.Whole != asked) window.Full = asked = wants.Whole; (play.Game.Hard, play.Game.EatsAlone, play.BanksAlone) = (wants.Hard, wants.EatsAlone, wants.BanksAlone); }
+        bool asked = wants.Whole; void Want() { noise.Volume(wants.Volume); if (wants.Whole != asked) window.Full = asked = wants.Whole; (play.Game.Grade, play.Game.EatsAlone, play.BanksAlone) = (Grade.Of(wants.Level), wants.EatsAlone, wants.BanksAlone); }
         Want(); screen.Changed = () => { Want(); Remember(); }; screen.Leaves = Leave; (screen.Leans, screen.Lean) = (() => foot.Leans, foot.ToggleLean);
         var clock = Stopwatch.StartNew(); double was = 0;
         while (!window.Closed)
@@ -215,7 +217,7 @@ static class Rides
             if (!begin.Open) foreach (var (key, tab) in s_tabs) if (Hit(key)) screen.Toggle(tab);
             view.Hand = view.Hand.With(new() { At = window.Point, Down = window.Fire, Pressed = window.FirePressed, Released = window.FireReleased, Right = window.AimPressed, Wheel = window.Wheel, Typed = window.Typed, Erase = window.Back }); window.Wheel = 0;
             (legs.More, legs.Less, legs.Sprint, legs.Coast) = (Down(SDL_Scancode.SDL_SCANCODE_W), Down(SDL_Scancode.SDL_SCANCODE_S), Down(SDL_Scancode.SDL_SCANCODE_SPACE), Down(SDL_Scancode.SDL_SCANCODE_C));
-            play.ByKeys = !begin.Open && play.Bike.Pretend == legs && !foot.On; (legs.Alone, legs.From, legs.To) = play.ByKeys ? play.Legs() : (0, 0, 0);
+            play.ByKeys = !begin.Open && play.Bike.Pretend == legs && !foot.On; (legs.Alone, legs.From, legs.To) = play.ByKeys ? play.Unmoved() : (0, 0, 0);
             float left = Down(SDL_Scancode.SDL_SCANCODE_A) || Down(SDL_Scancode.SDL_SCANCODE_LEFT) || Down(SDL_Scancode.SDL_SCANCODE_PAGEUP) ? 1 : 0, right = Down(SDL_Scancode.SDL_SCANCODE_D) || Down(SDL_Scancode.SDL_SCANCODE_RIGHT) || Down(SDL_Scancode.SDL_SCANCODE_PAGEDOWN) ? 1 : 0;
             play.Bike.Steer(right - left, Down(SDL_Scancode.SDL_SCANCODE_B) ? 1 : 0);
             if (begin.Open)

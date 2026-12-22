@@ -168,6 +168,11 @@ public static class LinkTests
         Check.That(most < 700, "spikes are kept out: " + most); Check.That(slope <= .0301f, "slope stays right"); Check.That(r.Link.Now.Connected, "still connected");
     }
 
+    public static void HeldPowerIsNotAStuckSensor()
+    {
+        var t = Kickr("0.7 at 85"); var r = new Ride(Rider, t) { Wish = BikeAsk.Fixed(.7f) }; r.Go(70);
+        Check.That(r.Link.Now.Watts > 120, "watts stand still while the trainer holds them: " + r.Link.Now.Watts);
+    }
     public static void StuckSensorIsSeenThrough()
     {
         var t = Kickr("0.9 at 90 for 20 s, then stop"); var r = new Ride(Rider, t); r.Go(15); t.Mishaps.Stuck = true; r.Go(35); Check.That(r.Link.Now.Watts == 0, "no free watts: " + r.Link.Now.Watts);

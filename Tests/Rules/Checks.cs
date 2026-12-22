@@ -8,14 +8,14 @@ static class Checks
 
     /// <summary>Somebody of these levels and gear against a foe; how often they win.</summary>
     public static int Prayers;
-    public static (float Won, double Seconds, float Left) Try(Foe f, int level, int tier, Style style, Person who, int times = 40, int lost = 0, bool all = false)
+    public static (float Won, double Seconds, float Left) Try(Foe f, int level, int tier, Style style, Person who, int times = 40, int lost = 0, bool all = false, Grade? grade = null, bool superior = false)
     {
         int won = 0; double time = 0; float left = 0;
         for (int i = 0; i < times; i++)
         {
             var h = Equal(level, tier, style); h.Seals = f.Needs; h.Counts["grudge " + f.Id] = lost;
             if (all) { h.Warm = 1800; Hero.Add(h.Bank, "potion" + tier, 1); }
-            var a = new Adventure(h, new Dictionary<string, Quest>(), (ulong)i * 77 + 5);
+            var a = new Adventure(h, new Dictionary<string, Quest>(), (ulong)i * 77 + 5) { Grade = (grade ?? Grade.Elite) with { Superior = superior ? 1 : 0 } };
             a.Session.Seconds = 600;
             if (!a.Begin(f)) return (0, 0, 0);
             var fight = a.Fight!;
@@ -84,6 +84,20 @@ static class Checks
             if (f.Boss && f.Seal > 1) foreach (var style in Enum.GetValues<Style>()) { var u = Try(f, low, Math.Max(0, tier - 1), style, usual, 40, 99, true); Is(u.Won <= 0.02f, $"{f.Name} falls to somebody a tier short with {style}: {u.Won:P0}"); }
             Is(f.Level < 10 || rows.Max(r => r.Seconds) / rows.Min(r => r.Seconds) < 1.45f, $"{f.Name}: one style is far better than another");
         }
+        // easier asks less of the legs and never opens a door too early
+        foreach (var g in Grade.All) foreach (var f in Foes.List.Where(f => f.Boss))
+        {
+            int tier = Tiers.For(f.Level); while (tier > 0 && Tiers.Seals(tier) > f.Needs) tier--;
+            var equal = Enum.GetValues<Style>().Select(s => Try(f, f.Level, tier, s, usual, 24, 0, false, g).Won).Min(); float early = 0;
+            if (f.Seal > 1) foreach (var s in Enum.GetValues<Style>()) early = MathF.Max(early, Try(f, Math.Max(1, Tiers.All[Math.Max(0, tier - 1)].Level), Math.Max(0, tier - 1), s, usual, 24, 99, true, g).Won);
+            Is(equal >= 0.45f && early <= 0.05f, $"{f.Name} on {g.Name}: an equal wins {equal:P0}, somebody a tier short {early:P0}");
+        }
+        foreach (var f in Foes.List.Where(f => Foes.HasBetter(f.Id)))
+        {
+            var rows = Enum.GetValues<Style>().Select(s => Try(f, f.Level + 2, Tiers.For(f.Level), s, usual, 30, 0, false, null, true)).ToArray(); var b = Foes.Better(f);
+            Console.WriteLine($"{b.Name,-28} level {f.Level,2}  equal: {string.Join("  ", rows.Select(r => $"{r.Won,4:P0} in {r.Seconds,3:0} s"))}"); Is(rows.All(r => r.Won >= 0.5f), $"{b.Name} is too much"); Is(b.Name != f.Name && Drops.Better(f).All(d => Items.All.ContainsKey(d.Item)), $"{f.Id} has no superior kind");
+        }
+        foreach (var b in Enum.GetValues<Blow>()) foreach (bool foot in new[] { false, true }) Is(Fight.Call(b, foot).Split(' ').Length <= 3 && (!foot || !Bikish(Fight.Call(b, true))), $"{b} is called badly");
         Feet(); Tired(); Fighting(quests); Trade(); Said(quests, passers); Riddles(clues, riddles, quests); Leaves();
         More.Run(Is, quests, diaries, folder, old); Charms.Run(Is);
 

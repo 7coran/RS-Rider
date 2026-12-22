@@ -74,7 +74,7 @@ public sealed partial class Play
     public void Step(float dt)
     {
         Time += dt;
-        Now = Bike.Now;
+        Now = Bike.Now; Game.Held = Bike.Settings.Holds && !ByKeys && !Now.OnFoot;
         Presses();
         Talk(dt);
         if (_voices.Step(this, dt) is { } heard) Passing(heard); Reads(dt);
@@ -82,11 +82,14 @@ public sealed partial class Play
         bool stands = Game.Doing == Doing.Working || Sheet && Game.Doing == Doing.Riding && !Now.Pedalling;
         Routes.Steer();
         var ask = Training.Ask(Ask());
+        // the one-minute check has the trainer to itself, until something in the world wants the legs
+        if (Check is { Done: false } check) { if (Game.Doing != Doing.Riding) Check = null; else { check.Step(dt, Now); if (!check.Done) ask = check.Ask; } }
+        if (Bike.WantsCalibration && !_reminded) { _reminded = true; Put("Your trainer is warm and wasn't calibrated for a while. Rider tab, Devices, Calibrate: it takes a minute.", Channel.Game, "", 0x0000B0); }
         Bike.Ask(ask);
         // whoever turns the pedals gets somewhere, however tired and however steep
         Speed = stands ? MathF.Max(0, Speed - dt * 6) : MathF.Max(Moves(dt), Now.Pedalling && Now.Brake < 0.1f ? 1.4f : 0);
         // without legs nobody rolls away down a hill while something is read
-        if (ByKeys && Now.Cadence < 1 && Legs().Effort == 0) Speed = MathF.Max(0, Speed - dt * 6);
+        if (ByKeys && Now.Cadence < 1 && Unmoved().Effort == 0) Speed = MathF.Max(0, Speed - dt * 6);
         // the sign shows early enough to stop for it, so the first pushes carry the rider right up to the rocks
         if (Game.Work != null && Bench is { } bench && Now.Pedalling && Vector3.Distance(bench.At, Riding.At) is > 3 and var left && Vector3.Dot(bench.At - Riding.At, Riding.Ahead) > 0.5f * left) Speed = MathF.Max(Speed, MathF.Min(4, left - 2));
         float metres = Speed * dt * Hero.Roll * Quick, y = Riding.At.Y;
@@ -107,34 +110,25 @@ public sealed partial class Play
             (_rode, _climbed, _eat, _special, _ok) = (0, 0, false, false, false);
             foreach (var e in Game.News.ToArray()) Hear(e);
         }
+        Need = Asked();
         FoeAt += ((Game.Fight != null ? 5.5f : 16) - FoeAt) * MathF.Min(1, dt * 2);
         Around(); Led(dt);
         if (Time - _goalAt > 1) { _goalAt = Time; Aims(); }
         if (Time > _placeAt) { _placeAt = Time + 0.5; Places(); }
         if (Time - _saved > 60) Keep();
     }
-    float _rode, _climbed;
+    float _rode, _climbed; bool _reminded;
+    /// <summary>The trainer is being tried out.</summary>
+    public Tryout? Check;
     readonly Voices _voices;
     float Moves(float dt) => Routes.Legs.Step(Speed, dt, Now.Watts / Bike.Rider.FtpInUse, Routes.Feels(Track.Under(Roads, Riding.At), Game.Fight != null ? 0.5f : 0, 0), Now.Brake);
-
-    /// <summary>What the pedals should feel like: the road's own hill, or how heavy the work is.</summary>
-    BikeAsk Ask()
-    {
-        if (Game.Doing == Doing.Down) return BikeAsk.Road(-0.01f);
-        if (Game.Work is { } w)
-        {
-            var s = w.Way.At(w.Time);
-            // slow heavy legs want a hill under them, quick ones a flat road
-            float slope = s.To == 0 ? (s.Low + s.High) / 2 * 0.03f - 0.012f : s.To < 75 ? 0.045f : 0;
-            return BikeAsk.Road(slope);
-        }
-        return Routes.Feels(Roads.Wild(Riding.At) ? Surface.Dirt : Surface.Paved, Game.Fight != null ? 0.5f : 0, Hero.Felt / Bike.Rider.Mass * MathF.Max(0, Routes.Slope));
-    }
 
     void Presses()
     {
         while (Bike.TryPress(out var press))
         {
+            // the derailleur is heard, and may choose in windows for whoever wants that; on the road it only changes gear
+            if (press is Press.ShiftUp or Press.ShiftDown) { if (!Bike.Settings.LeversChoose || !(Choices.Length > 0 || Sheet || Menu.Shown)) continue; press = press == Press.ShiftUp ? Press.Right : Press.Left; }
             if (Choices.Length == 0 && Menu.Press(press)) continue;
             if (Choices.Length > 0 && press is Press.Left or Press.Right or Press.Ok) { Pick(press == Press.Right ? Choices.Length - 1 : 0); continue; }
             if (Sheet && Game.Doing is Doing.Riding or Doing.Working && Page?.Invoke(press) == true) continue;
@@ -285,7 +279,7 @@ public sealed partial class Play
                 _grown.Enqueue(new(e.Skill, e.Count, string.Join(". ", Unlocks.At(e.Skill, e.Count).Take(2)))); Fireworks = Time; break;
             case What.Ran_Out: Tell("Nothing left to work with", 1); _left = Here; break;
             case What.Full: _left = Here; if (!ToBank() && !_full) Tell("The bags are full. Find a bank", 1); _full = true; break;
-            case What.Won: var foe = Foes.Of(e.Who); _beaten = 0; FellAt = Time; Tell($"{foe.Name} is down", 1); _again = foe.Boss ? null : foe; _againUntil = Time + 12; break;
+            case What.Won: var foe = Foes.Of(e.Who); if (e.Count > 0) Put($"{Foes.Better(foe).Name} is down. Look at all that.", Channel.Clan); _beaten = 0; FellAt = Time; Tell($"{foe.Name} is down", 1); _again = foe.Boss ? null : foe; _againUntil = Time + 12; break;
             case What.Lost: _beaten++; Shout("You're down. Easy legs", 4); Tell("Beaten by " + Low(Foes.Of(e.Who)), 1); break;
             case What.Seal: Shout("Seal " + e.Count + " is yours", 4); Tell("Better gear can be worn now", 2); Keep(); break;
             case What.Hunted: Shout("Somebody's behind you. Ride!", 3); break;

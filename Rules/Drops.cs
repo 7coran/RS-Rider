@@ -48,6 +48,12 @@ public static class Drops
         Of("gate7", 6, [new("dragon_bones", 3), new("food7", 5), new("bar7", 6), new("potion7", 1)], [new("dish7", 8), new("herb7", 6)], "hat_triplets", 15),
         Of("gate8", 8, [new("dragon_bones", 4), new("food7", 8), new("bar7", 8), new("potion7", 2)], [new("dish7", 10), new("herb7", 8)], "cape_headwind", 15),
     ];
+    /// <summary>What superior foes leave on top, and bosses now and then for whoever rides on Hard or Elite: one of these, all of the next tier.</summary>
+    public static Drop[] Better(Foe f)
+    {
+        int t = Math.Min(7, Tiers.For(f.Level) + 1);
+        return [new("bar" + t, 6), new("ore" + t, 14), new("herb" + t, 6), new("potion" + t, 2), new("log" + t, 10), new("dish" + t, 8), new("rune" + t, 60), new("arrow" + t, 100)];
+    }
     static readonly Dictionary<string, Table> s_by = List.ToDictionary(t => t.Foe);
     public static Table Of(string foe) => s_by[foe];
 }

@@ -8,6 +8,7 @@ return args.FirstOrDefault() switch
     "try" => Trial.Run(args),
     "keys" => Trial.Keys(args),
     "train" => Trial.Train(args),
+    "feel" => Feel.Run(args),
     "routes" => RouteTrial.Run(args),
     "film-route" => Rides.FilmRoute(args),
     "film" => Rides.Film(args),

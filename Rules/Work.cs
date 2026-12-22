@@ -11,10 +11,10 @@ public readonly record struct Stretch(float Seconds, float Low, float High, int 
     /// <summary>The line under the call: how the legs should go, or nothing.</summary>
     public string Ask(bool onFoot) => !onFoot ? To == 0 ? "" : $"{From} to {To} rpm" : Legs switch { Legs.Heavy => "High knees", Legs.Quick => $"Light feet, {Ride.QuickStrides:0} strides", _ => "" };
 
-    public bool Fits(in Pedal p, float hard = 1, float wider = 0)
+    public bool Fits(in Pedal p, float wider = 0)
     {
         float rough = (p.OnFoot ? Ride.Rough : 0) + wider;
-        if (p.Effort < Low * hard - rough || p.Effort > High * hard + rough) return false;
+        if (p.Effort < Low - rough || p.Effort > High + rough) return false;
         return Legs switch
         {
             Legs.Any => true,
@@ -29,7 +29,7 @@ public enum Legs : byte { Any, Heavy, Even, Quick }
 
 /// <summary>
 /// The way a skill is ridden. Every pattern has its hard part and its rest, so an evening of any skill is a sensible workout.
-/// Bands are shares of the rider's own hour; Easy, Steady and Hard move them all.
+/// Bands are shares of the rider's own hour on Elite; the <see cref="Grade"/> moves them all.
 /// </summary>
 public sealed record Way(Skill Skill, string Name, string How, Stretch[] Round, string? Foot = null)
 {
@@ -108,12 +108,12 @@ public sealed record Job(string Id, Skill Skill, string Name, int Level, float E
 
 /// <summary>Riding a pattern. Being in it fills the groove, the groove makes everything faster, and falling out only lets it sink: nothing is ever lost.</summary>
 /// <param name="own">The rider's level in it, 0 for just the job's own.</param>
-public sealed class Work(Job job, Way way, float hard = 1, int own = 0)
+public sealed class Work(Job job, Way way, int own = 0)
 {
     readonly double _pays = Levels.Pays(job.Level, own > 0 ? own : job.Level) * job.Teaches;
     public readonly Job Job = job; public readonly Way Way = way;
-    /// <summary>0.85, 1 or 1.1: easy, steady or hard.</summary>
-    public readonly float Hard = hard;
+    /// <summary>The deepest groove there can be: a trainer that does the thinking gives less of it.</summary>
+    public float Most = 1;
     /// <summary>How much further from the band still counts, for practised hands.</summary>
     public float Wider;
     public double Time; public float Groove, Done; public int Made; public double Points;
@@ -130,8 +130,8 @@ public sealed class Work(Job job, Way way, float hard = 1, int own = 0)
         // half a second of grace round every change, a trainer's word comes late
         var s = Way.At(Time); var was = Way.At(Math.Max(0, Time - 2));
         Time += dt;
-        In = s.Fits(p, Hard, Wider) || !was.Equals(s) && was.Fits(p, Hard, Wider);
-        Groove = Math.Clamp(Groove + (In ? dt / 25 : -dt / 12), 0, 1);
+        In = s.Fits(p, Wider) || !was.Equals(s) && was.Fits(p, Wider);
+        Groove = Math.Clamp(Groove + (In ? dt / 25 : -dt / 12), 0, Most);
         if (!supplied) return false;
         float rate = Rate(worth, Groove);
         Points += _pays / 60 * rate * dt;

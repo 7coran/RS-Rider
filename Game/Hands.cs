@@ -19,17 +19,14 @@ public sealed partial class Play
     public float Quick => ByKeys ? Slowly(Hero.Total) : 1;
 
     /// <summary>What legs that nobody moves do by themselves: they ride where a click sent them, and work and fight as asked. 0 when there is nothing to do.</summary>
-    public (float Effort, int From, int To) Legs()
+    public (float Effort, int From, int To) Unmoved()
     {
-        if (Game.Work is { } w) { var s = w.Way.At(w.Time + 0.8 * Quick); return ((s.Low + s.High) / 2 * w.Hard, s.From, s.To); }
-        if (Game.Hunt is { } h) return ((h.Band.Low + h.Band.High) / 2, 0, 0);
-        if (Training.Run is { Done: false } run) return (run.Block.Free ? 1 : run.Target, 0, 0);
-        return Game.Doing switch
-        {
-            Doing.Down => (0.3f, 0, 0), Doing.Hunted => (1.05f, 0, 0),
-            Doing.Fighting => Game.Fight!.Style switch { Style.Melee => (0.95f, 0, 0), Style.Ranged => (0.8f, 102, 112), _ => (0.8f, 0, 0) },
-            _ => Wish != null || Routes.Now != RouteRide.Stage.None ? (0.8f, 0, 0) : (0, 0, 0),
-        };
+        var n = Asked(0.8f * Quick);
+        // work, a hunt and a workout go by themselves; what a foe does has to be answered by hand, but for what only legs can do
+        if (n.Blow && (n.Steer != 0 || Game.Fight!.Next is Blow.Ease or Blow.Break)) n = Styled(Game.Fight!, Game.Grade.Asks, false);
+        if (Game.Fight is { CanFinish: true } && !n.Blow) n = Styled(Game.Fight, Game.Grade.Asks, false);
+        if (n.Must) return (Game.Doing == Doing.Down ? 0.3f : n.Aim, n.Cadence, n.Cadence);
+        return Wish != null || Routes.Now != RouteRide.Stage.None ? (0.8f, 0, 0) : (0, 0, 0);
     }
 
     /// <summary>What was clicked on is done on arrival, not only ridden to.</summary>

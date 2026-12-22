@@ -1,3 +1,4 @@
+using Rider.Rules;
 namespace Rider.Game.Old;
 
 /// <summary>The first page, as RuneScape's: the name in gold, a fire on either side, a stone box in the middle. The city is loaded behind it.</summary>
@@ -13,7 +14,7 @@ sealed partial class OldScreen
         Burn(_fires[0], 40, Tall - 150 - FireH + 8); Burn(_fires[1], W - 40 - FireW, Tall - 150 - FireH + 8); foreach (int bx in new[] { 40, W - 40 - FireW }) Bowl(bx, Tall - 150);
         Logo("RS Rider", W / 2, 22); D.Middle(D.Plain, "Varrock only exists while you pedal. Its people have started to notice.", 0, 142, W, Tint.Yellow);
 
-        int w = 400, h = 238, x = (W - w) / 2, y = 176; D.Framed(x, y, w, h); D.Middle(D.Bold, "Welcome to RS Rider", x, y + 16, w, Tint.Yellow);
+        int w = 400, h = 300, x = (W - w) / 2, y = 176; D.Framed(x, y, w, h); D.Middle(D.Bold, "Welcome to RS Rider", x, y + 16, w, Tint.Yellow);
         for (int i = 0; i < 3; i++) { int n = i, bx = x + 20 + i * 122; bool on = i == (int)b.At, over = D.Place(bx, y + 38, 116, 36, new Option("Play", s_modes[i].Name, () => b.Choose((Mode)n))); D.Raised(bx, y + 38, 116, 36, over); if (on) C.Fill(bx + 2, y + 40, 112, 32, 0x8A1E10, 150); D.Middle(D.Bold, s_modes[i].Name, bx, y + 50, 116, on ? Tint.White : Tint.Orange); }
         D.Wrapped(D.Plain, s_modes[(int)b.At].About, x + 24, y + 84, w - 48, Tint.White, true, true);
 
@@ -23,6 +24,9 @@ sealed partial class OldScreen
             : b.HasBike ? $"{there.Name} is ready{(b.Now.Watts > 0 ? $", {b.Now.Watts:0} watts." : ". Pedal and we go.")}" : there.Name != null ? $"{there.Name}: {there.Words}" : offered != null ? $"{offered.Name}. Is this yours?" : b.Trouble ?? "Looking for it. Turn the pedals once to wake it.";
         D.Wrapped(D.Plain, state, x + 24, y + 116, w - 48, Tint.Yellow, true, true); if (pair && offered != null && more > 0) D.Button(x + w - 108, y + 134, 88, 18, $"{more} more", false, "Show", "another", () => b.Press(Bike.Press.Map), D.Small);
         int ly = y + 160; D.Text(D.Bold, "You weigh", x + 92, ly + 4, Tint.Orange); D.Button(x + 168, ly, 22, 20, "-", false, "Lighter", "", () => b.Press(Bike.Press.Down), D.Bold); D.Middle(D.Bold, $"{b.Kilograms:0} kg", x + 192, ly + 4, 60, Tint.White); D.Button(x + 254, ly, 22, 20, "+", false, "Heavier", "", () => b.Press(Bike.Press.Up), D.Bold); D.Middle(D.Small, "It decides how hills feel.", x, ly + 24, w, 0xB8A888);
+        // how hard it all is: what is chosen says what it gives
+        int dy = y + 202; D.Middle(D.Bold, "Difficulty", x, dy, w, Tint.Orange); for (int i = 0; i < 4; i++) { var g = Grade.All[i]; int bx = x + 20 + i * 91; bool on = _wants.Level == g.Is, over = D.Place(bx, dy + 16, 87, 22, new Option("Select", g.Name, () => { _wants.Level = g.Is; Changed?.Invoke(); })); D.Raised(bx, dy + 16, 87, 22, over); if (on) C.Fill(bx + 2, dy + 18, 83, 18, 0x8A1E10, 150); D.Middle(D.Bold, g.Name, bx, dy + 21, 87, on ? Tint.White : Tint.Orange); if (over) D.Tip(Pays(g)); }
+        D.Middle(D.Small, Pays(Grade.Of(_wants.Level), true) + ". " + (_wants.Level == Difficulty.Elite ? "For anybody healthy." : "Change it whenever you like."), x, dy + 41, w, 0xD8D0B0);
         bool wait = b.Waiting || pair && offered == null;
         if (wait) { string dots = new('.', (int)(_clock * 2) % 4); D.Middle(D.Bold, b.Waiting || !b.Ready ? "Putting Varrock back where it was" + dots : "Or choose another way to ride", x, y + h - 30, w, Tint.Yellow); }
         else D.Button(x + 120, y + h - 40, 160, 28, pair ? "That's my bike" : "Click here to play", false, "Play", "", () => b.Press(Bike.Press.Ok), D.Bold);

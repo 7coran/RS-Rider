@@ -76,7 +76,7 @@ sealed class Noise : IDisposable
         _until -= dt; _work -= dt;
         if (g.Fight is { } f)
         {
-            if (f.Until < Fight.Warned && (_warned >= Fight.Warned || _blow != f.Next)) _sound.Own(f.Next switch { Blow.Ease => "WarnEase", Blow.Break => "WarnPush", Blow.SweepLeft => "WarnRight", _ => "WarnLeft" }, 0.8f);
+            if (f.Until < Fight.Warned && (_warned >= Fight.Warned || _blow != f.Next)) _sound.Own(f.Next switch { Blow.Ease => "WarnEase", Blow.Break or Blow.Grind or Blow.Gust or Blow.Spin => "WarnPush", Blow.Brace => "WarnEase", Blow.SweepLeft => "WarnRight", _ => "WarnLeft" }, 0.8f);
             (_warned, _blow) = (f.Until, f.Next);
             if (_until <= 0 && p.Now.Effort > 0.25f && p.FoeAt < 9)
             {
