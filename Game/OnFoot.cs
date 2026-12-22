@@ -117,3 +117,27 @@ sealed class FootScreen
         }
     }
 }
+
+/// <summary>The robot on its feet: somebody made up jogs what the robot's legs should do, and the game sees them only through the thinking behind the camera. For `Rider try -foot`.</summary>
+sealed class RobotFeet
+{
+    readonly Jogger _jogger = new(new()); readonly Rider.Body.Sim.MadeUp _body = new() { Lift = 0.3f }; readonly BikeLink _bike; double _next; float _rate = 150;
+    public RobotFeet(BikeLink bike)
+    {
+        _bike = bike; bike.Pretend = null; double t = -30;
+        // the own chatting jog and the own sprint first, as the setup measures them
+        float Work(float rate, float lift, double until) { (_body.Rate, _body.Lift) = (rate, lift); for (; t < until; t += 1 / 30.0) _jogger.See(true, _body.Step(t, 1 / 30f), t); return _jogger.Working; }
+        float chat = Work(150, 0.3f, -12), sprint = Work(210, 0.6f, -4); _jogger.Who = new() { Chat = chat, Sprint = sprint }; Work(0, 0.3f, 0); bike.Body = _jogger;
+    }
+    /// <param name="steer">Where the robot wants to go: it steps aside for it.</param>
+    public void Step(double time, KeyLegs want, float steer)
+    {
+        if (time < _next) return; _next = time + 1 / 30.0;
+        bool quick = want.From >= 90, heavy = want.To is > 0 and <= 76; float now = _jogger.Step(0).Effort;
+        // like anybody: a little faster when it should be harder, and higher knees when asked
+        _body.Lift += ((heavy ? 0.75f : quick ? 0.12f : want.Effort > 1 ? 0.55f : 0.3f) - _body.Lift) * 0.1f; _body.Bounce = quick ? 0.05f : 0.08f;
+        _rate = Math.Clamp(_rate + Math.Clamp(want.Effort - now, -0.4f, 0.4f) * 2.5f, quick ? 176 : 70, 235);
+        _body.Rate = want.Effort <= 0 ? 0 : _rate; _body.Aside += Math.Clamp(steer * 0.5f - _body.Aside, -0.07f, 0.07f);
+        _jogger.See(true, _body.Step(time, 1 / 30f), time + 0.03);
+    }
+}

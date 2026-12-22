@@ -24,8 +24,8 @@ link.Body = jogger;                                        // link.Body = null a
 
 **Effort.** Work in watts a kilogram is reckoned from step rate, lift and bounce, then compared with the player's own: the jog at which they can still chat is 0.65, their own short sprint is 1.6. So it is equally hard for a runner, for somebody who marches with sore knees, and on a bike. Without a measured sprint a usual one is assumed.
 
-**Why these nets.** Eight trackers on eight clips of real workouts, against RTMPose-x as the measure (ms a picture on two threads of a 2.1 GHz server core; share of pictures with the right leg up; steps found in poor light):
-RTMPose-s 12 ms, 99.5 %; RTMPose-m 32 ms, 99.7 %; DWPose-t 14 ms, 88 %; DWPose-s 16 ms, 97 %; MoveNet Lightning 9 ms, 99.1 % but loses half the steps in the dark; MoveNet Thunder 20 ms, 100 %, the same; BlazePose full 18 ms, 89 %; RTMO-t 57 ms, RTMO-s 132 ms and YOLO26n 63 ms look at the whole picture and cost too much.
+**Why these nets.** Seven trackers on eight clips of real workouts, against RTMPose-x as the measure (ms a picture on two threads of a 2.1 GHz server core; share of pictures with the right leg up; steps found in poor light):
+RTMPose-s 12 ms, 99.5 %; RTMPose-m 32 ms, 99.7 %; DWPose-t 14 ms, 88 %; DWPose-s 16 ms, 97 %; MoveNet Lightning 9 ms, 99.1 % but loses half the steps in the dark; MoveNet Thunder 20 ms, 100 %, the same; BlazePose full 18 ms, 89 %. Only timed: RTMO-t 57 ms, YOLO26n 63 ms, RTMO-s 132 ms, all too dear because they look at the whole picture.
 
 **Known limits.** Feet that hardly leave the floor (under about three centimetres) are not steps. Skipping with both feet together, squats and jumping jacks are not steps either. Never tried yet: a real camera on a real PC, see `SdlCamera`.
 
