@@ -1,4 +1,5 @@
 using System.Numerics;
+using Rider.Body;
 using Rider.Rules;
 using Sapien.Engine;
 using Sapien.Interface;
@@ -10,7 +11,7 @@ sealed class RideScreen
 {
     readonly Stage _stage; readonly Play _play; readonly Land _land;
     readonly Screen _on;
-    readonly Label _watts, _rpm, _speed, _heart, _call, _under, _over, _goalName, _goal, _far, _food, _style, _foeName, _foeSaid, _word, _big, _offer, _who, _says, _coins, _load, _deep;
+    readonly Label _watts, _wattsName, _rpm, _rpmName, _speed, _heart, _call, _under, _over, _goalName, _goal, _far, _food, _style, _foeName, _foeSaid, _word, _big, _offer, _who, _says, _coins, _load, _deep;
     readonly Element _heartBox, _gauge, _band, _needle, _body, _foe, _callBox, _offerBox, _said, _saidBox, _choices, _ways;
     readonly Bar _groove = new("bar-groove"), _health = new("bar-health"), _spirit = new("bar-spirit"), _foeBar = new("bar-foe"), _callBar = new("bar-call");
     readonly (Element Box, Label Way, Label Text)[] _choice = new (Element, Label, Label)[3];
@@ -29,8 +30,8 @@ sealed class RideScreen
         for (int i = 0; i < _tags.Length; i++) _tags[i] = Ui.Text(_on, "tag gone");
 
         var legs = Ui.Box(_on, "legs");
-        (Element, Label) Number(string name, string more = "") { var b = Ui.Box(legs, "legs-one " + more); var n = Ui.Text(b, "legs-number", "0"); Ui.Text(b, "legs-name", name); return (b, n); }
-        (_, _watts) = Number("watts", "legs-main"); (_, _rpm) = Number("rpm"); (_, _speed) = Number("km/h"); (_heartBox, _heart) = Number("pulse");
+        (Element Box, Label Value, Label Name) Number(string name, string more = "") { var b = Ui.Box(legs, "legs-one " + more); var n = Ui.Text(b, "legs-number", "0"); return (b, n, Ui.Text(b, "legs-name", name)); }
+        (_, _watts, _wattsName) = Number("watts", "legs-main"); (_, _rpm, _rpmName) = Number("rpm"); (_, _speed, _) = Number("km/h"); (_heartBox, _heart, _) = Number("pulse");
 
         _gauge = Ui.Box(_on, "gauge");
         _call = Ui.Text(_gauge, "gauge-call");
@@ -64,7 +65,9 @@ sealed class RideScreen
     public void Frame(in Eye eye, float dt)
     {
         var p = _play; var g = p.Game; var h = p.Hero; var now = p.Now;
-        _watts.Text = Ui.Number((int)now.Watts); _rpm.Text = Ui.Number((int)now.Cadence); _speed.Text = Ui.Number((int)MathF.Round(p.Speed * 3.6f));
+        // on foot nobody counts watts: the share of what this player can hold for an hour, steps, and the pace of the real run
+        _watts.Text = Ui.Number((int)(now.OnFoot ? now.Effort * 100 : now.Watts)); _rpm.Text = Ui.Number((int)(now.OnFoot ? now.Cadence * 2 : now.Cadence)); _speed.Text = Ui.Number((int)MathF.Round(p.Speed * 3.6f / (now.OnFoot ? RunModel.Reach : 1)));
+        _wattsName.Text = now.OnFoot ? "effort" : "watts"; _rpmName.Text = now.OnFoot ? "steps" : "rpm";
         Ui.On(_heartBox, "gone", now.Heart <= 0); if (now.Heart > 0) _heart.Text = Ui.Number((int)now.Heart);
 
         // the effort: with a band while working, else only the needle
