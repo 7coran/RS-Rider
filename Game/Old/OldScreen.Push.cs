@@ -7,7 +7,7 @@ namespace Rider.Game.Old;
 /// <summary>The bar that says how hard the rider pushes and how hard they need to: the one thing to look at while the legs work.</summary>
 sealed partial class OldScreen
 {
-    const int PushW = 460; const float Fullest = 1.6f;
+    int PushW => W < 1100 ? 430 : 460; const float Fullest = 1.6f;
     const int Low1 = 0x3E8BE0, Fits1 = 0x22A52A, Over1 = 0xE04020, Grey1 = 0x7C8088;
     float _shown;
 
