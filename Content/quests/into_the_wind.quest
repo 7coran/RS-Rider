@@ -1,0 +1,49 @@
+name Both Ways
+giver Aris
+tier 7
+seals 7
+after excellent_metre
+teaches Agility 40
+teaches Strength 35
+teaches Prayer 25
+teaches Hitpoints 20
+gives relic7 1
+gives coins 50000
+
+talk Aris Ask Aris what's coming
+  Aris: I see a great wind. It has blown in your face since the day you started.
+  You: That's just cycling.
+  Aris: No, love. This one's PERSONAL. It follows you on Brag.
+
+talk Lawrence Ask Father Lawrence to do something about the wind
+  Lawrence: Wind's not my department. I can do you a light drizzle.
+  Lawrence: Still kept your place in the queue, though. The crusade won, so they've stopped ringing.
+  + bones 48
+
+hold Prayer 180 Pray for a tailwind
+  Lawrence: In thirty years, nobody's thanked Him for a tailwind.
+  Lawrence: They all just come in and say "I had great legs today".
+
+talk Horvik Let Horvik take one last gram off the bike
+  Horvik: I've done the sums. The slowest part of the bike is you.
+  Horvik: Could you stay at home?
+  You: No.
+  Horvik: Then breathe out before you start. Air's heavy.
+
+climb any 50 Climb fifty metres to find the wind. Any hill counts
+  Gertrude: The whole city's behind you, dear! We're all in the group chat!
+  Gertrude: We've muted it. But we're in it.
+
+kill gate8 1 Beat the Headwind
+  The Headwind: Every ride. Every direction. Did you think that was WEATHER?
+  You: Out AND back. How did you do out and back?
+  The Headwind: Spite.
+
+talk Aris Ride home and tell Aris it's over
+  You: It's dead. And I had a headwind the whole way home.
+  Aris: Yes, love. That one's just wind.
+  Aris: Here's your reward. A bell. It was God's, but He's switched to jogging. He won't shut up about it.
+  ? So that's it? I'm finished? -> wind_finished
+    Aris: You've got a dozen skills nowhere near ninety-nine. Sit back down.
+  ? Same time tomorrow? -> wind_tomorrow
+    Aris: I foresaw it. I also foresaw the state of your arse. Bring a cushion.

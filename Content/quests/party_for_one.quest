@@ -1,0 +1,46 @@
+name Party for One
+giver Cook
+tier 3
+seals 2
+needs Cooking 20
+after five_a_day
+teaches Cooking 26
+teaches Hitpoints 12
+gives food3 12
+gives coins 1300
+
+talk Cook Ask the palace cook about his cape
+  Cook: Ninety-nine Cooking! Fourteen years, one fire, one cape!
+  You: What does it do?
+  Cook: It's long. It catches fire.
+  Cook: I put it on Brag. One like. It was me. So I'm throwing a party!
+
+bring raw2 8 Bring the cook eight pieces of mystery mince from skeletons or barbarians
+  Cook: Beautiful. What animal is it?
+  You: Yes.
+  Cook: The vegetarians can have the grey bit.
+  + raw2 26
+
+hold Cooking 150 Cook for two hundred guests
+  Cook: I burned nine thousand lobsters for this. And two marriages. The lobsters I noticed.
+  Cook: People say "it's about the journey". I stood STILL for fourteen years.
+
+talk Banker Ask the banker why nobody's at the party
+  Banker: Oh, we all saw the invitation. And we all saw that the others had seen it.
+  You: So nobody's going?
+  Banker: I'd love to, but I'm working on my ninety-nine.
+  You: In what?
+  Banker: Standing.
+
+kill zombie 5 Invite five zombies to the party. Firmly
+  You: They stay too long, they moan, and they'll eat anything. That's a guest list.
+  You: Two of them are wearing capes. Of course they are.
+
+talk Cook Bring the cook his guests
+  Cook: They came! One's eating the curtains! Best night of my LIFE!
+  You: Happy ninety-nine, mate.
+  Cook: It's all I ever wanted. What do I do tomorrow?
+  ? Start on another skill. -> cook_grind
+    Cook: Fishing. Fourteen more years. I should tell somebody. I should MEET somebody.
+  ? Go outside for a bit. -> cook_outside
+    Cook: Outside? What level do you need?

@@ -1,0 +1,42 @@
+name X Marks the Ex
+giver Benny
+tier 2
+seals 1
+needs Defence 20
+teaches Mining 14
+teaches Agility 12
+teaches Ranged 8
+gives relic0 1
+gives coins 750
+
+talk Benny Ask Benny about the clue scrolls
+  Benny: I write the clue scrolls. Twenty years of riddles for idiots with shovels.
+  Benny: My wife left in March, so they've got a bit more personal.
+  You: "Dig where she said it felt like forever."
+  Benny: West mine. Our honeymoon.
+
+hold Mining 120 Dig at the west mine for two minutes
+  Benny: Keep digging! It's deep down! That's what the counsellor said as well!
+  You: There's a casket. It's got a scroll in it. The scroll's got gravy on it.
+
+talk Gertrude Ask Gertrude about the clue "She knew before I did"
+  Gertrude: Benny's wife and the pie man? Everybody knew, dear. It was in the paper.
+  You: Benny SELLS the paper.
+  Gertrude: Front page. He shouted it at people all morning.
+
+kill bear 3 Beat three grizzly bears at the ruins
+  You: "Seek the great hairy beast that grunted all night through the wall."
+  You: That's not a riddle, Benny. That's a witness statement.
+
+climb any 20 Climb twenty metres. The clue says "Get over it"
+  You: This one just says "Get over it". I think he means the hill.
+  You: There's a note on the back from his mum. "Please don't encourage him."
+
+talk Benny Ask Benny for the treasure
+  Benny: You solved them all? Nobody's ever cared enough to finish one!
+  You: I was told there'd be a casket.
+  Benny: There is! It's one of her sandals. She only left the one.
+  ? Burn it and move on. -> benny_burn
+    Benny: You're right. "Burn what she wore to the pie man's." God, that's a good clue.
+  ? Write about something else. -> benny_write
+    Benny: Like what? Her SISTER?

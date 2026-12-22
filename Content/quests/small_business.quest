@@ -1,0 +1,39 @@
+name Congratulations, You're a Business
+giver Aubury
+tier 0
+after five_a_day
+teaches Magic 8
+teaches Agility 8
+gives rune0 60
+gives coins 80
+
+talk Aubury Ask Aubury about the delivery job
+  Aubury: You've got a bike? Congratulations, you're a small business!
+  Aubury: One box to the palace library. Fragile, urgent, and legally your problem.
+  You: What's the pay?
+  Aubury: Flexible.
+
+kill imp 3 Get the box back from three imps
+  You: Three imps just took the box. And my sandwich.
+  Aubury: They're not thieves, they're a competing PLATFORM.
+
+talk Reldo Deliver the box to Reldo
+  Reldo: Nine minutes late. I've left two stars and a paragraph.
+  You: What's in it?
+  Reldo: A rock. I sent back the last rock. This is the replacement rock.
+  You: I got BITTEN for that.
+  Reldo: Yes, it's mentioned in the paragraph. "Bled on parcel."
+
+talk Aubury Get your pay from Aubury
+  Aubury: Forty coins! Minus bag hire, platform fee, blood on parcel...
+  You: So what do I get?
+  Aubury: An invoice. You owe me five.
+  ? I'm starting a union. -> courier_union
+    Aubury: The imps have one. They got dental. You've met the dental.
+  ? What's my rating? -> courier_rating
+    Aubury: Three point nine. Below four, the app stops telling people where you died.
+
+bring coins 5 Pay Aubury five coins for having worked for him
+  Aubury: Lovely. That makes you a Gold Partner.
+  You: What does a Gold Partner get?
+  Aubury: Heavier rocks.

@@ -1,0 +1,41 @@
+name Left on Read
+giver Romeo
+tier 0
+after five_a_day
+teaches Thieving 8
+teaches Hitpoints 6
+gives coins 90
+
+talk Romeo Ask Romeo why he's shouting at a pigeon
+  Romeo: Forty-one letters, and Juliet hasn't answered one. She's playing hard to get.
+  You: Or she got them.
+  Romeo: I opened with a poem about my cheekbones. Twelve verses.
+  Romeo: It's the imps. They nick the post. It CAN'T be the cheekbones.
+
+kill imp 2 Get Romeo's letters off two imps
+  Romeo: Don't read them. Or do, and tell me which one's your favourite.
+  Romeo: If letter nine's a bit crusty, that's candle wax.
+
+talk Apothecary Ask the apothecary to help Romeo
+  Apothecary: A love potion? That's a felony with a cork in it.
+  You: Letter twelve's an invoice. He billed her for a dinner she wasn't at.
+  Apothecary: Juliet moved to Falador in spring. New bloke. He owns a LADDER.
+  Apothecary: Give the lad this. It won't mend his heart, but it'll shift everything else.
+
+talk Romeo Tell Romeo about Juliet. Or don't
+  Romeo: Well? Did she mention the cheekbones?
+  ? She's moved on. She's happy. -> romeo_truth
+    Romeo: Happy without me? That's just denial with a garden.
+    You: Drink this. It's from the apothecary.
+  ? She needs time, mate. -> romeo_lie
+    Romeo: Then I'll write every hour, so she doesn't worry.
+    You: Drink this. It's from the apothecary.
+
+hold Thieving 45 Steal some bog roll in the square. Hurry
+  Romeo: Tastes of plums. What does it d... oh. Oh no.
+  Romeo: Is there any paper? All I've got is the LETTERS.
+
+talk Romeo Take Romeo the paper. Stay upwind
+  Romeo: Too late. I've used verses one to nine.
+  You: Well, they finally touched somebody.
+  Romeo: I feel so empty. Is this closure?

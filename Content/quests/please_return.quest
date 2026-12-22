@@ -1,0 +1,44 @@
+name Please Return
+giver Reldo
+tier 4
+seals 3
+after ceremonial_spoon
+teaches Prayer 18
+teaches Magic 16
+teaches Slayer 12
+gives dragon_bones 6
+gives coins 3000
+
+talk Reldo Ask Reldo why the museum is screaming
+  Reldo: Ghosts. They've come about their belongings, and they've brought a lawyer.
+  You: Is the lawyer dead as well?
+  Reldo: No, he just charges for eternity.
+  Reldo: This is about that spoon of yours. Now everybody wants their spoon.
+
+talk Curator Ask the curator to give something back
+  Curator: Give it BACK? Without the things we stole, we're a corridor!
+  Curator: And it's safer here. We look after it. Mostly. Mice ate the Second Age.
+  Curator: Ask them if they'd settle for a plaque.
+
+kill ghost 5 Settle out of court with five ghosts
+  You: The museum offers one plaque, and deep regret at having been caught.
+  Ghost: That's my SKULL by the till! There are fridge magnets of my skull!
+
+bring big_bones 4 Bring Reldo four big bones. Ghosts leave them behind
+  Reldo: Which of these belongs to whom?
+  You: They've agreed not to check.
+  Reldo: Father Lawrence will do the lot at the group rate. Take the small ones too.
+  + bones 42
+
+hold Prayer 150 Bury everybody at the church
+  Lawrence: Dearly departed, et cetera. I'll read out one name and sort of gesture at the rest.
+  Lawrence: There's a pelvis left over. There's always a pelvis left over.
+
+kill gate4 1 Beat the Curator. He's barricaded himself in with the exhibits
+  Reldo: He's glued himself to a plinth and written "do not touch" on his forehead.
+  You: That's never stopped a school trip.
+
+talk Reldo Tell Reldo the exhibits have gone home
+  Reldo: So the museum is four walls and a café.
+  You: How's business?
+  Reldo: Best year we've ever had. It turns out everyone came for the scones.
