@@ -6,7 +6,7 @@ namespace Sapien.Engine;
 
 [StructLayout(LayoutKind.Sequential)] struct Bounds { public Vector4 Sphere; public uint Group, Levels; }
 [StructLayout(LayoutKind.Sequential)] struct Group { public Vector3 Centre; public float Size; public Vector4 Cuts; public Vector4 More = new(float.MaxValue); public uint InSun0 = 0xffffffff, InSun1 = 0xffffffff; public Group() { } }
-[StructLayout(LayoutKind.Sequential)] struct Material { public Vector4 Colour; public uint Kind, Map, Facing, Extra; public float Smoothness; public uint Pad0, Pad1, Pad2; }
+[StructLayout(LayoutKind.Sequential)] struct Material { public Vector4 Colour; public uint Kind, Map, Facing, Extra; public float Smoothness; public uint Pad0, Pad1, Pad2, GlowMap, Pad3, Pad4, Pad5; }
 [StructLayout(LayoutKind.Sequential)] struct Placed { public Vector4 X, Y, Z; public uint Clusters, ClusterCount, Triangles, TriangleCount, Material, Bones, Flags, Body; }
 [StructLayout(LayoutKind.Sequential)] struct Row3 { public Vector4 X, Y, Z; }
 [StructLayout(LayoutKind.Sequential)] struct Lamp { public Vector3 At; public float Range; public Vector3 Colour; public float Closest; }
@@ -216,7 +216,7 @@ sealed partial class Scene
     public uint Material(uint kind, Vector4 colour, uint map, uint facing, float smoothness, uint extra)
     {
         if (Sent) throw new InvalidOperationException("Materials have to be made before the renderer");
-        Materials.Add(new() { Kind = kind, Colour = colour, Map = map, Facing = facing, Smoothness = smoothness, Extra = extra });
+        Materials.Add(new() { Kind = kind, Colour = colour, Map = map, Facing = facing, Smoothness = smoothness, Extra = extra, GlowMap = None });
         return (uint)Materials.Count - 1;
     }
 

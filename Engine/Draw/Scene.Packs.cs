@@ -162,8 +162,7 @@ sealed partial class Scene
             return (uint)i;
         }
         if (m.Role > 0 && m.Look != null) Look = LookNumber(m.Look);
-        // a picture of what glows isn't drawn yet, and without it the glow would lie white over the whole of a tree or a tent: better none (added for RS Rider)
-        float most = m.GlowMap != null ? 0 : MathF.Max(m.Glow[0], MathF.Max(m.Glow[1], m.Glow[2]));
+        float most = MathF.Max(m.Glow[0], MathF.Max(m.Glow[1], m.Glow[2]));
         uint glow = 0;
         if (most > 0)
         {
@@ -174,7 +173,7 @@ sealed partial class Scene
         Materials.Add(new()
         {
             Kind = Made + (uint)Math.Max(Array.IndexOf(MadeKinds, m.Kind), 0), Colour = new(m.Colour[0], m.Colour[1], m.Colour[2], m.Colour[3]), Map = Of(m.ColourMap, true), Facing = Of(m.FacingMap, false),
-            Extra = Of(m.PackedMap, false), Smoothness = 1 - m.Rough, Pad0 = m.Kind == "glass" ? 1u : 0, Pad1 = (uint)MathF.Round(m.Metal * 255) | (m.BothSides ? Sheet : 0) | (uint)Math.Clamp(MathF.Round(m.CutOut * 255), 0, 255) << 16 | (uint)Math.Clamp(m.Role, 0, 255) << 24, Pad2 = glow,
+            Extra = Of(m.PackedMap, false), Smoothness = 1 - m.Rough, Pad0 = m.Kind == "glass" ? 1u : 0, Pad1 = (uint)MathF.Round(m.Metal * 255) | (m.BothSides ? Sheet : 0) | (uint)Math.Clamp(MathF.Round(m.CutOut * 255), 0, 255) << 16 | (uint)Math.Clamp(m.Role, 0, 255) << 24, Pad2 = glow, GlowMap = most > 0 ? Of(m.GlowMap, true) : None,
         });
         return (uint)Materials.Count - 1;
     }

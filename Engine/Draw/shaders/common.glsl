@@ -22,7 +22,7 @@ struct Cluster { vec3 centre; float radius; vec3 axis; float cutoff; uint vertic
 struct Bounds { vec4 sphere; uint group, levels; };      // levels: a bit for each level of detail the object belongs to
 struct Object { vec4 x, y, z; uint clusters, clusterCount, triangles, triangleCount, material, bones, flags, body; };       // body: its place in f.moving, or NONE
 struct Group { vec3 centre; float size; float cuts[8]; uint inSun[2]; };        // inSun: the one level to use in each sun map, or NONE
-struct Material { vec4 colour; uint kind, map, facing, extra; float smoothness; uint pad0, pad1, pad2; };     // extra: baked light, or masks
+struct Material { vec4 colour; uint kind, map, facing, extra; float smoothness; uint pad0, pad1, pad2, glowMap, pad3, pad4, pad5; };     // extra: baked light, or masks
 const uint MADE_FOLIAGE = 25;       // Material.kind of leaves (made.glsl)
 const uint SHEET = 512;             // of a material's pad1: seen from both sides; bits 16 to 23: the least solid a pixel of its colour map may be, 0 when all count
 struct Skin { u8vec4 bones, weights; };

@@ -80,12 +80,12 @@ sealed unsafe class PictureStream : IDisposable
             return new Entry { File = scene.Maps[m].file, Colour = scene.Maps[m].colour, Slot = (uint)m, Note = pack.Note<PictureNote>() };
         })];
         _ofMaterial = new List<int>[Materials];
-        int map = (int)Marshal.OffsetOf<Material>(nameof(Material.Map)), facing = (int)Marshal.OffsetOf<Material>(nameof(Material.Facing)), extra = (int)Marshal.OffsetOf<Material>(nameof(Material.Extra));
+        int map = (int)Marshal.OffsetOf<Material>(nameof(Material.Map)), facing = (int)Marshal.OffsetOf<Material>(nameof(Material.Facing)), extra = (int)Marshal.OffsetOf<Material>(nameof(Material.Extra)), glow = (int)Marshal.OffsetOf<Material>(nameof(Material.GlowMap));
         for (int i = 0; i < Materials; i++)
         {
             var m = scene.Materials[i];
             _ofMaterial[i] = [];
-            foreach (var (number, offset) in new[] { (m.Map, map), (m.Facing, facing), (m.Extra, extra) })
+            foreach (var (number, offset) in new[] { (m.Map, map), (m.Facing, facing), (m.Extra, extra), (m.GlowMap, glow) })
                 if (byMap.TryGetValue(number, out int e)) { _all[e].Places.Add((ulong)(i * sizeof(Material) + offset)); if (!_ofMaterial[i].Contains(e)) _ofMaterial[i].Add(e); }
         }
         _staging = _g.Room((ulong)Math.Max(_all.Length == 0 ? 0 : _all.Max(e => e.Bytes(0)), 4 << 20), true);
