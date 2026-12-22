@@ -1,0 +1,38 @@
+<canvas id="view" aria-label="3D view of the ride"></canvas>
+<div id="hud" hidden>
+ <div id="stats">
+  <div><b id="sW">0</b><span>watts</span></div><div><b id="sV">0</b><span>km/h</span></div><div><b id="sG">0%</b><span>slope</span></div>
+  <div class="low"><b id="sD">0.0</b><span>km this ride</span></div><div class="low"><b id="sA">0.0</b><span>km all time</span></div><div class="low"><b id="sC">0</b><span>m climbed</span></div>
+  <div id="watts"><button id="wDn" aria-label="Pedal easier">−</button><span>Simulated legs</span><button id="wUp" aria-label="Pedal harder">+</button></div>
+ </div>
+ <div id="side"><button id="mini" aria-label="Open the map"><canvas width="300" height="300"></canvas></button>
+  <div class="row"><button id="bMap">Routes</button><button id="bCam">View</button><button id="bOpt">Setup</button></div></div>
+ <div id="post"><div id="sign"></div><div id="exits"></div></div>
+ <div id="ctl"><button class="steer" id="bL" aria-label="Steer left">◀</button><button id="bU">Turn around</button><button class="steer" id="bR" aria-label="Steer right">▶</button></div>
+</div>
+<div id="toast" role="status"></div>
+<div id="start" class="sheet"><div>
+ <h1>Tarrowmere</h1>
+ <p>One open island to cycle: snowy passes, salt flats, fens and a palm coast. Leave the bars alone and the road carries you. Steer, and go anywhere.</p>
+ <div id="load"><i></i></div>
+ <div class="row" id="go" hidden><button class="go" id="bTrainer">Connect trainer</button><button id="bSim">Ride without a trainer</button></div>
+ <p id="btnote" style="margin-top:12px"></p>
+ <p id="keys">Keyboard: ← → steer, U turn around, ↑ ↓ pedal harder or easier, M map and routes, C first or third person.</p>
+</div></div>
+<div id="map" class="sheet" hidden><div class="card">
+ <div class="head"><h2>Tarrowmere</h2><button id="mapX">Back to ride</button></div>
+ <canvas id="big" width="1001" height="1001" aria-label="Map of the island. Towns can also be picked from the list below."></canvas>
+ <p id="mapnote">Tap a town to be guided there by road. Gold roads are ones you have ridden.</p><p id="done"></p>
+ <div class="row"><button class="go" id="bSurprise">Surprise me</button><button id="bBuild">Build a route</button><button class="go" id="bSave" hidden>Save and ride</button></div>
+ <div id="list"></div>
+ <label>Ride to<select id="dest"><option value="">Anywhere, just follow the road</option></select></label>
+</div></div>
+<div id="opts" class="sheet" hidden><div class="card">
+ <div class="head"><h2>Setup</h2><button id="optX">Back to ride</button></div>
+ <button class="go" id="bTrainer2">Connect trainer</button><p id="btnote2"></p>
+ <label>Hill feel on the trainer<select id="oHill"><option value="0">Off, no resistance changes</option><option value="0.3">Gentle, 30%</option><option value="0.5">Normal, 50%</option><option value="1">Full, 100%</option></select></label>
+ <label>Travel speed through the world<select id="oPace"><option value="1">Real speed</option><option value="2">Twice as fast</option><option value="4">Four times as fast</option></select></label>
+ <label>Rider and bike weight<select id="oMass"><option>60</option><option>70</option><option>80</option><option>90</option><option>100</option><option>115</option><option>130</option></select></label>
+ <label>Graphics<select id="oGfx"><option value="1">Lighter</option><option value="2">Full, with shadows</option></select></label>
+ <button id="bReset">Go back to Oxlip Cross</button>
+</div></div>

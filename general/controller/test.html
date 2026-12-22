@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Controller test</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;gap:24px;background:#f3f1ea;color:#22303a;font:500 18px/1.4 system-ui,sans-serif;text-align:center}#s{display:flex;gap:40px;justify-content:center}svg{width:200px;display:block}p{margin:0}</style>
+<h1 id="n">No controller yet</h1><div id="s"></div><p>Press the Trainer gamepad button in the toolbar, then pedal and steer.</p>
+<script>
+const s = document.getElementById('s'), n = document.getElementById('n'); let seen = false; addEventListener('gamepadconnected', () => seen = true); addEventListener('gamepaddisconnected', () => seen = false);
+s.innerHTML = ['Left stick', 'Right stick'].map(t => `<div><svg viewBox="-110 -110 220 220"><circle r="100" fill="#fff" stroke="#22303a" stroke-width="3"/><circle class="d" r="16" fill="#d8763f"/></svg><p>${t}: <span></span></p></div>`).join('');
+(function f() { const g = seen && [...navigator.getGamepads()].find(Boolean); n.textContent = g ? 'Controller found' : 'No controller yet'; [0, 1].forEach(i => { const x = g ? g.axes[i * 2] : 0, y = g ? g.axes[i * 2 + 1] : 0; s.querySelectorAll('.d')[i].setAttribute('transform', `translate(${x * 84} ${y * 84})`); s.querySelectorAll('span')[i].textContent = x.toFixed(2) + ', ' + y.toFixed(2); }); requestAnimationFrame(f); })();
+</script></html>

@@ -1,0 +1,7 @@
+{
+  "manifest_version": 3,
+  "name": "KICKR map ride",
+  "version": "1.0",
+  "description": "Pedal a Bluetooth trainer to move across the RuneApps world map. Works only on that one page.",
+  "content_scripts": [{ "matches": ["https://runeapps.org/apps/map/*"], "js": ["ride.js"], "run_at": "document_start" }]
+}

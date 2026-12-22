@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Trainer gamepad",
+  "version": "1.0",
+  "description": "Turns a smart trainer into a standard game controller for the page you switch it on for.",
+  "permissions": ["activeTab", "scripting"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Turn the Trainer gamepad on or off for this page" }
+}
