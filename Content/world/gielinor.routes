@@ -1,0 +1,390 @@
+# Routes for the real map. How a route is written is explained at the top of grey.routes. Ids are shared with that file where the idea is the same.
+
+route once_round
+name Once Round the Block
+says One lap of the shops. Two minutes. Nobody has ever failed it, and people have tried.
+km 0.9
+agility 1
+lap square smithy bank_east runes alley south_gate
+both
+sprint 80 The last corner
+
+route long_nothing
+name The Long Nothing
+says Flat, quiet and evening all the way. Nothing happens. Put a film on.
+km 16
+agility 1
+hour dusk
+lap square smithy bank_east east_gate crossroads meadow mine_east stones south_gate
+lap square bank_west west_gate cooks exchange_gate west_gate bank_west
+lap square south_gate alley runes east_gate bank_east smithy
+both
+4x steady 20 80 Nothing at all
+finds log herb
+
+route rat_run
+name The Rat Run
+says Out along Rat Road and home again. The rats have started keeping score.
+km 3.7
+agility 2
+lap square south_gate stones mine_east meadow crossroads east_gate bank_east smithy
+both
+foe 22 rat
+foe 58 rat
+sprint 40 Away from the smell
+sprint 94 Home before the rats
+finds raw
+
+route coupon_day
+name Coupon Day
+says Six short sprints between shops. The offer ends in twenty seconds. It always does.
+km 4
+agility 4
+lap square smithy bank_east runes alley south_gate
+lap square smithy bank_east museum palace
+6x sprint 55 The offer ends
+finds rune
+
+route exchange_rates
+name Exchange Rates
+says Round the Grand Exchange, buying high effort and selling it low. Everybody here has a system.
+km 5
+agility 6
+lap west_gate exchange_gate exchange cooks
+lap west_gate cooks exchange_gate
+4x spin 10 35 Buy, buy, buy
+4x grind 55 80 Hold, hold, hold
+finds rune ore
+
+route ore_train
+name The Ore Train
+says Somebody has to pull the ore cart from mine to mine. They looked at your legs and then at the horse.
+km 6
+agility 8
+lap mine_west guild south_gate stones mine_east meadow crossroads east_gate runes alley south_gate guild
+cart 0 100 35 The ore cart
+grind 15 30 Get it rolling
+grind 60 78 It squeaks, keep pulling
+finds ore
+first ore0 20
+
+route tax_stairs
+name Stairs of the Tax Office
+says They sold the hill years ago, but you still owe the climb. One long pull, then a very short refund.
+km 5
+agility 10
+lap palace square smithy bank_east museum
+both
+hill 12 72 4 5 6 5 7 The Tax Office stairs
+hill 74 90 -4 -3 The refund
+sprint 93 Out before they count again
+
+route dig_it
+name Found Another Pot
+says Out to the dig site, where every hole is history and every pot is the same pot.
+km 7
+agility 12
+lap crossroads dig dig_s arch meadow
+both
+3x hill 20 40 4 5 Mind the trench
+3x mud 55 72 What they dug out of it
+sprint 95 Before the pots close
+finds ore herb
+
+route wind_wall
+name The Wall of Opinions
+says A stiff north wind. Half of every lap is against you and the other half takes the credit.
+km 9
+agility 14
+lap south_gate square smithy bank_east museum church north_gate rat_hill inn sawmill altar crossroads east_gate runes alley
+both
+wind 5 north
+steady 30 48 Head down, say nothing
+sprint 96 The last word
+finds log
+
+route queue
+name Skipping the Queue
+says Quick feet through the crowd. If you slow down, somebody will tell you about their knee.
+km 7
+agility 17
+lap square bank_west west_gate exchange_gate cooks west_gate bank_west
+lap square smithy bank_east museum palace
+4x spin 30 62 Through the crowd
+finds fish
+
+route night_watch
+name The Night Watch
+says Rounds after dark. The guards sleep, the muggers don't, and one of them is wearing your helmet.
+km 9
+agility 20
+hour night
+lap north_gate church museum bank_east east_gate runes alley south_gate square palace museum church
+both
+foe 20 thug
+foe 55 thug
+foe 80 guard
+steady 28 45 Walk normally
+sprint 97 Shift is over
+finds rune
+first scroll0 1
+
+route long_ship
+name The Long Way to Edgeville
+says Past the barbarians, up the river, home over the bridge. They will offer you a drink. Decline once, then stop trying.
+km 10
+agility 22
+lap square bank_west west_gate woods lum_bridge barbarians edgeville_road edgeville edgeville_bridge outlaws cooks west_gate bank_west
+both
+hill 22 34 3 5 4 Barbarian fitness
+foe 72 thug
+steady 40 58 Along the river
+sprint 96 Last orders
+finds fish log
+
+route ash_walk
+name A Short Walk in the Ash
+says Your first loop beyond the fence. The brochure says "rustic".
+km 8
+agility 24
+seals 1
+hour dawn
+lap north_gate rat_hill ditch ash_mid ruins graveyard mages edgeville edgeville_bridge ditch rat_hill
+both
+hill 18 30 3 5 4 The brochure
+foe 38 skeleton
+foe 64 bear
+sprint 92 Back inside
+finds ore herb
+
+route pilgrim
+name The Pilgrim's Regret
+says Five small hills, one for each sin you'll admit to. The sixth is a surprise.
+km 12
+agility 28
+hour dawn
+lap church museum bank_east smithy square south_gate stones farm farmhouse mine_east meadow crossroads altar sawmill inn rat_hill north_gate
+both
+hill 6 14 4 6 Pride
+hill 20 28 5 6 Greed
+hill 35 43 4 7 The second breakfast
+hill 50 58 6 5 What you said about your friend
+hill 65 73 5 8 That other thing
+hill 88 94 8 9 The surprise
+steady 75 86 Repent evenly
+finds herb raw
+first big_bones 6
+
+route manor_visit
+name Slightly Haunted
+says To the manor fence, a good look, and back rather faster. The ghosts say you are welcome. That is the problem.
+km 6
+agility 30
+hour night
+lap south_gate guild mine_west manor mine_west bridge_s guild
+3x steady 20 44 Act alive
+3x sprint 56 It said hello
+foe 48 ghost
+foe 83 zombie
+finds herb rune
+
+route spring_classic
+name The Spring Classic
+says Mud, cobbles and men who shout in the rain. You will find mud in places by Thursday.
+km 18
+agility 32
+hour dawn
+lap west_gate woods west_gate bank_west square south_gate stones farm farmhouse pond unicorn_meadow mine_east meadow crossroads east_gate bank_east smithy square bank_west
+wind 4 west
+3x mud 30 48 The ploughed bit
+3x grind 32 46 Stay seated, stay upright
+3x hill 62 74 5 8 The wall with the crowd on it
+3x sprint 92 For the cheese
+finds log raw
+
+route five_sisters
+name The Five Sisters
+says One hill, five times. Each sister is sure that she is the difficult one.
+km 13
+agility 36
+lap crossroads altar sawmill inn rat_hill north_gate church museum bank_east east_gate
+both
+5x hill 12 62 4 6 7 One of the sisters
+5x hill 66 88 -4 The other side of her
+finds rune
+
+route every_street
+name Every Single Street
+says All of it, including the bits that are just somebody's garden. They wave. It isn't a friendly wave.
+km 15
+agility 39
+seals 1
+lap square palace museum church north_gate rat_hill inn sawmill fort_s fort fort_n red_wood far_end lava_foot lava_w ash_mid ditch edgeville_bridge edgeville edgeville_road barbarians lum_bridge woods west_gate cooks exchange_gate west_gate bank_west square south_gate guild mine_west bridge_s guild south_gate stones farm farmhouse pond unicorn_meadow mine_east meadow arch dig_s dig crossroads altar crossroads east_gate runes alley runes bank_east smithy
+hill 30 38 4 6 5 The scenic part
+4x sprint 97 Wave back
+4x steady 30 55 Keep off the grass
+finds log ore herb fish
+
+route headwind
+name The Headwind Society
+says A club for people who like it when the wind is against them. Dues are paid in advance, by you.
+km 22
+agility 41
+hour dusk
+lap meadow mine_east stones south_gate square smithy bank_east museum church north_gate rat_hill inn sawmill altar crossroads
+both
+wind 7 north
+2x spin 12 22 Small gear, small talk
+2x steady 40 62 Society pace
+2x sprint 95 Any other business
+finds herb fish
+
+route floor_lava
+name The Floor Is Lava
+says Round and round the lava. It is not a metaphor. Somebody checked, and we divided up their things.
+km 8
+agility 44
+seals 2
+lap ash_mid lava_w lava_foot
+both
+4x sprint 20 Hot
+4x sprint 55 Still hot
+4x hill 66 84 5 7 The edge of it
+foe 47 hill_giant
+finds ore rune
+
+route graveyard_shift
+name The Graveyard Shift
+says Night, ash, and staff who never clock out. Overtime is unpaid and so is dying.
+km 14
+agility 46
+seals 2
+hour night
+lap ditch ash_mid ruins graveyard bears ponds lava_w ash_mid
+both
+hill 8 24 5 6 7 Stairs for the dead
+hill 55 70 6 8 Stairs for the recently dead
+foe 30 skeleton
+foe 48 zombie
+foe 78 ghost
+sprint 96 Clock out
+finds rune ore
+
+route fort_nightly
+name Fort Nightly
+says In by the south gate, out by the north, round again. Whoever built the walls forgot to say who's inside.
+km 12
+agility 49
+seals 2
+hour dusk
+lap sawmill fort_s fort fort_n lava_foot ash_mid ditch rat_hill inn
+both
+3x hill 24 40 5 6 8 The siege ramp
+3x grind 48 60 Push the gate
+foe 36 skeleton
+foe 70 black_knight
+3x sprint 93 Before it shuts
+finds ore fish
+
+route stolen_goods
+name Stolen Goods
+says The cart is full, the owner is awake, and the horse again pretended to be ill.
+km 20
+agility 52
+seals 2
+hour night
+lap square smithy bank_east museum church north_gate rat_hill ditch ash_mid ruins graveyard mages edgeville edgeville_bridge outlaws cooks west_gate bank_west
+both
+cart 0 55 80 A cart nobody asks about
+grind 8 20 Quietly, and in a big gear
+foe 40 thug
+foe 62 black_knight
+spin 66 80 Without the cart
+2x sprint 97 Act natural
+finds ore herb
+
+route ghost_shore
+name Weekend at the Ghost Shore
+says Sea view, private beach, previous guests still there. Two stars.
+km 16
+agility 56
+seals 3
+hour dawn
+lap fort_s fort fort_n red_wood lake red_wood far_end lava_foot fort_n fort
+wind 6 east
+2x hill 10 30 5 7 6 No lift in the building
+2x steady 40 55 Sea air
+foe 34 ghost
+foe 84 ghost
+2x sprint 96 Late check-out
+finds fish herb
+
+route sold_mountain
+name The Mountain They Sold
+says There was a mountain here. The council sold the rock and kept the height. It has to go somewhere, so: you.
+km 15
+agility 60
+seals 3
+lap ponds pillars hill unicorns bears
+hill 8 78 5 6 7 6 8 7 9 The mountain
+hill 80 96 -4 -5 -3 The only good part
+steady 1 7 Enjoy it while it's flat
+finds ore rune
+first scroll2 1
+
+route grand_tour
+name The Grand Tour
+says Everything there is, one after the other, for about two hours. Pack a sandwich. Pack two.
+km 32
+agility 68
+seals 4
+lap square south_gate stones farm farmhouse pond unicorn_meadow mine_east meadow arch dig_s dig crossroads altar sawmill inn rat_hill north_gate church museum bank_east smithy
+lap square bank_west west_gate woods lum_bridge barbarians edgeville_road edgeville edgeville_bridge outlaws cooks exchange_gate west_gate bank_west
+lap square smithy bank_east museum church north_gate rat_hill ditch ash_mid lava_w ponds pillars hill unicorns bears graveyard mages edgeville edgeville_bridge outlaws cooks west_gate bank_west
+wind 4 west
+hill 12 19 4 6 5 The one in the morning
+hill 40 50 4 5 7 The one with the view
+hill 76 82 7 9 The one you were warned about
+mud 26 32 Somebody's field
+4x steady 2 8 Eat something
+4x sprint 98 For the photographers
+foe 60 bear
+foe 90 black_knight
+finds log ore herb fish
+first scroll2 2
+
+route hell_north
+name The Hell of the North Gate
+says Hours of what the others left out. The road is bad, the wind is worse, and you signed something.
+km 42
+agility 78
+seals 5
+hour dawn
+lap north_gate rat_hill ditch ash_mid ruins graveyard bears unicorns hill pillars ponds lava_w lava_foot far_end red_wood fort_n fort fort_s sawmill inn rat_hill
+lap north_gate rat_hill inn sawmill fort_s fort fort_n lava_foot ash_mid ditch rat_hill
+wind 6 north
+6x mud 14 26 More of the bad road
+6x hill 44 55 4 7 5 It was in the small print
+3x grind 5 12 Read it slowly
+6x sprint 97 Sign here
+foe 35 ghost
+foe 65 black_knight
+foe 88 hill_giant
+finds ore rune raw
+first scroll3 1
+
+route unreasonable
+name The Unreasonable One
+says A hundred kilometres. You may stop and come back tomorrow. It won't have moved, and it won't have forgiven you.
+km 100
+agility 88
+seals 6
+lap square south_gate stones farm farmhouse mine_east meadow arch dig_s dig crossroads east_gate runes alley south_gate
+lap square smithy bank_east museum church north_gate rat_hill inn sawmill altar crossroads east_gate bank_east smithy
+lap square bank_west west_gate woods lum_bridge barbarians edgeville_road edgeville mages graveyard bears unicorns hill pillars ponds lava_w lava_foot far_end red_wood fort_n fort fort_s sawmill inn rat_hill north_gate church museum bank_east smithy
+wind 5 west
+10x hill 22 38 3 5 4 Another reason to stop
+10x hill 44 58 -3 -2 A reason to go on
+10x steady 72 92 Think about your choices
+finds log ore herb fish raw rune
+first cape_carpet 1

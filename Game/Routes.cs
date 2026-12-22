@@ -207,13 +207,15 @@ public sealed class Track
     /// <summary>What the legs feel: on a hill of the route just what it says, whatever the land does there; elsewhere the land.</summary>
     float Felt(float metres, float ground)
     {
-        ground = MathF.Min(ground, Most);
+        ground = Math.Clamp(ground, -Most, Most);
         if (On(Lies.Hill, metres) is null) return ground * Share; float h = Hill(metres), edge = MathF.Min(1, MathF.Abs(h) / 0.02f); return h + ground * Share * (1 - edge);
     }
     /// <summary>The land, a cart and the wind together never feel steeper than this. Only a route's own hill may.</summary>
-    const float Most = 0.09f;
+    public const float Most = 0.09f;
     /// <summary>The land's own slope in the direction ridden.</summary>
-    public float Ground(float metres) { var (_, a) = At(metres); return a.Y / MathF.Max(0.2f, MathF.Sqrt(a.X * a.X + a.Z * a.Z)); }
+    public float Ground(float metres) { metres = Math.Clamp(metres, 0, Length); var l = Legs[LegAt(metres)]; var road = _roads.All[l.Road]; float along = (metres - l.Start) * Play.Pace; return l.Forward ? road.Slope(along) : -road.Slope(road.Length - along); }
+    /// <summary>Metres to either side of the middle in which one can ride there.</summary>
+    public float Room(float metres) => _roads.All[Legs[LegAt(Math.Clamp(metres, 0, Length))].Road].Room;
     public float Slope(float metres) => Felt(metres, Ground(metres));
     public float Cart(float metres) => On(Lies.Cart, metres)?.Much[0] ?? 0;
     /// <summary>Metres a second in the face, below 0 from behind.</summary>
@@ -259,7 +261,7 @@ public sealed class Forecast
         while (m < t.Length && s < 86400)
         {
             var (at, ahead) = t.At(m);
-            v = legs.Step(v, dt, effort, t.Feels(m, ahead.Y / MathF.Max(0.2f, MathF.Sqrt(ahead.X * ahead.X + ahead.Z * ahead.Z)), ahead, Track.Under(roads, at), v, legs.Mass, 0)); s += dt; m += v * dt * legs.Roll;
+            v = legs.Step(v, dt, effort, t.Feels(m, t.Ground(m), ahead, Track.Under(roads, at), v, legs.Mass, 0)); s += dt; m += v * dt * legs.Roll;
             if (v < 0.05f) throw new InvalidOperationException($"{t.Route.Id}: nobody gets past {m:0} m like this");
             if (++n % 4 == 0) _way.Add((s, MathF.Min(m, t.Length)));
         }

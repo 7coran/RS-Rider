@@ -22,6 +22,15 @@ public sealed class Road(int from, int to, float wide, Vector3[] points)
         float part = (along - _along[i - 1]) / MathF.Max(_along[i] - _along[i - 1], 1e-4f);
         return (Vector3.Lerp(Points[i - 1], Points[i], part), Vector3.Normalize(Points[i] - Points[i - 1]));
     }
+    /// <summary>Metres to either side of the middle in which one can ride.</summary>
+    public float Room => MathF.Max(0, Wide / 2 - 0.6f);
+    /// <summary>How steep it is forwards, over the length of a few bikes: single stones and steps are not for the legs.</summary>
+    public float Slope(float along)
+    {
+        float from = MathF.Max(0, along - Even), to = MathF.Min(Length, along + Even), up = Where(to).At.Y - Where(from).At.Y, far = to - from;
+        return up / MathF.Sqrt(MathF.Max(far * far - up * up, 0.04f));
+    }
+    const float Even = 6;
 }
 
 /// <summary>
@@ -121,6 +130,8 @@ public sealed class Riding
     /// <summary>Metres before a junction in which a hand is listened to on a route, and how many of them it has to be held for.</summary>
     public const float Choosing = 18, Held = 12;
     float _held;
+    /// <summary>-1 or 1 when something worth steering for lies on that side just ahead: a hand that way is after it, and doesn't mean to leave the route.</summary>
+    public int Lure;
     /// <summary>How far a hand has gone in leaving the route, 0 to 1.</summary>
     public float Leaving => Planned == null ? 0 : MathF.Min(1, _held / Held);
     public int Node => Forward ? _roads.All[Road].To : _roads.All[Road].From;
@@ -173,7 +184,7 @@ public sealed class Riding
         var road = _roads.All[Road];
         ToNext = Forward ? road.Length - Along : Along;
         if (ToNext > (Planned == null ? 45 : Choosing)) (_wish, _held) = (0, 0);
-        else if (MathF.Abs(steer) > 0.5f) { if ((_held += metres) >= (Planned == null ? 0 : Held)) _wish = Math.Sign(steer); }
+        else if (MathF.Abs(steer) > 0.5f && (Planned == null || Math.Sign(steer) != Lure)) { if ((_held += metres) >= (Planned == null ? 0 : Held)) _wish = Math.Sign(steer); }
         else _held = 0;
         // straight on or towards the goal, unless a hand says otherwise
         Next = _wish < 0 ? ways[0] : _wish > 0 ? ways[^1] : Planned is { } plan && Array.FindIndex(ways, w => w.Road == plan.Road && w.Forward == plan.Forward) is >= 0 and var there ? ways[there] : Goal != null ? ways.MinBy(Left) : ways.MinBy(w => MathF.Abs(w.Angle));
@@ -186,7 +197,7 @@ public sealed class Riding
             Along = Forward ? over : road.Length - over;
             _wish = 0;
         }
-        float half = road.Wide / 2 - 0.6f;
+        float half = road.Room;
         Across = Math.Clamp(Across + steer * 3.2f * dt * MathF.Min(1, metres / MathF.Max(dt, 1e-3f) / 2), -half, half);
         if (MathF.Abs(steer) < 0.1f) Across += (MathF.Min(1.1f, half) - Across) * dt * 0.25f;
         var (at, ahead) = road.Where(Along); if (!Forward) ahead = -ahead;
@@ -194,7 +205,7 @@ public sealed class Riding
         if (_first) _yaw = yaw; else _yaw += turn * MathF.Min(1, dt * 5);
         _first = false;
         Lean += (Math.Clamp(turn * 0.5f + steer * 0.22f, -0.45f, 0.45f) - Lean) * MathF.Min(1, dt * 4);
-        Slope += (ahead.Y / MathF.Max(0.2f, MathF.Sqrt(ahead.X * ahead.X + ahead.Z * ahead.Z)) - Slope) * MathF.Min(1, dt * 2);
+        Slope += (road.Slope(Along) * (Forward ? 1 : -1) - Slope) * MathF.Min(1, dt * 2);
         Ahead = new(MathF.Sin(_yaw), 0, MathF.Cos(_yaw));
         var to = at + new Vector3(ahead.Z, 0, -ahead.X) * Across;
         At = Vector3.Distance(At, to) > 30 || metres == 0 ? to : Vector3.Lerp(At, to, MathF.Min(1, dt * 12));

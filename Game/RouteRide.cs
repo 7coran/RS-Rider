@@ -103,7 +103,7 @@ public sealed class RouteRide
         {
             float at = (i + 0.2f + 0.6f * Roll()) * Track.Length / n, side = Roll() < 0.65f ? -1.2f : 1.2f;
             // not right before a junction: leaning there means turning off
-            var leg = Track.Legs[Track.LegAt(at)]; float room = MathF.Min(Riding.Choosing / Play.Pace + 4, (leg.End - leg.Start) * 0.6f); at = MathF.Min(at, leg.End - room);
+            var leg = Track.Legs[Track.LegAt(at)]; float room = MathF.Min(Riding.Choosing / Play.Pace + 4, (leg.End - leg.Start) * 0.6f); at = MathF.Min(at, leg.End - room); side = Math.Clamp(side, -Track.Room(at), Track.Room(at));
             bool thing = r.Finds.Length > 0 && Roll() < 0.3f; int count = Math.Max(1, _purse / n);
             Finds[i] = thing ? new(at, side, r.Finds[(int)(Roll() * r.Finds.Length) % r.Finds.Length] + r.Tier, 1 + (int)(Roll() * 2)) : new(at, side, "coins", count);
         }
@@ -128,7 +128,7 @@ public sealed class RouteRide
     public BikeAsk Feels(Surface surface, float draft, float load)
     {
         var r = _play.Riding; float mass = _legs.Mass;
-        var ask = Now == Stage.On ? Track!.Feels(Metres, r.Slope, r.Ahead, surface, _play.Speed, mass, draft) : BikeAsk.Road(r.Slope, surface, draft);
+        var ask = Now == Stage.On ? Track!.Feels(Metres, r.Slope, r.Ahead, surface, _play.Speed, mass, draft) : BikeAsk.Road(Math.Clamp(r.Slope, -Rider.Game.Track.Most, Rider.Game.Track.Most), surface, draft);
         return load > 0 ? ask with { ExtraSlope = ask.ExtraSlope + load } : ask;
     }
     /// <summary>What the slope here is more than the land shows: the part that is only in the legs.</summary>
@@ -260,7 +260,8 @@ public sealed class RouteRide
         while (_nextFind < Finds.Length && Metres >= Finds[_nextFind].At)
         {
             var f = Finds[_nextFind++];
-            if (MathF.Abs(_play.Riding.Across - f.Across) > 0.8f) continue;
+            float room = Track!.Room(f.At); // on a path nobody can swerve on, every bag is in the way
+            if (room > 0.3f && MathF.Abs(_play.Riding.Across - f.Across) > MathF.Min(0.8f, room)) continue;
             // straight to the bank: a bag that grows would make every lap slower than the one before
             Hero.Add(_play.Hero.Bank, f.Item, f.Count); Found++; _play.Note($"+{f.Count} {Items.Of(f.Item).Name}"); _play.Cheer();
         }
@@ -295,7 +296,7 @@ public sealed class RouteRide
     /// <summary>Tells the bike which way to go: along the route, back to it, or to the detour.</summary>
     public void Steer()
     {
-        var r = _play.Riding;
+        var r = _play.Riding; r.Lure = 0; foreach (var f in Ahead(45)) { r.Lure = MathF.Sign(f.Across); break; }
         if (Now == Stage.None) { r.Planned = null; return; }
         if (Detour != null) { (r.Planned, r.Goal) = (null, _play.Far(Detour)); return; }
         if (Now == Stage.On) { (r.Planned, r.Goal) = (_leg + 1 < Track!.Legs.Length ? new Turn(Track.Legs[_leg + 1].Road, Track.Legs[_leg + 1].Forward, 0) : null, null); return; }

@@ -28,7 +28,7 @@ public sealed class RouteRobot : IBody
         else
         {
             // people push a little more uphill and rest going down
-            want *= 1 + Math.Clamp(r.Slope * 2.5f, -0.3f, 0.2f);
+            if (Environment.GetEnvironmentVariable("NOPUSH") == null) want *= 1 + Math.Clamp(r.Slope * 2.5f, -0.3f, 0.2f);
             if (r.Asking != _asked) { _asked = r.Asking; _heeds = _dice.NextDouble() < _who.Care; }
             if (r.Asking >= 0 && _heeds)
                 switch (r.Track!.Asks[r.Asking].Part.What)
@@ -38,7 +38,7 @@ public sealed class RouteRobot : IBody
                     case Lies.Grind: (_legs.From, _legs.To, knees) = (58, 68, 0.7f); want = MathF.Max(want, 0.76f); break;
                     case Lies.Steady: want = Math.Clamp(want, 0.68f, 0.75f); break;
                 }
-            foreach (var b in r.Ahead(28)) if (b.Across < 0 && _who.Care > 0.5f) { _steer = p.Riding.Across > b.Across + 0.3f ? -0.8f : 0; break; }
+            foreach (var b in r.Ahead(28)) if (b.Across < 0 && _who.Care > 0.5f) { _steer = p.Riding.Across > b.Across + 0.2f ? -0.8f : 0; break; }
             if (p.Offer?.StartsWith("Detour") == true && Detours) p.Bike.Press(Press.Ok);
             if (Turns.TryPeek(out double t) && r.Now == RouteRide.Stage.On && r.Clock > t) { Turns.Dequeue(); p.Bike.Press(Press.UTurn); _around = p.Time; }
             if (Strays.TryPeek(out double s) && r.Now == RouteRide.Stage.On && r.Clock > s) { Strays.Dequeue(); _strayUntil = p.Time + 30; }
@@ -129,7 +129,7 @@ public static class RouteTrial
 
             // with quests open, so that somebody nearby wants something
             (play, legs) = Game(args, who, 10, 0); robot = new(play, legs, who, 6) { Detours = true }; play.Routes.Begin(play.Routes.All.First(r => r.Id == "long_nothing")); int detours = 0, steps = 0; bool on = false;
-            there = Ride(play, robot, 7200, () => { bool now = play.Routes.Detour != null; if (now && !on) detours++; on = now; }); steps = play.Hero.Quests.Count;
+            there = Ride(play, robot, 7200, () => { bool now = play.Routes.Detour != null; if (now && !on) detours++; on = now; }); steps = play.Hero.Quests.Count; if (!there) Console.WriteLine($"stuck: {play.Routes.Now} {play.Routes.Metres:0} m, detour to {play.Routes.Detour?.Id}, wants {play.Goal?.Id} ({play.GoalText}), {play.Game.Doing}, says {play.Said}, {play.Choices.Length} choices, road {play.Roads.All[play.Riding.Road].From}-{play.Roads.All[play.Riding.Road].To}, {play.Speed:0.0} m/s");
             Good($"{detours} detours taken, {steps} quests begun on the way, and the route was finished", there && detours > 0 && steps > 0);
 
             (play, legs) = Game(args, who, 10, 0, save); robot = new(play, legs, who, 7); foreach (var q in play.Game.Journal.All.Keys) play.Hero.Quests[q] = -1; var stairs = play.Routes.All.First(r => r.Id == "tax_stairs"); play.Routes.Begin(stairs);
