@@ -97,7 +97,7 @@ sealed class View
         float back = g.Fight != null ? 5.2f : g.Doing == Doing.Hunted ? 6 : 4.4f + p.Speed * 0.05f, swing = _side * (1.9f + 0.25f * MathF.Sin((float)p.Time * 0.12f));
         var way = Vector3.Normalize(ahead * MathF.Cos(swing) + right * MathF.Sin(swing));
         // at work the eye goes round until what is worked at lies behind the rider: the pit, the furnace, the man with the pestle
-        if (_town != null && g.Work != null && p.Here is { } work && _town.Beside(work).At - r.At is var there && new Vector2(there.X, there.Z).LengthSquared() > 4)
+        if (_town != null && g.Work != null && p.Bench is { } work && _town.Beside(work).At - r.At is var there && new Vector2(there.X, there.Z).LengthSquared() > 4)
         {
             there = Vector3.Normalize(there with { Y = 0 }); var aside = new Vector3(there.Z, 0, -there.X) * (Vector3.Dot(new(there.Z, 0, -there.X), ahead) < 0 ? 1 : -1);
             _toWork = Vector3.Normalize(there * 0.86f + aside * (0.5f + 0.12f * MathF.Sin((float)p.Time * 0.12f)));
@@ -173,10 +173,11 @@ sealed class View
         }
     }
     /// <summary>One picture from anywhere, of the place without the screen.</summary>
+    bool _looked;
     public byte[] From(Vector3 eye, Vector3 look)
     {
         _town?.Folk.Begin(); _boxes.Begin(); if (_town != null) Rider(_play.Riding.Yaw, 0.02f); _boxes.End(); _town?.Folk.End(eye, 0.02f); _hours.Frame(Hour.Day, _play.Riding.At, _play.Riding.Ahead, 1 / 60f, true);
-        var way = _way with { Interface = false, Fine = false, KeepSun = true }; _eye = Renderer.Camera(eye, look - eye, 60, 0.15f, (float)_play.Time); _renderer.Cut(); _renderer.Load(_eye, way, 60);
+        var way = _way with { Interface = false, Fine = false, KeepSun = true }; _eye = Renderer.Camera(eye, look - eye, 60, 0.15f, (float)_play.Time); _renderer.Cut(); _renderer.Load(_eye, way, _looked ? 14 : 50); _looked = true;
         for (int i = 0; i < 3; i++) _renderer.Draw(_eye, way, null);
         return Picture();
     }

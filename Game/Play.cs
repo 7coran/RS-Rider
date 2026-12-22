@@ -29,6 +29,8 @@ public sealed partial class Play
     /// <summary>What the OK button does now, or null.</summary>
     public string? Offer { get; private set; }
     public Spot? Here { get; private set; }
+    /// <summary>Where the work that is going on was begun.</summary>
+    public Spot? Bench { get; private set; }
     /// <summary>Where the short goal at the top sends the rider, or null.</summary>
     public Spot? Goal { get; private set; }
     public string GoalName = "", GoalText = "";
@@ -83,6 +85,8 @@ public sealed partial class Play
         Bike.Ask(ask);
         // whoever turns the pedals gets somewhere, however tired and however steep
         Speed = stands ? MathF.Max(0, Speed - dt * 6) : MathF.Max(Moves(dt), Now.Pedalling && Now.Brake < 0.1f ? 1.4f : 0);
+        // the sign shows early enough to stop for it, so the first pushes carry the rider right up to the rocks
+        if (Game.Work != null && Bench is { } bench && Now.Pedalling && Vector3.Distance(bench.At, Riding.At) is > 3 and var left && Vector3.Dot(bench.At - Riding.At, Riding.Ahead) > 0.5f * left) Speed = MathF.Max(Speed, MathF.Min(4, left - 2));
         float metres = Speed * dt * Hero.Roll, y = Riding.At.Y;
         Turned += Now.Cadence / 60 * MathF.Tau * dt; Wheel += (stands ? Now.Cadence / 60 * 2.6f : Speed / 2.1f) * MathF.Tau * dt;
         Riding.Move(metres * Pace, Choices.Length > 0 || Menu.Shown || Sheet ? 0 : Now.Steer, dt);
@@ -233,6 +237,7 @@ public sealed partial class Play
         if (_again is { } f && Time < _againUntil) { _againUntil = 0; Game.Begin(f); FoeAt = 14; return; }
         if (_detour) { Routes.TakeDetour(); return; }
         if (Here is not { } s) return;
+        Bench = s;
         switch (s.Kind)
         {
             case "talk": Meet(s); _left = s; break;
