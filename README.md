@@ -1,4 +1,4 @@
-# Trainer rides
+# RS Rider
 
 Ride a bike on a smart trainer through 3D worlds, with free steering. Pedalling sets the speed, and hills change the resistance.
 
