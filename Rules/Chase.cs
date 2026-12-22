@@ -3,10 +3,11 @@ namespace Rider.Rules;
 /// <summary>Somebody is after the rider, or runs from them. Decided by effort against theirs, so a hill or strong legs make it no easier.</summary>
 /// <param name="strength">What they ride at, as an effort.</param>
 /// <param name="load">0 to 1, how full the bike is.</param>
-public sealed class Chase(float strength, float load, bool hunted = true)
+/// <param name="lead">Metres more to begin with, for whoever knows how to leave.</param>
+public sealed class Chase(float strength, float load, bool hunted = true, float lead = 0)
 {
     /// <summary>Metres between the two.</summary>
-    public float Gap = hunted ? 32 : 28;
+    public float Gap = hunted ? 32 + lead : 28;
     public float Time;
     public const float Away = 65, Most = 75;
     /// <summary>Null while it goes on; then whether the rider had their way.</summary>

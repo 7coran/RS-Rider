@@ -12,7 +12,7 @@ public sealed record Table(string Foe, float Purse, Drop[] Often, Drop[] Seldom,
 
 public static class Drops
 {
-    public const int Now = 5;
+    public const int Now = 4;
 
     static Table Of(string foe, float purse, Drop[] often, Drop[] seldom, string rare, int oneIn) => new(foe, purse, often, seldom, rare, null, oneIn);
     static Table Of(string foe, float purse, Drop[] often, Drop[] seldom, Gear rare, int oneIn) => new(foe, purse, often, seldom, null, rare, oneIn);

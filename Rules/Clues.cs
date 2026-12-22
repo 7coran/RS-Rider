@@ -79,7 +79,7 @@ public sealed class Clues
         return new(kind, steps);
     }
 
-    static readonly string[][] s_looks = [["hat_cone", "bell_goat", "flag_white"], ["hat_shower", "bell_duck", "cape_curtain"], ["hat_colander", "flag_pants", "bell_church"], ["cape_carpet", "hat_crown", "flag_finish"]];
+    public static readonly string[][] Looks = [["hat_cone", "bell_goat", "flag_white"], ["hat_shower", "bell_duck", "cape_curtain"], ["hat_colander", "flag_pants", "bell_church"], ["cape_carpet", "hat_crown", "flag_finish"]];
     /// <summary>One casket in this many holds something to be seen in.</summary>
     public const int LookIn = 5;
 
@@ -91,7 +91,7 @@ public sealed class Clues
         List<(string, int)> got = [("coins", (int)(worth * (15 + 25 * roll())))];
         (string, int)[] table = [("bar" + n, 6), ("log" + n, 14), ("rune" + n, 60), ("herb" + n, 5), ("potion" + n, 2), ("dish" + n, 8), ("arrow" + n, 100), ("hide" + n, 10), ("essence", 60), (t < 4 ? "big_bones" : "dragon_bones", 5)];
         for (int i = 0; i < 2 + kind / 2; i++) got.Add(table[(int)(roll() * table.Length) % table.Length]);
-        if (roll() < 1f / LookIn) got.Add((s_looks[kind][(int)(roll() * 3) % 3], 1));
+        if (roll() < 1f / LookIn) got.Add((Looks[kind][(int)(roll() * 3) % 3], 1));
         return got;
     }
 }

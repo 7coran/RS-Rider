@@ -81,8 +81,24 @@ public static class Ways
     /// <summary>Short pinches out of an even stir.</summary>
     public static readonly Way Brew = new(Skill.Herblore, "The stir", "Stir evenly. A quick pinch when it bubbles, then let it settle.",
         [new(24, 0.66f, 0.84f, 78, 98, "Stir"), new(6, 0.95f, 1.35f, 0, 0, "Pinch"), new(15, 0.42f, 0.66f, 0, 0, "Let it settle")]);
-    public static readonly Way[] All = [Mine, Chop, Smith, Cook, Craft, Haul, Pray, Steal, Fish, Burn, Shave, Brew];
+    /// <summary>Half a minute and the seed is in.</summary>
+    public static readonly Way Sow = new(Skill.Farming, "The furrow", "Dig in slow and heavy, rake it easy, stamp it down.",
+        [new(12, 0.80f, 1.00f, 50, 74, "Dig in", "Knees up"), new(10, 0.45f, 0.70f, 0, 0, "Rake it"), new(8, 0.90f, 1.15f, 0, 0, "Stamp it down")],
+        "Knees up to dig, easy to rake, then stamp it down.");
+    /// <summary>Bent over, quick, and then the back wants a word.</summary>
+    public static readonly Way Reap = new(Skill.Farming, "The harvest", "Pick quickly with light legs, carry it over, stretch your back.",
+        [new(16, 0.55f, 0.80f, 90, 112, "Pick, pick, pick", "Quick feet"), new(10, 0.80f, 0.98f, 0, 0, "Carry it over"), new(10, 0.35f, 0.62f, 0, 0, "Stretch your back")],
+        "Pick with quick feet, carry it over, stretch your back.");
+    /// <summary>What a hunt mostly is. The real one follows the prey: <see cref="Hunt"/>.</summary>
+    public static readonly Way Track = new(Skill.Hunter, "The breakaway", "Get up to it, sit in its shadow until it tires, then sprint.",
+        [new(16, 0.88f, 1.06f, 0, 0, "Close in"), new(30, 0.65f, 0.80f, 0, 0, "Stay behind it"), new(4, 1.10f, 1.50f, 0, 0, "Now! Sprint"), new(18, 0.35f, 0.65f, 0, 0, "Let it breathe")]);
+    /// <summary>Up with the beam, nail it before it slips, look at it from a distance.</summary>
+    public static readonly Way Raise = new(Skill.Construction, "The barn raising", "Lift it slow and heavy, nail it quickly, step back and look.",
+        [new(18, 0.76f, 0.96f, 50, 74, "Lift", "Knees up"), new(10, 0.80f, 1.02f, 90, 112, "Nail it", "Quick feet"), new(20, 0.40f, 0.66f, 0, 0, "Step back, look")],
+        "Knees up to lift, quick feet to nail, step back and look.");
+    public static readonly Way[] All = [Mine, Chop, Smith, Cook, Craft, Haul, Pray, Steal, Fish, Burn, Shave, Brew, Sow, Reap, Track, Raise];
     public static Way Of(Skill s) => All.First(w => w.Skill == s);
+    public static Way Of(Job j) => j.Id.StartsWith("reap") ? Reap : Of(j.Skill);
 }
 
 /// <summary>Something to work at. What goes in and comes out are items of <see cref="Items"/>.</summary>
@@ -104,7 +120,8 @@ public sealed class Work(Job job, Way way, float hard = 1, int own = 0)
     public static float Rate(float worth, float groove) => worth * (0.8f + 0.6f * groove);
 
     /// <summary>True when one piece is finished.</summary>
-    public bool Step(in Pedal p, float worth, bool supplied = true)
+    /// <param name="quick">Practised hands make more pieces of the same work, but learn no more from it.</param>
+    public bool Step(in Pedal p, float worth, bool supplied = true, float quick = 1)
     {
         const float dt = Ride.Dt;
         if (p.Effort < 0.05f) { Groove = MathF.Max(0, Groove - dt / 30); In = false; return false; }     // standing still stops the clock too
@@ -116,7 +133,7 @@ public sealed class Work(Job job, Way way, float hard = 1, int own = 0)
         if (!supplied) return false;
         float rate = Rate(worth, Groove);
         Points += _pays / 60 * rate * dt;
-        Done += rate * dt / Job.Each;
+        Done += rate * quick * dt / Job.Each;
         if (Done < 1) return false;
         Done -= 1; Made++;
         return true;

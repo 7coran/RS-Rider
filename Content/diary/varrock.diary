@@ -1,0 +1,46 @@
+# The city. One errand a line: id deed what [count] what the rider reads (16 words at most). Never change an id, saves keep them.
+name Varrock
+
+easy Local Nuisance
+gives Room 0.5
+rats kill rat 10 Kill ten giant rats. It's a housing policy.
+square ride square 3 Cross the square three times without buying anything.
+cakes hold Thieving 60 Steal for a minute. The stall is insured. The stallholder isn't.
+bread make food0 5 Cook five bits of meat. Serve them to nobody you like.
+pray hold Prayer 60 Pray for a minute. Ask for legs.
+walls ride west_wall Look at the west wall. That was the whole attraction.
+mugger kill thug 5 Mug five muggers. Leave a review.
+hill climb any 50 Climb 50 metres. The city calls it a district.
+
+medium Known to the Guards
+gives Bites 1
+guards kill guard 25 Beat 25 guards. They signed up for this. For the dental.
+gates ride south_gate 5 Go through the south gate five times. Nod. Every time.
+palace ride palace 5 Visit the palace five times. They'll start counting spoons.
+wizards kill dark_wizard 25 Interrupt 25 dark wizards mid-sentence.
+toll kill gate1 Beat the Toll Collector. No receipt.
+thief level Thieving 20 Thieving 20. Call it a side income.
+questing quests any 5 Five quest points. People have begun to ask for you by smell.
+clue casket any 1 Follow one scroll all the way to the box.
+
+hard Honorary Citizen, Pending
+gives Coins 0.05
+church hold Prayer 1200 Twenty minutes of prayer. Somebody up there has muted you.
+reginald kill gate2 3 Overtake Sir Reginald three times. Say nothing. Smile.
+curator kill gate4 Beat the Curator. Exit through the gift shop.
+trophy room trophies 3 Hang three grades of heads. Guests will ask to sit elsewhere.
+climber climb any 5000 Climb 5000 metres. That's half an Everest, minus the frostbite and the influencers.
+caskets casket any 10 Open ten caskets. Hope is a renewable resource.
+pockets level Thieving 50 Thieving 50. Whole streets now walk with their hands in their pockets.
+quester quests any 15 Fifteen quest points. You've listened to so many people.
+
+elite The Reason for the Statue
+gives Rest 5
+landlady kill gate5 5 Beat the Landlady five times. The deposit is not coming back.
+headwind kill gate8 Beat the Headwind. It was always personal.
+combat level Defence 80 Defence 80. Insults now arrive pre-dented.
+house room hearth 8 Finish the hearth. Sit down. That's an errand too.
+cook level Cooking 75 Cooking 75. Nobody has died of it recently.
+hoard log any 250 Have 250 things in the log. Your family is worried.
+total total any 1500 Total level 1500. You could have learned the piano.
+everest climb any 20000 Climb 20,000 metres. The view from your garage never changed.

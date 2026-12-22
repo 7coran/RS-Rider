@@ -12,7 +12,7 @@ sealed class Person(string name, float usual, float care, int seed, bool feet = 
     public readonly string Name = name;
     public float Usual => usual;
     readonly Random _dice = new(seed);
-    float _effort = usual, _cadence = 85, _knees = 0.25f, _steer, _wobble;
+    float _effort = usual, _cadence = 85, _knees = 0.25f, _steer, _wobble, _band = usual;
     bool _heeds = true; double _known; object? _last;
 
     public Pedal Next(Adventure a)
@@ -37,6 +37,12 @@ sealed class Person(string name, float usual, float care, int seed, bool feet = 
                     if (_heeds && Now(a)) { if (f.Next == Blow.Ease && f.Until < Fight.Window + 0.4f) want = 0.15f; else if (f.Next == Blow.Break) want = 1.2f; else if (f.Next == Blow.SweepLeft) steer = 0.8f; else if (f.Next == Blow.SweepRight) steer = -0.8f; }
                 }
                 if (f.CanFinish && care > 0.8f) want = 1.4f;
+                break;
+            case Doing.Hunting:
+                var h = a.Hunt!; New((h.Phase, h.Call), 1.0);
+                if (_heeds && Now(a)) _band = (h.Band.Low + h.Band.High) / 2;
+                else if (!_heeds) _band = usual;
+                want = _band;
                 break;
             case Doing.Hunted: want = MathF.Max(usual, 1.02f * MathF.Min(1.08f, hard)); break;
             case Doing.Down: want = 0.4f; break;

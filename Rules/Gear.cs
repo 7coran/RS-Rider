@@ -38,8 +38,8 @@ public static class Tiers
         new(3, "Mithril", "Green dragonhide", "Mystic", "Mithril", 30),
         new(4, "Adamant", "Blue dragonhide", "Enchanted", "Adamant", 41),
         new(5, "Rune", "Red dragonhide", "Boundless", "Rune", 52),
-        new(6, "Dragon", "Black dragonhide", "Ancestral", "Dragon", 64),
-        new(7, "Hellforged", "Hellhide", "Abyssal", "Hellforged", 78),
+        new(6, "Dragon", "Black dragonhide", "Ancestral", "Dragon", 63),
+        new(7, "Hellforged", "Hellhide", "Abyssal", "Hellforged", 74),
     ];
     /// <summary>The best tier this level may wear, seals left aside.</summary>
     public static int For(int level) { int t = 0; while (t + 1 < All.Length && level >= All[t + 1].Level) t++; return t; }

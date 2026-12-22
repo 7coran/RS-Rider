@@ -10,13 +10,14 @@ public static class Save
     sealed record Kit(Slot Slot, int Tier, Style Style, bool Prize);
     sealed record File1(int Version, string Name, Dictionary<string, double> Points, SortedDictionary<string, int> Bag, SortedDictionary<string, int> Bank, List<Kit> Owned, Style Style, int Seals,
         SortedDictionary<string, int> Killed, SortedDictionary<string, int> Quests, SortedDictionary<string, int> Counts, SortedSet<string> Marks, string? Contract, int ContractLeft, double Metres, double Climbed, double Seconds, string At,
-        Stance Stance, double Warm, double BoostLeft, float Boost, Scroll? Scroll, SortedDictionary<string, int>? Bought, int BoughtIn, SortedDictionary<string, string>? Shown);
+        Stance Stance, double Warm, double BoostLeft, float Boost, Scroll? Scroll, SortedDictionary<string, int>? Bought, int BoughtIn, SortedDictionary<string, string>? Shown,
+        SortedDictionary<string, Plot>? Patches = null, SortedDictionary<string, int>? Home = null, SortedDictionary<string, int>? Laid = null, SortedSet<string>? Got = null, SortedDictionary<string, int>? Diary = null, int[]? Lamps = null, string? Called = null);
 
     public static string Text(Hero h)
     {
         string body = JsonSerializer.Serialize(new File1(Version, h.Name, Enum.GetValues<Skill>().ToDictionary(s => s.ToString(), s => h.Points[(int)s]), h.Bag, h.Bank, h.Owned.ConvertAll(g => new Kit(g.Slot, g.Tier, g.Style, g.Prize)), h.Style, h.Seals,
             h.Killed, h.Quests, h.Counts, h.Marks, h.Contract, h.ContractLeft, h.Metres, h.Climbed, h.Seconds, h.At,
-            h.Stance, h.Warm, h.BoostLeft, h.Boost, h.Scroll, h.Bought, h.BoughtIn, h.Shown));
+            h.Stance, h.Warm, h.BoostLeft, h.Boost, h.Scroll, h.Bought, h.BoughtIn, h.Shown, h.Patches, h.Home, h.Laid, h.Got, h.Diary, h.Lamps, h.Called));
         return Sum(body) + "\n" + body;
     }
     static string Sum(string body) => Convert.ToHexString(Crc32.Hash(System.Text.Encoding.UTF8.GetBytes(body)));
@@ -28,15 +29,22 @@ public static class Save
         var f = JsonSerializer.Deserialize<File1>(text[(line + 1)..]) ?? throw new InvalidDataException("The save is empty");
         if (f.Version > Version) throw new InvalidDataException($"The save is from a newer game ({f.Version})");
         var h = new Hero { Name = f.Name, Style = f.Style, Seals = f.Seals, Contract = f.Contract, ContractLeft = f.ContractLeft, Metres = f.Metres, Climbed = f.Climbed, Seconds = f.Seconds, At = f.At,
-            Stance = f.Stance, Warm = f.Warm, BoostLeft = f.BoostLeft, Boost = f.Boost, Scroll = f.Scroll, BoughtIn = f.BoughtIn };
+            Stance = f.Stance, Warm = f.Warm, BoostLeft = f.BoostLeft, Boost = f.Boost, Scroll = f.Scroll, BoughtIn = f.BoughtIn, Called = f.Called };
         h.Bag.Clear();
         // a skill or thing this game no longer knows is left out rather than losing the rider
         foreach (var (s, p) in f.Points) if (Enum.TryParse(s, out Skill skill)) h.Points[(int)skill] = p;
         foreach (var (from, to) in new[] { (f.Bag, h.Bag), (f.Bank, h.Bank) }) foreach (var (i, n) in from) if (Items.All.ContainsKey(i)) to[i] = n;
-        foreach (var (from, to) in new[] { (f.Killed, h.Killed), (f.Quests, h.Quests), (f.Counts, h.Counts), (f.Bought ?? [], h.Bought) }) foreach (var (i, n) in from) to[i] = n;
+        foreach (var (from, to) in new[] { (f.Killed, h.Killed), (f.Quests, h.Quests), (f.Counts, h.Counts), (f.Bought ?? [], h.Bought), (f.Diary ?? [], h.Diary) }) foreach (var (i, n) in from) to[i] = n;
         foreach (var (at, look) in f.Shown ?? []) if (Items.All.ContainsKey(look)) h.Shown[at] = look;
         foreach (string m in f.Marks) h.Marks.Add(m);
         foreach (var k in f.Owned) if (k.Tier < Tiers.All.Length) h.Give(new(k.Slot, k.Tier, k.Style, k.Prize));
+        foreach (var (at, plot) in f.Patches ?? []) if (plot.Tier < Tiers.All.Length) h.Patches[at] = plot;
+        foreach (var (r, g) in f.Home ?? []) if (Array.Find(Home.Rooms, x => x.Id == r) is { } room) h.Home[r] = Math.Min(g, room.Grades);
+        foreach (var (r, n) in f.Laid ?? []) if (h.Next(r) != null) h.Laid[r] = n;
+        foreach (string id in f.Got ?? []) if (Log.Knows(id)) h.Got.Add(id);
+        for (int i = 0; i < h.Lamps.Length && i < f.Lamps?.Length; i++) h.Lamps[i] = f.Lamps[i];
+        // riders from before there was a log have what they still own in it
+        h.Sweep();
         return h;
     }
 

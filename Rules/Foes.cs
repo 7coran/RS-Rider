@@ -49,13 +49,13 @@ public static class Foes
         new("gate4", "The Curator", 49, 270, 0.85f, 12, All, Style.Ranged, 4, 3, "You break it, you ARE it."),
         new("black_unicorn", "Black unicorn", 53, 75, 0.4f, 13, All, Style.Magic),
         new("hill_giant", "Hill giant", 58, 70, 0.42f, 12, All, Style.Magic),
-        new("gate5", "The Landlady", 60, 300, 0.9f, 12, All, Style.Ranged, 5, 4, "You're not getting that deposit back."),
+        new("gate5", "The Landlady", 61, 300, 0.9f, 12, All, Style.Ranged, 5, 4, "You're not getting that deposit back."),
         new("dark_mage", "Mage of the pit", 65, 80, 0.42f, 12, All, Style.Ranged),
         new("champion", "Skeleton champion", 70, 90, 0.45f, 12, All, Style.Melee),
         new("gate6", "Bruin, Off His Meds", 74, 330, 0.95f, 12, All, Style.Melee, 6, 5, "RAWR. Sorry. Reflex."),
-        new("foreman", "Giant foreman", 79, 95, 0.45f, 12, All, Style.Ranged),
-        new("gate7", "The Triplets", 84, 400, 1.06f, 11, All, Style.Ranged, 7, 6, "Mum says it's OUR turn on the bike."),
-        new("gate8", "The Headwind", 92, 440, 1.05f, 11, All, Style.Magic, 8, 7, "I have been in your face since the day you started."),
+        new("foreman", "Giant foreman", 76, 95, 0.45f, 12, All, Style.Ranged),
+        new("gate7", "The Triplets", 83, 420, 1.28f, 11, All, Style.Melee, 7, 6, "Mum says it's OUR turn on the bike."),
+        new("gate8", "The Headwind", 91, 440, 1.2f, 11, All, Style.Magic, 8, 7, "I have been in your face since the day you started."),
     ];
     static readonly Dictionary<string, Foe> s_by = List.ToDictionary(f => f.Id);
     public static Foe Of(string id) => s_by[id];

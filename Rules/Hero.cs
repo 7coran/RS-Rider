@@ -29,10 +29,26 @@ public sealed class Hero
     public Scroll? Scroll;
     /// <summary>What was bought on the Exchange in these four hours, and which four hours they are.</summary>
     public readonly SortedDictionary<string, int> Bought = []; public int BoughtIn;
-    /// <summary>What is shown off, by its place (cape, hat, bell, flag).</summary>
+    /// <summary>What grows where, by the patch's name.</summary>
+    public readonly SortedDictionary<string, Plot> Patches = [];
+    /// <summary>The house: grades by room, and how many loads lie in the grade that is being built.</summary>
+    public readonly SortedDictionary<string, int> Home = [], Laid = [];
+    /// <summary>Everything of the collection log that was ever theirs, by its entry.</summary>
+    public readonly SortedSet<string> Got = [];
+    /// <summary>Errands of the diaries: how far, or -1 for done.</summary>
+    public readonly SortedDictionary<string, int> Diary = [];
+    /// <summary>Lamps not rubbed yet, by kind.</summary>
+    public readonly int[] Lamps = new int[4];
+    /// <summary>What finished diaries give. Worked out by <see cref="Diaries.Give"/>, never saved.</summary>
+    public readonly float[] Boons = new float[Enum.GetValues<Boon>().Length];
+    /// <summary>The title they chose; without one it is the log's latest.</summary>
+    public string? Called;
+    /// <summary>What is shown off, by its place (cape, hat, bell, flag, pet).</summary>
     public readonly SortedDictionary<string, string> Shown = [];
 
-    public const double WarmMost = 1800, WarmEach = 90, BoostLasts = 600;
+    public const double WarmMost = 1800, BoostLasts = 600;
+    public const float Prayed = 0.15f;
+    public static double Warms(int firemaking) => 0.04 + firemaking * 0.0008;
 
     public Hero()
     {
@@ -41,6 +57,19 @@ public sealed class Hero
         Give(new(Slot.Frame, 0)); Give(new(Slot.Wheels, 0)); Give(new(Slot.Drivetrain, 0));
         Add(Bag, "food0", 5);
     }
+
+    /// <summary>A number out of <see cref="Unlocks"/> at this rider's level.</summary>
+    public float Gift(Skill s, Gift g) => Unlocks.At(s, g, this[s]);
+    public float Has(Boon b) => Boons[(int)b];
+    public int Grade(string room) => Home.GetValueOrDefault(room);
+    /// <summary>How much likelier everything rare is: the log's rank, heads on the wall, a diary. 1 for nobody special.</summary>
+    public float Luck => 1 + Log.RankOf(this) * Log.LuckEach + Rules.Home.Heads(Grade("trophies")) + Has(Boon.Luck);
+    /// <summary>How often a piece uses nothing up, and how often two come at once.</summary>
+    public float Saves(Skill s) => Gift(s, Rules.Gift.Save) is > 0 and var g ? g + Rules.Home.Tools(Grade("workshop")) + Has(Boon.Save) : 0;
+    public float Seconds2(Skill s) => Gift(s, Rules.Gift.Second) is > 0 and var g ? g + Has(Boon.Second) : 0;
+    /// <summary>What this rider packs to eat: twelve bites, and more from a kitchen of their own.</summary>
+    public int Bites => Adventure.Bites + Rules.Home.Bites(Grade("kitchen")) + (int)Has(Boon.Bites);
+    public string Title => Called ?? (Log.RankOf(this) is > 0 and var r ? Log.Ranks[r - 1].Title : "");
 
     public int this[Skill s] => Levels.Of(Points[(int)s]);
     public int Total { get { int t = 0; for (int i = 0; i < Levels.Count; i++) t += Levels.Of(Points[i]); return t; } }
@@ -77,7 +106,7 @@ public sealed class Hero
     /// <summary>Beaten in the Wilderness: the three most valuable single things stay in the bag, all else in it is gone. What it was worth comes back.</summary>
     public int Fall()
     {
-        long gone = 0; int stay = 3;
+        long gone = 0; int stay = 3 + (int)Has(Boon.Keeps);
         foreach (var (i, n) in Bag.OrderByDescending(b => Items.Of(b.Key).Value).ToArray())
         {
             int keeps = Math.Min(stay, n); stay -= keeps;
@@ -87,10 +116,13 @@ public sealed class Hero
     }
 
     int Part(Slot s) => Worn[0, (int)s]?.Tier ?? 0;
-    /// <summary>Kilograms that fit on the bike.</summary>
-    public float Room => 30 + 12 * Part(Slot.Frame);
+    /// <summary>
+    /// Kilograms that fit on the bike: ten to begin with and about thirty for a champion, as real bags hold. Every one of them is felt on a hill,
+    /// so nobody is offered more than somebody with 80 watts can get over a bridge.
+    /// </summary>
+    public float Room => 10 + 1.5f * Part(Slot.Frame) + Gift(Skill.Agility, Rules.Gift.Carry) + Gift(Skill.Strength, Rules.Gift.Carry) + Rules.Home.Kilos(Grade("shed")) + Has(Boon.Room);
     /// <summary>How much faster the wheels roll in the game's world than the legs alone would make them.</summary>
-    public float Roll => 1 + 0.03f * Part(Slot.Wheels);
+    public float Roll => 1 + 0.03f * Part(Slot.Wheels) + Gift(Skill.Agility, Rules.Gift.Roll);
     /// <summary>How much sooner a pattern sits.</summary>
     public float Smooth => 1 + 0.06f * Part(Slot.Drivetrain);
 
@@ -118,14 +150,14 @@ public sealed class Hero
     public float Attack => (Fights(Style) + (Worn[(int)Style, (int)Slot.Weapon]?.Power ?? 0)) * Boosted;
     public float Defence => (this[Skill.Defence] + ((Worn[(int)Style, (int)Slot.Body]?.Power ?? 1) * 0.6f + (Worn[(int)Style, (int)Slot.Helm]?.Power ?? 1) * 0.4f)) * Boosted;
     /// <summary>What warm legs add to health, a share of it. Better at fires, better warmed.</summary>
-    public float Warmth => Warm > 0 ? 0.04f + this[Skill.Firemaking] * 0.0008f : 0;
+    public float Warmth => Warm > 0 ? (float)Warms(this[Skill.Firemaking]) : 0;
     /// <summary>The best potion there is, in the bag or the bank.</summary>
     public string? Potion { get { for (int t = 7; t >= 0; t--) if (Has("potion" + t) > 0) return "potion" + t; return null; } }
     public bool Drink()
     {
         if (Potion is not { } p) return false;
         Take(p, 1);
-        (Boost, BoostLeft) = (0.03f + 0.003f * Tiers.For(Items.Of(p).Level), BoostLasts);
+        (Boost, BoostLeft) = (0.03f + 0.003f * Tiers.For(Items.Of(p).Level), BoostLasts - 600 + Gift(Skill.Hitpoints, Rules.Gift.Lasts) + Gift(Skill.Herblore, Rules.Gift.Lasts));
         return true;
     }
 
@@ -138,7 +170,7 @@ public sealed class Hero
         if (up > 0) { WearBest(); if (this[s] == Levels.Most) Add(Bank, "cape_" + s, 1); }
         return up;
     }
-    /// <summary>Puts a cape, hat, bell or flag on show, or takes it off again.</summary>
+    /// <summary>Puts a cape, hat, bell, flag or pet on show, or takes it off again.</summary>
     public bool Show(string look)
     {
         if (Items.Of(look).Kind != Kind.Look || Has(look) == 0) return false;
@@ -150,7 +182,7 @@ public sealed class Hero
     public bool CanMake(in Gear g)
     {
         var (parts, skill) = Jobs.Recipe(g);
-        if (Seals < Tiers.Seals(g.Tier) || this[skill] < Tiers.All[g.Tier].Level) return false;
+        if (Seals < Tiers.Seals(g.Tier) || this[skill] < Jobs.Makes(g)) return false;
         foreach (var (i, n) in parts) if (Has(i) < n) return false;
         return true;
     }
@@ -160,5 +192,60 @@ public sealed class Hero
         foreach (var (i, n) in Jobs.Recipe(g).In) Take(i, n);
         Give(g);
         return true;
+    }
+
+    /// <summary>Where a room's next grade stands: what it costs this rider, or nothing when it is as good as it gets.</summary>
+    public Cost? Next(string room)
+    {
+        int g = Grade(room) + 1; if (g > Rules.Home.Of(room).Grades) return null;
+        var c = Rules.Home.Cost(room, g);
+        return c with { Coins = (int)(c.Coins * (1 - Gift(Skill.Construction, Rules.Gift.Cheap))) };
+    }
+    public bool CanBuild(string room) => !Laid.ContainsKey(room) && Next(room) is { } c && this[Skill.Construction] >= c.Level && Seals >= c.Seals && Has("bar" + c.Tier) >= c.Bars && Has("coins") >= c.Coins;
+    /// <summary>Pays bars and coins for the next grade; from then on it takes only planks and pedalling (<see cref="Adventure.Build"/>).</summary>
+    public bool Build(string room)
+    {
+        if (!CanBuild(room)) return false;
+        var c = Next(room)!.Value; Take("bar" + c.Tier, c.Bars); Take("coins", c.Coins); Laid[room] = 0;
+        return true;
+    }
+    /// <summary>One load more in a room that is being built. True when that finished the grade.</summary>
+    internal bool Lay(string room)
+    {
+        if (++Laid[room] < Next(room)!.Value.Loads) return false;
+        Laid.Remove(room); Home[room] = Grade(room) + 1;
+        return true;
+    }
+
+    /// <summary>What a load of planks costs at the sawmill, next to its two logs.</summary>
+    public static int SawPrice(int tier) => (int)(18 * Math.Pow(2.1, tier));
+    public const int LogsEach = 2;
+    /// <summary>Has logs sawn into loads. They go on the bike and nowhere else: banks don't take planks.</summary>
+    public bool Saw(int tier, int n = 1)
+    {
+        string load = "load" + tier;
+        if (n < 1 || this[Skill.Construction] < Items.Of(load).Level || Load + Items.Of(load).Weight * n > Room || Has("log" + tier) < LogsEach * n || !Take("coins", SawPrice(tier) * n)) return false;
+        Take("log" + tier, LogsEach * n); Add(Bag, load, n);
+        return true;
+    }
+
+    /// <summary>Writes down in the log what is owned and what was done. Cheap enough for once a second. The new entries.</summary>
+    public List<string> Sweep()
+    {
+        List<string> fresh = [];
+        void See(string id) { if (Log.Knows(id) && Got.Add(id)) fresh.Add(id); }
+        foreach (var bag in new[] { Bag, Bank }) foreach (var (i, _) in bag) See(i);
+        foreach (var g in Owned) See(Log.Of(g));
+        foreach (var (f, _) in Killed) See("kill " + f);
+        foreach (var (r, g) in Home) for (int i = 1; i <= g; i++) See($"home {r} {i}");
+        return fresh;
+    }
+
+    /// <summary>Every title there is to choose from: the log's, finished diaries' and those of capes.</summary>
+    public IEnumerable<string> Titles(Diaries? diaries = null)
+    {
+        for (int i = 0; i < Log.RankOf(this); i++) yield return Log.Ranks[i].Title;
+        if (diaries != null) foreach (var c in diaries.All) if (Diaries.Done(this, c)) yield return c.Title;
+        foreach (var s in Enum.GetValues<Skill>()) if (this[s] == Levels.Most) yield return $"{s}, Finished";
     }
 }
