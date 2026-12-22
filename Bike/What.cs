@@ -44,6 +44,10 @@ public readonly record struct BikeNow
     public Easing Easing { get; init; }
     /// <summary>Seconds between two signals from the bike, measured: what the legs do is known about this much later.</summary>
     public float Delay { get; init; }
+    /// <summary>The numbers come from somebody on their feet, see <see cref="IBody"/>: the figure runs, and cadence counts strides.</summary>
+    public bool OnFoot { get; init; }
+    /// <summary>How high the knees come up, 0 to 1. Only on foot.</summary>
+    public float Knees { get; init; }
 }
 
 /// <summary>What the game wishes, given again at least twice a second. The pedals go light when it stops coming.</summary>

@@ -1,0 +1,25 @@
+# Bluetooth can only be loaded on Windows, so this one part is tried there. By hand, or when it changes.
+name: Bike on Windows
+on:
+  workflow_dispatch:
+  push:
+    paths: ["Bike/Windows/**", ".github/workflows/bike.yml"]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "10.0.x" }
+      - run: dotnet run -c Release --project Tests/Bike
+      - run: dotnet run -c Release --project Bike/Windows -- -look
+      - run: dotnet publish Bike/Windows -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true -p:DebugType=none -o packed
+      - name: The packed program rides its make-believe trainer and saves its report beside itself
+        shell: pwsh
+        run: |
+          & "packed/Rider.Bike.Windows.exe" -sim | Select-Object -Last 12
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-ChildItem packed; if (-not (Get-ChildItem packed/bike-*.txt)) { exit 1 }
