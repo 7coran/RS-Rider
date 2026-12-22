@@ -12,7 +12,7 @@ talk Cook Ask the palace cook why he is crying
   You: So. Rat.
   Cook: Say it with a French accent and it's forty coins a plate.
   ? Is this legal? -> cook_asked
-    Cook: It's Varrock. The health inspector IS a rat.
+    Cook: In this city? The health inspector IS a rat.
   ? I'll do it for the exposure -> cook_exposure
     Cook: Finally, someone who understands the restaurant business.
 
