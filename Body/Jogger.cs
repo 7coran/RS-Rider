@@ -5,7 +5,7 @@ using Rider.Body.Gait;
 namespace Rider.Body;
 
 /// <summary>What can be drawn of the player: a stick figure, never the picture.</summary>
-public readonly record struct Shown(Skeleton Skeleton, int Wide, int High, Sight Sight, int People, float Light, float HandsUp, float Asked);
+public readonly record struct Shown(Skeleton Skeleton, int Wide, int High, Sight Sight, int People, float Light, float HandsUp);
 
 /// <summary>
 /// A person on their feet in place of a bike: <c>link.Body = jogger</c>. The camera is off until <see cref="Watch"/> and while <see cref="Watching"/> is true the game must show its sign.
@@ -72,9 +72,17 @@ public sealed class Jogger : IBody, IDisposable
     void See(bool ok, in Skeleton s, Picture p, double clock, Watcher eyes)
     {
         var press = See(ok, s, clock);
-        lock (gate) shown = new(ok ? s : default, p.Wide, p.High, eyes.Sight, eyes.People, eyes.Light, hands.Filling, fitness.Who.ChatInUse);
+        lock (gate) shown = new(ok ? s : default, p.Wide, p.High, eyes.Sight, eyes.People, eyes.Light, hands.Filling);
         setup?.See(this, eyes.Sight, clock);
         if (press != Press.None) { if (setup is { } u) u.Pressed(press); else pressed?.Invoke(press); }
+    }
+
+    /// <summary>Somebody made up in place of a camera, for pictures of the game and for trying it: nothing is opened, but everything after the eyes is real.</summary>
+    public void Pretend(in Skeleton s, int wide, int high, Sight sight = Sight.Good)
+    {
+        watching = true; var press = See(sight == Sight.Good, s, s.Time);
+        lock (gate) shown = new(sight == Sight.Good ? s : default, wide, high, sight, 1, .5f, hands.Filling);
+        setup?.See(this, sight, s.Time); if (press != Press.None) { if (setup is { } u) u.Pressed(press); else pressed?.Invoke(press); }
     }
 
     /// <summary>One picture's worth of thinking. Tests call it with joints they made up.</summary>

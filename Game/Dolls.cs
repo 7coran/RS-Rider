@@ -58,6 +58,27 @@ sealed class Dolls(Scene scene)
         // what is carried shows on the back
         if (h.Load > 1) { float s = 0.16f + 0.28f * MathF.Min(1, h.Load / h.Room); b.Put(pose with { At = (hip + chest) / 2 + pose.Turn(new(0, 0.17f + s * 0.3f, -0.16f)) }, new(0.3f + s * 0.3f, s, s * 1.1f), _coats[6]); }
     }
+    /// <summary>The same person on their feet, in step with the player.</summary>
+    /// <param name="turn">Radians of the stride: once round is a step with each foot.</param>
+    /// <param name="stride">0 stands, 1 runs with the thighs level.</param>
+    public void Runner(Boxes b, Vector3 at, float yaw, float lean, float turn, float stride, Hero h)
+    {
+        var ahead = new Vector3(MathF.Sin(yaw), 0, MathF.Cos(yaw)); var right = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, ahead)); var up = Vector3.UnitY;
+        (right, up) = (right * MathF.Cos(lean) - up * MathF.Sin(lean), up * MathF.Cos(lean) + right * MathF.Sin(lean));
+        var pose = new Pose(right, up, ahead, at); Vector3 P(float x, float y, float z) => pose.Move(new(x, y, z)); void S(Vector3 a, Vector3 c, float thick, uint tone) => b.Stick(a, c, thick, tone);
+        int body = h.Worn[(int)h.Style, (int)Slot.Body]?.Tier ?? -1, helm = h.Worn[(int)h.Style, (int)Slot.Helm]?.Tier ?? -1; uint shirt = body < 0 ? _shirt : _tiers[body];
+        float hop = 0.05f * stride * MathF.Abs(MathF.Sin(turn)); Vector3 hip = P(0, 0.93f + hop, 0), chest = P(0, 1.38f + hop, 0.09f * stride), skull = P(0, 1.68f + hop, 0.14f * stride);
+        S(hip, chest, 0.30f, shirt); b.Put(pose with { At = skull }, new(0.2f, 0.26f, 0.23f), _skin); b.Put(pose with { At = skull + pose.Turn(new(0, 0.11f, -0.02f)) }, new(0.24f, 0.13f, 0.27f), helm < 0 ? _white : _tiers[helm]);
+        foreach (int side in new[] { -1, 1 })
+        {
+            float a = turn + (side > 0 ? MathF.PI : 0), swing = MathF.Sin(a), lift = MathF.Max(0, MathF.Cos(a));
+            Vector3 joint = hip + pose.Turn(new(side * 0.1f, 0, 0)), foot = P(side * 0.1f, 0.08f + lift * 0.42f * stride + hop, (swing * 0.38f - lift * 0.12f) * stride), knee = Bend(joint, foot, 0.45f, 0.44f, pose.Ahead);
+            S(joint, knee, 0.15f, _shorts); S(knee, foot, 0.10f, _skin); S(foot + pose.Turn(new(0, -0.03f, -0.07f)), foot + pose.Turn(new(0, -0.04f, 0.17f)), 0.085f, _white);
+            Vector3 shoulder = chest + pose.Turn(new(side * 0.19f, 0.06f, 0)), hand = shoulder + pose.Turn(new(side * 0.03f, -0.50f + 0.26f * stride, (0.24f - swing * 0.22f) * stride + 0.02f)), elbow = Bend(shoulder, hand, 0.3f, 0.29f, pose.Turn(new(side * 0.3f, -0.2f, -1)));
+            S(shoulder, elbow, 0.10f, shirt); S(elbow, hand, 0.075f, _skin);
+        }
+        if (h.Load > 1) { float s = 0.16f + 0.28f * MathF.Min(1, h.Load / h.Room); b.Put(pose with { At = (hip + chest) / 2 + pose.Turn(new(0, 0.1f, -0.2f - s * 0.3f)) }, new(0.3f + s * 0.3f, s * 1.3f, s), _coats[6]); }
+    }
     static Vector3 Bend(Vector3 a, Vector3 c, float ab, float bc, Vector3 towards)
     {
         var d = c - a; float l = MathF.Min(d.Length(), ab + bc - 0.002f); d = Vector3.Normalize(d);

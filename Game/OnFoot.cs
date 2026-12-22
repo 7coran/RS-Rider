@@ -34,6 +34,8 @@ public sealed class OnFoot : IDisposable
     }
     /// <summary>Yes on the asking page.</summary>
     public void Yes(bool gentle) { if (Now != Page.Ask) return; Now = Page.Setup; Jogger.Setup = new(gentle); Watch(); }
+    /// <summary>Yes, with somebody made up instead of the camera: see <see cref="Jogger.Pretend"/>.</summary>
+    public void Pretend() { Now = Page.Setup; Jogger.Setup = new(); }
     /// <summary>Measures again: new shoes, another room, another player.</summary>
     public void Again() { _bike.Body = null; Jogger.Stop(); Jogger.Setup = null; Now = Page.Ask; }
     public void Leave() { _bike.Body = null; Jogger.Stop(); Jogger.Setup = null; Now = Page.None; Advice = ""; }
@@ -66,7 +68,7 @@ sealed class FootScreen
         var w = Ui.Window(_on, "foot", "Run on the spot", out _);
         _ask = Ui.Box(w, "foot-ask"); Ui.Text(_ask, "foot-title", Setup.Ask); Ui.Text(_ask, "foot-text", Setup.Promise); Ui.Text(_ask, "page-head", "Before you start");
         foreach (var s in Setup.Safety) Ui.Text(_ask, "foot-safe", s);
-        var keys = Ui.Box(_ask, "foot-keys"); foreach (var (key, text) in new[] { ("Enter", "Yes, jogging"), ("M", "Yes, marching"), ("Esc", "Not now") }) { var k = Ui.Box(keys, "foot-key"); Ui.Key(k, key); Ui.Text(k, "", text); }
+        var keys = Ui.Box(_ask, "foot-keys"); foreach (var (key, text) in new[] { ("Enter", "Yes, jogging"), ("M", "Yes, marching"), ("Esc", "Not now") }) { var k = Ui.Box(keys, "foot-key"); Ui.Key(k, key); Ui.Text(k, "foot-keytext", text); }
         _go = Ui.Box(w, "foot-go"); var left = Ui.Box(_go, "foot-view"); _large = new(left, 520, 520, 9);
         var right = Ui.Box(_go, "foot-words"); var list = Ui.Box(right, "foot-steps"); for (int i = 0; i < _steps.Length; i++) _steps[i] = Ui.Text(list, "foot-step", Names[i]);
         _title = Ui.Text(right, "foot-title"); _help = Ui.Text(right, "foot-text"); right.Add(_part);

@@ -15,6 +15,7 @@ static class Rides
     {
         string dir = args.Length > 1 ? args[1] : "out"; Directory.CreateDirectory(dir);
         if (Start.Option(args, "-size")?.Split('x').Select(uint.Parse).ToArray() is { } size) (Renderer.Width, Renderer.Height) = (size[0], size[1]);
+        if (args.Contains("-foot")) return FilmFeet(dir, args);
         using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0);
         var legs = new KeyLegs(); var play = Start.Game(args, legs, null); var robot = new Robot(play, legs);
         foreach (var w in new[] { ("mine", 10), ("smelt", 5), ("make", 1) }) robot.Wishes.Enqueue(w);
@@ -40,6 +41,25 @@ static class Rides
         return when.Count == 0 ? 0 : 1;
     }
 
+    /// <summary>`Rider film OUT -foot`: the pages of jogging and somebody made up who runs, without any camera.</summary>
+    static int FilmFeet(string dir, string[] args)
+    {
+        using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0);
+        var play = Start.Game(args, null, null); using var foot = new OnFoot(play.Bike, Path.Combine(dir, "jog.json")); foot.Jogger.Who = new(); var view = new View(gpu, play, 0, foot); var body = new Rider.Body.Sim.MadeUp { Middle = new(320, 215), PixelsAMetre = 190 };
+        double t = 0; const float dt = 1 / 30f; var shots = new Queue<(string Name, Func<bool> When)>([("ask", () => t > 1), ("stand", () => foot.Jogger.Setup is { Part: Rider.Body.Part.Stand, Progress: > 0.5f }), ("jog", () => foot.Jogger.Setup is { Part: Rider.Body.Part.Jog, Progress: > 0.6f }), ("aside", () => foot.Jogger.Setup is { Part: Rider.Body.Part.Aside } && body.Aside > 0.1f), ("run", () => foot.Now == OnFoot.Page.None && play.Speed > 5), ("lost", () => !play.Now.Connected && t > 70)]);
+        foot.Toggle();
+        while (shots.Count > 0 && t < 200)
+        {
+            t += dt; var u = foot.Jogger.Setup; bool lose = shots.Peek().Name == "lost";
+            body.Rate = u == null ? foot.Now == OnFoot.Page.None ? 162 : 0 : u.Part is Rider.Body.Part.Jog or Rider.Body.Part.Aside ? 155 : u.Part == Rider.Body.Part.Sprint ? 220 : 0; body.Aside = u?.Part == Rider.Body.Part.Aside ? MathF.Min(0.5f, body.Aside + dt * 0.3f) : MathF.Max(0, body.Aside - dt);
+            if (foot.Now != OnFoot.Page.Ask) foot.Jogger.Pretend(body.Step(t, dt), 640, 480, lose ? Rider.Body.Eyes.Sight.LegsHidden : Rider.Body.Eyes.Sight.Good);
+            play.Bike.Pump(t); foot.Step(dt); play.Step(dt); if (!shots.Peek().When()) continue;
+            string name = shots.Dequeue().Name; view.Cut(); for (int i = 0; i < 6; i++) view.Frame(dt, null);
+            Save(Path.Combine(dir, "foot-" + name + ".png"), view.Picture()); Console.WriteLine($"{t:0} s {name}"); if (name == "ask") foot.Pretend();
+        }
+        return shots.Count == 0 ? 0 : 1;
+    }
+
     static bool Is(string what, Play p) => what switch
     {
         "ride" => p.Time > 6, "talk" => p.Said != null, "choice" => p.Choices.Length > 0, "junction" => p.Riding.ToNext < 20 && p.Game.Doing == Doing.Riding && p.Speed > 5, "offer" => p.Offer != null && p.Said == null,
@@ -53,7 +73,7 @@ static class Rides
         using var f = File.Create(file); new ImageWriter().WritePng(pixels, (int)Renderer.Width, (int)Renderer.Height, ColorComponents.RedGreenBlueAlpha, f);
     }
 
-    /// <summary>`Rider`: the game itself. Keys: W and S more and less, Space sprint, C coast, A and D steer, Enter, Backspace, Down turns round, Up, Tab.</summary>
+    /// <summary>`Rider`: the game itself. Keys: W and S more and less, Space sprint, C coast, A and D steer, Enter, Backspace, Down turns round, Up, Tab. J jogs in front of the camera, Shift and J measures anew.</summary>
     public static int Window(string[] args)
     {
         string home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RS Rider"), save = Start.Option(args, "-save") ?? Path.Combine(home, "rider.save");
@@ -62,21 +82,25 @@ static class Rides
         using var gpu = new Gpu(false, Start.Option(args, "-card"), needs.names, needs.count);
         window.Attach(gpu);
         var legs = new KeyLegs(); var play = Start.Game(args, legs, save);
-        var view = new View(gpu, play, 1);
+        using var foot = new OnFoot(play.Bike, Path.Combine(home, "jog.json"));
+        var view = new View(gpu, play, 1, foot);
         var clock = Stopwatch.StartNew(); double was = 0;
         while (!window.Closed)
         {
             window.Read();
             bool Down(SDL_Scancode k) => window.Down.Contains(k);
             bool Hit(SDL_Scancode k) => window.Pressed.Contains(k);
-            if (Hit(SDL_Scancode.SDL_SCANCODE_ESCAPE)) { if (play.Sheet) play.Sheet = false; else break; }
+            if (Hit(SDL_Scancode.SDL_SCANCODE_J)) { if (Down(SDL_Scancode.SDL_SCANCODE_LSHIFT)) foot.Again(); else foot.Toggle(); }
+            bool asks = foot.Now == OnFoot.Page.Ask;
+            if (asks && Hit(SDL_Scancode.SDL_SCANCODE_RETURN)) foot.Yes(false); else if (asks && Hit(SDL_Scancode.SDL_SCANCODE_M)) foot.Yes(true);
+            if (Hit(SDL_Scancode.SDL_SCANCODE_ESCAPE)) { if (foot.Now != OnFoot.Page.None) foot.Leave(); else if (play.Sheet) play.Sheet = false; else break; }
             (legs.More, legs.Less, legs.Sprint, legs.Coast) = (Down(SDL_Scancode.SDL_SCANCODE_W), Down(SDL_Scancode.SDL_SCANCODE_S), Down(SDL_Scancode.SDL_SCANCODE_SPACE), Down(SDL_Scancode.SDL_SCANCODE_C));
             var s = play.Game.Work is { } w ? w.Way.At(w.Time) : default; (legs.From, legs.To) = (s.From, s.To);
             float left = Down(SDL_Scancode.SDL_SCANCODE_A) || Down(SDL_Scancode.SDL_SCANCODE_LEFT) || Down(SDL_Scancode.SDL_SCANCODE_PAGEUP) ? 1 : 0, right = Down(SDL_Scancode.SDL_SCANCODE_D) || Down(SDL_Scancode.SDL_SCANCODE_RIGHT) || Down(SDL_Scancode.SDL_SCANCODE_PAGEDOWN) ? 1 : 0;
             play.Bike.Steer(right - left, Down(SDL_Scancode.SDL_SCANCODE_B) ? 1 : 0);
-            foreach (var (key, press) in Keys) if (Hit(key)) play.Bike.Press(press);
+            if (!asks) foreach (var (key, press) in Keys) if (Hit(key)) play.Bike.Press(press);
             double now = clock.Elapsed.TotalSeconds; float dt = (float)Math.Min(now - was, 0.1); was = now;
-            play.Bike.Pump(now); play.Step(dt); view.Frame(dt, window);
+            play.Bike.Pump(now); foot.Step(dt); play.Step(dt); view.Frame(dt, window);
         }
         view.Finish();
         play.Keep();
