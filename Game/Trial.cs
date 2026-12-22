@@ -26,11 +26,12 @@ public static class Trial
         string save = Path.Combine(Path.GetTempPath(), $"rider-try-{Environment.ProcessId}.save");
         var legs = new KeyLegs(); var play = Start.Game(args, legs, save); var robot = new Robot(play, legs) { Did = s => Say(play, s) };
         foreach (var w in new[] { ("mine", 10), ("smelt", 5), ("make", 1) }) robot.Wishes.Enqueue(w);
+        var feet = args.Contains("-foot") ? new RobotFeet(play.Bike) : null; robot.OnFoot = feet != null;
         int seen = 0; double most = 60 * (double.TryParse(Start.Option(args, "-minutes"), out double m) ? m : 40);
         const float dt = 1 / 60f;
         while (play.Time < most && !(play.Game.Journal.Finished("five_a_day") && robot.Wishes.Count == 0))
         {
-            play.Bike.Pump(play.Time); robot.Step(); play.Step(dt);
+            play.Bike.Pump(play.Time); robot.Step(); feet?.Step(play.Time, legs, robot.Steer); play.Step(dt);
             if (play.Notes.Count > 0) foreach (var n in play.Notes.Where(n => n.At == play.Time)) { Say(play, "  " + n.Text); seen++; }
             if (play.Said is { } l && l != _said) { _said = l; Say(play, $"    {l.Who}: {l.Says}"); }
         }

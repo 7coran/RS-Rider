@@ -103,3 +103,32 @@
 .bar-learn > .bar-rim { display: none; }
 .page-head { font-size: 19px; color: var(--metal); margin-bottom: 8px; margin-top: 6px; }
 .page-text { font-size: 20px; white-space: normal; margin-bottom: 6px; color: var(--text-soft); }
+
+/* running in front of the camera: the setup page, and the sign that the camera is on */
+.foot { flex-direction: column; position: absolute; left: 50%; top: 130px; width: 1280px; margin-left: -640px; height: 790px; }
+.foot-ask { flex-direction: column; padding: 10px 60px; }
+.foot-title { -unity-font-definition: var(--font-title); font-size: 50px; color: var(--metal-bright); margin-bottom: 12px; white-space: normal; }
+.foot-text { font-size: 29px; white-space: normal; margin-bottom: 26px; }
+.foot-safe { font-size: 25px; white-space: normal; margin-bottom: 12px; color: var(--text-soft); }
+.foot-keys { flex-direction: row; margin-top: 30px; }
+.foot-key { flex-direction: row; align-items: center; margin-right: 54px; }
+.foot-keytext { font-size: 28px; margin-left: 14px; }
+.foot-key > .key { height: 34px; min-width: 34px; font-size: 21px; }
+.foot-go { flex-direction: row; padding: 20px 40px; flex-grow: 1; }
+.foot-view { width: 520px; height: 520px; margin-top: 30px; border-radius: 8px; background-color: rgba(6, 7, 9, 0.75); border-width: 1px; border-color: var(--line-strong); }
+.foot-words { flex-direction: column; width: 600px; margin-left: 50px; margin-top: 30px; }
+.foot-steps { flex-direction: row; margin-bottom: 50px; }
+.foot-step { font-size: 21px; margin-right: 26px; color: var(--text-soft); opacity: 0.55; }
+.foot-step.done { color: #A6FF9E; opacity: 0.9; }
+.foot-step.now { color: var(--metal-bright); opacity: 1; -unity-font-definition: var(--font-strong); }
+.foot-words > .foot-text { height: 130px; }
+.foot-part { width: 600px; height: 18px; }
+.bone { position: absolute; border-radius: 5px; background-color: #F2D9A0; }
+.head { border-radius: 60px; }
+.eye { position: absolute; right: 44px; bottom: 40px; flex-direction: row; align-items: center; height: 108px; padding: 6px 8px 6px 18px; border-radius: 8px; background-color: rgba(10, 11, 14, 0.72); }
+.eye-dot { width: 18px; height: 18px; border-radius: 9px; background-color: #FF3B30; box-shadow: 0 0 9px 3px rgba(255, 59, 48, 0.6); margin-right: 10px; }
+.eye-text { font-size: 21px; margin-right: 12px; }
+.eye-view { width: 96px; height: 96px; }
+.eye-say { position: absolute; left: 50%; width: 1100px; margin-left: -550px; top: 330px; -unity-text-align: middle-center; white-space: normal; font-size: 40px; color: #FFD27A; text-shadow: 0 3px 10px rgba(0, 0, 0, 1); -unity-font-definition: var(--font-strong); }
+.eye-advice { position: absolute; left: 50%; width: 900px; margin-left: -450px; top: 272px; -unity-text-align: middle-center; white-space: normal; font-size: 27px; text-shadow: 0 2px 6px rgba(0, 0, 0, 1); }
+.eye-hold { position: absolute; right: 44px; bottom: 154px; height: 10px; border-radius: 5px; background-color: #A6FF9E; }

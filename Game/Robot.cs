@@ -33,6 +33,9 @@ public sealed class Robot(Play play, KeyLegs legs)
     public Action<string> Did = _ => { };
     double _next, _around = -100; int _made; string _doing = "";
 
+    /// <summary>Somebody else moves the body, and steers with it.</summary>
+    public bool OnFoot; public float Steer { get; private set; }
+
     public bool Idle => Wishes.Count == 0 && !play.Game.Journal.Running.Any();
 
     public void Step()
@@ -54,7 +57,7 @@ public sealed class Robot(Play play, KeyLegs legs)
                 case Blow.SweepRight when f.Until < 0.8f: steer = -1; break;
             }
         }
-        play.Bike.Steer(steer);
+        Steer = steer; if (!OnFoot) play.Bike.Steer(steer);
 
         // wishes come when no quest runs
         bool quest = g.Journal.Running.Any();

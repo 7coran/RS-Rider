@@ -10,10 +10,10 @@ namespace Rider.Game;
 sealed class View
 {
     readonly Play _play; readonly Dolls _dolls; readonly Boxes _boxes; readonly Stage _stage; readonly RideScreen _screen; readonly Land _land;
-    readonly Renderer _renderer; readonly Way _way = new() { Sun = true, Corners = true, KeepSun = true, Interface = true, Fill = false };
+    readonly Renderer _renderer; readonly FootScreen? _foot; readonly Way _way = new() { Sun = true, Corners = true, KeepSun = true, Interface = true, Fill = false };
     Vector3 _at, _look; bool _first = true; float _side;
 
-    public View(Gpu gpu, Play play, int inFlight)
+    public View(Gpu gpu, Play play, int inFlight, OnFoot? foot = null)
     {
         _play = play;
         var scene = Scene.Empty("");
@@ -21,7 +21,7 @@ sealed class View
         scene.Close();
         _boxes = new(scene, 700);
         _stage = new(Path.Combine(AppContext.BaseDirectory, "look"));
-        _screen = new(_stage, play, _land);
+        _screen = new(_stage, play, _land); if (foot != null) _foot = new(_stage, foot);
         _renderer = new(gpu, scene, inFlight) { Over = new(gpu, _stage, inFlight) };
         Console.WriteLine($"{play.Roads.Name}: {scene.Objects.Count} objects, {scene.Triangles.Count / 3} triangles");
     }
@@ -31,7 +31,8 @@ sealed class View
         var p = _play; var r = p.Riding; var g = p.Game;
         _boxes.Begin();
         float yaw = r.Yaw; var ahead = r.Ahead; var right = new Vector3(ahead.Z, 0, -ahead.X);
-        _dolls.Bike(_boxes, r.At + Vector3.UnitY * 0.06f, yaw, r.Slope, g.Work == null ? r.Lean : 0, p.Turned, p.Wheel, Math.Clamp(p.Now.Effort - 0.4f, 0, 1), p.Hero);
+        if (p.Now.OnFoot) _dolls.Runner(_boxes, r.At + Vector3.UnitY * 0.06f, yaw, g.Work == null ? r.Lean * 0.5f : 0, p.Turned, p.Now.Cadence > 0 ? 0.35f + p.Now.Knees * 0.65f : 0, p.Hero);
+        else _dolls.Bike(_boxes, r.At + Vector3.UnitY * 0.06f, yaw, r.Slope, g.Work == null ? r.Lean : 0, p.Turned, p.Wheel, Math.Clamp(p.Now.Effort - 0.4f, 0, 1), p.Hero);
         if (g.Fight is { } f)
         {
             float until = f.Until, strike = until < 1 ? 1 - until : until > f.Foe.Every * 0.6f ? 0 : 0;
@@ -66,7 +67,7 @@ sealed class View
         _at = _first || Vector3.Distance(_at, eye) > 25 ? eye : Vector3.Lerp(_at, eye, follow); _look = _first || Vector3.Distance(_look, look) > 25 ? look : Vector3.Lerp(_look, look, MathF.Min(1, dt * 10));
         _at.Y = MathF.Max(_at.Y, _land.Height(_at.X, _at.Z) + 0.8f); _first = false;
         var camera = Renderer.Camera(_at, _look - _at, 58 + Math.Clamp(p.Speed - 6, 0, 8), 0.15f, (float)p.Time);
-        _screen.Frame(camera, dt);
+        _screen.Frame(camera, dt); _foot?.Frame();
         _stage.Frame(dt, (int)Renderer.Width, (int)Renderer.Height);
         _renderer.Draw(camera, _way, to);
     }
