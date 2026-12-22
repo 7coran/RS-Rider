@@ -18,7 +18,7 @@ public sealed class LeanTry
     ];
     public static readonly string[] Names = ["Place", "Ride", "Left", "Middle", "Right"];
 
-    double last = double.NaN; float good, at, best, calm, lost; int short_; BikeLean.Pose middle, left, spread; readonly List<BikeLean.Pose> many = []; double nextLook; bool showL, showR;
+    double last = double.NaN; float good, at, best, calm, lost; int short_; BikeLean.Pose middle, left, spread; readonly List<BikeLean.Pose> many = []; double nextLook; bool showL, showR; (System.Numerics.Vector2 L, System.Numerics.Vector2 R) hands;
     public LeanPart Part { get; private set; }
     public float Progress { get; private set; }
     public string Title { get; private set; } = "Sit on the bike";
@@ -49,21 +49,21 @@ public sealed class LeanTry
                 (Title, Help) = ("Ride as usual", "Easy pedalling, both hands on the bars. This is your middle."); Progress = at / 5;
                 // the first second and a half still holds how the rider sat down
                 if (at > 1.5f && time >= nextLook) { many.Add(now); nextLook = time + .1; }
-                if (at >= 5) { (showL, showR) = lean.HandsShow; (middle, spread) = Usual(many); Go(LeanPart.Left); } break;
+                if (at >= 5) { hands = lean.Hands; showL = showR = true; Hands(lean); (middle, spread) = Usual(many); Go(LeanPart.Left); } break;
             case LeanPart.Left: (Title, Help) = ("Lean left, and hold", at > 7 ? "A little further. Head and shoulders over to the left." : "Head and shoulders over to the left, hands on the bars."); if (Held(now, dt)) { left = now; Hands(lean); Go(LeanPart.Back); } break;
             case LeanPart.Back:
                 (Title, Help) = ("Back to the middle", "Sit as before."); calm = Far(now) < .45f * BikeLean.Apart(left, middle) ? calm + dt : 0; Progress = Math.Min(1, calm / .8f); if (calm > .8f || at > 6) Go(LeanPart.Right); break;
             case LeanPart.Right:
                 (Title, Help) = ("Lean right, and hold", at > 7 ? "A little further. Head and shoulders over to the right." : "The same to the right.");
                 if (!Held(now, dt)) break; Hands(lean);
-                if (lean.Learn(middle, left, now, spread, (showL, showR))) { Go(LeanPart.Done); (Title, Help, Progress) = ("You're set", "Lean and hold to turn. Sit up to go straight on.", 1); }
+                if (lean.Learn(middle, left, now, spread, hands, (showL, showR))) { Go(LeanPart.Done); (Title, Help, Progress) = ("You're set", "Lean and hold to turn. Sit up to go straight on.", 1); }
                 else if (short_++ == 0) { Go(LeanPart.Ride); }
                 else { Go(LeanPart.Unclear); (Title, Help) = ("I can't tell left from right", "Move the camera in front of you, so that both shoulders show. Then try again."); }
                 break;
         }
     }
 
-    void Hands(BikeLean lean) { var (l, r) = lean.HandsShow; showL &= l; showR &= r; }
+    void Hands(BikeLean lean) { var (l, r) = lean.Hands; showL &= !float.IsNaN(l.X); showR &= !float.IsNaN(r.X); }
     float Far(in BikeLean.Pose now) => BikeLean.Apart(now, middle);
     /// <summary>Clearly out of the middle, and no longer on the way there.</summary>
     bool Held(in BikeLean.Pose now, float dt)

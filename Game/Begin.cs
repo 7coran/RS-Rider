@@ -67,6 +67,7 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, IPedals legs, Mode mode)
         if (!Open || !Waiting || !Ready) return;
         (Open, Waiting, Began) = (false, false, true); bike.Look(false);
         bike.Pretend = At == Mode.Keys ? legs : null;
+        if (At != Mode.Bike) foot?.StopLean();
         if (At == Mode.Foot && foot is { On: false }) foot.Toggle(); else if (At != Mode.Foot && foot is { On: true }) foot.Leave();
     }
 }

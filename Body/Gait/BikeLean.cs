@@ -19,7 +19,7 @@ public sealed class BikeLean
     [System.Runtime.CompilerServices.InlineArray(Joints)] public struct Pose { Vector2 first; }
 
     readonly (double Time, Pose At, Vector2 L, Vector2 R)[] ring = new (double, Pose, Vector2, Vector2)[128]; int count;
-    Pose home, before, left, right, wander; Vector2 handL, handR; bool sureL, sureR, had, has, known; float size, beyond, away, still, again; double last = double.NaN, seen = -10, offSince = double.NaN; int side;
+    Pose home, before, left, right, wander; Vector2 handL, handR; bool sureL, sureR, up, had, has, known; float size, beyond, away, still, again; double last = double.NaN, seen = -10, offSince = double.NaN; int side;
 
     /// <summary>Turns of the pedals a minute, from the bike. 0 when it isn't known or nobody pedals.</summary>
     public float Cadence { get; set; }
@@ -32,7 +32,8 @@ public sealed class BikeLean
     public bool Known => known;
     /// <summary>The average pose of the last turn of the pedals, and how large the rider is in the picture.</summary>
     internal Pose Now { get; private set; }
-    internal (bool L, bool R) HandsShow { get; private set; }
+    /// <summary>Where the hands are, NaN when hidden.</summary>
+    internal (Vector2 L, Vector2 R) Hands { get; private set; }
     internal float Size => size;
     /// <summary>Still finding out how large the rider is. Held still before anything is measured: a lean narrows the shoulders, and all places are counted in this size.</summary>
     internal bool Sizing { get; set; } = true;
@@ -46,11 +47,11 @@ public sealed class BikeLean
         var reach = Reach(s); if (reach < 8) { Fade(dt); return; }
         if (size <= 0) size = reach; else if (Sizing) size += (reach - size) * (1 - MathF.Exp(-dt / .7f));
         // whoever was away sits down a little differently
-        if (s.Time - seen > 3) { has = had = false; count = 0; still = 0; } seen = s.Time;
+        if (s.Time - seen > 3) { if (has) (before, had) = (home, true); has = false; count = 0; still = 0; } seen = s.Time;
 
         Pose raw = default; for (var i = 0; i < Joints; i++) raw[i] = s.Has(Used[i]) ? s.Point(Used[i]) / size : new(float.NaN);
         ring[count++ % ring.Length] = (s.Time, raw, Hand(s, Joint.WristL, size), Hand(s, Joint.WristR, size));
-        Now = Mean(s.Time - Turn, out var l, out var r); still += dt; HandsShow = (!float.IsNaN(l.X), !float.IsNaN(r.X));
+        Now = Mean(s.Time - Turn, out var l, out var r); still += dt; Hands = (l, r);
         if (!known) return;
         if (!has) { if (still < 2) return; home = Now; (handL, handR) = (l, r); has = true; }
         for (var i = 0; i < Joints; i++) if (float.IsNaN(home[i].X)) home[i] = Now[i];
@@ -69,7 +70,8 @@ public sealed class BikeLean
         {
             offSince = double.NaN; var way = Over < 0 ? -1 : 1;
             if (side != 0 && (over < Ends || way != side)) side = 0;
-            if (side == 0) { beyond = over > Starts ? beyond + dt : 0; if (beyond >= Holds) { side = way; beyond = 0; } }
+            // the try ends in a lean: the rider sits up first
+            if (up) up = over > Ends; else if (side == 0) { beyond = over > Starts ? beyond + dt : 0; if (beyond >= Holds) { side = way; beyond = 0; } }
             // sitting drifts: the middle follows slowly, and hardly at all while a turn is on, unless that lasts so long that it is how the rider sits now
             Follow(dt, side == 0 ? over > .3f ? 25 : 8 : 45); held = side == 0 ? 0 : held + dt; if (held > 14) { Settle(l, r, s.Time); held = 0; }
             if (!float.IsNaN(l.X)) handL = float.IsNaN(handL.X) ? l : Vector2.Lerp(handL, l, 1 - MathF.Exp(-dt / 6)); if (!float.IsNaN(r.X)) handR = float.IsNaN(handR.X) ? r : Vector2.Lerp(handR, r, 1 - MathF.Exp(-dt / 6));
@@ -80,18 +82,16 @@ public sealed class BikeLean
 
     /// <summary>Nobody is seen just now.</summary>
     public void Fade(float dt) { Steer *= MathF.Exp(-dt / .15f); if (MathF.Abs(Steer) < .05f) Steer = 0; side = 0; beyond = 0; Over = 0; }
-    /// <summary>The middle is wherever the rider is over the next two seconds.</summary>
-    public void Centre() { has = had = false; still = 0; count = 0; }
-    public void Forget() { Centre(); known = false; Sizing = true; size = 0; Steer = Over = 0; side = 0; Busy = false; away = 0; }
+    public void Forget() { has = had = false; still = 0; count = 0; known = false; Sizing = true; size = 0; Steer = Over = 0; side = 0; Busy = false; away = 0; }
 
     /// <summary>What a lean to either side looks like from here. False when the camera can't tell them apart, from each other or from ordinary pedalling.</summary>
-    internal bool Learn(in Pose middle, in Pose toLeft, in Pose toRight, in Pose spread, (bool L, bool R) hands)
+    internal bool Learn(in Pose middle, in Pose toLeft, in Pose toRight, in Pose spread, (Vector2 L, Vector2 R) hands, (bool L, bool R) show)
     {
-        (sureL, sureR) = hands; wander = spread; Pose l = default, r = default; for (var i = 0; i < Joints; i++) (l[i], r[i]) = (toLeft[i] - middle[i], toRight[i] - middle[i]);
+        (sureL, sureR) = show; (handL, handR) = hands; wander = spread; Pose l = default, r = default; for (var i = 0; i < Joints; i++) (l[i], r[i]) = (toLeft[i] - middle[i], toRight[i] - middle[i]);
         (left, right, home) = (l, r, middle); known = true;
         float big = MathF.Min(Length(l), Length(r)), apart = Apart(l, r);
         if (big < .07f || apart < big * 1.1f || Clear(l) < 4 || Clear(r) < 4) { known = false; return false; }
-        (handL, handR) = (new(float.NaN), new(float.NaN)); has = false; still = 0; return true;
+        has = up = true; had = false; return true;
     }
 
     void Settle(Vector2 l, Vector2 r, double time) { if (Restless(time)) return; if (Apart(home, Now) > .1f) (before, had) = (home, true); home = Now; (handL, handR) = (l, r); side = 0; away = 0; offSince = double.NaN; Busy = false; }
