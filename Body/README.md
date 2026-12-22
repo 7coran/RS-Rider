@@ -29,4 +29,6 @@ RTMPose-s 12 ms, 99.5 %; RTMPose-m 32 ms, 99.7 %; DWPose-t 14 ms, 88 %; DWPose-s
 
 **Known limits.** Feet that hardly leave the floor (under about three centimetres) are not steps. A room so dark that a person can hardly be made out loses steps: with films darkened by hand, two clips of eight lost a third or more (30 to 21, 32 to 9), the others up to a fifth. Skipping with both feet together, squats and jumping jacks are not steps either. Never tried yet: a real camera on a real PC, see `SdlCamera`.
 
+**Try-out.** `Rider ride -free -note FILE` writes one line a second: FPS, pictures, steps, effort. Numbers only.
+
 Tests: `dotnet run -c Release --project Tests/Body`; `... cameras` lists the cameras and turns none on. The workflow "Body on Windows" runs both there. With films of your own: `... films OUT FILE@from+seconds`, then `... tracks OUT/*.bin`.
