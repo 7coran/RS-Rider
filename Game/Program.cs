@@ -6,8 +6,9 @@ CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 return args.FirstOrDefault() switch
 {
     "try" => Trial.Run(args),
+    "routes" => RouteTrial.Run(args),
     "film" => Rides.Film(args),
     null or "ride" => Rides.Window(args),
     _ => Unknown(args[0]),
 };
-static int Unknown(string what) { Console.WriteLine($"There is no \"{what}\". ride | film OUT [-moments 5,60] | try [-minutes 30]"); return 1; }
+static int Unknown(string what) { Console.WriteLine($"There is no \"{what}\". ride | film OUT [-moments 5,60] | try [-minutes 30] | routes [part of an id]"); return 1; }

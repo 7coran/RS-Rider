@@ -58,6 +58,8 @@ public static class Items
         // off somebody who will not need it any more
         Look("bell_rat", "Squeaky rat"); Look("hat_horns", "Imp horns"); Look("hat_skull", "Second skull"); Look("flag_ghost", "Ghost's bedsheet"); Look("hat_bear", "Bear hat"); Look("hat_toll", "Toll Collector's cap"); Look("hat_plume", "Sir Reginald's plume");
         Look("bell_dumbbell", "Barry's dumbbell"); Look("flag_painting", "The Curator's favourite"); Look("cape_deposit", "Your deposit, framed"); Look("cape_bruin", "Bruin's dressing gown"); Look("hat_triplets", "Three small hats"); Look("cape_headwind", "The tailwind");
+        // for medals on routes
+        Look("bell_cow", "Cowbell"); Look("flag_lantern", "Lantern of the last"); Look("cape_dots", "Cape of many dots"); Look("cape_yellow", "Yellow cape");
         // for sale, for whoever has too much money
         Look("bell_brass", "Brass bell", 5_000); Look("flag_silk", "Silk pennant", 25_000); Look("hat_wig", "Judge's wig", 100_000); Look("cape_ermine", "Ermine cape", 400_000); Look("bell_gold", "Solid gold bell", 1_500_000); Look("hat_gold", "Solid gold helmet, not certified", 5_000_000);
         return all.ToDictionary(i => i.Id);
