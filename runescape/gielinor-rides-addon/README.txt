@@ -32,7 +32,19 @@ Each map scale has its own best. Rides with "Test without bike" have a separate 
 GOBLIN CHASES
 On a route, after about half a minute, a goblin may run off up the road with your lunch. Ride about a quarter harder than your usual power for 15 seconds or so to catch it.
 It is measured against your own riding, so hills and fitness make no difference. On longer rides another comes every 3 to 5 minutes. "Test without bike" speeds up by itself so you can see one caught.
-Both can be switched off under Menu, Settings.
+
+CABBAGES
+Cabbages lie just off the line you follow, about every 35 tiles on a route. Steer into them with the arrow keys, the clicker or a stick, and let go: the bike finds the road again by itself.
+To leave the route on purpose, turn more than about 70 degrees. The screen tells you when you have left it, and "Back to route" takes you back.
+
+BOSS CLIMBS
+Each harder stretch of a route is timed, with an ogre waiting at the top. The first time up sets the time. After that you see how far ahead or behind you are, and the ogre only falls if you beat your best.
+Climbs you mark yourself with "Harder here" work the same way. A route with climbs switched off keeps a separate best.
+
+PACE RIDER
+A rider in red keeps you company until there is a ghost to race. It rides a little ahead, waits when you tire, and you can pass it. In Settings it can hold 100 to 250 watts instead.
+
+All of these can be switched off under Menu, Settings.
 
 MAKE A ROUTE
 Menu, Make a route. Ride along, set the ground height, and press "Add point here" at every bend and at the top and bottom of hills.

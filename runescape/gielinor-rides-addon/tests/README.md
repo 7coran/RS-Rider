@@ -11,3 +11,4 @@ Run `python3 runescape/build.py` first, then each file with node. The browser on
 - race-core.js: ghost and goblin chase rules. Expect only "ok".
 - race.js: ghost, chase and recording in the add-on. Expect no FAIL. Its connect step uses a stand-in for Bluetooth.
 - trainer-first.js: trainer connected before choosing a route, and a new ride after End ride. Expect 3 "ok".
+- extras-core.js and extras.js: cabbages, pace rider and boss climbs. Expect no FAIL.

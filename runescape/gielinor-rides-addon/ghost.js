@@ -14,7 +14,7 @@ const trailAt = (t, i) => { // a point on the trail, with its height, heading an
 class Ghost {
   constructor(best, step = 2) { Object.assign(this, { best, step }); } // best: { n, total, date, t: [seconds at every second trail point] } or null
   static check(raw) { const out = {}; for (const [k, g] of Object.entries(raw && typeof raw === 'object' ? raw : {})) if (g && g.n > 1 && g.total > 0 && Number.isFinite(g.total) && Array.isArray(g.t) && g.t.length && g.t.every((v, i) => Number.isFinite(v) && v >= (g.t[i - 1] || 0))) out[k] = g; return out; }
-  static key(name, scale, source) { return [name, scale, source].join('|'); } // a ride at another map scale, or without the bike, is not the same race
+  static key(name, scale, source, climbs) { return [String(name).replace(/\|/g, ' '), scale, source, ...(climbs ? ['climbs'] : [])].join('|'); } // a ride at another map scale, or without the bike, is not the same race
   static record(trace, prog, time, step = 2) { while (trace.length * step <= prog) trace.push(+time.toFixed(1)); }
   static make(trace, n, total) { return { n, total: +total.toFixed(1), date: Date.now(), t: trace.map(v => Math.min(v, +total.toFixed(1))) }; }
   node(k) { const { t, n, total } = this.best; return k < t.length ? [k * this.step, t[k]] : [n - 1, total]; }

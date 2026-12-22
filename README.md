@@ -14,7 +14,7 @@ Ride a bike on a smart trainer through 3D worlds, with free steering. Pedalling 
 | `general/layer` | The ride layer: trainer, steering, cameras, rider, trails, triggers and history over any 3D world |
 | `general/controller` | Trainer gamepad, a browser add-on that makes the trainer look like a standard game controller to a web page |
 | `runescape/rs3-map-addon` | A browser add-on that pans the RuneApps RS3 map page as you pedal |
-| `runescape/gielinor-rides-addon` | A browser add-on for rides on the osrs.world map viewer: a Lumbridge to Varrock route and back, checkpoints, a ghost of your best ride, goblin chases, a drawn rider and large interiors to ride into |
+| `runescape/gielinor-rides-addon` | A browser add-on for rides on the osrs.world map viewer: a Lumbridge to Varrock route and back, checkpoints, a ghost of your best ride, a pace rider, goblin chases, boss climbs, a drawn rider and large interiors to ride into |
 
 `general` has no RuneScape content (its add-on only names the live game's sites to refuse to run there) and does not depend on `runescape`, so it can be split off by itself. `runescape` holds only our own code: no game or map files.
 The Gielinor rides add-on uses the ride layer's code from `general/layer`.
