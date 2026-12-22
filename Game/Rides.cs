@@ -16,6 +16,7 @@ static class Rides
     {
         string dir = args.Length > 1 ? args[1] : "out"; Directory.CreateDirectory(dir);
         if (Start.Option(args, "-size")?.Split('x').Select(uint.Parse).ToArray() is { } size) (Renderer.Width, Renderer.Height) = (size[0], size[1]);
+        if (args.Contains("-lean")) return FilmLean(dir, args);
         if (args.Contains("-foot")) return FilmFeet(dir, args);
         using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0);
         var legs = new KeyLegs(); var play = Start.Game(args, legs, Copy(args)); var robot = new Robot(play, legs);
@@ -112,6 +113,24 @@ static class Rides
         return 0;
     }
 
+    /// <summary>`Rider film OUT -lean`: the pages of steering by leaning, and a made-up rider who does it, without any camera. Fails when leaning doesn't turn.</summary>
+    static int FilmLean(string dir, string[] args)
+    {
+        using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0); var legs = new KeyLegs(); File.Delete(Path.Combine(dir, "jog.json"));
+        var play = Start.Game(args, legs, null); using var foot = new OnFoot(play.Bike, Path.Combine(dir, "jog.json")); var view = new View(gpu, play, 0, foot); view.Screen.Leans = () => foot.Leans; view.Screen.Lean = foot.ToggleLean; using var note = Start.Option(args, "-note") is { } to ? new FootNote(to, foot, play.Bike) : null;
+        var body = new Rider.Body.Sim.MadeUpRider(3, new(0.25f, 1.3f, 2.2f)); double t = 0; const float dt = 1 / 30f; bool Is(Rider.Body.LeanPart p) => foot.Leaner.Try?.Part == p && foot.Leaner.Try.Progress > 0.5f;
+        var shots = new Queue<(string Name, Func<bool> When)>([("settings", () => t > 1), ("ask", () => foot.Now == OnFoot.Page.LeanAsk), ("left", () => Is(Rider.Body.LeanPart.Left)), ("right", () => Is(Rider.Body.LeanPart.Right)), ("turn", () => play.Now.Steer > 0.5f), ("lost", () => t > 60 && foot.Advice.Contains("can't see"))]); legs.More = true;
+        while (shots.Count > 0 && t < 120)
+        {
+            t += dt; body.Cadence = Math.Max(60, play.Now.Cadence); body.Over = foot.Leaner.Try?.Part switch { Rider.Body.LeanPart.Left => -0.27f, Rider.Body.LeanPart.Right => 0.27f, null when shots.Peek().Name == "turn" && t % 8 > 5 => 0.27f, _ => 0 };
+            if (foot.Leans && foot.Now != OnFoot.Page.LeanAsk) foot.Leaner.Pretend(body.Step(t, dt), 640, 480, shots.Peek().Name == "lost" && t > 55 ? Rider.Body.Eyes.Sight.Nobody : Rider.Body.Eyes.Sight.Good);
+            play.Bike.Pump(t); foot.Step(dt); play.Step(dt); note?.Frame(dt); if (shots.Peek().Name == "settings") view.Screen.Open(Old.Tab.Settings); if (!shots.Peek().When()) continue;
+            string name = shots.Dequeue().Name; view.Cut(); for (int i = 0; i < 6; i++) view.Frame(dt, null);
+            Save(Path.Combine(dir, "lean-" + name + ".png"), view.Picture()); Console.WriteLine($"{t:0} s {name}"); if (name == "settings") foot.ToggleLean(); if (name == "ask") foot.TryLean(false);
+        }
+        return shots.Count == 0 ? 0 : 1;
+    }
+
     /// <summary>`Rider film OUT -foot`: the pages of jogging and somebody made up who runs, without any camera.</summary>
     static int FilmFeet(string dir, string[] args)
     {
@@ -161,7 +180,7 @@ static class Rides
         var mode = SDL3.SDL_GetDesktopDisplayMode(SDL3.SDL_GetPrimaryDisplay()); return mode == null ? (1920, 1080) : ((uint)(mode->w * mode->pixel_density) & ~1u, (uint)(mode->h * mode->pixel_density) & ~1u);
     }
 
-    /// <summary>`Rider`: the game itself, on the whole screen; `-window` keeps it in a window. Keys: W and S more and less, Space sprint, C coast, A and D steer, Enter, Backspace, Down turns round, Up, Tab. J jogs in front of the camera, Shift and J measures anew. `-note FILE` keeps a diary of a jogging try-out, `-free` doesn't wait for the screen.</summary>
+    /// <summary>`Rider`: the game itself, on the whole screen; `-window` keeps it in a window. Keys: W and S more and less, Space sprint, C coast, A and D steer, Enter, Backspace, Down turns round, Up, Tab. J jogs in front of the camera, Shift and J measures anew. L steers by leaning on the bike. `-note FILE` keeps a diary of a jogging try-out, `-free` doesn't wait for the screen.</summary>
     public static int Window(string[] args)
     {
         string home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RS Rider"), save = Start.Option(args, "-save") ?? Path.Combine(home, "rider.save");
@@ -179,9 +198,9 @@ static class Rides
         var wants = person.Wants; var view = new View(gpu, play, 1, foot, begin, wants); var screen = view.Screen; play.Bike.Start();
         using var noise = new Noise(play, Path.Combine(Start.Content, "sound")); if (!args.Contains("-silent")) noise.Open();
         void Remember() => (person with { Wants = wants, Kilograms = play.Bike.Rider.Kilograms, Ftp = play.Bike.Rider.Ftp, Mode = begin.At, Bike = play.Bike.Settings }).Save(self);
-        void Leave() { play.Training.End(); play.Keep(); Remember(); begin.Show(); }
+        void Leave() { play.Training.End(); play.Keep(); Remember(); foot.StopLean(); begin.Show(); }
         bool asked = wants.Whole; void Want() { noise.Volume(wants.Volume); if (wants.Whole != asked) window.Full = asked = wants.Whole; (play.Game.Hard, play.Game.EatsAlone, play.BanksAlone) = (wants.Hard, wants.EatsAlone, wants.BanksAlone); }
-        Want(); screen.Changed = () => { Want(); Remember(); }; screen.Leaves = Leave;
+        Want(); screen.Changed = () => { Want(); Remember(); }; screen.Leaves = Leave; (screen.Leans, screen.Lean) = (() => foot.Leans, foot.ToggleLean);
         var clock = Stopwatch.StartNew(); double was = 0;
         while (!window.Closed)
         {
@@ -189,8 +208,9 @@ static class Rides
             bool Down(SDL_Scancode k) => window.Down.Contains(k);
             bool Hit(SDL_Scancode k) => window.Pressed.Contains(k);
             if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_J)) { if (Down(SDL_Scancode.SDL_SCANCODE_LSHIFT)) foot.Again(); else foot.Toggle(); }
-            bool asks = foot.Now == OnFoot.Page.Ask;
-            if (asks && Hit(SDL_Scancode.SDL_SCANCODE_RETURN)) foot.Yes(false); else if (asks && Hit(SDL_Scancode.SDL_SCANCODE_M)) foot.Yes(true);
+            if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_L)) foot.ToggleLean();
+            bool asks = foot.Asks;
+            if (asks && Hit(SDL_Scancode.SDL_SCANCODE_RETURN)) foot.Yes(false); else if (foot.Now == OnFoot.Page.Ask && Hit(SDL_Scancode.SDL_SCANCODE_M)) foot.Yes(true);
             if (Hit(SDL_Scancode.SDL_SCANCODE_ESCAPE)) { if (foot.Now != OnFoot.Page.None) foot.Leave(); else if (begin.Open) break; else if (!screen.Escape()) Leave(); }
             if (!begin.Open) foreach (var (key, tab) in s_tabs) if (Hit(key)) screen.Open(tab);
             view.Hand = view.Hand.With(new() { At = window.Point, Down = window.Fire, Pressed = window.FirePressed, Released = window.FireReleased, Right = window.AimPressed, Wheel = window.Wheel, Typed = window.Typed, Erase = window.Back }); window.Wheel = 0;

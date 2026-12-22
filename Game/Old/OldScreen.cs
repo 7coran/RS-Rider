@@ -22,6 +22,8 @@ sealed partial class OldScreen
     readonly Play P; readonly Ground _land; readonly Glass _glass; public readonly Desk D; readonly Canvas C; readonly Folk? _folk; readonly Wants _wants;
     Hero H => P.Hero; Adventure G => P.Game; Sprites Art => D.Art;
     int W => C.W; int Tall => C.H;
+    /// <summary>Steering by leaning in front of the camera: whether it is on, and the switch. Null where there is no camera part.</summary>
+    public Func<bool>? Leans; public Action? Lean;
     /// <summary>Back to the first page, and somebody makes a gesture.</summary>
     public Action? Leaves; public Action<string>? Emote; public Action? Changed;
 

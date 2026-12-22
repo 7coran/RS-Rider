@@ -39,6 +39,9 @@ public sealed record JogProfile
     /// <summary>The player has been through the setup and said yes to the camera.</summary>
     public bool Ready { get; init; }
 
+    /// <summary>The rider has said yes to the camera for steering by leaning on the bike.</summary>
+    public bool Leans { get; init; }
+
     /// <summary>Until the setup has measured it: a jog of 150 steps with low knees, or a march of 110.</summary>
     public float ChatInUse => Chat > 0 && float.IsFinite(Chat) ? Math.Clamp(Chat, .25f, 4) : Gentle ? .62f : 1.35f;
     public float SprintInUse

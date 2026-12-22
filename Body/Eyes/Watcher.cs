@@ -18,6 +18,8 @@ public sealed class Watcher : IDisposable
     public int People { get; private set; }
     public float Light { get; private set; }
     public bool Has => has;
+    /// <summary>Somebody on a bike: the bars, a table or the edge of the picture may hide the hips and legs, so only head and shoulders have to show.</summary>
+    public bool Seated { get; init; }
 
     /// <param name="folder">Where pose.onnx and person.onnx are.</param>
     public Watcher(string folder, int threads = 2) { pose = new(Path.Combine(folder, "pose.onnx"), threads); person = new(Path.Combine(folder, "person.onnx")); }
@@ -33,12 +35,13 @@ public sealed class Watcher : IDisposable
             if (!Choose(p)) { Sight = Light < .06f ? Sight.TooDark : Sight.Nobody; return false; }
         }
         s = pose.Look(p, box);
-        var next = s.Around(); float sure = (s[Joint.ShoulderL].Z + s[Joint.ShoulderR].Z + s[Joint.HipL].Z + s[Joint.HipR].Z) / 4;
+        var next = s.Around(); float sure = (s[Joint.ShoulderL].Z + s[Joint.ShoulderR].Z + s[Joint.HipL].Z + s[Joint.HipR].Z) / 4; if (Seated) sure = (s[Joint.ShoulderL].Z + s[Joint.ShoulderR].Z) / 2;
         if (next.Empty || sure < .3f) return Lose(p, Light < .06f ? Sight.TooDark : Sight.Nobody);
-        var t = (s.Shoulders - s.Hips).Length();
+        // guessed hips jump about, so a seated rider is measured by the box
+        var t = Seated ? next.Size.Length() * .4f : (s.Shoulders - s.Hips).Length();
         // somebody walked in front: the joints jump to another body, of another size or at another place, faster than anybody moves
         var gap = Math.Max(1 / 60f, (float)(p.Time - sawAt));
-        if (sawAt > 0 && gap < .5f && trunk > 0 && (next.Middle.X - box.Middle.X is var dx && MathF.Abs(dx) > trunk * (.35f + 4 * gap) || t > trunk * 1.8f)) return Lose(p, Sight.SomebodyInTheWay);
+        if (sawAt > 0 && gap < .5f && trunk > 0 && (next.Middle.X - box.Middle.X is var dx && MathF.Abs(dx) > trunk * (.35f + 4 * gap) || !Seated && t > trunk * 1.8f)) return Lose(p, Sight.SomebodyInTheWay);
         trunk = trunk <= 0 ? t : trunk + (t - trunk) * Math.Min(1, gap * 3); sawAt = p.Time; box = next;
         home = home.Empty ? next : new(Vector2.Lerp(home.A, next.A, gap * .3f), Vector2.Lerp(home.B, next.B, gap * .3f));
         if (due && Stranger(next)) return Lose(p, Sight.SomebodyInTheWay);
@@ -72,6 +75,7 @@ public sealed class Watcher : IDisposable
 
     Sight Judge(Picture p, in Skeleton s)
     {
+        if (Seated) return Sight.Good;
         var b = box; var trunkShare = trunk / p.High;
         if (s.Has(Joint.KneeL, Joint.KneeR)) return trunkShare < .085f ? Sight.TooFar : Sight.Good;
         return trunkShare > .45f || b.Size.Y > p.High * .93f ? Sight.TooClose : Sight.LegsHidden;
