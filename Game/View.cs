@@ -168,8 +168,8 @@ sealed class View
             float step = i == 0 ? 6 + Every + gone : Every; along += forward ? step : -step; float over = forward ? along - road.Length : -along;
             if (over > 0) { if (turned) return; turned = true; road = _play.Roads.All[r.Next.Road]; forward = r.Next.Forward; along = forward ? over : road.Length - over; }
             if (_play.Riding.GoalFar < 6 + i * Every) return;
-            var (at, ahead) = road.Where(along); if (!forward) ahead = -ahead; at += new Vector3(ahead.Z, 0, -ahead.X) * MathF.Min(Riding.Mine, road.Room(along).Right) * 0.8f; at.Y = OnRoad(at) - 0.07f;
-            _boxes.Put(Pose.Yaw(MathF.Atan2(ahead.X, ahead.Z) * 180 / MathF.PI, at), new(0.09f, 0.02f, 0.7f - i * 0.04f), _dolls.Ring);
+            var (at, ahead) = road.Where(along); if (!forward) ahead = -ahead; at += new Vector3(ahead.Z, 0, -ahead.X) * 0.1f; at.Y = MathF.Max(at.Y, OnRoad(at) - 0.12f) + 0.07f;
+            _boxes.Put(Pose.Yaw(MathF.Atan2(ahead.X, ahead.Z) * 180 / MathF.PI, at), new(0.17f, 0.02f, 0.9f - i * 0.05f), _dolls.Ring);
         }
     }
     /// <summary>One picture from anywhere, of the place without the screen.</summary>
