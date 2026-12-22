@@ -1,0 +1,22 @@
+name How Did We Do?
+kind job
+giver Banker
+tier 1
+needs Defence 5
+teaches Defence 9
+gives coins 260
+
+talk Banker Ask the banker about the men robbing the queue
+  Banker: We've merged with the muggers. It was mostly the same job.
+  You: They've just hit that man with a brick.
+  Banker: And now he'll get a short survey about the brick.
+
+kill thug 5 Beat five muggers and mind the survey
+  Mugger: Would you say this stabbing has met, or exceeded, your expectations?
+
+talk Banker Fill in the survey
+  Banker: How likely are you to be mugged by us again? One to ten.
+  ? One. -> survey_one
+    Banker: Oh, he'll be devastated. He'd bought a new brick.
+  ? Ten. -> survey_ten
+    Banker: TEN! He's right behind you! He's so pleased!

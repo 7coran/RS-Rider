@@ -1,0 +1,24 @@
+name Strong, Silent Type
+kind job
+giver Outlaw
+tier 3
+seals 2
+teaches Thieving 18
+gives coins 2200
+
+talk Outlaw Ask the outlaws why they're whispering
+  Outlaw: It's the boss. He's not said a word for three weeks. We think he's testing us.
+  You: He's dead.
+  Outlaw: That's exactly what he'd want us to think.
+
+hold Thieving 120 Steal the boss a birthday present
+  Outlaw: We asked him if we should attack the castle. He just looked at us. Wisest thing he's ever said.
+  Outlaw: Get him something nice. Nothing with a strong smell. He's touchy about that.
+
+talk Outlaw Give the boss his present
+  You: He's got a crow on his face.
+  Outlaw: He's good with animals.
+  ? Lads. He's dead. -> boss_dead
+    Outlaw: We had a vote on that. He won.
+  ? Happy birthday, boss. -> boss_birthday
+    Outlaw: He LIKES you. He never falls over for anybody.

@@ -1,0 +1,19 @@
+name Relax, That's an Order
+kind job
+giver Sergeant
+tier 1
+needs Defence 7
+teaches Strength 9
+gives food1 8
+
+talk Sergeant Ask the sergeant why he's screaming at a cushion
+  Sergeant: The King wants the guards RELAXED. I've got till Friday to break them.
+  Sergeant: YOU, THERE! BREATHE OUT! I DIDN'T SAY IN!
+
+kill guard 4 Beat four guards until they unwind
+  City Guard: I'm in my happy place! It's got a WALL! I'm GUARDING it!
+
+talk Sergeant See if the sergeant's relaxed
+  Sergeant: Four of them have cried, one's taken up pottery, and nobody's guarding the gate.
+  You: And you?
+  Sergeant: I sat in a field. I heard a bird. I had it ARRESTED.

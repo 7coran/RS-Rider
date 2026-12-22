@@ -1,0 +1,47 @@
+name In Case of Rider
+kind story
+giver Roald
+tier 3
+seals 2
+after five_minutes
+teaches Crafting 16
+teaches Strength 14
+teaches Defence 10
+gives food3 8
+gives coins 1500
+
+talk Roald Ask King Roald why there's a chart of you on the wall
+  Roald: Treznor's done the sums. You might die. Or meet somebody. Or buy a boat!
+  [away 3] Roald: You once went off for {away} days! I was mid-wave! Something had NESTED in me!
+  [!away 3] Roald: I blinked last night, and there was a pigeon in my mouth. It had been there HOURS.
+  Roald: So we're getting a second one of you. No offence. We'd do the same for a horse.
+
+talk Treznor Ask Treznor how you replace a rider
+  Treznor: You're in the risk register. You're between "flood" and "bees".
+  Treznor: There were three proposals. We chain you up, we breed you, or we hold auditions.
+  You: Who voted for breeding?
+  Treznor: It was a secret ballot. Gertrude voted twice.
+
+kill barbarian 5 Sit through five auditions. Firmly
+  Barbarian: I play the rider! I go to a man's house! I hit his rats! I leave without one QUESTION!
+  You: That's not... Is that what I do?
+
+talk Man Talk to the man by the fountain. He's brought his own towel
+  Man: I'm Man. There are fourteen of us. We've all got this face.
+  You: Have we met?
+  Man: You go past me every day. I wave.
+  Man: I know all your sighs. Do you want to hear the one for hills?
+
+hold Crafting 120 Make your understudy a costume
+  Man: Could it have a pocket? I've never had anything to put in one.
+
+talk Roald Show King Roald your understudy
+  Roald: Marvellous! Which one's ours?
+  Understudy: What do I want? When I'm you. What am I after?
+  ? Loot. -> man_loot
+    Understudy: And when I've got it?
+    You: There's better loot.
+    Understudy: Oh, mate.
+  ? I just like going round. -> man_praised
+    Understudy: Round. All right. And who's waiting for me at the end?
+    You: ...

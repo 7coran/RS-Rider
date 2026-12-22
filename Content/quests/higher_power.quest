@@ -1,0 +1,44 @@
+name Higher Power
+kind story
+giver Lawrence
+tier 1
+needs Defence 6
+after mid_sneeze thoughts_and_prayers
+teaches Prayer 14
+teaches Defence 10
+gives food1 6
+gives coins 350
+
+talk Lawrence Ask Father Lawrence who the new statue is
+  Lawrence: I asked for a sign. You came round the corner and shouted "MOVE, you old fool".
+  Lawrence: It's the clearest He's ever been. So I've switched.
+  You: That statue's got a six-pack.
+  Lawrence: We had to guess. Anyway, you'll be getting prayers now. Gertrude's been saving hers up.
+
+talk Gertrude Hear your first prayer
+  Gertrude: O Rider, smite my sister. Nothing fatal. A knee.
+  You: I don't really do smiting.
+  Gertrude: I've watched you beat a rat to death with a stick. I'm only asking you to aim.
+
+kill guard 3 Beat three Left-Leggers. They say your right leg's only there for company
+  Lawrence: We've got heretics already. It's been nine minutes.
+  City Guard: The left leg does the work! The right leg does the INTERVIEWS!
+
+hold Prayer 60 Pray to yourself and see if anybody's in
+  You: Dear me. It's me. Bit awkward.
+  A Voice in Your Ear: Sit up straight.
+  You: ... I didn't say that.
+
+talk Aris Ask Aris whose voice that was
+  Aris: There's a door by the west wall with some stairs behind it. I looked at it in the ball.
+  You: And?
+  Aris: Somebody looked back and asked me to shut it. There was a draught.
+
+talk Colin Go up the stairs by the west wall
+  Colin: Shut that door. And sit up straight, you're killing my back.
+  You: You're on a bike that doesn't go anywhere. In a spare room.
+  Colin: I'm the one who keeps you going. Nineteen years. That's you, look, on the screen.
+  ? I move myself, thanks. -> colin_denied
+    Colin: I know. I said that a second ago. There's a bit of a delay on the line.
+  ? So what am I about to say? -> colin_tested
+    Colin: That. I had you down for a "mate" at the end.

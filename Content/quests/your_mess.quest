@@ -1,0 +1,26 @@
+name Somebody Has to Mop
+kind job
+giver Cleaner
+tier 2
+needs Defence 12
+teaches Prayer 8
+teaches Strength 6
+gives flag_mop 1
+gives coins 450
+
+talk Cleaner Ask the cleaner why she's glaring at you
+  Cleaner: You've killed {kills} things in this city. Rats, guards, somebody's duck. Where did you think they went?
+  You: I thought they sort of faded.
+  Cleaner: They don't fade. They go in my shed. I haven't seen the back of my shed since the spring.
+
+bring bones 10 Pick up after yourself for once. Bring the cleaner ten bones
+  Cleaner: You missed a bit. It's looking at you.
+
+hold Prayer 60 Say a few words for everybody you've left lying about
+  Cleaner: You don't have to know their names. I know their names.
+
+talk Cleaner Make your peace with the cleaner
+  ? Sorry about the mess. -> cleaner_sorry
+    Cleaner: Nobody's ever said that. I don't know what to do with my face.
+  ? They started it. -> cleaner_started
+    Cleaner: The DUCK started it?

@@ -1,0 +1,32 @@
+name Nice Things
+kind job
+giver Gertrude
+tier 5
+seals 4
+after other_bowls
+teaches Prayer 18
+teaches Woodcutting 14
+gives food5 12
+gives coins 5000
+
+talk Gertrude Ask Gertrude why she's picking hymns
+  Gertrude: I'm having my funeral on Thursday.
+  You: Are you ill?
+  Gertrude: No, I'm nosy. Everybody says such nice things, and you never get to hear them.
+
+hold Woodcutting 180 Chop wood for a coffin with breathing holes
+  Gertrude: Put a little window in. I want to see who's brought a dish.
+
+talk Lawrence Help Father Lawrence with the service
+  Lawrence: I can't bury a living woman.
+  You: She'll leave the church a cake.
+  Lawrence: We are gathered here today.
+  Gertrude: Speak UP! I'm dead, not deaf!
+
+talk Gertrude Ask Gertrude how the funeral was
+  Gertrude: Harlow had a sandwich during the eulogy. MY sandwich. I'd got up early to make it.
+  Gertrude: One of them said "she was always there". There! Like a hedge!
+  ? I'd miss you. -> gertrude_missed
+    Gertrude: ... Well. That's all anybody's after, dear.
+  ? What did you want them to say? -> gertrude_wanted
+    Gertrude: "Phwoar". Just the once. From the back.

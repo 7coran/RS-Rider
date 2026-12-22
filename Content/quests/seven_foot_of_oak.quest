@@ -1,0 +1,20 @@
+name Seven Foot of Oak
+kind job
+giver Zaff
+tier 1
+needs Defence 8
+teaches Magic 10
+gives rune1 80
+
+talk Zaff Ask Zaff about the big staff in the window
+  Zaff: Seven foot of oak, skull on top, real smoke. A dark wizard bought it. Couldn't lift it. His nan's bringing it back.
+  Zaff: Three more of them never paid. Would you go and ask? Nicely, and then with a stick.
+
+kill dark_wizard 3 Get three staffs back from dark wizards
+  Dark Wizard: I've only just learned to hold it up!
+  Dark Wizard: I'm still on the first page! It says "stand well back"! How do I stand back? I'm HOLDING it!
+
+talk Zaff Take Zaff his staffs
+  You: Where's your wall?
+  Zaff: The nan came in. Little stick, about so long. She keeps it in with her mints.
+  Zaff: I said "no refunds". She said "mind out", and the wall did.

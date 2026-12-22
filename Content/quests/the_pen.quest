@@ -1,0 +1,28 @@
+name The Pen
+kind job
+giver Banker
+tier 3
+seals 2
+after how_did_we_do
+teaches Slayer 10
+teaches Strength 8
+gives flag_pen 1
+gives coins 1000
+
+talk Banker Ask the banker why the bank's on fire
+  Banker: That's nothing, that's only the vault. Somebody's taken the PEN.
+  You: You've got a pen behind your ear.
+  Banker: That's MY pen. I'm talking about THE pen. It had a chain.
+
+kill dark_wizard 5 Question five dark wizards about the pen
+  Dark Wizard: I steal souls! I've never stolen stationery!
+  You: What's that in your sleeve?
+  Dark Wizard: ... It's a different pen.
+
+talk Matt Ask Murky Matt if anybody's sold him a pen
+  Matt: Take it! It's too hot! I've not slept! It's got a chain on, mate. They can hear me COMING.
+
+talk Banker Bring the banker the pen
+  Banker: Oh, thank God. We'd had to TRUST people.
+  You: Does it work?
+  Banker: No. Would you like to fill in this form with it?

@@ -18,7 +18,7 @@ public static class Start
     }
 }
 
-/// <summary>`Rider try`: rides the first hour by itself, without a picture, and says what happened when. Fails when something of it can't be done.</summary>
+/// <summary>`Rider try`: rides the first hour by itself, without a picture, and says what happened when. Fails when something of it can't be done. With `-on -minutes 240` it goes on to the next quests.</summary>
 public static class Trial
 {
     public static int Run(string[] args)
@@ -29,7 +29,7 @@ public static class Trial
         var feet = args.Contains("-foot") ? new RobotFeet(play.Bike) : null; robot.OnFoot = feet != null;
         int seen = 0; double most = 60 * (double.TryParse(Start.Option(args, "-minutes"), out double m) ? m : 40);
         const float dt = 1 / 60f;
-        while (play.Time < most && !(play.Game.Journal.Finished("five_a_day") && robot.Wishes.Count == 0))
+        while (play.Time < most && (args.Contains("-on") || !(play.Game.Journal.Finished("five_a_day") && robot.Wishes.Count == 0)))
         {
             play.Bike.Pump(play.Time); robot.Step(); feet?.Step(play.Time, legs, robot.Steer); play.Step(dt);
             if (play.Notes.Count > 0) foreach (var n in play.Notes.Where(n => n.At == play.Time)) { Say(play, "  " + n.Text); seen++; }

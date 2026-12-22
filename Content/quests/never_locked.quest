@@ -1,0 +1,47 @@
+name Never Locked
+kind story
+giver Charlie
+tier 6
+seals 5
+after better_as_a_symbol south_facing_plank
+teaches Hitpoints 26
+teaches Strength 22
+teaches Mining 18
+gives food6 12
+gives coins 15000
+
+talk Charlie Ask Charlie what was hidden under his bench
+  Charlie: My old landlady kept her papers in it. There's a lease here.
+  Charlie: "One small room, one tenant, one bicycle, nailed down. Tenant not to be told."
+  You: Told what?
+  Charlie: Dunno. But the King pays the rent. He's signed it with a little crown.
+
+talk Roald Ask King Roald about the small room
+  Roald: Ah. Colin. He came in about a job on the bins.
+  Roald: There was a rider before you. Lovely. Did everything. We put Colin on a bike as the spare.
+  Roald: Then they finished, and one day they didn't come. We all stopped, Colin and all. I had MOSS.
+  You: So it doesn't work. Why's he still up there?
+  Roald: Because you turned up! He was so PLEASED! He thinks that was him!
+
+talk Treznor Ask Treznor what's on Colin's screen
+  Treznor: It's a painting of a road. There's a lad behind it, turning a handle.
+  You: All this time?
+  Treznor: Same lad. He's forty now. He thinks he moves the hills.
+
+kill hill_giant 5 Beat five bailiffs on the stairs to the small room
+  Hill Giant: King's got a better spare now. Room's to be cleared. Everything's got a sticker on. He's got a sticker on.
+  Colin: I can hear somebody on the stairs! Is it Jean?
+
+talk Colin Tell Colin the truth
+  You: The road's a painting. You're not pedalling anybody. And the door was never locked.
+  Colin: I know.
+  Colin: I've known since the second year. It's not a very good painting.
+  Colin: But if I'm not pedalling you, I'm just a man who didn't come down for his dinner.
+  ? You can stop now, Colin. -> colin_stop
+    Colin: ... There. Would you look at that. Nothing's even fallen over.
+    A Voice Downstairs: DINNER! It's going COLD!
+    Colin: ... Coming.
+  ? Five more minutes? -> colin_go
+    Colin: No. I've had those.
+    A Voice Downstairs: DINNER! It's going COLD!
+    Colin: ... Coming.

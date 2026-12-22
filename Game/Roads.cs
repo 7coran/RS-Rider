@@ -68,10 +68,27 @@ public sealed class Roads
     }
     public int Nearest(Vector3 at) { int best = 0; for (int i = 1; i < At.Length; i++) if (Vector3.DistanceSquared(At[i], at) < Vector3.DistanceSquared(At[best], at)) best = i; return best; }
 
-    /// <summary>Metres by road from every node to this one.</summary>
-    public float[] Far(int to)
+    /// <summary>The road that passes closest, and how far along it.</summary>
+    public (int Road, float Along) On(Vector3 at)
     {
-        var far = new float[At.Length]; Array.Fill(far, float.MaxValue); far[to] = 0;
+        (int, float) best = (0, 0); float near = float.MaxValue;
+        for (int i = 0; i < All.Length; i++)
+            for (float a = 0; a <= All[i].Length; a++)
+                if (Vector3.DistanceSquared(All[i].Where(a).At, at) is var d && d < near) (best, near) = ((i, a), d);
+        return best;
+    }
+
+    /// <summary>Metres by road from every node to this one.</summary>
+    public float[] Far(int to) { var far = new float[At.Length]; Array.Fill(far, float.MaxValue); far[to] = 0; return Spread(far); }
+    /// <summary>Metres by road from every node to a place on one.</summary>
+    public float[] Far(int road, float along)
+    {
+        var far = new float[At.Length]; Array.Fill(far, float.MaxValue);
+        far[All[road].To] = All[road].Length - along; far[All[road].From] = MathF.Min(far[All[road].From], along);
+        return Spread(far);
+    }
+    float[] Spread(float[] far)
+    {
         for (bool any = true; any;)
         {
             any = false;
@@ -124,7 +141,12 @@ public sealed class Riding
     public Turn Next; public float ToNext;
     int _wish;
     /// <summary>Metres by road to where the rider wants to go (<see cref="Roads.Far"/>), or null. Junctions then take the short way unless a hand says otherwise.</summary>
-    public float[]? Goal;
+    public float[]? Goal { get => _goal; set => (_goal, _stop, _led) = (value, null, null); }
+    float[]? _goal; Vector3? _led; (int Road, float Along)? _stop;
+    /// <summary>Leads to a place on the way, not only to a junction.</summary>
+    public void Lead(Vector3? to) { if (to is not { } at) { Goal = null; return; } if (_led == at) return; var (road, along) = _roads.On(at); Goal = _roads.Far(road, along); (_stop, _led) = ((road, along), at); }
+    /// <summary>Metres to the goal without turning round.</summary>
+    public float GoalFar => _stop is { } s && s.Road == Road && (Forward ? s.Along - Along : Along - s.Along) is >= 0 and var d ? d : Goal![Node] + (Forward ? _roads.All[Road].Length - Along : Along);
     /// <summary>The turn a route takes next, or null. It stands unless a hand is held to one side for a while just before the junction, so that swerving along the way never leaves it.</summary>
     public Turn? Planned;
     /// <summary>Metres before a junction in which a hand is listened to on a route, and how many of them it has to be held for.</summary>
@@ -136,7 +158,7 @@ public sealed class Riding
     public float Leaving => Planned == null ? 0 : MathF.Min(1, _held / Held);
     public int Node => Forward ? _roads.All[Road].To : _roads.All[Road].From;
     public int Beyond(Turn t) => t.Forward ? _roads.All[t.Road].To : _roads.All[t.Road].From;
-    float Left(Turn t) => Goal![Beyond(t)] + _roads.All[t.Road].Length;
+    float Left(Turn t) => _stop is { } s && s.Road == t.Road ? t.Forward ? s.Along : _roads.All[t.Road].Length - s.Along : Goal![Beyond(t)] + _roads.All[t.Road].Length;
     /// <summary>The goal lies behind: turning round now is clearly shorter.</summary>
     public bool GoalBehind
     {
@@ -144,7 +166,8 @@ public sealed class Riding
         {
             if (Goal == null) return false;
             var r = _roads.All[Road]; float back = Forward ? Along : r.Length - Along;
-            return Goal[Forward ? r.From : r.To] + back + 25 < Goal[Node] + r.Length - back;
+            float behind = _stop is { } s && s.Road == Road && (Forward ? Along - s.Along : s.Along - Along) is > 0 and var d ? d : Goal[Forward ? r.From : r.To] + back;
+            return behind + 25 < GoalFar;
         }
     }
 

@@ -1,0 +1,27 @@
+name You're Dead, Apparently
+kind job
+giver Crier
+tier 1
+needs Defence 6
+teaches Defence 9
+gives bell_crier 1
+gives coins 200
+
+talk Crier Ask the town crier why he looks so happy
+  Town Crier: I'm paid by the gasp. "Cat found" got nothing. "Cat found IN BISHOP'S BED" got eleven coins.
+  Town Crier: Do me a favour and have a fight. A nasty one. I've got a gap at noon.
+
+kill guard 3 Give the town crier three nasty fights to shout about
+  Town Crier: HORROR at the gate! Rider feared DEAD! More after this word from Lowe's Archery!
+  You: I haven't even started yet.
+  Town Crier: I know. I like to be first.
+
+talk Crier Have a word with the town crier
+  You: You've told everybody I'm dead.
+  Town Crier: I said "feared". You got flowers, you know.
+  You: Oh. How many?
+  Town Crier: It was a flower.
+  ? Tell them I'm alive. -> crier_alive
+    Town Crier: Who's going to gasp at that?
+  ? Did they use a nice picture? -> crier_picture
+    Town Crier: The one where you're eating.

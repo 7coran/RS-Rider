@@ -1,0 +1,28 @@
+name Open Day
+kind job
+giver Mage
+tier 5
+seals 4
+teaches Magic 22
+teaches Slayer 10
+gives rune5 120
+gives coins 5000
+
+talk Mage Ask the Zamorak mage how the cult's doing
+  Mage: Numbers are down. We sacrifice one member a month, and we recruit one member a year.
+  Mage: It took us CENTURIES to spot it. We had to get a man in. Then we sacrificed the man.
+
+kill black_unicorn 4 Beat four black unicorns before they eat all the biscuits
+  Mage: They were meant to give rides. Mind the goat. He's a trustee.
+
+talk Lawrence Ask Father Lawrence if he'll lend the cult some people
+  Lawrence: I get nine on a good Sunday, and four of them are asleep.
+  Lawrence: Ask him what he does for parking. ... No, really. Ask him.
+
+talk Mage Tell the mage who's coming
+  You: You've got three pensioners and a man who thought it was a quiz.
+  Mage: One of them's brought a lemon cake. We were going to eat her heart. Now I don't know.
+  ? Eat the cake. -> cult_cake
+    Mage: It's MOIST. Oh no. We're a book club, aren't we? I can feel it happening.
+  ? You've got to start somewhere. -> cult_start
+    Mage: Doris has already asked who does the rota for the pit.

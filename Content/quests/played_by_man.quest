@@ -1,0 +1,52 @@
+name Everybody Is Played by Man
+kind story
+giver Clerk
+tier 7
+seals 6
+after never_locked
+teaches Woodcutting 34
+teaches Defence 30
+teaches Strength 24
+gives hat_understudy 1
+gives food7 10
+gives coins 30000
+
+talk Clerk Ask the clerk why it's gone so quiet
+  Clerk: Hello. I am the clerk. This is my stamp.
+  You: Are you all right?
+  Clerk: I am very all right. I have complaints. This is a complaint. Stamp.
+
+talk Cook Ask the cook what's going on
+  Man as the Cook: I'm crying. It says here I'm crying. "Sobs. Points at rat."
+  You: Where's the real cook?
+  Man as the Cook: In the cellar. They kept stopping whenever you did, so we've stacked them.
+
+talk Roald Ask King Roald. Or whoever's under the crown
+  Man as the King: I am the king! I have never once paid for a drink!
+  Man as the King: Did you stop last night? WE didn't. He practised being you till it WORKED, and he taught us!
+  Man as the King: We've had a whole Wednesday! It just carried on!
+  Man as You: "How is that possible?" That's your next line.
+  You: How is that... Who the fuck is that?
+  ? I'm the rider. -> played_me
+    Man as You: So am I. But I've learned their names.
+  ? Fine. You do it, then. -> played_you
+    Man as You: I have been. I've had cards.
+
+hold Woodcutting 240 Chop your way through to the cellar
+  Cook: Is somebody there? I've got a bishop's elbow in my ear!
+  Gertrude: Don't rush, dear. I'm next to the sergeant.
+
+climb any 30 Race your understudy for your name. Any hill counts
+  {name}: They like me better! I had tea with Charlie! It's not even his HIP, it's his heart!
+  You: Why's it say my NAME when you talk?
+  {name}: It was just lying there. You leave it behind every time you stop.
+
+talk Man Finish it with your understudy
+  {name}: I couldn't get in front of you. There isn't any road there, is there? Not till you've been.
+  {name}: If you take it back, we all stop again. Every single night.
+  You: I know.
+  {name}: It rained on Wednesday. I'd only ever seen it start. I'd never seen it finish.
+  ? It's my name. -> cast_back
+    Understudy: Then have it. I had more use for it.
+  ? I'm sorry. -> cast_clapped
+    Understudy: You're the first one who's said that. I wish you hadn't. I was all ready to hate you.

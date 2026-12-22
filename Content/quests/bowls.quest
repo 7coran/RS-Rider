@@ -1,0 +1,29 @@
+name Two Bowls
+kind job
+giver Warrior
+tier 3
+seals 2
+needs Defence 20
+teaches Smithing 14
+teaches Defence 10
+wear Helm 3
+gives coins 900
+
+talk Warrior Ask the palace warrior about her new armour
+  Warrior: Two steel bowls and a belt. My stomach's out. In a war.
+  Warrior: Anything that hits the front slides straight to my heart. It's not armour, it's a funnel.
+
+talk Horvik Ask Horvik who tested it
+  Horvik: It's had full tests! It looked terrific on the hook!
+  You: Put it on, then.
+  Horvik: Me? I'd catch my d... All right. All right. Hold my apron.
+  + ore2 16
+
+hold Smithing 75 Make a proper breastplate while Horvik wears the bowls
+  Horvik: It's freezing. It pinches. And that customer's just said the whole order to my chest.
+
+talk Warrior Take the warrior her armour
+  Warrior: It covers me. All of me. Where's my old one?
+  You: Horvik's still in it. He's doing your shift on the gate.
+  Warrior: How's he getting on?
+  You: The captain saluted him twice. He's been promoted.

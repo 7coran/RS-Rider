@@ -298,7 +298,7 @@ public sealed class RouteRide
     {
         var r = _play.Riding; r.Lure = 0; foreach (var f in Ahead(45)) { r.Lure = MathF.Sign(f.Across); break; }
         if (Now == Stage.None) { r.Planned = null; return; }
-        if (Detour != null) { (r.Planned, r.Goal) = (null, _play.Far(Detour)); return; }
+        if (Detour != null) { r.Planned = null; r.Lead(Detour.At); return; }
         if (Now == Stage.On) { (r.Planned, r.Goal) = (_leg + 1 < Track!.Legs.Length ? new Turn(Track.Legs[_leg + 1].Road, Track.Legs[_leg + 1].Forward, 0) : null, null); return; }
         var leg = Track!.Legs[_leg]; var road = _roads.All[leg.Road]; int from = leg.Forward ? road.From : road.To;
         float wait = Now == Stage.ToStart ? 0 : Metres - leg.Start;

@@ -1,0 +1,17 @@
+name Shut the Door
+kind story
+giver Colin
+tier 7
+seals 8
+after number_one
+teaches Agility 20
+gives cape_towel 1
+
+talk Colin See what Colin's found in the small room
+  Colin: I only went up for my towel. That screen, with the painted road on it. Have a look.
+  You: That's not the painting.
+  [wheels] You: It's somebody on a bike. There's a fan. There's a towel. There's a bottle on the floor.
+  [foot] You: It's somebody running on the spot, on a carpet. There's a towel. They've moved the sofa.
+  Colin: Are they any good?
+  You: Not bad. They've stopped looking where they're going. They're reading something.
+  Colin: Well, tell them to sit up straight. They're killing your back.

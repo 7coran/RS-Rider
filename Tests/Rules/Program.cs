@@ -41,4 +41,4 @@ if (args.Contains("pace"))
     });
     return bad;
 }
-return Checks.Run(quests, clues, riddles);
+return Checks.Run(quests, clues, riddles, File.ReadAllText(Path.Combine(root, "Content/lines/passers.txt")));

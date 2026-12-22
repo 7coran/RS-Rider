@@ -1,0 +1,27 @@
+name The Champion
+kind job
+giver Guildmaster
+tier 2
+seals 1
+needs Defence 12
+teaches Strength 14
+gives hat_chicken 1
+gives coins 500
+
+talk Guildmaster Ask the guildmaster who the champion is
+  Guildmaster: Our champion's a chicken. Don't laugh. Harald laughed.
+  You: Where's Harald?
+  Guildmaster: He's in the chicken.
+
+climb any 15 Climb fifteen metres. The chicken doesn't like hills, so you can train in peace
+  Guildmaster: She's killed nine men, and she's laid an egg on every one of them.
+  You: Why?
+  Guildmaster: Nobody's lived to ask. We don't eat the eggs.
+
+talk Chicken Face the champion
+  You: Right then. You and me.
+  Chicken: ...
+  ? Bow. -> chicken_bow
+    You: She's nodded. Men have died for that nod. ... And now she's asleep on my head.
+  ? Run. -> chicken_run
+    You: I've run a mile. She was there when I arrived.

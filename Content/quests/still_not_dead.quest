@@ -1,0 +1,27 @@
+name Still Not Dead
+kind job
+giver Barman
+tier 7
+seals 6
+after sweepstake
+teaches Strength 26
+teaches Defence 20
+gives food7 12
+gives coins 26000
+
+talk Barman Ask the barman why there's a new board
+  Barman: We gave up betting on HOW you'd die. Now it's the last thing you'll say.
+  You: What's the favourite?
+  Barman: "How hard can it be?"
+
+kill foreman 3 Beat three giant foremen without saying it
+  Giant Foreman: You'll never beat all three of us!
+  You: How h... How handsome you all are. That's all. That's all I was going to say.
+
+chase hunter 1 Get chased in the Wilderness, and mind your mouth
+  You: I'm saying nothing. He can't even see me from... No. Nothing.
+
+talk Barman Collect whatever's in the pot
+  Barman: You're costing me a fortune. The whole pub's bet you won't come back in.
+  You: Did anybody bet I would?
+  Barman: Fella by the fountain. Every week. He wins a coin, and he puts it straight back on you.

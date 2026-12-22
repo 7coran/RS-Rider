@@ -68,9 +68,10 @@ public sealed class Robot(Play play, KeyLegs legs)
             play.Wish = play.Roads.Spots.First(s => s.What == what);
             if (g.Work is { } job && job.Job.Id.StartsWith(what) && job.Made >= wish.Count) { Did($"{what} {job.Made}"); Wishes.Dequeue(); play.Bike.Press(Press.Back); }
         }
+        if (quest && g.Doing == Doing.Working && play.Time > _next && !(play.Goal is { Kind: "job" } on && g.Work!.Job.Id.StartsWith(on.What))) { play.Bike.Press(Press.Back); _next = play.Time + 2; }
         if (g.Doing == Doing.Riding && play.Riding.GoalBehind && play.Time - _around > 6) { _around = play.Time; play.Bike.Press(Press.UTurn); }
         if (play.Time < _next || g.Doing != Doing.Riding || play.Offer == null) return;
-        bool more = play.Goal?.Kind == "foe" && play.Offer.StartsWith("Fight another");
+        bool more = play.Goal is { Kind: "foe" } prey && play.Offer == "Fight another " + Play.Low(Foes.Of(prey.What));
         if (!more && (play.Here == null || play.Here != play.Goal)) return;
         if (play.Offer.StartsWith("Make ") && !quest && Wishes.TryPeek(out var make) && make.What == "make") Wishes.Dequeue();
         if (play.Offer != _doing) Did(_doing = play.Offer);

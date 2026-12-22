@@ -1,0 +1,25 @@
+name Caution: Murder
+kind job
+giver Treznor
+tier 5
+seals 4
+after bin_day
+teaches Woodcutting 16
+teaches Agility 14
+gives hat_hivis 1
+gives coins 5200
+
+talk Treznor Ask Treznor about his plans for the Wilderness
+  Treznor: It isn't up to code. A man tripped out there on Tuesday.
+  You: He was stabbed.
+  Treznor: And THEN he tripped.
+
+hold Woodcutting 180 Chop wood for a handrail round the Wilderness
+  Treznor: And signs. "Caution: murder." "No running." "Please take your arrows home."
+
+chase hunter 1 Try the signs on somebody who wants you dead
+  Treznor: When he comes at you, just point at the sign. And speak slowly. He might not be local.
+
+talk Treznor Tell Treznor if the signs work
+  You: He stopped at "No running". He got his glasses out. He came after me with an axe, but he WALKED.
+  Treznor: Not one trip all week! There've been nine murders, but everybody was holding the rail.

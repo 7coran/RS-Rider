@@ -58,6 +58,9 @@ public static class Items
         // off somebody who will not need it any more
         Look("bell_rat", "Squeaky rat"); Look("hat_horns", "Imp horns"); Look("hat_skull", "Second skull"); Look("flag_ghost", "Ghost's bedsheet"); Look("hat_bear", "Bear hat"); Look("hat_toll", "Toll Collector's cap"); Look("hat_plume", "Sir Reginald's plume");
         Look("bell_dumbbell", "Barry's dumbbell"); Look("flag_painting", "The Curator's favourite"); Look("cape_deposit", "Your deposit, framed"); Look("cape_bruin", "Bruin's dressing gown"); Look("hat_triplets", "Three small hats"); Look("cape_headwind", "The tailwind");
+        // only from people, each from one of them: what a job is done for
+        Look("bell_tag", "Good boy's tag"); Look("flag_duck", "Duck of arms"); Look("bell_crier", "Town crier's bell"); Look("hat_chicken", "The champion, asleep"); Look("flag_mop", "Mop of shame"); Look("flag_pen", "The bank's pen, with chain");
+        Look("hat_hivis", "High-vis helmet"); Look("cape_book", "The last page"); Look("hat_timothy", "Timothy"); Look("hat_halo", "Halo, on hire"); Look("hat_understudy", "Your own face, in felt"); Look("cape_complaints", "Four thousand complaints, sewn"); Look("cape_towel", "Colin's towel");
         // for medals on routes
         Look("bell_cow", "Cowbell"); Look("flag_lantern", "Lantern of the last"); Look("cape_dots", "Cape of many dots"); Look("cape_yellow", "Yellow cape");
         // for sale, for whoever has too much money

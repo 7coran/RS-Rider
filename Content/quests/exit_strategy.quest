@@ -1,0 +1,21 @@
+name Exit Strategy
+kind job
+giver Caleb
+tier 3
+seals 2
+teaches Defence 14
+teaches Agility 8
+gives food3 6
+gives coins 1300
+
+talk Caleb Ask Caleb about his escape room
+  Caleb: People pay me to be locked in a room. I used to be a jailer. Nobody ever tipped.
+  Caleb: My last group are taking ages. They went in last spring.
+
+kill skeleton 5 Go in and check on the last group
+  Skeleton: Look! It MOVES! It's a clue! Everybody hold it down and look in its pockets!
+
+talk Caleb Tell Caleb about his customers
+  You: They never tried the door. It's a PUSH door.
+  Caleb: I know. I put a sign up. They thought it was a clue.
+  Caleb: They've left a lovely note in the visitors' book. One of them's written it in finger.

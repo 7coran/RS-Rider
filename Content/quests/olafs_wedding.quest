@@ -1,0 +1,27 @@
+name Something Borrowed
+kind job
+giver Gunthor
+tier 4
+seals 3
+after high_value_men
+teaches Fishing 16
+teaches Strength 10
+gives dish4 12
+gives coins 2400
+
+talk Gunthor Ask Gunthor about Olaf's wedding
+  Gunthor: Tonight Olaf must carry off his bride, by night, by force. It is tradition.
+  Gunthor: She is waiting at the window since six. She has packed him a bag.
+
+hold Fishing 120 Catch fish for the wedding feast
+  Gunthor: Catch many. At the last wedding we ran out, and people began to look at the priest.
+
+talk Lawrence Ask Father Lawrence to marry them
+  Lawrence: I've read their vows. "I will not drown you, though I could."
+  Lawrence: My wife just said "fine".
+
+talk Gunthor Ask Gunthor how the wedding went
+  Gunthor: Olaf put his back out on the ladder. She had to carry HIM.
+  You: Is that allowed?
+  Gunthor: Everybody cried. Then we had the fight. Then we cried about the fight.
+  Gunthor: The elders say it was very beautiful, and he should lift with his knees.

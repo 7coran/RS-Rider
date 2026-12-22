@@ -35,7 +35,7 @@ static class Checks
         return h;
     }
 
-    public static int Run(IReadOnlyDictionary<string, Quest> quests, Clues clues, string riddles)
+    public static int Run(IReadOnlyDictionary<string, Quest> quests, Clues clues, string riddles, string passers)
     {
         // levels
         for (int l = 1; l <= 99; l++) { Is(Levels.Of(Levels.Total(l)) == l, $"level {l}"); if (l > 1) Is(Levels.Of(Levels.Total(l) - 1) == l - 1, $"just short of level {l}"); }
@@ -84,7 +84,7 @@ static class Checks
             if (f.Boss && f.Seal > 1) foreach (var style in Enum.GetValues<Style>()) { var u = Try(f, low, Math.Max(0, tier - 1), style, usual, 40, 99, true); Is(u.Won <= 0.02f, $"{f.Name} falls to somebody a tier short with {style}: {u.Won:P0}"); }
             Is(f.Level < 10 || rows.Max(r => r.Seconds) / rows.Min(r => r.Seconds) < 1.45f, $"{f.Name}: one style is far better than another");
         }
-        Feet(); Tired(); Fighting(quests); Trade(); Riddles(clues, riddles, quests); Leaves();
+        Feet(); Tired(); Fighting(quests); Trade(); Said(quests, passers); Riddles(clues, riddles, quests); Leaves();
 
         var hero = Equal(99, 7, Style.Melee); hero.Seals = 3;
         Is(!new Adventure(hero, quests, 1).Begin(Foes.Of("gate8")), "the last boss opens without its seals");
@@ -216,6 +216,39 @@ static class Checks
         int worn = falls.Owned.Count, lost = falls.Fall(); Is(falls.Bag.Count == 2 && falls.Bag["relic2"] == 2 && falls.Bag["relic1"] == 1 && falls.Owned.Count == worn && falls.Bank["ore2"] == 50 && lost > 5000, $"falling leaves {string.Join(", ", falls.Bag)}");
         // contracts can be bought out of
         var clerk = Equal(40, 3, Style.Melee); clerk.Bank["coins"] = 100_000; var c = new Adventure(clerk, quests, 3); c.NewContract(); int price = c.SwapPrice; Is(price > 0 && c.SwapContract() && clerk.Has("coins") == 100_000 - price && clerk.Contract != null, "a contract can't be swapped");
+    }
+
+    /// <summary>What people know about the rider: conditions, numbers, the log of rides, and who calls out when.</summary>
+    static void Said(IReadOnlyDictionary<string, Quest> quests, string passers)
+    {
+        var h = new Hero { Name = "Ann", Metres = 1_234_567 }; h.Marks.Add("cook_asked"); h.Quests["five_a_day"] = -1; h.Quests["spikes"] = 1;
+        var monday = new DateTime(2026, 12, 21, 20, 0, 0); var told = new Hearsay(h, monday);
+        Is(told.Fill("{name}: {km} on a {day}, {clock}") == "Ann: 1,234 on a Monday, 20:00", "numbers in lines: " + told.Fill("{name}: {km} on a {day}, {clock}"));
+        foreach (var (when, yes) in new[] { ("", true), ("km 1234", true), ("km 1235", false), ("!km 1235", true), ("cook_asked", true), ("!cook_asked", false), ("done five_a_day", true), ("done spikes", false), ("wheels, cook_asked", true), ("foot", false), ("late", false) }) Is(told.Is(when) == yes, "condition: " + when);
+        Is(Hearsay.Wrong(new("A", "{nobody}")) != null && Hearsay.Wrong(new("A", "x", "miles 3")) != null, "a wrong hole or condition passes");
+
+        // an evening of twenty minutes, a short break, five days off, and a look in without riding
+        void Ride(DateTime at, int minutes) { RideLog.Begin(h, at); for (int i = 0; i < minutes * 60; i++) RideLog.Second(h, at.AddSeconds(i)); }
+        int Log(string what) => RideLog.Of(h, what);
+        Ride(monday, 20); Ride(monday.AddMinutes(50), 10);
+        Is(Log(RideLog.Rides) == 1 && Log(RideLog.Now) == 30 && Log(RideLog.Gap) == 0, "a break ended the ride");
+        RideLog.Begin(h, monday.AddDays(5)); RideLog.Begin(h, monday.AddDays(6)); Ride(monday.AddDays(7), 12);
+        Is(Log(RideLog.Rides) == 2 && Log(RideLog.Last) == 30 && Log(RideLog.Longest) == 30 && Log(RideLog.LastDay) == 1 && Log(RideLog.Gap) is 7 && Log(RideLog.Away) == 7, $"the log of rides: {Log(RideLog.Rides)} rides, gap {Log(RideLog.Gap)}, last {Log(RideLog.Last)}");
+
+        var people = new Passers(passers);
+        var marks = quests.Values.SelectMany(q => q.Steps).SelectMany(s => s.Choices).Select(c => c.Mark).ToHashSet();
+        foreach (var p in people.All)
+        {
+            List<string> asked = [], done = []; Hearsay.Wrong(p.Line, asked, done);
+            Is(asked.All(marks.Contains) && done.All(quests.ContainsKey), $"nobody will ever hear: {p.Line.When}: {p.Line.Says}");
+        }
+        // an hour of riding: a line about every minute and a quarter, none twice, none while others talk, and one at once for whoever stood still
+        var dice = new Random(4); var heard = new List<string>(); told = new Hearsay(new Hero(), monday);
+        for (int i = 0; i < 3600 * 4; i++) { bool talk = i % 400 < 100; if (people.Step(0.25f, true, !talk, "square", false, told, dice.NextSingle) is { } l) { heard.Add(l.Says); Is(!talk, "a passer-by talks into a talk"); } }
+        Is(heard.Count is > 20 and < 60 && heard.Distinct().Count() == heard.Count, $"{heard.Count} passers-by in an hour, {heard.Distinct().Count()} different");
+        for (int i = 0; i < 100; i++) Is(people.Step(0.25f, false, true, "square", false, told, dice.NextSingle) == null, "somebody talks while the city stands still");
+        var back = people.Step(0.25f, true, true, "square", false, told, dice.NextSingle); Is(back != null && people.All.Any(p => p.Back && p.Line.Says.Split('{')[0].Length > 0 && back.Says.StartsWith(p.Line.Says.Split('{')[0])), "nobody minds a stop");
+        Console.WriteLine($"{people.All.Length} passers-by, {heard.Count} heard in an hour");
     }
 
     static void Trade()

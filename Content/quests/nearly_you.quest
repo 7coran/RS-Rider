@@ -1,0 +1,42 @@
+name Nearly You
+kind story
+giver Man
+tier 4
+seals 3
+after in_case_of_rider
+teaches Thieving 18
+teaches Defence 16
+teaches Agility 14
+gives food4 8
+gives coins 3200
+
+talk Man Ask your understudy how it's going
+  Understudy: I've learned all your numbers. {km} kilometres. {rats} rats.
+  Understudy: I did a couple of your errands, while you were busy. I hope that's all right. Somebody hugged me.
+
+talk Cook Ask the palace cook about the errand
+  Cook: You've just been! You were wonderful! You wiped your feet!
+  You: I've never wiped my feet in my life.
+  Cook: No. I did wonder. He asked me how I was.
+
+kill black_knight 4 Beat four black knights who can't tell which one's you
+  Black Knight: I'm here to murder the rider. Which one of you's the rider?
+  You: Him.
+  Understudy: ... Yes. All right. Me.
+  Black Knight: Oh, don't be NICE about it. Now I've got to do you both.
+
+hold Thieving 150 Sneak after your understudy and see what he does all day
+  Understudy: Morning, Charlie! How's the hip? Gertrude, that's never a new hat!
+  You: Charlie's got a hip?
+
+talk Man Have it out with your understudy
+  Understudy: You stopped last time, and I was halfway through a word.
+  [gap 2] Understudy: Then it was {gap} days later, and I finished it.
+  [!gap 2] Understudy: Then you were back, and I finished it, and nobody'd noticed.
+  Understudy: What do you do, when you stop?
+  You: Dunno. Tea. Telly. Bed.
+  Understudy: The word was "tomorrow".
+  ? It's not that great out there. -> man_comforted
+    Understudy: You said "telly" as if it was nothing.
+  ? You'll get used to it. -> man_brushed
+    Understudy: I can't. I'm never in for it.

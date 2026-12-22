@@ -1,0 +1,40 @@
+name Five Minutes
+kind story
+giver Colin
+tier 2
+seals 1
+needs Defence 14
+after higher_power
+teaches Agility 12
+teaches Hitpoints 10
+teaches Strength 10
+gives food2 8
+gives coins 800
+
+talk Colin Ask Colin if he ever gets off
+  Colin: I can't. If I stop, you stop, and then everybody does. I've got four hundred people on this saddle.
+  Colin: I haven't had a lunch since I started. You couldn't fetch me something?
+  You: Doesn't anybody look after you?
+  Colin: Jean does a hot dinner. She shouts up, and I say "five minutes".
+
+bring food1 4 Bring Colin four plates of cooked beef
+  A Voice Downstairs: DINNER! It's going COLD!
+  Colin: FIVE MINUTES, JEAN! ... She worries.
+
+climb any 12 Climb twelve metres while Colin proves he's pedalling you
+  Colin: I'm going to stop now. Mind your teeth.
+  Colin: There. Feel that? You're only rolling. That's momentum, that is.
+
+talk Gertrude Ask Gertrude about Colin's wife
+  Gertrude: Jean? She left in the second year, dear. She's got a nice job in an office.
+  You: I just heard her. She shouted up the stairs. It's going cold.
+  Gertrude: That's the parrot.
+
+talk Colin Go back up to Colin
+  A Voice Downstairs: DINNER! It's going COLD!
+  Colin: FIVE MINUTES! ... She sounds happy, doesn't she?
+  ? Colin, that's a parrot. -> colin_told
+    Colin: We haven't got a parrot.
+    Colin: ... Jean had a parrot.
+  ? She sounds lovely. -> colin_kept
+    Colin: All this time, and never a cross word. It's always the same four, though.

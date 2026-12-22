@@ -1,0 +1,22 @@
+name Seven Days Without an Accident
+kind job
+giver Sawyer
+tier 1
+teaches Woodcutting 14
+gives log1 24
+wear Frame 1
+
+talk Sawyer Ask the sawmill operator about his sign
+  Sawyer: Safety first! Seven days since the last accident!
+  You: You've got seven fingers.
+  Sawyer: That's how I keep count.
+
+hold Woodcutting 90 Do some sawing, so that he doesn't have to
+  Sawyer: It was nine when I took the job.
+  You: What happened at eight?
+  Sawyer: I waved at somebody.
+
+talk Sawyer Hand in the wood
+  Sawyer: Beautiful. I've built you a frame for that. High five!
+  You: ... Sure.
+  Sawyer: Did you see where that went?

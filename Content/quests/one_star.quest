@@ -1,0 +1,27 @@
+name One Star
+kind job
+giver Chef
+tier 3
+seals 2
+needs Cooking 20
+teaches Cooking 18
+gives food3 14
+
+talk Chef Ask the head chef why he's crying in the ashes
+  Head Chef: Barbarians burnt us down on Tuesday. I can live with that. But now they've reviewed it.
+  You: "Thatch was damp. Took an hour to catch. Would not burn again."
+  Head Chef: ONE STAR!
+  + raw2 18
+
+kill barbarian 4 Beat four barbarians with opinions
+  Barbarian: I ASKED FOR SCREAMING! I WAS BROUGHT SOUP!
+  Barbarian: HOSTAGE WAS CHATTY! PARKING WAS POOR!
+
+hold Cooking 90 Help the head chef get ready for Friday's raid
+  Head Chef: They're coming back on Friday. I want the thatch dry, the exits blocked and a warm roll on every table.
+
+talk Chef Read the head chef his new review
+  You: "Lovely blaze. Owner ran past in flames and still asked if we had everything we needed."
+  Head Chef: How many? HOW MANY?
+  You: Five.
+  Head Chef: I'm going to tell my father. I'm going to rebuild it, and I'm going to tell my father.

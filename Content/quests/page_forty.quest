@@ -1,0 +1,24 @@
+name Page Forty
+kind job
+giver Woman
+tier 2
+teaches Cooking 8
+teaches Hitpoints 6
+gives potion2 3
+gives food2 6
+
+talk Woman Ask what the women at the inn are reading
+  Woman: It's book club. Same book for nine years. Nobody's read it, and nobody'll say so.
+  Woman: Sheila cried at chapter three. There ISN'T a chapter three. We're in too deep.
+
+talk Reldo Ask Reldo what the book's about
+  Reldo: I know it well. It's the instructions for a stove.
+  You: They said it changed their lives.
+  Reldo: Page forty is about not looking into the gas.
+
+talk Woman Go back to book club
+  Woman: Well? You've read it? What did you think of the ending?
+  ? She was the stove all along. -> book_lie
+    Woman: I SAID that! Didn't I say that, Sheila? I need a minute.
+  ? It's a manual for a stove. -> book_truth
+    Woman: We know, dear. First one to say it does the washing-up.

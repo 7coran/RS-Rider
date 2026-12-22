@@ -1,0 +1,21 @@
+name Who's a Good Boy
+kind job
+giver Dog
+tier 0
+teaches Hitpoints 5
+gives bell_tag 1
+
+talk Dog Say hello to the dog
+  You: Who's a good boy?
+  Dog: That's the question, isn't it?
+  Dog: I've sniffed forty thousand arses. I'm no nearer to an answer.
+
+kill imp 3 Chase off three imps who keep pretending to throw the stick
+  Dog: I run. I look. There's nothing there. Now I've started to have doubts about the BALL.
+
+talk Dog Tell the dog the imps are gone
+  Dog: So who is it? Who's a good boy?
+  ? You are. -> dog_good
+    Dog: You say that to everybody.
+  ? There isn't one. -> dog_nobody
+    Dog: Thank you. That's a weight off. I've eaten your sandwich.

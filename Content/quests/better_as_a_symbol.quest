@@ -1,0 +1,49 @@
+name Better as a Symbol
+kind story
+giver Lawrence
+tier 5
+seals 4
+after nearly_you
+teaches Prayer 24
+teaches Defence 18
+teaches Hitpoints 14
+gives hat_halo 1
+gives food5 10
+gives coins 7000
+
+talk Lawrence Ask Father Lawrence why there's scaffolding outside the church
+  Lawrence: Lovely news! We're going to help you ascend.
+  You: Up to heaven?
+  Lawrence: Well. Down, to begin with. Quite quickly.
+  You: If I die, everybody stops!
+  Lawrence: That did come up. But we've got the other one now, and he holds doors.
+
+talk Thessalia Ask Thessalia about the souvenirs
+  Thessalia: Candles, tea towels, your face on a mug. It all says "in loving memory".
+  You: I'm standing right here.
+  Thessalia: I know, darling. It's killing the price.
+
+kill black_knight 5 Beat five inquisitors. They're paid by the scream
+  Black Knight: Hold still! We've already divided you up! The Left-Leggers get the left one!
+  You: Who gets the rest?
+  Black Knight: There's a raffle.
+
+talk Reldo Ask Reldo what your holy book actually says
+  Reldo: It's your shopping list. You dropped it by the bank. "Oats. Wipes. Ring home."
+  Reldo: There have been two wars over "wipes".
+  You: And "ring home"?
+  Reldo: Nobody's ever seen you do it. They think it's a metaphor.
+
+hold Prayer 180 Hide in the church until the mob goes home
+  Mourner: Did you know the rider well?
+  You: On and off.
+  Mourner: They say it's what the Rider would have wanted. Nobody's asked.
+
+talk Lawrence Face the mob before somebody lights something
+  Lawrence: There you are! Everybody, take a limb!
+  You: Your spare. If I'm gone, does he keep going? Has anybody actually tried it?
+  Lawrence: ... Put the ropes down a minute, everyone.
+  ? I'm not a god. I'm just sweaty. -> god_denied
+    Lawrence: So humble! Write that down, somebody. Leave out the "not".
+  ? You were going to KILL me. -> god_commandment
+    Lawrence: Only the once! You people always go on about it afterwards.

@@ -1,0 +1,26 @@
+name Mystery Box
+kind job
+giver Shilop
+tier 2
+teaches Thieving 12
+gives scroll1 2
+
+talk Shilop Ask Shilop what's in the box
+  Shilop: Mystery box! Ninety coins! It could be ANYTHING!
+  You: Could it be nothing?
+  Shilop: That's one of the rarest ones!
+
+bring coins 90 Bring Shilop ninety coins for a mystery box
+  You: It's another box.
+  Shilop: WOW! A box box! You need a key for that. The keys are in the boxes.
+
+hold Thieving 75 Get your money back
+  Shilop: You can't rob me! I'm NINE! Think how it'll look!
+  You: It looks terrible. Hold still.
+
+talk Shilop Make Shilop give you something
+  Shilop: Fine! Have the scrolls! You were my best customer. I've named my pony after you.
+  You: You've got a pony?
+  Shilop: I have NOW.
+  You: I'm telling your mum.
+  Shilop: Mum's bought forty.

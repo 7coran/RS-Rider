@@ -1,0 +1,32 @@
+name Locked Out
+kind job
+giver Zombie
+tier 4
+seals 3
+after other_bowls
+teaches Cooking 12
+teaches Prayer 8
+gives food4 8
+gives coins 2400
+
+talk Zombie Listen to the zombie. From over there
+  Zombie: Muuuuh. Muuuh. Sorry. Frog in my throat. Actual frog.
+  Zombie: Do you know Gertrude? I'm her husband. I popped out in January, and she'd locked the flap.
+  You: You went out through a cat flap?
+  Zombie: I'd lost my key.
+
+talk Gertrude Ask Gertrude about her husband
+  Gertrude: He's late. He was late for our wedding, and he's late now.
+  You: He's dead, Gertrude.
+  Gertrude: Is that what he told you?
+
+kill zombie 4 Beat four zombies who don't want him to go back to her
+  Zombie: They're only looking out for me. Mind Trevor. That's not his arm.
+
+talk Zombie Bring the zombie his answer
+  You: She says you can come in when you've wiped your feet.
+  Zombie: I've only got the one.
+  ? She laid a place for you. -> husband_place
+    Zombie: Did she? ... Is it soup? It's soup, isn't it. I died of that soup.
+  ? Maybe stay out here. -> husband_stay
+    Zombie: I might. It's quiet. Nobody's asked me about the gutter since I went.
