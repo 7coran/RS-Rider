@@ -1,0 +1,63 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#extension GL_KHR_shader_subgroup_ballot : require
+#extension GL_KHR_shader_subgroup_arithmetic : require
+#include "common.glsl"
+// Where in the sun's two near maps the picture asks for shade at all, and how deep: what moves is drawn into a map only when its shadow can fall on
+// something that is looked at (Bittner and others, "Shadow Caster Culling for Efficient Shadow Mapping", 2011).
+// a = 0: marks the tiles that every four pixels of the finished depth picture ask, by the nearest and the farthest of them.
+// a = 1: three coarser levels from level b, each tile the deepest of all below it.
+layout(local_size_x = 8, local_size_y = 8) in;
+
+// Neighbours mostly ask the same tile: they agree on the deepest first, and one of them writes. Millions of writes to a few places would queue up.
+void Mark(bool any_, uint tile, uint deep)
+{
+    while (any_)
+    {
+        uint one = subgroupBroadcastFirst(tile);
+        if (one != tile) continue;
+        uint most = subgroupMax(deep);
+        if (subgroupElect() && f.shade.v[tile] < most) atomicMax(f.shade.v[tile], most);
+        break;
+    }
+}
+
+void Ask(bool any_, vec3 at)
+{
+    for (uint i = 0; i < 2; i++)
+    {
+        Cascade s = f.cascades[i];
+        vec3 d = at - s.sphere.xyz;
+        float far = dot(d, d);
+        vec3 c = Move(s.x, s.y, s.z, at);
+        Mark(any_ && far < s.sphere.w, ShadeAt(i, 0, ivec2(floor((c.xy * 0.5 + 0.5) * float(SHADE)))), floatBitsToUint(max(c.z, 1e-6)));
+        any_ = any_ && far >= s.sphere.w * 0.95;         // near its edge the finer lighting may ask the next map
+    }
+}
+
+void main()
+{
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (a == 1)
+    {
+        for (uint map = 0; map < 2; map++)
+            for (uint up = 1; up < 4; up++)
+            {
+                if (b + up > 6 || any(greaterThanEqual(p, ivec2(SHADE >> b + up)))) break;
+                uint most = 0;
+                for (int y = 0; y < 1 << up; y++) for (int x = 0; x < 1 << up; x++) most = max(most, f.shade.v[ShadeAt(map, b, (p << up) + ivec2(x, y))]);
+                f.shade.v[ShadeAt(map, b + up, p)] = most;
+            }
+        return;
+    }
+    bool inside = all(lessThan(p * 2, ivec2(f.size)));
+    vec4 z = textureGather(hardDepth, vec2(p * 2 + 1) / vec2(textureSize(hardDepth, 0)));
+    float near = max(max(z.x, z.y), max(z.z, z.w));
+    z = mix(z, vec4(near), equal(z, vec4(0)));          // the sky asks nothing
+    float far = min(min(z.x, z.y), min(z.z, z.w));
+    vec3 ray = Ray(vec2(p * 2) + 0.5);
+    inside = inside && near > 0;
+    Ask(inside, f.now.eye + ray * (f.now.near / max(near, 1e-9)));
+    Ask(inside && near > far * 1.01, f.now.eye + ray * (f.now.near / max(far, 1e-9)));
+    Ask(p == ivec2(f.size) / 4, f.now.eye + vec3(0, 0.6, 0));         // hands and weapons (OWN_VIEW) ask here for all of themselves
+}

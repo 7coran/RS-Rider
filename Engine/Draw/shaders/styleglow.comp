@@ -1,0 +1,42 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+// Bright things shine over their surroundings, and the picture gets its exposure and tone. a: level, b: 0 down, 1 up, 2 finish.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 5, rgba8) uniform writeonly image2D picture;
+layout(set = 0, binding = 11, rgba16f) uniform readonly image2D light;
+layout(set = 0, binding = 13, rgba16f) uniform image2D levels[6];
+layout(set = 0, binding = 14) uniform sampler2D shine;
+const uint LAST = 5;
+vec3 Bright(ivec2 p)
+{
+    vec3 c = imageLoad(light, clamp(p, ivec2(0), ivec2(f.size) - 1)).rgb * exp2(f.look.exposure);
+    float top = max(c.r, max(c.g, c.b));
+    return c * (clamp(top - f.look.bloomFrom, 0, 6) / max(top, 1e-4));        // by the strongest colour, so an orange fire glows orange
+}
+void main()
+{
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (b == 2)
+    {
+        if (any(greaterThanEqual(p, ivec2(f.size)))) return;
+        vec3 c = imageLoad(light, p).rgb * exp2(f.look.exposure) + textureLod(shine, (vec2(p) + 0.5) / vec2(f.size), 0).rgb * (f.look.bloom / float(LAST + 1));
+float top = max(c.r, max(c.g, c.b)), eased = top > 0.75 ? 0.75 + 0.25 * tanh((top - 0.75) / 0.5) : top;
+        c = mix(c * (eased / max(top, 1e-4)), vec3(eased), 0.55 * smoothstep(1, 7, top));        // bright colours ease into white and keep their hue on the way
+        c = mix(12.92 * c, 1.055 * pow(max(c, vec3(0)), vec3(1 / 2.4)) - 0.055, step(0.0031308, c));
+        c += (fract(52.9829189 * fract(dot(vec2(p), vec2(0.06711056, 0.00583715)))) - 0.5) / 255;       // no stripes in a dark sky
+        imageStore(picture, p, vec4(c, 1));
+        return;
+    }
+    ivec2 size = imageSize(levels[a]);
+    if (any(greaterThanEqual(p, size))) return;
+    vec2 uv = (vec2(p) + 0.5) / vec2(size);
+    if (b == 0 && a == 0) { ivec2 q = p * 2; imageStore(levels[0], p, vec4((Bright(q) + Bright(q + ivec2(1, 0)) + Bright(q + ivec2(0, 1)) + Bright(q + 1)) / 4, 1)); return; }
+    vec2 t = b == 0 ? 0.5 / vec2(size) : 1 / vec2(imageSize(levels[a + 1]));
+    float from = b == 0 ? a - 1 : a + 1;
+    vec3 c = textureLod(shine, uv, from).rgb * 4;
+    for (int i = 0; i < 4; i++) c += textureLod(shine, uv + t * vec2(i & 1, i >> 1) * 2 - t, from).rgb * 2 + textureLod(shine, uv + t * (i == 0 ? vec2(1, 0) : i == 1 ? vec2(-1, 0) : i == 2 ? vec2(0, 1) : vec2(0, -1)), from).rgb;
+    c /= 16;
+    if (b == 1) c += imageLoad(levels[a], p).rgb;
+    imageStore(levels[a], p, vec4(c, 1));
+}

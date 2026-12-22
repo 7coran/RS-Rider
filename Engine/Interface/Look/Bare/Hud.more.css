@@ -1,0 +1,26 @@
+/* As little as can be played with, until a design is chosen: a line of health, a thinner one of mana, the rounds, and the skills one has with their keys. No panels, no words, no numbers in the air. */
+.action { left: 0; right: 0; bottom: 36px; align-items: stretch; }
+.action.quiet > .action-body { scale: 1; opacity: 1; }
+.deck, .arms, .medal, .skill-row-more, .bar-xp, .signs, .won { display: none; }
+.action-body { height: 60px; }
+.action-middle { width: 100%; height: 60px; }
+.skill-row-first { position: absolute; left: 0; right: 0; bottom: 0; justify-content: center; margin-bottom: 0; }
+.skill-row-first > .skill { width: 44px; height: 44px; margin: 0 3px 16px 3px; border-radius: 2px; background-color: rgba(0, 0, 0, 0.55); }
+.skill.empty { display: none; }
+.skill-shade { display: none; }
+.skill-rim { border-color: rgba(0, 0, 0, 0.75); box-shadow: 0 0 0 0 rgba(0, 0, 0, 0); }
+.skill.busy > .skill-rim, .skill.next > .skill-rim, .skill.lit > .skill-rim, .skill.combo > .skill-rim { border-width: 1px; border-color: rgba(255, 255, 255, 0.95); box-shadow: 0 0 0 0 rgba(0, 0, 0, 0); }
+.skill-key { bottom: -18px; background-color: rgba(0, 0, 0, 0); font-size: 14px; color: rgba(255, 255, 255, 0.70); }
+.unit { position: absolute; left: 48px; bottom: 8px; width: 260px; margin: 0; }
+.unit-bars { margin-left: 0; }
+.bar-health { height: 4px; }
+.bar-health > .bar-clip > .bar-fill { background-image: none; background-color: rgba(255, 255, 255, 0.92); }
+.bar-health.low > .bar-clip > .bar-fill { background-image: none; background-color: #D8483A; }
+.bar-mana { height: 2px; margin-top: 5px; }
+.bar-mana > .bar-clip > .bar-fill { background-image: none; background-color: rgba(150, 180, 215, 0.85); }
+.bar-health > .bar-rim, .bar-mana > .bar-rim, .bar-plate > .bar-rim { display: none; }
+.bar-text { display: none; }
+.plate-line, .hit { display: none; }
+.bar-plate { height: 3px; width: 72px; }
+.bar-plate > .bar-clip > .bar-fill { background-image: none; background-color: #D8483A; }
+.use-line { background-image: none; }

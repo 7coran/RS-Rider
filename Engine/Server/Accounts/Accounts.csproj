@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Saving on PostgreSQL, and asking Steam who somebody is. For servers only: a player's game never gets near the database. -->
+  <PropertyGroup>
+    <RootNamespace>Sapien.Accounts</RootNamespace>
+    <AssemblyName>Sapien.Accounts</AssemblyName>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Rules/Rules.csproj" />
+    <EmbeddedResource Include="schema.sql" LogicalName="schema.sql" />
+    <PackageReference Include="Npgsql" Version="8.0.9" />
+  </ItemGroup>
+</Project>

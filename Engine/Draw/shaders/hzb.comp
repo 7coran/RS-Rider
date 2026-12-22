@@ -1,0 +1,20 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+// Halves the depth picture again and again, each time keeping the farthest of four. a: the level to write.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 4, r32f) uniform writeonly image2D levels[12];
+// how much of a level is picture; the image itself is a square of 1024, so that no level drops an odd last row
+ivec2 Valid(int level) { return (ivec2(f.size) + (2 << level) - 1) >> (level + 1); }
+float From(ivec2 p)
+{
+    if (a > 0) return texelFetch(farthest, min(p, Valid(int(a) - 1) - 1), int(a) - 1).x;
+    return texelFetch(hardDepth, min(p, ivec2(f.size) - 1), 0).x;
+}
+void main()
+{
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(p, Valid(int(a))))) return;
+    ivec2 q = p * 2;
+    imageStore(levels[a], p, vec4(min(min(From(q), From(q + ivec2(1, 0))), min(From(q + ivec2(0, 1)), From(q + ivec2(1, 1))))));
+}

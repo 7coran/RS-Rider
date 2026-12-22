@@ -1,0 +1,26 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+// Turns counts into the sizes of the steps that follow. A list that was too short counts only what is in it; what it asked for stays in f.counts.asked.
+layout(local_size_x = 1) in;
+uvec3 Wide(uint n) { return uvec3(n == 0 ? 0 : 256, (n + 255) / 256, 1); }      // one direction alone stops at 65535
+void main()
+{
+    if (b == 0)
+    {
+        f.counts.runJobs[a] = uvec3(min(f.counts.jobs[a], f.jobRoom), 1, 1);
+        if (a == 1) { f.counts.laterClusters = min(f.counts.laterClusters, f.room / 2); f.counts.runLaterClusters = uvec3((f.counts.laterClusters + 63) / 64, 1, 1); }
+    }
+    else
+    {
+        uint most = Left(a), n = f.counts.hard[a], h = f.counts.holes[a];
+        atomicMax(f.counts.asked, uint(1000 * max((float(n) + float(h)) / float(max(most, 1)), float(f.counts.jobs[a]) / float(f.jobRoom))));
+        n = min(n, most - min(h, most / 4)); h = min(h, most - n);
+        f.counts.hard[a] = n; f.counts.holes[a] = h;
+        f.counts.runMesh[a] = Wide(n);
+        f.counts.draw[a] = uvec4(124 * 3, n, 0, a >= 2 && f.keepSun != 0 ? 0 : First(a));
+        f.counts.runHoles[a] = Wide(h);
+        f.counts.drawHoles[a] = uvec4(124 * 3, h, 0, 0);
+        if (a == 0) f.counts.runLaterObjects = uvec3((f.counts.laterObjects + 63) / 64, 1, 1);
+    }
+}

@@ -1,0 +1,89 @@
+/* Races, open events, places to go to and lying down. Shapes only; colours come from Skin.css. */
+.doings-away { opacity: 0; }
+.race { position: absolute; left: 50%; top: 72px; width: 640px; margin-left: -320px; align-items: center; opacity: 0; transition-property: opacity; transition-duration: 0.2s; }
+.race.shown { opacity: 1; }
+.race-clock { flex-direction: row; justify-content: center; }
+.race-digits { -unity-font-definition: var(--font-number); font-size: 56px; height: 60px; color: var(--text); text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95); }
+.race-big { -unity-font-definition: var(--font-title); font-size: 54px; height: 66px; color: var(--text-soft); text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95); }
+.race-big.great { color: var(--metal-bright); }
+.race-note { -unity-font-definition: var(--font-strong); font-size: 22px; height: 30px; color: var(--text); text-shadow: 0 1px 5px rgba(0, 0, 0, 1); }
+.race-note.good { color: var(--better); }
+.race-note.bad { color: var(--worse); }
+.race-note.great { color: var(--metal-bright); }
+
+.to-side { position: absolute; top: 470px; flex-direction: row; align-items: center; height: 40px; padding: 0 16px; background-color: rgba(8, 9, 12, 0.6); opacity: 0; transition-property: opacity; transition-duration: 0.12s; }
+.to-side.shown { opacity: 1; }
+.to-side.left { left: 40px; }
+.to-side.right { right: 40px; }
+.to-words { -unity-font-definition: var(--font-strong); font-size: 19px; color: var(--metal-bright); }
+.to-arrow { width: 16px; height: 16px; margin-left: 12px; background-image: resource("Kit/Art/Arrow"); -unity-background-image-tint-color: var(--metal-bright); }
+.to-arrow.back { margin-left: 0; margin-right: 12px; rotate: 180deg; }
+
+.lay { position: absolute; right: 44px; top: 150px; width: 432px; }
+.lay-line { flex-direction: row; align-items: center; height: 36px; }
+.lay-line > .key { width: 38px; }
+.lay-words { margin-left: 14px; font-size: 17px; color: var(--text); }
+.lay-gates { height: 24px; margin-top: 10px; -unity-font-definition: var(--font-strong); font-size: 17px; color: var(--metal-bright); }
+
+/* ---------------------------------------------------------------- an open event */
+.happening { position: absolute; right: 40px; top: 210px; width: 400px; padding: 18px 22px 16px 22px; opacity: 0; translate: 14px 0; transition-property: opacity, translate; transition-duration: 0.2s; }
+.happening.shown { opacity: 1; translate: 0 0; }
+.happening-ground { left: 0; top: 0; right: 0; bottom: 0; }
+.happening-line { flex-direction: row; align-items: center; justify-content: space-between; }
+.happening-name { -unity-font-definition: var(--font-title); font-size: 24px; height: 32px; color: var(--metal-bright); }
+.happening-time { -unity-font-definition: var(--font-number); font-size: 25px; color: var(--text); }
+.happening-time.bad { color: var(--worse); }
+.happening-words { margin: 2px 0 12px 0; font-size: 17px; white-space: normal; color: var(--text); }
+.bar-happening { height: 12px; }
+.bar-happening > .bar-clip > .bar-fill { background-color: #D98B2B; }
+.happening-stages { flex-direction: row; margin-top: 12px; }
+.happening-stage { width: 30px; height: 5px; margin-right: 6px; background-color: rgba(214, 190, 146, 0.22); }
+.happening-stage.done { background-color: var(--metal); }
+.happening-stage.now { background-color: var(--text); }
+.job { margin-top: 9px; }
+.job-name { font-size: 17px; }
+.job.mine .job-name { color: var(--metal-bright); -unity-font-definition: var(--font-strong); }
+.job-hands { -unity-font-definition: var(--font-number); font-size: 18px; color: var(--text-soft); }
+.job.empty .job-hands { color: var(--worse); }
+.job.over { opacity: 0.6; }
+.job.over .job-hands { color: var(--better); }
+.bar-job { height: 6px; margin-top: 3px; }
+.happening-foot { margin-top: 8px; }
+.happening-people, .happening-medal { font-size: 16px; color: var(--text-faint); }
+.happening-medal { -unity-font-definition: var(--font-strong); }
+.happening-medal.bronze { color: #D08A52; }
+.happening-medal.silver { color: #D5DAE0; }
+.happening-medal.gold { color: #FFD04A; }
+
+/* ---------------------------------------------------------------- places */
+.pointer { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; }
+.pointer.shown { opacity: 1; }
+.pointer-words { position: absolute; left: -260px; width: 520px; bottom: 12px; align-items: center; }
+.pointer-name { -unity-font-definition: var(--font-strong); font-size: 19px; color: var(--text); text-shadow: 0 1px 4px rgba(0, 0, 0, 1); }
+.pointer-under { -unity-font-definition: var(--font-strong); font-size: 17px; color: var(--metal-bright); text-shadow: 0 1px 4px rgba(0, 0, 0, 1); }
+.pointer-sign { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; rotate: 45deg; background-color: #2A1C0D; border-width: 2px; border-color: var(--metal-bright); }
+.pointer.plain > .pointer-sign { display: none; }
+
+/* ---------------------------------------------------------------- lying down */
+.downed { position: absolute; left: 50%; top: 380px; width: 520px; margin-left: -260px; align-items: center; opacity: 0; transition-property: opacity; transition-duration: 0.15s; }
+.downed.shown { opacity: 1; }
+.downed-word { -unity-font-definition: var(--font-title); font-size: 44px; height: 56px; color: #F0B9A6; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95); }
+.downed-sub { font-size: 19px; height: 28px; color: var(--text); text-shadow: 0 1px 4px rgba(0, 0, 0, 1); }
+.downed-line { flex-direction: row; align-items: center; margin-top: 10px; }
+.bar-downed { width: 300px; height: 12px; }
+.bar-downed > .bar-clip > .bar-fill { background-color: var(--health); }
+.downed-seconds { width: 36px; margin-left: 14px; -unity-font-definition: var(--font-number); font-size: 26px; color: var(--text); }
+
+/* a key to learn, over the skill bar */
+.lesson { position: absolute; left: 0; right: 0; bottom: 240px; align-items: center; opacity: 0; translate: 0 8px; transition-property: opacity, translate; transition-duration: 0.22s; }
+.lesson.shown { opacity: 1; translate: 0 0; }
+.lesson-line { flex-direction: row; align-items: center; height: 54px; padding: 0 64px; background-image: linear-gradient(to right, rgba(9, 10, 13, 0), rgba(9, 10, 13, 0.8) 18%, rgba(9, 10, 13, 0.8) 82%, rgba(9, 10, 13, 0)); }
+.lesson-keys { flex-direction: row; align-items: center; }
+.lesson-keys > .key { height: 38px; min-width: 38px; padding: 0 10px; margin: 0 2px; font-size: 23px; background-color: rgba(8, 9, 11, 0.86); }
+.lesson-keys > .mouse { width: 40px; height: 40px; }
+.lesson.done .key { border-color: var(--metal-bright); color: var(--metal-bright); background-color: rgba(122, 74, 28, 0.9); }
+.lesson.done .mouse { -unity-background-image-tint-color: var(--metal-bright); }
+.lesson-side { margin-left: 14px; height: 38px; justify-content: center; }
+.lesson-words { -unity-font-definition: var(--font-strong); font-size: 23px; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95); }
+.bar-lesson { position: absolute; left: 0; right: 0; bottom: -3px; height: 3px; }
+.bar-lesson > .bar-clip > .bar-fill { background-color: var(--metal-bright); }

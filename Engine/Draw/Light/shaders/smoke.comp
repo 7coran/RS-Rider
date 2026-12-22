@@ -1,0 +1,27 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "fine.glsl"
+// Smoke, dust and mist among the sparks take the light of the place they hang in, as fog.comp has just gathered it there: sun, lamps, shots and what the walls give back.
+// Before this they shone by themselves, white puffs in a dark street. Fire and sparks do shine by themselves and stay as they are.
+layout(local_size_x = 64) in;
+layout(buffer_reference, scalar) buffer SparksIn { Spark v[]; };
+void main()
+{
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= min(f.fx.count, MOST_SPARKS)) return;
+    SparksIn all_ = SparksIn(f.sparks); Spark s = all_.v[i];
+    float cover = s.colour.a, bright = max(s.colour.r, max(s.colour.g, s.colour.b));
+    float smoke = 1 - smoothstep(1.0, 2.0, bright / max(cover, 1e-4));
+    if (cover < 0.004 || smoke <= 0) return;
+    float z; vec2 on = Seen(g.now, s.at, z);
+    if (z < 0.05) return;
+    vec4 air = textureLod(cloud[C_FOG + int(g.frame & 1)], vec3(clamp(on, vec2(0.01), vec2(0.99)), clamp(log(max(z, 0.3) / 0.3) / log(g.fogFar / 0.3), 0.01, 0.99)), 0);
+    vec3 light = air.rgb / max(g.fogColour * air.a, vec3(1e-7));
+    // shots and blasts, which the air leaves out
+    for (uint k = g.steady; k < min(g.steadyFrom, f.lampCount); k++)
+    {
+        Lamp l = f.lamps.v[k]; vec3 d = l.at - s.at; float d2 = dot(d, d), q = d2 / (l.range * l.range);
+        if (q < 1) { q = 1 - q * q; light += l.colour * (q * q / max(d2, 0.5) * 0.25); }
+    }
+    all_.v[i].colour.rgb = s.colour.rgb * mix(vec3(1), light, smoke);
+}

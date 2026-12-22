@@ -1,0 +1,139 @@
+namespace Rider.Rules;
+
+public enum Told : byte { Nothing, Coming, Dodged, Broke, Struck, Ate, Finisher, Won, Lost }
+
+/// <summary>
+/// One fight, a tick at a time and always the same from the same pedalling. Three ways to hurt, each its own kind of riding:
+/// melee is force (short pushes), ranged is quick legs, magic is a steady hand. All three are worth the same over a minute when ridden well,
+/// so legs that are tired of one can go on with another.
+/// </summary>
+public sealed class Fight
+{
+    /// <summary>Skill and gear of somebody just ready for this level.</summary>
+    public static float Par(float level) => level + 4 + level * 0.9f;
+    public static float Dps(float power) => 0.4f + power * 0.055f;
+
+    /// <summary>Trainers tell what legs do about a second late, so blows are called four seconds ahead and easing counts through the last two.</summary>
+    public const float Warned = 4f, Window = 2f, BreakFor = 6f, Lane = 0.35f;
+    /// <summary>Measured seconds between the legs and us knowing (the bike library's Delay). A blow is judged that much after it lands on the screen.</summary>
+    public float Delay = 0.5f;
+
+    public const float GrudgeEach = 0.04f, GrudgeMost = 0.2f;
+
+    public readonly Foe Foe;
+    public readonly Style Style;
+    public float FoeHealth, Health, MaxHealth;
+    /// <summary>The spell or draw being built up, 0 to 1; melee has none.</summary>
+    public float Charge;
+    /// <summary>Filled by blows met well, spent in one great hit.</summary>
+    public float Spirit;
+    public double Time;
+    public Blow Next; public float Until; public float Broken;
+    public Told News { get; private set; }
+    public bool Over { get; private set; }
+    public bool Won { get; private set; }
+    public int Food; public float Dealt, Taken; public int Met, Missed;
+    /// <summary>The foe is nearly down: a sprint ends it at once and doubles what it leaves.</summary>
+    public bool CanFinish => !Foe.Boss && FoeHealth < Foe.Health * 0.18f;
+    public bool Finished { get; private set; }
+
+    readonly float _hit, _hurt, _heal;
+    float _steady, _mean, _sprint, _eased, _eatIn;
+    bool _pressed;
+    ulong _dice;
+
+    /// <param name="attack">Level in the style's skill and the weapon's power, together.</param>
+    /// <param name="grudge">What lost fights against this very boss have taught, up to <see cref="GrudgeMost"/>: harder blows given, softer ones taken.</param>
+    /// <param name="defence">Level in Defence and the armour's power, together.</param>
+    public Fight(Foe foe, Style style, float attack, float defence, int hitpoints, int food, float heal, ulong seed, float grudge = 0)
+    {
+        (Foe, Style, Food, _heal, _dice) = (foe, style, food, heal, seed * 2 + 1);
+        FoeHealth = foe.Health;
+        Health = MaxHealth = Hp(hitpoints);
+        float par = Par(foe.Level), up = attack / par, down = par / defence;
+        // short of an equal, blows glance off: half the strength does a tenth of the harm. That is what keeps early riders from late bosses
+        _hit = Dps(attack) * (up < 1 ? MathF.Pow(up, 2.6f) : MathF.Min(1.35f, MathF.Pow(up, 0.4f))) * (style == foe.Weak ? 1.2f : 1) * (1 + grudge);
+        _hurt = Hp(foe.Level) * (down > 1 ? MathF.Pow(down, 2.4f) : MathF.Pow(down, 0.8f)) * (1 - grudge);
+        Until = foe.Every * 0.7f;
+        Next = Pick();
+    }
+
+    public static float Hp(float level) => 20 + level * 1.6f;
+
+    float Roll() { _dice ^= _dice << 13; _dice ^= _dice >> 7; _dice ^= _dice << 17; return (_dice >> 40) / (float)(1 << 24); }
+    Blow Pick() => Foe.Blows[(int)(Roll() * Foe.Blows.Length) % Foe.Blows.Length];
+
+    /// <summary>What this pedalling does for a style, 1 for doing it as asked at an hour's best.</summary>
+    public static float Quality(Style style, in Pedal p, float steady) => style switch
+    {
+        Style.Melee => p.Effort >= 0.9f ? 1.12f : 0.8f + 0.2f * Math.Clamp(p.Effort / 0.9f, 0, 1),
+        Style.Ranged => 0.75f + 0.62f * Math.Clamp((p.Cadence - 75) / 25, 0, 1),
+        _ => 0.75f + 0.8f * steady,
+    };
+
+    public Told Step(in Pedal p, float worth)
+    {
+        News = Told.Nothing;
+        if (Over) return Told.Nothing;
+        const float dt = Ride.Dt;
+        Time += dt;
+
+        // steadiness: how close effort stays to its own middle over the last seconds
+        _mean += (p.Effort - _mean) * dt / 4;
+        float off = MathF.Abs(p.Effort - _mean) / MathF.Max(_mean, 0.3f);
+        _steady += ((off < 0.07f ? 1 : off < 0.14f ? 0.4f : 0) - _steady) * dt / 1.5f;
+
+        float now = _hit * worth * Quality(Style, p, _steady) * dt;
+        if (Style == Style.Melee) Hurt(now);
+        else { Charge += now; if (Charge >= _hit * 3) { Hurt(Charge); Charge = 0; } }
+
+        // small hits; pray for less of them
+        Bleed(_hurt * Foe.Bite / Foe.Seconds * dt);
+        Blows(p);
+        _eatIn -= dt;
+        if (p.Eat && Food > 0 && _eatIn <= 0 && Health < MaxHealth) { Food--; Health = MathF.Min(MaxHealth, Health + _heal); _eatIn = 6; Say(Told.Ate); }
+        if (p.Special && Spirit >= 1) { Spirit = 0; Hurt(_hit * 14); }
+        if (CanFinish)
+        {
+            _sprint = p.Effort >= 1.3f ? _sprint + dt : MathF.Max(0, _sprint - dt);
+            if (_sprint > 2.5f) { Finished = true; FoeHealth = 0; Say(Told.Finisher); }
+        }
+        if (FoeHealth <= 0) { FoeHealth = 0; (Over, Won) = (true, true); if (!Finished) Say(Told.Won); }
+        else if (Health <= 0) { Health = 0; Over = true; Say(Told.Lost); }
+        return News;
+    }
+
+    void Blows(in Pedal p)
+    {
+        const float dt = Ride.Dt;
+        float before = Until;
+        Until -= dt;
+        if (before > Warned && Until <= Warned) { Broken = _eased = 0; _pressed = false; Say(Told.Coming); }
+        if (Until > Warned) return;
+        // a grab is torn loose from the moment it is called, and holds on for a while; everything else lands at zero
+        bool met;
+        if (Next == Blow.Break)
+        {
+            if (p.Effort >= 1.05f) Broken += dt;
+            met = Broken >= BreakFor / 3;
+            if (!met && Until > Warned - BreakFor - Delay) return;
+        }
+        else
+        {
+            if (Until < Window && p.Effort < Ride.Eased) _eased += dt;
+            if (Until < Window) _pressed |= p.Ok;
+            if (Until > (Next == Blow.Ease ? -Delay : 0)) return;
+            met = Next switch { Blow.SweepLeft => p.Steer > Lane, Blow.SweepRight => p.Steer < -Lane, _ => _eased >= 0.4f } || _pressed;
+        }
+        // the button saves the skin, but only legs and steering earn spirit
+        if (met) { Met++; if (!_pressed) Spirit = MathF.Min(1, Spirit + 0.34f); Say(Next == Blow.Break ? Told.Broke : Told.Dodged); }
+        else { Missed++; Bleed(_hurt * (Foe.Boss ? 0.34f : 0.22f)); Say(Told.Struck); }
+        Next = Pick();
+        // a boss gets angrier, but there is always time to breathe
+        Until = MathF.Max(9, Foe.Every * (0.85f + 0.3f * Roll()) * (Foe.Boss && FoeHealth < Foe.Health * 0.35f ? 0.85f : 1));
+    }
+
+    void Hurt(float by) { by = MathF.Min(by, FoeHealth); FoeHealth -= by; Dealt += by; }
+    void Bleed(float by) { Health -= by; Taken += by; }
+    void Say(Told t) { if (News == Told.Nothing || t is Told.Won or Told.Lost or Told.Finisher) News = t; }
+}

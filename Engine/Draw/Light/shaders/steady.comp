@@ -1,0 +1,62 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "fine.glsl"
+// Smooth edges: every frame is drawn a little to the side, and joined with the ones before. Where less is drawn than the picture shows,
+// each new sample counts for the finished pixels close to it, and the frames before fill in the rest.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 11, rgba16f) uniform readonly image2D light;
+vec3 Squeeze(vec3 c) { return c / (1 + Lum(c) * g.expose.now); }
+vec3 Stretch(vec3 c) { return c / max(1 - Lum(c) * g.expose.now, 1e-4); }
+// what a frame ago stood at uv, read sharply in five looks (Jimenez 2016)
+vec3 Old(sampler2D s, vec2 uv)
+{
+    vec2 size = vec2(g.whole), at = uv * size, mid = floor(at - 0.5) + 0.5, t = at - mid;
+    vec2 w0 = t * (-0.5 + t * (1 - 0.5 * t)), w1 = 1 + t * t * (-2.5 + 1.5 * t), w2 = t * (0.5 + t * (2 - 1.5 * t)), w3 = t * t * (-0.5 + 0.5 * t), w12 = w1 + w2;
+    vec2 p0 = (mid - 1) / size, p3 = (mid + 2) / size, p12 = (mid + w2 / w12) / size;
+    vec4 c = vec4(textureLod(s, vec2(p12.x, p0.y), 0).rgb, 1) * (w12.x * w0.y) + vec4(textureLod(s, vec2(p0.x, p12.y), 0).rgb, 1) * (w0.x * w12.y) + vec4(textureLod(s, p12, 0).rgb, 1) * (w12.x * w12.y)
+        + vec4(textureLod(s, vec2(p3.x, p12.y), 0).rgb, 1) * (w3.x * w12.y) + vec4(textureLod(s, vec2(p12.x, p3.y), 0).rgb, 1) * (w12.x * w3.y);
+    return max(c.rgb / c.a, vec3(0));
+}
+const float GIVE = 0.3;
+void main()
+{
+    ivec2 at = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(at, ivec2(g.whole)))) return;
+    vec2 ratio = vec2(g.whole) / vec2(f.size), in_ = (vec2(at) + 0.5) / ratio;       // this pixel, among the drawn ones
+    ivec2 p = ivec2(in_); float finer = ratio.x * ratio.x;
+    int odd = int(g.frame & 1);
+    vec2 off = g.shift * 0.5 * vec2(f.size) + in_ - (vec2(p) + 0.5);        // from the drawn pixel's sample to this place, in pixels
+    vec3 sum = vec3(0), s1 = vec3(0), s2 = vec3(0), lo = vec3(1e9), hi = vec3(-1e9); float all_ = 0, near = 1e9; ivec2 nearest = p; float heard = 0;
+    for (int i = 0; i < 9; i++)
+    {
+        ivec2 o = ivec2(i % 3, i / 3) - 1, q = clamp(p + o, ivec2(0), ivec2(f.size) - 1);
+        vec3 c = ToYcc(Squeeze(imageLoad(light, q).rgb));
+        vec2 d = vec2(o) - off; float w = exp(-2.29 * finer * dot(d, d));
+        sum += c * w; all_ += w; heard = max(heard, w); s1 += c; s2 += c * c; lo = min(lo, c); hi = max(hi, c);
+        float z = texelFetch(sheet[S_MOTION], q, 0).z;
+        if (z < near) { near = z; nearest = q; }
+    }
+    vec3 now = sum / max(all_, 1e-6);
+    heard = finer > 1.01 ? clamp(heard, 0.04, 1) : 1;        // how much this frame knows about this very pixel
+    vec2 move = texelFetch(sheet[S_MOTION], nearest, 0).xy, was = (vec2(at) + 0.5) / vec2(g.whole) - move;
+    // what stands still now and did a frame ago (the sign of what is remembered says so)
+    bool still = length(move * vec2(f.size)) < 0.02 && abs(imageLoad(light, p).a - 1) < 0.04;       // the last: light.comp and the sparks change it where they shine
+    float keep = 0;
+    vec4 last = vec4(0);
+    if (g.fresh == 0 && (g.options & OPT_SMOOTH) != 0 && all(greaterThan(was, vec2(0))) && all(lessThan(was, vec2(1))))
+    {
+        last.rgb = ToYcc(Squeeze(Old(sheet[S_SMOOTH + 1 - odd], was)));
+        last.a = textureLod(sheet[S_SMOOTH + 1 - odd], was, 0).a;
+        vec3 mean = s1 / 9, wide = sqrt(max(s2 / 9 - mean * mean, vec3(0)));
+        float speed = length(move * vec2(f.size)), loose = mix(1.6, 1.0, clamp(speed / 8, 0, 1));
+        vec3 a0 = max(mean - wide * loose, lo), a1 = min(mean + wide * loose, hi), c = (a0 + a1) * 0.5, e = (a1 - a0) * 0.5 + 1e-4, d = last.rgb - c;
+        vec3 k = abs(d / e); float most = max(k.x, max(k.y, k.z));
+        // Things thinner than a pixel are missed by some frames and must not blink for that: where nothing moves, what was seen before gives way slowly.
+        // Where a shot or a spark shines, or did a frame ago, all of it gives way at once.
+        if (most > 1) last.rgb = mix(last.rgb, c + d / most, still && last.a > 0 ? GIVE : 1.0);
+        keep = min(abs(last.a), 1 - 0.05 * float(b) * 0.001);       // b: how much more a frame counts at a lower FPS, in thousandths
+    }
+    float known = keep / (1 - keep), all2 = known + heard;        // samples so far
+    vec3 c = Stretch(FromYcc(mix(now, last.rgb, known / all2)));
+    imageStore(paper[S_SMOOTH + odd], at, vec4(max(c, vec3(0)), all2 / (all2 + 1) * (still ? 1 : -1)));
+}

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What every part shares: packed files, streaming, the log and the crash note. Depends on nothing. -->
+  <PropertyGroup>
+    <AssemblyName>Sapien.Core</AssemblyName>
+    <RootNamespace>Sapien.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="ZstdSharp.Port" Version="0.9.1" />
+  </ItemGroup>
+</Project>

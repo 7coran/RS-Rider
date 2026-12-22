@@ -1,0 +1,55 @@
+/* The board at a dungeon's gate, its sign, and the strikes at a rock. Shapes only; colours come from Skin.css. */
+.board { position: absolute; left: 50%; top: 170px; width: 1080px; margin-left: -540px; padding-bottom: 28px; }
+.board-close { position: absolute; right: 24px; top: 18px; height: 38px; padding: 0 14px; }
+.board-sides { flex-direction: row; margin-top: 18px; }
+.board-orders { width: 590px; }
+.board-right { flex-grow: 1; margin-left: 32px; }
+.board-head { -unity-font-definition: var(--font-title); font-size: 23px; height: 30px; color: var(--metal-bright); }
+.board-note { margin: 2px 0 12px 0; font-size: 17px; white-space: normal; color: var(--text-soft); }
+.board-none { margin-top: 12px; font-size: 18px; color: var(--text-faint); }
+
+.order { flex-direction: row; align-items: center; min-height: 92px; margin-bottom: 10px; padding: 12px 18px; border-width: 1px; border-color: var(--line); border-radius: 2px; background-color: var(--ground-sunk); transition-property: background-color, border-color; transition-duration: 0.09s; }
+.order.hover { border-color: var(--metal-bright); background-color: rgba(98, 82, 56, 0.6); }
+.order.taken { border-color: #E3B36C; background-color: rgba(122, 74, 28, 0.62); }
+.order-dot { flex-shrink: 0; width: 13px; height: 13px; margin-right: 20px; margin-left: 4px; rotate: 45deg; border-width: 1px; border-color: var(--metal); }
+.order.taken > .order-dot { background-color: var(--metal-bright); }
+.order-middle { flex-grow: 1; flex-shrink: 1; }
+.order-words { -unity-font-definition: var(--font-strong); font-size: 19px; white-space: normal; color: var(--text); }
+.order-progress { flex-direction: row; align-items: center; margin-top: 6px; }
+.bar-order { width: 220px; height: 8px; }
+.bar-order > .bar-clip > .bar-fill { background-color: var(--metal-bright); }
+.order-count { margin-left: 12px; -unity-font-definition: var(--font-number); font-size: 19px; color: var(--text); }
+.order-side { width: 112px; flex-shrink: 0; margin-left: 18px; align-items: flex-end; }
+.order-taken { margin-top: 4px; font-size: 16px; color: var(--text-faint); }
+.order.hover .order-taken { color: var(--text); }
+.order.taken .order-taken { color: var(--metal-bright); }
+
+.wanted { flex-direction: row; align-items: center; height: 62px; margin-bottom: 8px; padding: 0 16px; border-width: 1px; border-color: var(--line); border-radius: 2px; background-color: var(--ground-sunk); }
+.wanted-who { flex-grow: 1; }
+.wanted-name { -unity-font-definition: var(--font-strong); font-size: 19px; color: var(--text); }
+.wanted-below { font-size: 16px; color: var(--worse); }
+.score { margin-top: 14px; padding: 12px 16px; border-left-width: 2px; border-color: var(--worse); background-color: var(--ground-sunk); }
+.score-head { -unity-font-definition: var(--font-strong); font-size: 17px; color: var(--worse); }
+.score-line { flex-direction: row; align-items: center; justify-content: space-between; }
+.score-words { flex-shrink: 1; font-size: 18px; white-space: normal; color: var(--text); }
+.score-note { font-size: 16px; white-space: normal; color: var(--text-faint); }
+
+.board-sign { position: absolute; right: 40px; top: 292px; flex-direction: row; align-items: center; width: 380px; padding: 12px 16px; border-left-width: 2px; border-color: var(--metal); background-image: linear-gradient(to right, rgba(9, 10, 13, 0.82), rgba(9, 10, 13, 0.25)); opacity: 0; transition-property: opacity; transition-duration: 0.2s; }
+.board-sign.shown { opacity: 1; }
+.board-sign > .key { width: 34px; height: 34px; }
+.board-sign-side { flex-grow: 1; flex-shrink: 1; margin-left: 14px; }
+.board-sign-name { -unity-font-definition: var(--font-strong); font-size: 19px; color: var(--metal-bright); }
+.board-sign-words { font-size: 17px; white-space: normal; color: var(--text); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
+
+/* ---------------------------------------------------------------- striking ore */
+.strikes { position: absolute; left: 0; right: 0; bottom: 252px; align-items: center; opacity: 0; transition-property: opacity; transition-duration: 0.18s; }
+.strikes.shown { opacity: 1; }
+.strikes-words { -unity-font-definition: var(--font-strong); font-size: 21px; height: 30px; color: var(--text); text-shadow: 0 1px 5px rgba(0, 0, 0, 1); }
+.strikes-row { flex-direction: row; margin-top: 8px; }
+.strike { width: 22px; height: 22px; margin: 0 9px; rotate: 45deg; border-width: 2px; border-color: var(--metal); background-color: rgba(9, 10, 13, 0.8); }
+.strike-fill { position: absolute; left: 2px; top: 2px; right: 2px; bottom: 2px; opacity: 0; transition-property: opacity; transition-duration: 0.12s; }
+.strike.good > .strike-fill { opacity: 1; background-color: #FFD04A; }
+.strike.good { border-color: var(--metal-bright); }
+.strike.missed > .strike-fill { opacity: 1; background-color: rgba(120, 112, 104, 0.6); }
+.strikes-under { height: 26px; margin-top: 8px; font-size: 17px; color: var(--text-soft); text-shadow: 0 1px 4px rgba(0, 0, 0, 1); }
+.strikes.over .strikes-words { color: var(--metal-bright); }

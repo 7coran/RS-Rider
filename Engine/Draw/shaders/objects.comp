@@ -1,0 +1,86 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+// Which objects may be seen, and at which level of detail. a = 0: every object, against what the last picture hid.
+// a = 1: only the ones hidden then, against what has been drawn of this picture. a = 2 and on: what throws a shadow into that sun map.
+layout(local_size_x = 64) in;
+
+const float NEAREST[MAPS] = float[](8, 30, 100, 350);        // metres from the camera, for the detail in each kept map
+
+// Unity's rule for a LODGroup: the group's height as a share of the screen's
+float Tall(Group g)
+{
+    // what is kept from frame to frame can't change its detail as the camera nears, so it has the detail for the near part of its map
+    float far = f.keepSun != 0 && a >= 2 && a < 2 + MAPS ? NEAREST[a - 2] : distance(g.centre, f.now.eye);
+    return g.size * f.now.fy * 0.5 * f.lodBias / max(far, 1e-3);
+}
+
+bool Wanted(Bounds b)
+{
+    // parts of a building give way together to one simple shape of the whole (Scene.Packs.cs): the group in the upper bits says when
+    uint whole = b.levels >> 8;
+    if (whole != 0 && f.fullDetail == 0 && Tall(f.groups.v[whole - 1]) < f.groups.v[whole - 1].cuts[0]) return false;
+    if (b.group == NONE) return true;
+    Group g = f.groups.v[b.group];
+    if (a >= 2 && MapOf(a) < 2 && g.inSun[MapOf(a)] < SIMPLE)
+    {
+        uint l = g.inSun[MapOf(a)];
+        float away = distance(g.centre, f.now.eye);
+        if (MapOf(a) == 0) l += uint(away > 15) + uint(away > 30);      // the near map's shadows are looked at closely only near by
+        return (b.levels >> l & 1u) != 0;
+    }
+    if (f.fullDetail != 0) return (b.levels & 1u) != 0;
+    float tall = Tall(g);
+    for (uint i = 0; i < 8; i++)
+        if (tall >= g.cuts[i])
+        {
+            // a sun map has texels of 3 cm and more: a shadow gets by with one level less near by, and two far off
+            if (a >= 2 && g.inSun[0] != SIMPLE) for (uint k = min(MapOf(a), 1) + 1; k > 0 && i < f.shadowLevels && g.cuts[i + 1] < 1e30; k--) i++;
+            return (b.levels >> i & 1u) != 0;
+        }
+    return false;
+}
+
+// Whether what this sphere shades, from itself on away from the sun, can come into the picture. Only when the sphere is outside one of the
+// picture's edges and the light doesn't lead back towards that edge is it surely not.
+bool ShadeOnScreen(View v, vec3 c, float r)
+{
+    vec3 d = -vec3(dot(f.sun, v.right), dot(f.sun, v.up), dot(f.sun, v.ahead));
+    float x = r * sqrt(v.fx * v.fx + 1), y = r * sqrt(v.fy * v.fy + 1);
+    if (c.z < v.near - r && d.z <= 0) return false;
+    if (c.x * v.fx - c.z > x && d.x * v.fx - d.z >= 0) return false;
+    if (-c.x * v.fx - c.z > x && -d.x * v.fx - d.z >= 0) return false;
+    if (c.y * v.fy - c.z > y && d.y * v.fy - d.z >= 0) return false;
+    return -c.y * v.fy - c.z <= y || -d.y * v.fy - d.z < 0;
+}
+
+void main()
+{
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= (a == 1 ? f.counts.laterObjects : f.objectCount)) return;
+    if (a == 1) i = f.laterObjects.v[i];
+    Bounds b = f.bounds.v[i];
+    if (b.sphere.w == 0) return;        // a free place (what has only one level says 0 levels too), whose object may be half written: Stream.cs
+    Object o = f.objects.v[i];
+    if (a >= 2)
+    {
+        if ((o.flags & NO_SHADOW) != 0 || !Wanted(b)) return;
+        if (f.keepSun == 0 ? !InSun(f.cascades[a - 2], b.sphere.xyz, b.sphere.w) : (i < f.still || i >= f.arena) != (a < 2 + MAPS) || Pieces(a, b.sphere.xyz, b.sphere.w) == 0) return;
+        // what is kept must be whole, whatever is looked at
+        if (f.backfaces != 0 && (f.keepSun == 0 || a >= 2 + MAPS) && (!ShadeOnScreen(f.now, ToView(f.now, b.sphere.xyz), b.sphere.w) || f.shadeOn != 0 && !ShadeSeen(MapOf(a), b.sphere.xyz, b.sphere.w))) return;
+    }
+    else if (a == 0)
+    {
+        if ((o.flags & ONLY_SHADOW) != 0) return;
+        if (!Wanted(b) || !OnScreen(f.now, ToView(f.now, b.sphere.xyz), b.sphere.w)) return;
+        if (f.occlusion != 0 && Hidden(f.before, ToView(f.before, b.sphere.xyz), b.sphere.w))
+        {
+            f.laterObjects.v[atomicAdd(f.counts.laterObjects, 1)] = i;
+            return;
+        }
+    }
+    else if (Hidden(f.now, ToView(f.now, b.sphere.xyz), b.sphere.w)) return;
+    uint n = (o.clusterCount + CHUNK - 1) / CHUNK, at = atomicAdd(f.counts.jobs[a], n) + a * f.jobRoom;
+    if (at + n > (a + 1) * f.jobRoom) atomicOr(f.counts.overflow, 1);
+    for (uint c = 0; c < n && at + c < (a + 1) * f.jobRoom; c++) f.jobs.v[at + c] = Job(i, o.clusters + c * CHUNK, min(CHUNK, o.clusterCount - c * CHUNK));
+}

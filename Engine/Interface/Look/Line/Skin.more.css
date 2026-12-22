@@ -1,0 +1,25 @@
+/* One plain typeface, white at different strengths. Red is danger, green is better than yours, amber is a blow that can be stopped; nothing else has a colour. */
+:root {
+    --metal: rgba(255, 255, 255, 0.55);
+    --metal-bright: #FFFFFF;
+    --text: #F2F1EE;
+    --text-soft: rgba(242, 241, 238, 0.74);
+    --text-faint: rgba(242, 241, 238, 0.56);
+    --line: rgba(255, 255, 255, 0.13);
+    --line-strong: rgba(255, 255, 255, 0.30);
+    --better: #9CCB8F;
+    --worse: #E08A78;
+    --amber: #E3B665;
+    --red: #D8452F;
+
+    --font-title: resource("Kit/Fonts/Inter-Medium");
+    --font-text: resource("Kit/Fonts/Inter-Regular");
+    --font-strong: resource("Kit/Fonts/Inter-Medium");
+    --font-number: resource("Kit/Fonts/Inter-Medium");
+}
+/* qualities, held back */
+.q0 { --q: #A5A29B; --q-text: #F2F1EE; }
+.q1 { --q: #7FA874; --q-text: #F2F1EE; }
+.q2 { --q: #6E95C4; --q-text: #F2F1EE; }
+.q3 { --q: #9C7FC2; --q-text: #F2F1EE; }
+.q4 { --q: #CF8B4A; --q-text: #F2F1EE; }

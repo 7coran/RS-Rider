@@ -1,0 +1,17 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "fine.glsl"
+// The colour that sunlight has after coloured windows, seen from the sun; a: how deep the glass lies. a = 0: the near picture, 1: the far one; b: the first row, for it is made in several frames.
+layout(local_size_x = 8, local_size_y = 8) in;
+void main()
+{
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy) + ivec2(0, b);
+    vec2 c = (vec2(p) + 0.5) / vec2(textureSize(sheet[S_GLASS_NEXT + a], 0)) * 2 - 1;
+    vec4 x = g.glassNextX[a], y = g.glassNextY[a];
+    float r = 1 / length(x.xyz);
+    const float START = -400;
+    vec3 sun = normalize(cross(y.xyz, x.xyz)), from = normalize(x.xyz) * ((c.x - x.w) * r) + normalize(y.xyz) * ((c.y - y.w) * r) - sun * START;
+    Hit h;
+    bool met = Trace(from, -sun, 900, GLASS, a == 0 ? 3.0 : 4.5, h);
+    imageStore(paper[S_GLASS_NEXT + a], p, met ? vec4(GlassColour(h.albedo), START + h.t - 0.05) : vec4(1, 1, 1, 1e5));
+}

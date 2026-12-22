@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The game's screens. They take plain values and rules, and know nothing of the card, the window or the network; Game/ feeds them. Interface/README.md -->
+  <PropertyGroup>
+    <AssemblyName>Sapien.Screens</AssemblyName>
+    <RootNamespace>Sapien.Interface</RootNamespace>
+    <Nullable>annotations</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="**/*.cs" Exclude="bin/**;obj/**" />
+    <ProjectReference Include="../Interface.csproj;../../Rules/Rules.csproj" />
+  </ItemGroup>
+</Project>

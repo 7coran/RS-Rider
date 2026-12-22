@@ -1,0 +1,78 @@
+/* The map (M), the compass and the marks' words. Shapes only; colours come from Skin.uss. */
+.map { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: none; }
+.map.open { display: flex; }
+.map-picture { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-size: 100% 100%; background-color: var(--ink); }
+.map-names { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; }
+
+/* ---------------------------------------------------------------- names */
+.name { position: absolute; left: 0; top: 0; width: 400px; align-items: center; }
+.name-word { -unity-font-definition: var(--font-title); font-size: 19px; height: 24px; color: var(--text); text-shadow: 0 1px 5px rgba(0, 0, 0, 0.95); -unity-text-align: middle-center; }
+.name-say { font-size: 15px; height: 20px; color: var(--text-soft); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95); -unity-text-align: middle-center; }
+.name.gold > .name-word { color: var(--metal-bright); }
+.name.red > .name-word { color: #F2A08C; }
+.name.big > .name-word { font-size: 31px; height: 34px; letter-spacing: 1.5px; }
+.vellum .name-word, .vellum .name.gold > .name-word { color: #2B1C12; text-shadow: 0 0 6px rgba(247, 238, 214, 0.95); }
+.vellum .name-say { color: #4F3A28; text-shadow: 0 0 5px rgba(247, 238, 214, 0.95); }
+
+/* ---------------------------------------------------------------- panels */
+.map-side { position: absolute; left: 32px; top: 32px; width: 292px; background-color: rgba(15, 16, 20, 0.95); padding-bottom: 14px; }
+.map-out { position: absolute; right: 32px; top: 32px; width: 348px; background-color: rgba(15, 16, 20, 0.95); padding-bottom: 12px; }
+.map-where { font-size: 17px; color: var(--text-soft); white-space: normal; }
+.map-clock { -unity-font-definition: var(--font-number); font-size: 22px; margin-top: 4px; color: var(--warn); }
+.map-gap { margin-top: 18px; margin-bottom: 6px; }
+.line { flex-direction: row; align-items: center; height: 36px; margin-left: -10px; margin-right: -10px; padding: 0 10px; }
+.line-ground { position: absolute; left: 0; top: 1px; right: 0; bottom: 1px; border-radius: 2px; background-color: rgba(226, 200, 150, 0); transition-property: background-color; transition-duration: 0.09s; }
+.line-icon { width: 26px; height: 26px; margin-right: 10px; flex-shrink: 0; }
+.line-word { font-size: 17px; color: var(--text-soft); flex-grow: 1; }
+.line-count { -unity-font-definition: var(--font-number); font-size: 18px; color: var(--text-faint); }
+.line-me { width: 20px; height: 20px; margin-right: 0; }
+.line.hover > .line-ground, .exit.hover > .line-ground { background-color: rgba(226, 200, 150, 0.10); }
+.line.on > .line-ground { background-color: rgba(226, 200, 150, 0.16); }
+.line.on > .line-word { color: var(--metal-bright); }
+.line.off > .line-word, .line.off > .line-icon, .line.off > .line-count { opacity: 0.36; }
+
+.exit { flex-direction: row; align-items: center; height: 54px; margin-left: -10px; margin-right: -10px; padding: 0 10px; }
+.exit > .line-icon { width: 30px; height: 30px; margin-right: 12px; }
+.exit-words { flex-grow: 1; }
+.exit-word { font-size: 17px; -unity-font-definition: var(--font-strong); color: var(--text); }
+.exit-state { font-size: 15px; color: var(--text-soft); }
+.exit.open .exit-state { color: var(--better); }
+.exit.later .exit-state { color: var(--warn); }
+.exit.shut > .line-icon { opacity: 0.4; }
+.exit.shut .exit-word { color: var(--text-faint); }
+.exit.shut .exit-state { color: var(--text-faint); }
+
+.map-keys { position: absolute; left: 50%; bottom: 18px; height: 44px; padding: 0 8px; translate: -50% 0; flex-direction: row; align-items: center; border-radius: 4px; background-color: rgba(11, 12, 15, 0.94); }
+.map-key { flex-direction: row; align-items: center; margin: 0 7px; padding: 0 11px 0 5px; }
+.map-key > .key, .map-key > .mouse { margin-right: 4px; }
+.map-key-word { font-size: 16px; color: var(--text-soft); margin-left: 5px; }
+
+/* ---------------------------------------------------------------- the tip */
+.map-tip { position: absolute; left: 0; top: 0; width: 330px; padding: 13px 17px 14px 17px; background-color: rgb(13, 14, 17); }
+.map-tip-title { -unity-font-definition: var(--font-title); font-size: 22px; color: var(--metal-bright); white-space: normal; }
+.map-tip-text { font-size: 16px; color: var(--text-soft); white-space: normal; margin-top: 3px; }
+.map-tip-note { font-size: 15px; color: var(--text-faint); white-space: normal; margin-top: 8px; }
+.odds-list { margin-top: 9px; }
+.odds { flex-direction: row; align-items: center; height: 23px; }
+.odds-name { width: 86px; font-size: 15px; color: var(--q-text); }
+.odds-ground { flex-grow: 1; height: 7px; background-color: rgba(255, 255, 255, 0.07); border-radius: 2px; }
+.odds-fill { height: 7px; background-color: var(--q); border-radius: 2px; }
+.odds-word { width: 48px; -unity-font-definition: var(--font-number); font-size: 17px; color: var(--text); -unity-text-align: middle-right; }
+
+/* ---------------------------------------------------------------- the compass */
+.compass { position: absolute; top: 18px; left: 50%; width: 560px; height: 40px; margin-left: -280px; }
+.compass-ground { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-image: linear-gradient(to right, rgba(8, 9, 11, 0), rgba(8, 9, 11, 0.62) 22%, rgba(8, 9, 11, 0.62) 78%, rgba(8, 9, 11, 0)); }
+.compass-strip { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; }
+.compass-letter { position: absolute; left: 0; top: 0; width: 48px; height: 26px; -unity-font-definition: var(--font-title); font-size: 19px; color: var(--metal-bright); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9); -unity-text-align: middle-center; }
+.compass-tick { display: none; position: absolute; left: 0; bottom: 4px; width: 1px; height: 7px; background-color: var(--line-strong); }
+.compass-tick.long { display: flex; }
+.compass-mark { position: absolute; left: 0; top: 7px; width: 26px; height: 26px; }
+.compass-needle { position: absolute; left: 279px; bottom: 0; width: 2px; height: 11px; background-color: var(--metal-bright); }
+.compass-letter.small { font-size: 14px; color: var(--text-soft); }
+.compass .away { visibility: hidden; }
+.compass-say { position: absolute; left: 0; right: 0; top: 44px; height: 24px; font-size: 18px; color: var(--text); text-shadow: 0 1px 5px rgba(0, 0, 0, 0.95); -unity-text-align: middle-center; }
+.compass-say.warning { color: var(--warn); }
+
+/* ---------------------------------------------------------------- what the tracking skills found, out in the world */
+.sense-signs { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.sense-sign { position: absolute; left: 0; top: 0; width: 26px; height: 26px; }

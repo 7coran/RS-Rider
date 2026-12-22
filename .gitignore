@@ -1,2 +1,6 @@
 dist/
 __pycache__/
+bin/
+obj/
+data/
+out/

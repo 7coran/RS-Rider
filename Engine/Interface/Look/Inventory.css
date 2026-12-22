@@ -1,0 +1,275 @@
+/* The inventory: numbers, the figure between its slots, loot or bench, bags. Shapes only; colours come from Skin.uss. */
+.inventory { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: none; opacity: 0; transition-property: opacity; transition-duration: 0.12s; }
+.inventory.open { display: flex; opacity: 1; }
+.inventory-veil { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(10, 11, 15, 0.70); backdrop-filter: blur(9px); }
+
+/* the player is seen through it, as large as life */
+.inventory-veil.clear { background-color: rgba(10, 11, 15, 0.56); backdrop-filter: none; }
+
+.topbar { height: 76px; padding: 0 56px; flex-direction: row; align-items: center; justify-content: space-between; background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0)); }
+.tabs { flex-direction: row; height: 76px; }
+.tab { height: 76px; margin-right: 40px; justify-content: center; }
+.tab-name { -unity-font-definition: var(--font-title); font-size: 26px; color: var(--text-faint); transition-property: color; transition-duration: 0.09s; }
+.tab.hover > .tab-name { color: var(--text); }
+.tab.on > .tab-name { color: var(--metal-bright); }
+.tab-line { position: absolute; left: 0; right: 0; bottom: 14px; height: 2px; background-color: var(--metal); opacity: 0; }
+.tab.on > .tab-line { opacity: 1; }
+.close { flex-direction: row; align-items: center; height: 40px; padding: 0 6px; }
+.close-word { margin-right: 10px; color: var(--text-soft); }
+.close.hover > .close-word { color: var(--metal-bright); }
+
+.page { flex-grow: 1; flex-direction: row; padding: 10px 56px 0 56px; }
+
+/* ---------------------------------------------------------------- numbers */
+.numbers { width: 300px; flex-shrink: 0; height: 846px; padding: 24px 24px; }
+.gear-level { -unity-font-definition: var(--font-title); font-size: 84px; height: 88px; color: var(--metal-bright); text-shadow: 0 0 26px rgba(224, 170, 80, 0.42); -unity-text-align: middle-left; }
+.number-row { flex-direction: row; align-items: center; height: 36px; }
+.sign { width: 18px; height: 18px; margin-right: 12px; -unity-background-image-tint-color: var(--metal); }
+.sign-level { background-image: resource("Kit/Art/Level"); }
+.sign-heart { background-image: resource("Kit/Art/Heart"); }
+.sign-sword { background-image: resource("Kit/Art/Sword"); }
+.number-name { flex-grow: 1; font-size: 18px; color: var(--text-soft); }
+.number { -unity-font-definition: var(--font-number); font-size: 24px; color: var(--text); }
+.traits-name { margin-top: 28px; }
+.trait { margin-bottom: 14px; }
+.trait-name { -unity-font-definition: var(--font-strong); font-size: 17px; color: var(--metal-bright); }
+.trait-text { white-space: normal; font-size: 16px; color: var(--text-soft); margin-top: 1px; }
+
+/* ---------------------------------------------------------------- figure and gear */
+.stage { flex-grow: 1; flex-basis: 0; align-items: center; margin: 0 18px; transition-property: opacity; transition-duration: 0.16s; }
+.spot { position: absolute; top: -60px; width: 900px; height: 860px; background-image: resource("Kit/Art/Light"); -unity-background-image-tint-color: rgba(214, 158, 92, 0.20); }
+/* the figure stands on it */
+.floor { position: absolute; top: 668px; width: 520px; height: 90px; background-image: resource("Kit/Art/Light"); -unity-background-image-tint-color: rgba(0, 0, 0, 0.85); }
+.stage-body { flex-direction: row; justify-content: center; height: 760px; align-self: stretch; }
+.figure { width: 500px; height: 750px; background-size: contain; background-position: center bottom; flex-shrink: 0; margin: 0 -20px; }
+.gear-column { justify-content: center; }
+.gear-row { flex-direction: row-reverse; align-items: center; height: 76px; margin: 15px 0; }
+.gear-column-right > .gear-row { flex-direction: row; }
+.gear-words { width: 150px; margin: 0 12px; }
+.gear-name { font-size: 16px; color: var(--q-text, var(--text-faint)); white-space: normal; -unity-font-definition: var(--font-strong); -unity-text-align: middle-right; }
+.gear-note { font-size: 15px; color: var(--text-faint); -unity-text-align: middle-right; }
+.gear-column-right .gear-name, .gear-column-right .gear-note { -unity-text-align: middle-left; }
+.stage.narrow .gear-words { display: none; }
+.stage.narrow .gear-row { margin: 15px 0; }
+.stage.narrow { margin: 0 14px; }
+.stage.narrow .figure { width: 330px; margin: 0 4px; }
+.stage.behind { opacity: 0.5; }
+.slot-gear { width: 76px; height: 76px; }
+.slot-gear > .slot-number { font-size: 21px; }
+.hands { flex-direction: row; justify-content: center; margin-top: 4px; }
+.hand-set { align-items: center; margin: 0 18px; opacity: 0.72; }
+.hand-set.in-hand { opacity: 1; }
+.hand-pair { flex-direction: row; }
+.hand-pair > .slot-gear { margin: 0 4px; }
+.hand-under { flex-direction: row; align-items: center; margin-top: 6px; height: 26px; }
+.hand-name { font-size: 16px; color: var(--text-soft); margin-right: 8px; }
+.hand-set.in-hand .hand-name { color: var(--metal-bright); margin-right: 0; }
+.stowed { position: absolute; top: 330px; padding: 14px 26px; align-items: center; background-color: rgba(6, 7, 9, 0.86); border-width: 1px; border-color: var(--line-strong); }
+.stowed-title { -unity-font-definition: var(--font-title); font-size: 20px; color: var(--warn); }
+.stowed-text { color: var(--text-soft); }
+
+/* ---------------------------------------------------------------- bags */
+.bags { width: 592px; flex-shrink: 0; height: 846px; }
+.bags > .panel-head { height: 32px; }
+.space { -unity-font-definition: var(--font-number); font-size: 20px; color: var(--text-soft); }
+.space.bad { color: var(--worse); }
+.bag-tools { flex-direction: row; margin-bottom: 14px; }
+.button-small { height: 36px; padding: 0 14px; margin-left: 8px; flex-shrink: 0; }
+.button-small > .button-text { font-size: 16px; }
+.find { flex-grow: 1; flex-direction: row; align-items: center; height: 36px; padding: 0 10px; background-color: var(--ground-sunk); border-width: 1px; border-color: var(--line); border-radius: 2px; }
+.find.hover, .find.typing { border-color: var(--line-strong); }
+.find-lens { width: 17px; height: 17px; margin-right: 8px; background-image: resource("Kit/Art/Lens"); -unity-background-image-tint-color: var(--text-faint); }
+.find-words { flex-grow: 1; font-size: 16px; }
+.find.blank > .find-words { color: var(--text-faint); }
+.find-clear { width: 18px; height: 18px; background-image: resource("Kit/Art/Cross"); -unity-background-image-tint-color: var(--text-soft); }
+.bag-grid { flex-direction: row; flex-wrap: wrap; flex-grow: 1; align-content: flex-start; margin: 0 -4px 0 -3px; }
+.bag-grid > .slot { width: 62px; height: 62px; margin: 3px 3.857px 3px 3px; }
+.bag-grid.many > .slot { width: 47px; height: 47px; }
+.bag-grid.most > .slot { width: 41px; height: 41px; margin: 2px; }
+.bag-grid.many > .slot > .slot-number, .bag-grid.most > .slot > .slot-number { font-size: 15px; }
+.own-bags { flex-direction: row; align-items: center; margin-bottom: 14px; }
+.own-name { flex-grow: 1; }
+.slot-bag { width: 46px; height: 46px; margin-left: 6px; }
+.slot-bag > .slot-number { font-size: 16px; }
+.purse { flex-direction: row; justify-content: space-between; border-top-width: 1px; border-color: var(--line); padding-top: 12px; }
+.coin { flex-direction: row; align-items: center; }
+.coin-picture { width: 30px; height: 30px; margin-right: 6px; -unity-background-image-tint-color: var(--q-text); background-size: cover; }
+.coin-core > .coin-picture { -unity-background-image-tint-color: #FFFFFF; }
+.coin-count { -unity-font-definition: var(--font-number); font-size: 20px; height: 20px; }
+.coin-name { font-size: 14px; height: 17px; color: var(--q-text, var(--text-soft)); }
+
+/* ---------------------------------------------------------------- the bank, in the figure's place */
+.bank { flex-grow: 1; flex-basis: 0; height: 846px; margin-right: 22px; }
+.bank > .panel-head { height: 32px; }
+.bank > .panel-head > .space { flex-grow: 1; -unity-text-align: middle-right; }
+.bank-waits { margin-top: 330px; font-size: 20px; color: var(--text-soft); -unity-text-align: middle-center; }
+.bank-post { margin-left: 24px; }
+.bank-body { flex-grow: 1; justify-content: space-between; }
+.drawers { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+.drawer { width: 560px; margin-bottom: 14px; }
+.drawer-head { height: 24px; }
+.drawer-grid { flex-direction: row; flex-wrap: wrap; margin: 0 -3px; }
+.drawer-grid > .slot { width: 62px; height: 62px; margin: 3px 4px; }
+.drawer.shut > .drawer-grid { opacity: 0.22; }
+.drawer.shut > .drawer-head { opacity: 0.6; }
+.drawer-shut { position: absolute; left: 0; top: 24px; right: 0; bottom: 0; align-items: center; justify-content: center; }
+.drawer-words { font-size: 18px; color: var(--text-soft); text-shadow: 0 1px 3px rgba(0, 0, 0, 1); }
+.drawer-buy { height: 40px; margin-top: 12px; padding: 0 22px; }
+.bank-foot { flex-direction: row; align-items: center; border-top-width: 1px; border-color: var(--line); padding-top: 12px; }
+.bank-foot > .slot-cost { width: 38px; height: 38px; }
+.bank-sort { margin-left: 24px; }
+.bank-foot > .offer-core-name { margin-right: 26px; }
+
+/* ---------------------------------------------------------------- loot */
+.side { width: 352px; flex-shrink: 0; margin-right: 22px; }
+.floating { position: absolute; left: 1098px; top: 330px; width: 372px; opacity: 0; translate: 14px 0; transition-property: opacity, translate; transition-duration: 0.12s; }
+.floating.shown { opacity: 1; translate: 0 0; }
+.pile { padding: 16px 16px; }
+.pile-row { flex-direction: row; align-items: center; height: 66px; margin-bottom: 6px; padding: 0 8px; background-color: var(--ground-sunk); }
+.pile-light { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-image: linear-gradient(to right, var(--q-deep), rgba(0, 0, 0, 0) 75%); opacity: 0.55; }
+.pile-row.hover { background-color: rgba(110, 92, 62, 0.42); }
+.slot-row { width: 52px; height: 52px; flex-shrink: 0; }
+.pile-words { margin-left: 12px; flex-grow: 1; }
+.pile-name { font-size: 17px; -unity-font-definition: var(--font-strong); color: var(--q-text); overflow: hidden; text-overflow: ellipsis; }
+.pile-note { font-size: 16px; color: var(--text-faint); }
+.pile-all { margin-top: 8px; }
+
+/* ---------------------------------------------------------------- bench */
+.bench { padding-bottom: 26px; }
+.bench-empty { white-space: normal; color: var(--text-soft); }
+.bench-head { flex-direction: row; align-items: center; margin-bottom: 18px; }
+.bench-words { margin-left: 14px; flex-grow: 1; }
+.bench-title { -unity-font-definition: var(--font-title); font-size: 21px; color: var(--q-text); white-space: normal; }
+.bench-level { color: var(--text-soft); }
+.bench .slot-gear { width: 92px; height: 92px; }
+.way { padding: 14px 14px; margin-bottom: 10px; background-color: var(--ground-sunk); border-width: 1px; border-color: var(--line); }
+.way.shut { opacity: 0.6; }
+.way-top { flex-direction: row; justify-content: space-between; align-items: center; height: 28px; }
+.way-name { -unity-font-definition: var(--font-strong); font-size: 19px; }
+.way-change { flex-direction: row; align-items: center; -unity-font-definition: var(--font-number); }
+.way-from { font-size: 20px; color: var(--text-faint); }
+.way-arrow { width: 14px; height: 14px; margin: 0 7px; rotate: 90deg; background-image: resource("Kit/Art/Better"); -unity-background-image-tint-color: var(--better); }
+.way-to { font-size: 25px; color: var(--better); }
+.way-text { white-space: normal; font-size: 16px; color: var(--text-soft); margin: 4px 0; }
+.way-pay { flex-direction: row; align-items: center; margin-top: 6px; }
+.slot-cost { width: 44px; height: 44px; flex-shrink: 0; }
+.way-cost { flex-grow: 1; flex-shrink: 1; white-space: normal; margin: 0 10px; font-size: 15px; color: var(--text-soft); }
+.way-cost.bad { color: var(--worse); }
+.way-button { height: 38px; width: 96px; padding: 0; flex-shrink: 0; }
+
+/* ---------------------------------------------------------------- hints */
+.hints { height: 64px; padding: 0 56px; flex-direction: row; align-items: center; justify-content: flex-end; }
+.hint { flex-direction: row; align-items: center; margin-left: 30px; }
+.hint > .key, .hint > .mouse { margin-right: 6px; }
+.hint-word { margin-left: 3px; font-size: 16px; color: var(--text-soft); }
+
+/* ---------------------------------------------------------------- cards */
+.tips { position: absolute; left: 0; top: 0; flex-direction: row; align-items: flex-start; opacity: 0; transition-property: opacity; transition-duration: 0.06s; }
+.tips.shown { opacity: 1; }
+.tips.at-right { flex-direction: row-reverse; }
+.tips.stacked { flex-direction: column-reverse; }
+.tips.stacked > .tip { margin-bottom: 8px; }
+.tip > .panel-grain { opacity: 0.22; }
+.tip { width: 344px; margin: 0 5px; padding: 16px 18px; background-color: #0E0F12; border-width: 1px; border-color: rgba(222, 196, 148, 0.34); border-radius: 3px; box-shadow: 0 12px 34px 2px rgba(0, 0, 0, 0.7); }
+.tip-light { position: absolute; left: 0; top: 0; right: 0; height: 128px; background-image: linear-gradient(to bottom, var(--q-deep), rgba(0, 0, 0, 0)); }
+.tip-edge { position: absolute; left: 0; top: 0; right: 0; height: 3px; background-color: var(--q); }
+.tip-eyebrow { color: var(--text-soft); margin-bottom: 6px; }
+.tip-head { flex-direction: row; align-items: flex-start; }
+.tip-words { flex-grow: 1; flex-shrink: 1; min-height: 82px; padding-right: 12px; }
+.tip-name { -unity-font-definition: var(--font-title); font-size: 23px; color: var(--q-text); white-space: normal; }
+.tip-kind { font-size: 16px; color: var(--text-soft); margin-top: 2px; }
+.tip-picture { width: 58px; height: 58px; flex-shrink: 0; }
+.tip-picture > .slot-number { display: none; }
+.tip-level-row { flex-direction: row; align-items: center; margin-top: 8px; }
+.tip-level { -unity-font-definition: var(--font-number); font-size: 50px; height: 50px; color: var(--text); -unity-text-align: middle-left; }
+.tip-level-side { margin-left: 12px; flex-grow: 1; }
+.tip-level-word { font-size: 16px; color: var(--text-soft); }
+.tip-studs { flex-direction: row; margin-top: 5px; }
+.tip-stud { width: 9px; height: 9px; margin-right: 6px; rotate: 45deg; border-width: 1px; border-color: rgba(222, 196, 148, 0.55); }
+.tip-stud.lit { background-color: var(--metal-bright); border-color: var(--metal-bright); }
+.tip-gain { -unity-font-definition: var(--font-number); font-size: 30px; color: var(--better); }
+.tip-gain.worse { color: var(--worse); }
+.tip-part { margin-top: 13px; padding-top: 12px; border-top-width: 1px; border-color: var(--line); }
+.tip-part-name { margin-bottom: 5px; }
+.tip-row { flex-direction: row; align-items: center; height: 27px; }
+.tip-arrow { width: 14px; height: 14px; margin-right: 9px; background-image: resource("Kit/Art/Better"); -unity-background-image-tint-color: var(--better); }
+.tip-row.worse > .tip-arrow { rotate: 180deg; -unity-background-image-tint-color: var(--worse); }
+.tip-row-name { flex-grow: 1; }
+.tip-by { -unity-font-definition: var(--font-number); font-size: 21px; color: var(--better); }
+.tip-row.worse > .tip-by { color: var(--worse); }
+.tip-same { color: var(--text-soft); }
+.tip-same.good { color: var(--better); }
+.tip-lost { color: var(--worse); margin-top: 3px; }
+.tip-trait-name { -unity-font-definition: var(--font-strong); font-size: 17px; color: var(--metal-bright); }
+.tip-trait-text { white-space: normal; color: var(--text); margin-top: 2px; }
+.tip-foot { flex-direction: row; justify-content: space-between; margin-top: 12px; }
+.tip-needs, .tip-note { font-size: 15px; color: var(--text-faint); }
+.tip-needs.bad { color: var(--worse); }
+.tip-warning { white-space: normal; margin-top: 12px; padding: 9px 11px; color: #FFE9E2; background-color: rgba(168, 46, 30, 0.62); }
+.held-thing { position: absolute; left: 0; top: 0; width: 68px; height: 68px; border-width: 2px; border-color: var(--q); }
+
+/* ---------------------------------------------------------------- news, prompt */
+.news { position: absolute; right: 56px; bottom: 300px; flex-direction: column-reverse; align-items: flex-end; }
+.news.at-inventory { right: auto; left: 56px; bottom: 16px; align-items: flex-start; }
+.news-line { height: 32px; margin-top: 4px; padding: 0 14px; justify-content: center; background-color: rgba(8, 9, 11, 0.66); opacity: 0; translate: 16px 0; transition-property: opacity, translate; transition-duration: 0.18s; }
+.news-line.shown { opacity: 1; translate: 0 0; }
+.news-words { -unity-font-definition: var(--font-strong); font-size: 18px; }
+.prompt { position: absolute; left: 0; right: 0; top: 660px; flex-direction: row; justify-content: center; align-items: center; opacity: 0; }
+.prompt.shown { opacity: 1; }
+.prompt-words { margin-left: 10px; font-size: 21px; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9); }
+
+/* ---------------------------------------------------------------- trade */
+.trade { padding-bottom: 26px; }
+.offer { padding: 12px 12px; margin-bottom: 12px; background-color: var(--ground-sunk); border-width: 1px; border-color: var(--line); }
+.offer.agreed { border-color: var(--better); background-color: rgba(46, 92, 40, 0.34); }
+.offer-grid { flex-direction: row; flex-wrap: wrap; justify-content: space-between; margin: 8px 0 4px 0; }
+.slot-offer { width: 66px; height: 66px; margin: 3px 0; }
+.offer-cores { flex-direction: row; align-items: center; height: 46px; margin-top: 4px; }
+.offer-cores > .slot-cost { width: 38px; height: 38px; }
+.offer-core-count { margin-left: 11px; -unity-font-definition: var(--font-number); font-size: 24px; }
+.offer-core-name { flex-grow: 1; margin-left: 9px; font-size: 16px; color: var(--text-soft); }
+.button-step { width: 36px; height: 34px; padding: 0; margin-left: 6px; }
+.trade-words { -unity-font-definition: var(--font-strong); font-size: 18px; color: var(--text-soft); -unity-text-align: middle-center; margin-bottom: 10px; }
+.trade-words.good { color: var(--better); }
+.trade-agree { height: 46px; margin-bottom: 9px; }
+
+/* ---------------------------------------------------------------- looks */
+.looks-button { align-self: flex-start; margin-top: 16px; width: 130px; }
+.look-place { flex-direction: row; align-items: center; height: 36px; padding: 0 10px; border-width: 1px; border-color: rgba(0, 0, 0, 0); border-radius: 2px; }
+.look-place.on { background-color: rgba(98, 82, 56, 0.62); border-color: var(--line-strong); }
+.look-place.hover > .look-place-name, .look-row.hover > .look-name { color: var(--metal-bright); }
+.look-place-name, .look-name { flex-grow: 1; font-size: 17px; }
+.swatch { width: 20px; height: 20px; margin-right: 13px; border-width: 1px; border-color: rgba(255, 244, 220, 0.62); border-radius: 10px; }
+.look-row { flex-direction: row; align-items: center; height: 38px; padding: 0 10px; }
+.look-row.off { opacity: 0.55; }
+.look-row.on { background-color: rgba(98, 82, 56, 0.42); }
+.look-note { font-size: 15px; color: var(--text-soft); }
+.look-row.on > .look-note { color: var(--metal-bright); }
+
+/* ---------------------------------------------------------------- traits at the bench */
+.trait-chips { flex-direction: row; flex-wrap: wrap; margin: 4px -3px 2px -3px; }
+.trait-chip { height: 30px; padding: 0 9px; margin: 2px 3px; border-width: 1px; border-color: var(--line); border-radius: 2px; justify-content: center; }
+.chip-word { font-size: 16px; color: var(--text-soft); }
+.chip.on { background-color: rgba(98, 82, 56, 0.62); border-color: var(--line-strong); }
+.chip.on > .chip-word { color: var(--metal-bright); }
+
+/* What lies at one's feet: its name, whether it is better, two keys. Under the thing itself. The plain skins (Line, Bare) have this. */
+.find-card.plain { position: absolute; left: -250px; top: 0; width: 500px; align-items: center; opacity: 0; transition-property: opacity; transition-duration: 0.1s; }
+.find-card.plain.shown { opacity: 1; }
+.find-card.plain .find-ground, .find-card.plain .find-light, .find-card.plain .find-edge, .find-card.plain .find-stage, .find-card.plain .find-kind, .find-card.plain .find-second, .find-card.plain .find-feel, .find-card.plain .find-lines, .find-card.plain .find-trait, .find-card.plain .find-lost, .find-card.plain .find-others { display: none; }
+.find-card.plain .find-name { height: 42px; font-size: 32px; color: #FFFFFF; -unity-font-definition: var(--font-strong); -unity-text-align: middle-center; text-shadow: 0 0 5px rgba(0, 0, 0, 0.85); }
+.find-card.plain .find-verdict { flex-direction: row; justify-content: center; height: 36px; }
+.find-card.plain .find-big, .find-card.plain .find-than { height: 36px; font-size: 25px; color: #FFFFFF; -unity-font-definition: var(--font-strong); -unity-text-align: middle-center; text-shadow: 0 0 5px rgba(0, 0, 0, 0.85); }
+.find-card.plain .find-big { margin-right: 7px; }
+.find-card.plain .find-keys { margin-top: 10px; flex-direction: row; align-items: center; justify-content: center; }
+.find-card.plain .find-keys .key { height: 32px; min-width: 32px; font-size: 20px; border-width: 1px; border-color: rgba(255, 255, 255, 0.7); border-radius: 3px; background-color: rgba(0, 0, 0, 0.25); }
+.find-card.plain .find-key-words { margin: 0 24px 0 9px; font-size: 23px; color: #FFFFFF; -unity-font-definition: var(--font-strong); text-shadow: 0 0 5px rgba(0, 0, 0, 0.85); }
+.find-card.plain .find-take-up { flex-direction: row; align-items: center; }
+.find-card.plain .find-take-up > .find-key-words { margin-right: 0; }
+.find-done.plain { position: absolute; left: 0; right: 0; top: 700px; height: 40px; opacity: 0; font-size: 27px; color: #FFFFFF; -unity-font-definition: var(--font-strong); -unity-text-align: middle-center; text-shadow: 0 0 5px rgba(0, 0, 0, 0.85); transition-property: opacity; transition-duration: 0.3s; }
+.find-done.plain.shown { opacity: 1; transition-duration: 0.07s; }
+
+.ground-name.plain { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.ground-name.plain .ground-body { position: absolute; left: -160px; width: 320px; bottom: 6px; flex-direction: row; justify-content: center; align-items: center; }
+.ground-name.plain .ground-words { font-size: 21px; color: #FFFFFF; -unity-font-definition: var(--font-strong); text-shadow: 0 0 4px rgba(0, 0, 0, 0.85); }
+.ground-name.plain .ground-better, .ground-name.plain .ground-stem { display: none; }

@@ -1,0 +1,35 @@
+/* ---------------------------------------------------------------- the party's frames */
+.mates { position: absolute; left: 44px; top: 268px; width: 330px; transition-property: opacity; transition-duration: 0.12s; }
+.mate { height: 46px; margin-bottom: 20px; }
+.mate-pane { position: absolute; left: -8px; top: -8px; width: 62px; height: 62px; }
+.mate-alarm { opacity: 0; transition-property: opacity; transition-duration: 0.2s; }
+.mate-picture { background-color: rgba(0, 0, 0, 0); border-radius: 0; position: absolute; left: 6px; top: 6px; width: 34px; height: 34px; }
+.mate-level { display: none; }
+.mate-lead { position: absolute; left: -5px; top: -5px; width: 9px; height: 12px; lean: 20deg; background-color: var(--amber); box-shadow: 0 0 0 1px rgba(9, 7, 8, 1); }
+.mate-body { position: absolute; left: 60px; top: -4px; width: 200px; }
+.mate-line { flex-direction: row; justify-content: space-between; height: 26px; align-items: center; }
+.mate-name { flex-shrink: 1; overflow: hidden; -unity-font-definition: var(--font-number); font-size: 23px; color: var(--bone); text-shadow: 0 1px 4px rgba(9, 7, 8, 1); }
+.mate-role { margin-left: 8px; -unity-font-definition: var(--font-number); font-size: 18px; color: var(--bone-soft); text-shadow: 0 1px 4px rgba(9, 7, 8, 1); }
+.bar-mate { height: 10px; margin-top: 2px; }
+.bar-mate > .bar-clip > .bar-fill { background-image: none; background-color: #EBE0C8; }
+.bar-mate > .bar-clip > .bar-trail { background-color: #B5301F; }
+.bar-mate-mana { height: 4px; margin: 5px 5px 0 -5px; }
+.bar-mate-mana > .bar-clip > .bar-fill { background-image: none; background-color: #4B93EE; }
+.mate-state { position: absolute; left: 0; top: -4px; right: 0; bottom: -4px; -unity-font-definition: var(--font-number); font-size: 18px; -unity-text-align: middle-center; text-shadow: 0 1px 3px rgba(0, 0, 0, 1); }
+.mate-far { position: absolute; left: 272px; top: 18px; -unity-font-definition: var(--font-number); font-size: 19px; color: var(--bone-soft); text-shadow: 0 1px 4px rgba(9, 7, 8, 1); }
+.mate.low > .mate-alarm, .mate.down > .mate-alarm { opacity: 1; }
+.mate.low .mate-name, .mate.down .mate-name { color: #FF9A80; }
+.mate.low .bar-mate > .bar-clip > .bar-fill, .mate.down .bar-mate > .bar-clip > .bar-fill { background-image: none; background-color: #F0533A; }
+.mate.down .mate-state { color: #FFB6A8; }
+.mate.dead .mate-state { color: var(--worse); }
+.mate.dead > .mate-picture, .mate.away > .mate-picture { background-color: rgba(0, 0, 0, 0); border-radius: 0; -unity-background-image-tint-color: #6A6664; }
+.mate.away { opacity: 0.6; }
+.mate.marked .mate-name { color: var(--amber); }
+
+/* ---------------------------------------------------------------- talking */
+.chat { position: absolute; left: 40px; bottom: 64px; width: 380px; transition-property: opacity; transition-duration: 0.12s; }
+.chat.away { opacity: 0; }
+.chat-lines { height: 200px; overflow: hidden; justify-content: flex-end; }
+.chat.typing > .chat-lines { height: 240px; background-image: linear-gradient(to right, rgba(9, 7, 8, 0.72), rgba(9, 7, 8, 0.50) 70%, rgba(9, 7, 8, 0.10)); }
+.chat-list { flex-shrink: 0; padding: 4px 10px; }
+.chat-line { margin-left: 0; background-image: none; padding: 1px 0; white-space: normal; -unity-font-definition: var(--font-chat); font-size: 18px; color: var(--bone); text-shadow: 0 1px 4px rgba(9, 7, 8, 1); transition-property: opacity; transition-duration: 0.8s; }

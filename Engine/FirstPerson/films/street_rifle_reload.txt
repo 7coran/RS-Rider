@@ -1,0 +1,12 @@
+# The first rifle emptied into the big man, then the long reload with the bolt
+0 track 1
+0 move 0 0
+0.7 aim 1
+0.9 fire 2.9
+1.6 move 0 -0.6
+3.85 aim 0
+3.9 move 0 -1
+3.95 reload
+6.3 move 0 0
+6.6 fire 0.4
+7.2 end

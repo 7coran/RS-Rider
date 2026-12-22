@@ -1,0 +1,37 @@
+<!doctype html><body style="margin:0;background:#000"><script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import * as T from 'three';
+const W=960,H=1080, bin=await (await fetch(NAME+'.bin')).arrayBuffer(), boxes=await (await fetch(NAME+'.bin.boxes')).json();
+const n=new Int32Array(bin,0,1)[0], F=new Float32Array(bin,4), I=new Int32Array(bin,4), S=1+n*5; window.frames_=Math.floor(F.length/S);
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(W,H); r.shadowMap.enabled=false; document.body.append(r.domElement);
+const sc=new T.Scene(); sc.background=new T.Color(0xb9cfe0); sc.fog=new T.Fog(0xb9cfe0,60,230); const cam=new T.PerspectiveCamera(52,W/H,.1,600);
+sc.add(new T.HemisphereLight(0xffffff,0x7d7a66,2.0)); const sun=new T.DirectionalLight(0xfff0d8,2.2); sun.position.set(40,80,-30); sc.add(sun);
+const g=new T.Mesh(new T.PlaneGeometry(1200,1200),new T.MeshLambertMaterial({color:0x8f9a78})); g.rotation.x=-Math.PI/2; g.position.y=-.02; sc.add(g);
+const box=new T.BoxGeometry(1,1,1), bm=new T.InstancedMesh(box,new T.MeshLambertMaterial({color:0xc2b399}),boxes.length), o=new T.Object3D();
+// Unity is left handed: draw with x mirrored
+boxes.forEach((b,i)=>{ const flat=b[3]>100; o.position.set(-b[0],b[1],b[2]); o.rotation.set(b[6]*Math.PI/180,-b[7]*Math.PI/180,0,'YXZ'); o.scale.set(flat?0:b[3]*2,b[4]*2,flat?0:b[5]*2); o.updateMatrix(); bm.setMatrixAt(i,o.matrix)}); bm.frustumCulled=false; sc.add(bm);
+const mk=(geo,col)=>{const m=new T.InstancedMesh(geo,new T.MeshLambertMaterial({color:0xffffff}),n);m.frustumCulled=false;sc.add(m);return m};
+const limb=(w,h,d)=>{const q=new T.BoxGeometry(w,h,d);q.translate(0,-h/2,0);return q};
+const head=mk(new T.SphereGeometry(.17,10,8)), body=mk(new T.BoxGeometry(.5,.66,.3)), hips=mk(new T.BoxGeometry(.42,.22,.28)), L=[mk(limb(.17,.86,.2)),mk(limb(.17,.86,.2))], A=[mk(limb(.13,.62,.15)),mk(limb(.13,.62,.15))];
+const glow=new T.InstancedMesh(new T.TorusGeometry(1,.09,6,20),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85}),n); glow.frustumCulled=false; sc.add(glow);
+const tun=[0xb0433c,0x3f6fa8,0xd09a3a,0x5b8a4f,0x7a559c,0x2f8a8a,0xc96f8f,0x70665a].map(c=>new T.Color(c)), skin=new T.Color(0xd9a77f), dark=new T.Color(0x3a3a44), cc=[0xff8a3c,0x58d0ff,0xb77bff,0x7dff8a,0xffe15c].map(c=>new T.Color(c));
+for(let e=0;e<n;e++){const c=tun[(e*7)%8];body.setColorAt(e,c);A[0].setColorAt(e,c);A[1].setColorAt(e,c);hips.setColorAt(e,dark);L[0].setColorAt(e,dark);L[1].setColorAt(e,dark);head.setColorAt(e,skin);glow.setColorAt(e,cc[0])}
+const ph=new Float32Array(n), px=new Float32Array(n), pz=new Float32Array(n), py=new Float32Array(n), sp=new Float32Array(n), yw=new Float32Array(n), ok=new Uint8Array(n); const root=new T.Object3D(), part=new T.Object3D(); root.add(part);
+let at=-1; const dots=new T.InstancedMesh(new T.SphereGeometry(.13,8,6),new T.MeshBasicMaterial({color:0xffe600}),100); dots.frustumCulled=false; dots.count=0; sc.add(dots);
+const grey=new T.Color(0xb9bdae); let told=0; const isolate=(e)=>{for(const m of [head,body,hips,...L,...A]){for(let i=0;i<n;i++)if(i!==e)m.setColorAt(i,grey);m.instanceColor.needsUpdate=true} for(const m of [body,...A])m.setColorAt(e,new T.Color(0xe03020))}; const turn=(d)=>d-360*Math.floor((d+180)/360);
+function step(f){ // body state follows the drawn movement at 60 a second
+  const b=f*S+1; for(let e=0;e<n;e++){const k=b+e*5,x=F[k],y=F[k+1],z=F[k+2]; if(y<-900){ok[e]=0;continue} if(!ok[e]){ok[e]=1;px[e]=x;pz[e]=z;py[e]=y;yw[e]=F[k+3];sp[e]=0;continue}
+    const dx=x-px[e],dz=z-pz[e],d=Math.hypot(dx,dz); const v=Math.min(d*60,40); sp[e]+=(v-sp[e])*.25; ph[e]+=Math.min(d,.35)*2.3; const face=v>1.2?Math.atan2(dx,dz)*180/Math.PI:F[k+3]; yw[e]+=turn(face-yw[e])*.18; px[e]=x;pz[e]=z;py[e]=y}}
+const mark=new T.Mesh(new T.ConeGeometry(.22,.6,4),new T.MeshBasicMaterial({color:0xffe600})); mark.rotation.x=Math.PI; mark.visible=false; sc.add(mark);
+window.draw=(f,z)=>{ while(at<f) step(++at); const b=f*S+1, look=F[f*S]*Math.PI/180;
+  cam.position.set(0,10.6,0); const p=-9*Math.PI/180; cam.lookAt(-Math.sin(look)*Math.cos(p),10.6+Math.sin(p),Math.cos(look)*Math.cos(p));
+  if(z){cam.fov=z.fov;cam.updateProjectionMatrix();cam.lookAt(-z.x,z.y,z.z)} mark.visible=!!z&&!!ok[z?.e]; if(z&&!told){told=1;isolate(z.e)} if(z&&ok[z.e]&&f>=z.from&&(f-z.from)%2==0&&dots.count<100){o.position.set(-px[z.e],py[z.e]+.12,pz[z.e]);o.rotation.set(0,0,0);o.scale.set(1,1,1);o.updateMatrix();dots.setMatrixAt(dots.count++,o.matrix);dots.instanceMatrix.needsUpdate=true} if(z)mark.position.set(-px[z.e],py[z.e]+2.45,pz[z.e]);
+  const put=(m,e,x,y,z,rx,rz)=>{part.position.set(x,y,z);part.rotation.set(rx||0,0,rz||0);root.updateMatrixWorld(true);m.setMatrixAt(e,part.matrixWorld)};
+  for(let e=0;e<n;e++){ const w=I[b+e*5+4], vis=ok[e]?((w>>2)&15)/15:0, fly=w&2, s=z&&e!==z.e&&Math.hypot(px[e],pz[e])<Math.hypot(z.x,z.z)-2?0:vis; root.scale.setScalar(Math.max(s,1e-4)); if(!s)root.position.set(0,-50,0);else root.position.set(-px[e],py[e],pz[e]);
+    const run=Math.min(sp[e]/7,1), sw=Math.sin(ph[e])*run*.95, lean=fly?Math.min(sp[e]/40,1)*1.25:run*.16; root.rotation.set(lean,-yw[e]*Math.PI/180,0,'YXZ');
+    put(head,e,0,1.66,0);put(body,e,0,1.2,0);put(hips,e,0,.88,0);const k=fly?0:1;put(L[0],e,-.12,.86,0,sw*k+(fly?.1:0));put(L[1],e,.12,.86,0,-sw*k-(fly?.1:0));put(A[0],e,-.32,1.48,0,-sw*k+(fly?-2.6*Math.min(sp[e]/40,1):0),-.1);put(A[1],e,.32,1.48,0,sw*k+(fly?-2.6*Math.min(sp[e]/40,1):0),.1);
+    const since=((w>>6)&255)/60, known=NAME.startsWith('new')||!(w&1), on=s&&!z&&known&&since<.55; root.scale.setScalar(on?1:1e-4); root.rotation.set(0,0,0); part.scale.setScalar(on?.4+since*2.2:1); part.rotation.set(Math.PI/2,0,0); part.position.set(0,.15+since*2.2,0); root.updateMatrixWorld(true); glow.setMatrixAt(e,part.matrixWorld); part.scale.setScalar(1); if(on)glow.setColorAt(e,cc[(w>>14)%5]);
+  }
+  for(const m of [head,body,hips,...L,...A,glow])m.instanceMatrix.needsUpdate=true; glow.instanceColor.needsUpdate=true; r.render(sc,cam); return 1 };
+window.shot=(f,z)=>{draw(f,z);return r.domElement.toDataURL('image/jpeg',.93)}; window.ready=1;
+</script></body>

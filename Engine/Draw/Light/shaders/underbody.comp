@@ -1,0 +1,47 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "fine.glsl"
+// How much of the light from all around the people near by keep from each place: the dark that plants feet on the ground. Worked out from the blocks that stand for their
+// bones, where the bones are this very frame, so it has no noise and leaves no trail behind somebody who runs. Half size, 0: nothing is kept.
+layout(local_size_x = 8, local_size_y = 8) in;
+struct Person { uint who, first, count, to, what; };
+struct Instance { vec4 x, y, z; uint what, how; uvec2 shape; };
+layout(buffer_reference, scalar) readonly buffer Instances { Instance v[]; };
+layout(buffer_reference, scalar) readonly buffer People { uvec2 blocks; Instances at; uvec2 shape; Person v[]; };       // as RayBodies.cs has them
+const float REACH = 1.2, FURTHEST = 40;
+
+void main()
+{
+    ivec2 to = ivec2(gl_GlobalInvocationID.xy), p = to << 1;
+    if (any(greaterThanEqual(p, ivec2(f.size)))) return;
+    float open = 1, z = FarAt(p);
+    uint id = texelFetch(hardIds, p, 0).x;
+    // somebody's own skin lies inside their blocks
+    if (id != NONE && z < FURTHEST && f.objects.v[f.visible.v[id >> 7].x].body == NONE)
+    {
+        People people = People(g.bodies);
+        vec3 at = g.now.eye + PixelRay((vec2(p) + 0.5) / vec2(f.size)) * z, n = UnOcta(texelFetch(sheet[S_FACING], p, 0).zw);
+        for (uint i = 0; i < b; i++)
+        {
+            Person one = people.v[min(i, b - 1)];      // the clamp is for the software card of the cloud, which reads once more as a loop ends
+            vec4 round = f.moving.v[one.who].sphere;
+            vec3 off = round.xyz - at; float far = length(off) - round.w;
+            if (far > REACH || dot(off, n) < -round.w) continue;
+            float kept = 1;
+            for (uint k = 0; k < one.count; k++)
+            {
+                Instance k_ = people.at.v[one.to + min(k, one.count - 1)];
+                vec3 d = vec3(k_.x.w, k_.y.w, k_.z.w) - at;
+                vec3 x = vec3(k_.x.x, k_.y.x, k_.z.x), y = vec3(k_.x.y, k_.y.y, k_.z.y), w = vec3(k_.x.z, k_.y.z, k_.z.z);
+                float xx = dot(x, x), yy = dot(y, y), ww = dot(w, w), dd = max(dot(d, d), 1e-5);
+                // the block as an egg: how wide it looks from here, and how high over the ground it stands
+                float wide = 1.1 * sqrt(xx * yy * ww / dd) * length(vec3(dot(x, d) / xx, dot(y, d) / yy, dot(w, d) / ww));
+                float share = min(wide / dd, 1), s = sqrt(share), up = clamp((dot(d, n) / sqrt(dd) + s) / (1 + s), 0, 1);
+                kept *= 1 - share * pow(up, 1 + s);
+            }
+            open *= mix(kept, 1, smoothstep(REACH * 0.5, REACH, far));
+        }
+        open = mix(open, 1, smoothstep(FURTHEST * 0.7, FURTHEST, z));
+    }
+    imageStore(paper[S_UNDER], to, vec4(1 - open));
+}

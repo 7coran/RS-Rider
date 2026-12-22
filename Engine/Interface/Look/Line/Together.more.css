@@ -1,0 +1,11 @@
+/* a name and a thin line each */
+.mates { left: 56px; top: 400px; width: 210px; }
+.mate { height: 46px; margin-bottom: 14px; }
+.mate-ground, .mate-picture, .mate-rim, .mate-level, .mate-lead, .mate-role, .bar-mate-mana, .mate-far { display: none; }
+.mate-body { left: 0; top: 0; width: 210px; }
+.mate-line { height: 32px; }
+.mate-name { font-size: 23px; color: #FFFFFF; text-shadow: 0 0 4px rgba(0, 0, 0, 0.8); }
+.bar-mate { height: 3px; margin-top: 0; }
+.bar-mate > .bar-clip > .bar-fill { background-image: none; background-color: #FFFFFF; }
+.mate.low .bar-mate > .bar-clip > .bar-fill, .mate.down .bar-mate > .bar-clip > .bar-fill { background-image: none; background-color: #D8452F; }
+.mate-state { left: auto; right: 0; top: -30px; bottom: auto; height: 28px; font-size: 19px; -unity-text-align: middle-right; }

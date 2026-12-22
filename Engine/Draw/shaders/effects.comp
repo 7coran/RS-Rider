@@ -1,0 +1,113 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+// Skill effects: a work group is one slice (up to 64 particles) of one layer of a cast. Every particle is worked out from the time alone, so
+// nothing is kept from frame to frame but how much there was to paint. See Effects.cs.
+layout(local_size_x = 64) in;
+layout(buffer_reference, scalar) writeonly buffer SparksOut { Spark v[]; };
+
+const uint LOOSE = 1, FLIES = 2, AT_TARGET = 4, WHOLE = 8, FOLLOWS = 16;
+
+uint Mixed(uint h) { h = (h ^ h >> 16) * 0x7feb352du; h = (h ^ h >> 15) * 0x846ca68bu; return h ^ h >> 16; }
+uint state;
+float Chance() { state = Mixed(state + 0x9e3779b9u); return float(state >> 8) / 16777216.0; }
+vec3 Turned(vec3 p, float a) { float s = sin(a), c = cos(a); return vec3(p.x * c + p.z * s, p.y, p.z * c - p.x * s); }
+
+Cast c;
+Layer l;
+vec3 born, speed;
+float around;
+// from the middle of the effect, along its axes
+vec3 After(float age)
+{
+    float slow = l.drag > 0 ? (1 - exp(-l.drag * age)) / l.drag : age;
+    vec3 p = born + speed * slow;
+    if (l.ring > 0 || l.spin != 0) p = Turned(p, l.spin * age);
+    p.y -= 0.5 * l.fall * age * age;
+    return p;
+}
+
+void main()
+{
+    c = f.casts.v[(f.castFirst + gl_WorkGroupID.x) & (MOST_CASTS - 1)];
+    l = f.layers.v[c.layer];
+    uint p = c.first + gl_LocalInvocationIndex;
+    if (p >= l.count) return;
+    float since = float(int(f.castNow - c.start)) * 1e-4 - l.wait, fly = l.speed > 0 ? c.reach / l.speed : 0;
+    bool flies = (l.flags & FLIES) != 0, there = (l.flags & AT_TARGET) != 0, loose = (l.flags & LOOSE) != 0;
+    if (there) since -= fly;
+    float whole = flies ? fly : l.life;
+    if (since < 0 || since > c.last + l.bornOver + whole) return;
+
+    float place = l.count > 1 ? (float(p) + 0.5) / float(l.count) : 0.5;
+    state = Mixed(c.seed + c.layer * 7919) + p * 2654435761u;
+    float when = loose ? Chance() : float(p) / float(l.count), age = since - l.bornOver * when;
+    if (age < 0) return;
+    float life = whole * (1 - l.vary * Chance());
+    // born again and again while the cast lasts, each time somewhere else
+    if (c.last > 0) { float turn = floor(age / whole); if (turn * whole > c.last) return; age -= turn * whole; state += uint(turn) * 7013; }
+    if (age >= life) return;
+    float t = age / life;
+
+    // where the whole effect stands
+    vec3 middle = there ? c.to : c.at;
+    float turned = c.turn;
+    if ((l.flags & FOLLOWS) != 0 && c.body != NONE)
+    {
+        Moving m = f.moving.v[c.body];
+        middle = vec3(m.x.w, m.y.w, m.z.w);
+        turned = atan(m.x.z, m.z.z);
+    }
+    vec3 off = ToView(f.now, middle);
+    float far = max(length(off), 1);
+
+    // far ones are fewer and larger; so is everything when it is too much for the card. The same ones stay as the share falls, so nothing jumps.
+    float share = 1, most = l.sizeFrom > l.sizeTo ? l.sizeFrom : l.sizeTo;
+    if ((l.flags & WHOLE) == 0)
+    {
+        float pixels = most * c.size * f.now.fy * 0.5 * float(f.size.y) / far;
+        // only what paints much is worth thinning for the budget: a thin streak costs next to nothing
+        share = clamp(min(12 / far, pixels * 0.7), 0.06, 1) * mix(1, f.fx.share, clamp(pixels / 40 - 0.1, 0, 1));
+        float rank = float(Mixed(p * 7 + 3) >> 8) / 16777216.0, left = clamp((share - rank) / (0.15 * share) , 0, 1);
+        if (left <= 0) return;
+    }
+
+    float a = mix(l.turnFrom, l.turnTo, loose ? Chance() : place);
+    vec3 scatter = vec3(Chance(), Chance(), Chance()) * 2 - 1, any = vec3(Chance(), Chance(), Chance()) * 2 - 1;
+    vec3 edge = vec3(sin(a), 0, cos(a));
+    born = l.spot + edge * l.ring + scatter * l.scatter + vec3(0, l.climb * place, 0);
+    any *= inversesqrt(max(dot(any, any), 1e-4)) * mix(0.3, 1.0, Chance());
+    speed = l.way + any * l.burst + edge * l.outward;
+    vec3 at = After(age), before = l.stretch > 0 ? After(max(age - l.stretch, 0)) : at;
+    at = middle + Turned(at * c.size, turned); before = middle + Turned(before * c.size, turned);
+    if (flies)
+    {
+        vec3 on = c.to - c.at;
+        at += on * (age / fly); before += on * (max(age - l.stretch, 0) / fly);
+    }
+    if (at.y < c.floor) return;
+
+    float size = mix(l.sizeFrom, l.sizeTo, sqrt(t)) * c.size;
+    vec4 colour = t < 0.5 ? mix(l.from, l.mid, t * 2) : mix(l.mid, l.to, t * 2 - 1);
+    if (share < 1)
+    {
+        // fewer cover as much: half of it by size, half by light, never more than what the eye would call one blob
+        float more = min(1 / share, 9.0);
+        size *= sqrt(sqrt(more)) * (l.stretch > 0 ? 1.0 : 1.15);
+        colour *= min(sqrt(more), 2.0); colour.a = min(colour.a, 0.9);
+    }
+    vec3 v = ToView(f.now, at);
+    float reach = size + distance(at, before);
+    if (!OnScreen(f.now, v, reach) || v.z < f.now.near + 0.05) return;
+    if (f.occlusion != 0 && Hidden(f.now, v, reach)) return;
+    colour *= clamp((v.z - 0.4) / 0.8, 0, 1);      // nothing bursts right into the eye
+
+    float k = f.now.fy * 0.5 * float(f.size.y) / max(v.z, 0.3), area = 4 * size * k * (size + 0.5 * distance(at, before)) * k;
+    // of a round one, the part that is in the picture
+    vec2 half_ = vec2(f.size) * 0.5, on = vec2(v.x * f.now.fx, v.y * f.now.fy) / v.z * half_, seen = max(min(on + size * k, half_) - max(on - size * k, -half_), 0);
+    area = min(area, max(seen.x * seen.y, 64));
+    atomicAdd(f.fx.painted, uint(min(area, 2e6)) / 64 + 1);
+    uint n = atomicAdd(f.fx.count, 1);
+    if (n >= MOST_SPARKS) return;
+    SparksOut(f.sparks).v[n] = Spark(at, size, before - at, l.soft, colour);
+}

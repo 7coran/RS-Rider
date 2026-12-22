@@ -1,0 +1,33 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+// Which lamps can reach each 16 by 16 square of the picture, as 256 bits.
+layout(local_size_x = 16, local_size_y = 16) in;
+shared float closest, deepest;      // of the square's depths: 1 near, 0 far
+shared uint lowNear, lowFar;
+void main()
+{
+    if (gl_LocalInvocationIndex == 0) { lowNear = 0; lowFar = NONE; }
+    barrier();
+    ivec2 p = min(ivec2(gl_GlobalInvocationID.xy), ivec2(f.size) - 1);
+    float d = texelFetch(hardDepth, p, 0).x;
+    if (d > 0) { atomicMax(lowNear, floatBitsToUint(d)); atomicMin(lowFar, floatBitsToUint(d)); }
+    barrier();
+    if (gl_LocalInvocationIndex != 0) return;
+    uint mask[LAMP_WORDS] = uint[](0, 0, 0, 0, 0, 0, 0, 0);
+    if (lowNear != 0)
+    {
+        float z0 = f.now.near / uintBitsToFloat(lowNear), z1 = f.now.near / uintBitsToFloat(lowFar);
+        vec2 lo = (vec2(gl_WorkGroupID.xy * TILE) / vec2(f.size) * 2 - 1) / vec2(f.now.fx, f.now.fy), hi = (vec2((gl_WorkGroupID.xy + 1) * TILE) / vec2(f.size) * 2 - 1) / vec2(f.now.fx, f.now.fy);
+        // the square's piece of space, as a box in the camera's axes (y down)
+        vec3 a0 = vec3(min(lo * z0, lo * z1), z0), a1 = vec3(max(hi * z0, hi * z1), z1);
+        for (uint i = 0; i < f.lampCount; i++)
+        {
+            Lamp l = f.lamps.v[i];
+            vec3 c = ToView(f.now, l.at) * vec3(1, -1, 1), d = c - clamp(c, a0, a1);
+            if (dot(d, d) < l.range * l.range) mask[i >> 5] |= 1u << (i & 31);
+        }
+    }
+    uint at = (gl_WorkGroupID.y * ((f.size.x + TILE - 1) / TILE) + gl_WorkGroupID.x) * LAMP_WORDS;
+    for (uint k = 0; k < LAMP_WORDS; k++) f.tiles.v[at + k] = mask[k];
+}

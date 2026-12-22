@@ -1,0 +1,89 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "fine.glsl"
+// The slow, exact picture that the fast lighting is measured against: every path of light is followed by rays, and frames are averaged.
+// No probes, no sun maps, no memory of other pixels. Bodies that move are not in the rays' scene, and the air is left out.
+layout(local_size_x = 8, local_size_y = 8) in;
+const int BOUNCES = 7;
+
+vec3 SunRay(vec3 at, vec3 n, inout uint seed)
+{
+    vec3 a, b_; Frame3(f.sun, a, b_);
+    float r = sqrt(Unit(seed)) * g.sunSize * 0.5, t = 2 * PI * Unit(seed);
+    vec3 way = normalize(f.sun + a * (r * cos(t)) + b_ * (r * sin(t)));
+    float nl = dot(n, way);
+    if (nl <= 0 || Blocked(at, way, 300, SOLID)) return vec3(0);
+    Hit h; vec3 through = Trace(at, way, 300, GLASS, 1, h) ? GlassColour(h.albedo) : vec3(1);
+    return f.sunColour * nl * through;
+}
+// all light that comes to "from" out of the direction "way"
+vec3 Follow(vec3 from, vec3 way, inout uint seed)
+{
+    vec3 sum = vec3(0), left = vec3(1);
+    for (int i = 0; i < BOUNCES; i++)
+    {
+        Hit h;
+        if (!Trace(from, way, 300, SOLID | GLASS, 1, h)) { sum += left * Sky(way); break; }
+        if (h.kind == M_GLASS) { sum += left * Window(GlassColour(h.albedo), way); break; }
+        if (h.kind == M_BARE || h.kind == M_FLAME) { sum += left * h.albedo; break; }     // glows by itself, and is not lit by the lamp inside it
+        if (h.back) break;
+        sum += left * h.glow;
+        vec3 at = h.at + h.n * 0.004, to;
+        left *= h.albedo;
+        sum += left * SunRay(at, h.n, seed);
+        if (f.lampCount > 0) sum += left * OneLamp(at, h.n, f.lampCount, seed, to);
+        float stay = min(max(left.r, max(left.g, left.b)) * 1.5, 0.95);
+        if (Unit(seed) > stay) break;
+        left /= stay;
+        from = at; way = Cosine(h.n, vec2(Unit(seed), Unit(seed)));
+    }
+    return sum;
+}
+vec3 Facet(vec3 e, float a, vec2 u) { vec3 v = normalize(vec3(e.xy * a, e.z)); float t = 2 * PI * u.x, z = (1 - u.y) * (1 + v.z) - v.z, s = sqrt(clamp(1 - z * z, 0, 1)); vec3 h = vec3(s * cos(t), s * sin(t), z) + v; return normalize(vec3(h.xy * a, max(h.z, 1e-4))); }
+
+void main()
+{
+    // a: only every a-th pixel each way, for measuring; those in between stay empty
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy) * int(a) + int(a) / 2;
+    if (any(greaterThanEqual(p, ivec2(f.size)))) return;
+    int odd = int(g.frame & 1);
+    vec3 ray = PixelRay((vec2(p) + 0.5) / vec2(f.size)), v = -normalize(ray), colour;
+    uint seed = Hash(uint(p.x) + Hash(uint(p.y) + Hash(g.frame + 77)));
+    vec4 matter = texelFetch(sheet[S_MATTER], p, 0);
+    uint kind = uint(matter.z * 255 + 0.5);
+    float z = FarAt(p);
+    if (texelFetch(hardIds, p, 0).x == NONE) colour = Sky(-v) + SkyFaces(-v);
+    else
+    {
+        vec4 a_ = texelFetch(sheet[S_ALBEDO], p, 0), facing = texelFetch(sheet[S_FACING], p, 0);
+        vec3 albedo = a_.rgb * a_.rgb, n = UnOcta(facing.xy), face = UnOcta(facing.zw), at = g.now.eye + ray * z, from = at + face * (0.004 + 0.0006 * z);
+        float rough = matter.x, metal = matter.y, a2 = max(pow(rough, 4), 0.0005), nv = max(dot(n, v), 0.02);
+        if (kind == M_BARE) colour = albedo;
+        else if (kind == M_FLAME) colour = albedo * vec3(9, 5.2, 2.2);
+        else if (kind == M_GLASS) { float edge = 0.04 + 0.96 * pow(1 - nv, 5); colour = Window(GlassColour(albedo), -v) * (1 - edge) + edge * Follow(from, reflect(-v, n), seed); }
+        else
+        {
+            vec3 diffuse = albedo * (1 - metal), spec = mix(vec3(0.04), albedo, metal), to;
+            // the sun, with its glint
+            vec3 s = SunRay(from, n, seed), h = normalize(f.sun + v), fr = spec + (1 - spec) * pow(1 - max(dot(h, v), 0), 5);
+            colour = dot(face, f.sun) > 0 ? s * (diffuse * (1 - fr) + fr * Sheen(a2, max(dot(n, h), 0), nv, max(dot(n, f.sun), 1e-3)) * PI) : vec3(0);
+            if (f.lampCount > 0)
+            {
+                vec3 l = OneLamp(from, n, f.lampCount, seed, to);
+                h = normalize(to + v); fr = spec + (1 - spec) * pow(1 - max(dot(h, v), 0), 5);
+                colour += l * (diffuse + fr * Sheen(max(a2, 0.004), max(dot(n, h), 0), nv, max(dot(n, to), 1e-3)) * PI);
+            }
+            vec3 way = Cosine(n, vec2(Unit(seed), Unit(seed)));
+            if (dot(way, face) > 0) colour += diffuse * Follow(from, way, seed);
+            vec3 x, y; Frame3(n, x, y);
+            vec3 e = vec3(dot(v, x), dot(v, y), nv), m = Facet(e, rough * rough, vec2(Unit(seed), Unit(seed)));
+            m = normalize(x * m.x + y * m.y + n * m.z); way = reflect(-v, m);
+            float nl = dot(n, way);
+            if (nl > 0 && dot(way, face) > 0) colour += (spec + (1 - spec) * pow(1 - max(dot(m, v), 0), 5)) * (2 * nl / (nl + sqrt(a2 + (1 - a2) * nl * nl))) * Follow(from, way, seed);
+        }
+    }
+    float l = Lum(colour); colour *= min(1, 200 / max(l, 1e-4));
+    vec4 was = g.fresh != 0 ? vec4(0) : texelFetch(sheet[S_SMOOTH + 1 - odd], p, 0);
+    if (any(isnan(colour))) colour = was.rgb;
+    imageStore(paper[S_SMOOTH + odd], p, vec4(mix(was.rgb, colour, 1 / (was.a + 1)), was.a + 1));
+}

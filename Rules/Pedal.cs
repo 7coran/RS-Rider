@@ -1,0 +1,41 @@
+namespace Rider.Rules;
+
+/// <summary>What the rider does in one tick. Effort is power divided by what this rider can hold for an hour, so 1 is equally hard for everybody.</summary>
+/// <param name="Steer">-1 left to 1 right.</param>
+public readonly record struct Pedal(float Effort, float Cadence, float Steer = 0, bool Eat = false, bool Special = false, bool Ok = false);
+
+/// <summary>How hard riders are asked to work. The one place for these numbers.</summary>
+public static class Ride
+{
+    public const int Ticks = 20;
+    public const float Dt = 1f / Ticks;
+
+    /// <summary>Below this somebody is easing: legs turn or hang, but nothing is pushed.</summary>
+    public const float Eased = 0.40f;
+    /// <summary>Nothing in the game ever asks for more than this for longer than <see cref="PushMost"/> seconds.</summary>
+    public const float Push = 1.15f, PushMost = 40f;
+    /// <summary>Hard minutes (effort of 0.95 and more) in one ride that count in full. After that harder pays no more than steady.</summary>
+    public const float HardMinutes = 25f;
+
+    /// <summary>
+    /// What an effort is worth. Rises less and less: a talk-while-you-ride 0.6 is worth 0.73 of an hour's best, 1.2 is worth 1.11.
+    /// So a tired evening still gets on, and nobody has to bury themselves to keep up.
+    /// </summary>
+    public static float Worth(float effort) => effort <= 0.05f ? 0 : 1.55f * (1 - MathF.Exp(-1.05f * MathF.Min(effort, 2)));
+}
+
+/// <summary>What one ride adds up to: keeps hard riding honest and says when to stop.</summary>
+public sealed class Session
+{
+    public double Seconds, Hard, Work, Moving;
+    public void Step(in Pedal p)
+    {
+        Seconds += Ride.Dt;
+        if (p.Effort > 0.05f) Moving += Ride.Dt;
+        if (p.Effort >= 0.95f) Hard += Ride.Dt;
+        Work += p.Effort * Ride.Dt;
+    }
+    public float Worth(float effort) => Ride.Worth(Hard > Ride.HardMinutes * 60 ? MathF.Min(effort, 0.9f) : effort);
+    /// <summary>Time to say that enough is enough; the game says it once and then stays quiet.</summary>
+    public bool Enough => Hard > Ride.HardMinutes * 60 || Moving > 100 * 60;
+}

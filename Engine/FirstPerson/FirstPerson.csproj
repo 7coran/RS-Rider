@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The player's own hands and weapons: how they move, without drawing. Depends on nothing. Draw/ belongs to the program, which knows the card. -->
+  <PropertyGroup>
+    <AssemblyName>Sapien.FirstPerson</AssemblyName>
+    <RootNamespace>Sapien.FirstPerson</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup><Compile Remove="Draw/**" /></ItemGroup>
+</Project>

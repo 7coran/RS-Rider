@@ -1,0 +1,45 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+// Stands people far off up by themselves (Sapien.Motion.FarMoves.Pose does the same): one body each. A frame is the hips' place and one turn a
+// bone; two frames of a movement are mixed, over two of the one before it, and the upper body's own movement over that. The bones then hang on
+// each other as this person's body has them. Whoever is near has been posed by the processor already (pad1).
+layout(local_size_x = 64) in;
+layout(buffer_reference, scalar) writeonly buffer BonesOut { Bone v[]; };
+layout(buffer_reference, scalar) readonly buffer Turns { vec4 v[]; };
+layout(buffer_reference, scalar) readonly buffer BodyBones { BodyBone v[]; };
+const uint UPPER = 0x80000000u;
+
+vec4 Mix(vec4 a, vec4 b, float t) { return normalize(mix(a, dot(a, b) < 0 ? -b : b, t)); }
+vec4 Two(uint a, uint b, float t) { return Mix(Turns(f.poses).v[a], Turns(f.poses).v[b], t); }
+vec3 Place(uint a, uint b, float t) { return mix(Turns(f.poses).v[a].xyz, Turns(f.poses).v[b].xyz, t); }
+vec3 Turned(vec4 q, vec3 v) { vec3 t = 2 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
+
+void main()
+{
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= uint(b)) return;
+    Moving m = f.moving.v[i];
+    if (m.pad1 != 0 || m.sphere.w < 0) return;
+    vec2 over = unpackUnorm2x16(m.over);        // of the upper body, and of the rest
+    vec3 at[64]; vec4 turn[64];
+    for (uint k = 0; k < m.pad2; k++)
+    {
+        BodyBone o = BodyBones(f.rest).v[m.pad0 + k];
+        vec4 q = Two(m.a + 1 + k, m.b + 1 + k, m.t);
+        if (m.fade < 1) q = Mix(Two(m.c + 1 + k, m.d + 1 + k, m.u), q, m.fade);
+        float w = (o.parent & UPPER) != 0 ? over.x : over.y;
+        if (w > 0) q = Mix(q, Two(m.e + 1 + k, m.g + 1 + k, m.v), w);
+        turn[k] = q;
+        if (k == 0)
+        {
+            vec3 hips = Place(m.a, m.b, m.t);
+            if (m.fade < 1) hips = mix(Place(m.c, m.d, m.u), hips, m.fade);
+            if (over.y > 0) hips = mix(hips, Place(m.e, m.g, m.v), over.y);
+            at[0] = o.offset + hips * uintBitsToFloat(o.parent);        // the hips have no parent: their leg length stands there
+        }
+        else { uint p = o.parent & ~UPPER; at[k] = at[p] + Turned(turn[p], o.offset); }
+        vec3 x = Turned(q, o.x), y = Turned(q, o.y), z = Turned(q, o.z), rest = at[k] - x * o.made.x - y * o.made.y - z * o.made.z;
+        BonesOut(f.bones).v[m.bones + k] = Bone(vec4(x.x, y.x, z.x, rest.x), vec4(x.y, y.y, z.y, rest.y), vec4(x.z, y.z, z.z, rest.z));
+    }
+}

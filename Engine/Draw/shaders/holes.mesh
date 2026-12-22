@@ -1,0 +1,39 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#extension GL_EXT_mesh_shader : require
+#include "common.glsl"
+// cluster.mesh, sun.mesh and keep.mesh for what may have holes. FOR: 0 the camera, 1 a map of the sun, 2 a map that is kept. a: which look.
+layout(constant_id = 1) const uint FOR = 0;
+layout(local_size_x = 64) in;
+layout(triangles, max_vertices = 64, max_primitives = 124) out;
+layout(location = 0) out vec2 uv[];
+layout(location = 1) flat out uint material[];
+layout(location = 2) perprimitiveEXT flat out uint payload[];
+void main()
+{
+    uint n = gl_WorkGroupID.y * 256 + gl_WorkGroupID.x;
+    if (n >= f.counts.holes[a]) { SetMeshOutputsEXT(0, 0); return; }
+    n = Last(a) - n;
+    uvec2 pair = f.visible.v[n];
+    uint piece = 0;
+    if (FOR == 2) { piece = pair.y >> PIECE; pair.y &= (1u << PIECE) - 1; }
+    Object o = f.objects.v[pair.x];
+    Cluster k = f.clusters.v[pair.y];
+    uint i = gl_LocalInvocationIndex, vertices = k.counts & 255, count = k.counts >> 8;
+    SetMeshOutputsEXT(vertices, count);
+    if (i < vertices)
+    {
+        uint vertex = f.clusterVertices.v[k.vertices + i];
+        vec4 p = FOR == 0 ? ToClip(f.now, World(o, vertex)) : ToSun(f.cascades[MapOf(a)], o, vertex);
+        if (FOR == 2) p.xy -= f.regions[(a - 2) * 8 + piece].turn;
+        gl_MeshVerticesEXT[i].gl_Position = p;
+        uv[i] = f.vertices.v[vertex].uv; material[i] = o.material;
+    }
+    for (; i < count; i += 64)
+    {
+        uint p = f.localTriangles.v[k.triangles + i];
+        gl_PrimitiveTriangleIndicesEXT[i] = uvec3(p & 255, p >> 8 & 255, p >> 16 & 255);
+        payload[i] = n << 7 | i;
+        gl_MeshPrimitivesEXT[i].gl_ViewportIndex = int(piece);
+    }
+}

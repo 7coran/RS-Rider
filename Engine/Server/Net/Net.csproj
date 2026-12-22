@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Between the game and its server: Host (the server's side), Link (a player's side). How to use them: README.md. -->
+  <PropertyGroup>
+    <RootNamespace>Sapien.Online</RootNamespace>
+    <AssemblyName>Sapien.Online</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Rules/Rules.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the crowd of the load test speaks in raw packets -->
+    <InternalsVisibleTo Include="Tests.Net" />
+    <InternalsVisibleTo Include="Tests.Crowd" />
+  </ItemGroup>
+</Project>

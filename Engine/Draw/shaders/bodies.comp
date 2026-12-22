@@ -1,0 +1,19 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+// Stands every body where it is now: writes its place into its objects (one for each part and level of detail), their bounds and its group.
+layout(local_size_x = 64) in;
+layout(buffer_reference, scalar) writeonly buffer BoundsOut { Bounds v[]; };
+layout(buffer_reference, scalar) writeonly buffer ObjectsOut { Object v[]; };
+layout(buffer_reference, scalar) writeonly buffer GroupsOut { Group v[]; };
+void main()
+{
+    uint n = gl_WorkGroupID.y * 32768 * 64 + gl_WorkGroupID.x * 64 + gl_LocalInvocationIndex, i = n / f.bodyObjects;
+    if (i >= a) return;
+    Moving m = f.moving.v[i];
+    uint o = f.firstBody + n;
+    ObjectsOut to = ObjectsOut(f.objects);
+    to.v[o].x = m.x; to.v[o].y = m.y; to.v[o].z = m.z; to.v[o].flags = f.objects.v[o].flags & HOLES | m.flags; to.v[o].body = i;
+    BoundsOut(f.bounds).v[o].sphere = m.sphere;
+    if (n % f.bodyObjects == 0) GroupsOut(f.groups).v[f.firstBodyGroup + i].centre = m.sphere.xyz;
+}

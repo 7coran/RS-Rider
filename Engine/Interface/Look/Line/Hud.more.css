@@ -1,0 +1,65 @@
+/* ================================================================ plain: health, mana, rounds and keys in one low place, and only while they matter */
+.action { bottom: 30px; transition-property: opacity; transition-duration: 0.5s; }
+.action.calm.whole { opacity: 0; }
+.action.away { opacity: 0; transition-duration: 0.1s; }
+.action-dusk { position: absolute; left: 50%; bottom: -40px; width: 800px; height: 210px; margin-left: -400px; background-image: radial-gradient(rgba(10, 11, 13, 0.52), rgba(10, 11, 13, 0) 70%); }
+.vitals { width: 400px; }
+.vital-health { position: absolute; right: 416px; top: -17px; width: 100px; height: 38px; font-size: 32px; color: #FFFFFF; -unity-text-align: middle-right; text-shadow: 0 0 4px rgba(0, 0, 0, 0.75); }
+.vitals.low > .vital-health { color: #FF8672; }
+.won { right: 0; top: -30px; bottom: auto; height: 24px; font-size: 20px; color: #9CCB8F; text-shadow: 0 0 4px rgba(0, 0, 0, 0.8); }
+.bar-health { height: 5px; }
+.bar-mana { height: 3px; margin-top: 6px; }
+.lean > .bar-clip, .bar-plate > .bar-clip { border-radius: 0; background-color: rgba(255, 255, 255, 0.30); }
+.lean > .bar-rim, .bar-plate > .bar-rim { display: flex; left: -1px; top: -1px; right: -1px; bottom: -1px; border-width: 1px; border-color: rgba(0, 0, 0, 0.30); border-radius: 0; box-shadow: 0 0 6px 0 rgba(0, 0, 0, 0.45); }
+.lean > .bar-clip > .bar-fill > .bar-shine, .lean > .bar-clip > .bar-fill > .bar-edge, .bar-plate > .bar-clip > .bar-fill > .bar-shine, .bar-plate > .bar-clip > .bar-fill > .bar-edge { display: none; }
+.bar-health > .bar-clip > .bar-fill { background-image: none; background-color: #FFFFFF; }
+.vitals.low > .bar-health > .bar-clip > .bar-fill { background-color: #D8452F; }
+.bar-health > .bar-clip > .bar-trail { background-color: rgba(216, 69, 47, 0.85); }
+.bar-health > .bar-clip > .bar-won { background-color: rgba(255, 255, 255, 0.42); }
+.bar-mana > .bar-clip > .bar-fill { background-image: none; background-color: #8FB4DC; }
+.bar-mana > .bar-clip > .bar-trail { display: none; }
+
+.skills { width: 816px; margin-top: 17px; height: 74px; flex-direction: row; flex-wrap: wrap-reverse; justify-content: center; align-items: flex-end; transition-property: opacity; transition-duration: 0.5s; }
+.action.calm > .skills { opacity: 0; }
+.skill { width: 68px; height: 74px; background-color: rgba(0, 0, 0, 0); border-radius: 0; transition-property: opacity; transition-duration: 0.1s; }
+.skill-sign, .skill-steps { position: absolute; left: 13px; top: 0; right: auto; bottom: auto; width: 42px; height: 42px; }
+.skill-step { border-width: 0; }
+.skill-word { left: 0; right: 0; top: 0; bottom: auto; height: 42px; font-size: 24px; color: #FFFFFF; -unity-text-align: middle-center; text-shadow: 0 0 4px rgba(0, 0, 0, 0.8); }
+.skill-key { left: 0; right: 0; top: 43px; bottom: auto; height: 28px; background-color: rgba(0, 0, 0, 0); font-size: 20px; color: rgba(255, 255, 255, 0.92); -unity-text-align: middle-center; text-shadow: 0 0 4px rgba(0, 0, 0, 0.8); }
+/* coming back: a line that fills under it */
+.skill-sweep { left: 15px; right: 15px; top: 42px; bottom: auto; height: 2px; background-color: #FFFFFF; transform-origin: left center; }
+.skill.wait > .skill-sign, .skill.wait > .skill-steps, .skill.wait > .skill-word { opacity: 0.45; }
+.skill.dry, .skill.locked { opacity: 0.38; }
+.skill.busy > .skill-key, .skill.next > .skill-key { color: #E3B665; }
+.skill.refused > .skill-sign, .skill.refused > .skill-steps { -unity-background-image-tint-color: #FF7A63; }
+.skill.refused > .skill-key { color: #FF7A63; }
+.skill.out-of-reach { opacity: 0.3; }
+.signs { height: 30px; margin-bottom: 16px; }
+.sign-word { margin: 0 12px; font-size: 21px; color: #FFFFFF; text-shadow: 0 0 4px rgba(0, 0, 0, 0.8); -unity-font-definition: var(--font-strong); }
+
+/* over heads: a line over whoever was hurt, a name only for people */
+.plate-name { font-size: 20px; color: #FFFFFF; text-shadow: 0 0 4px rgba(0, 0, 0, 0.8); }
+.plate-line { display: none; }
+.plate.friend .plate-line, .plate.mate .plate-line { display: flex; }
+.plate.friend .plate-name, .plate.mate .plate-name { color: #FFFFFF; }
+.plate-level { display: none; }
+.bar-plate { height: 3px; width: 72px; margin-top: 4px; }
+.plate.elite .bar-plate { height: 3px; width: 110px; }
+.bar-plate > .bar-clip > .bar-fill, .plate.mate .bar-plate > .bar-clip > .bar-fill { background-image: none; background-color: #FFFFFF; }
+.plate.angry .bar-plate > .bar-clip > .bar-fill, .plate.mate.angry .bar-plate > .bar-clip > .bar-fill { background-image: none; background-color: #FFFFFF; }
+.bar-plate > .bar-clip > .bar-trail { background-color: rgba(216, 69, 47, 0.85); }
+.hit { display: none; }
+.bubble { background-color: rgba(12, 13, 15, 0.70); border-width: 0; border-radius: 2px; }
+
+/* what can be done here */
+.use-line { background-image: none; }
+.use-line > .key { height: 30px; min-width: 30px; font-size: 20px; }
+
+/* what somebody has asked for: words only */
+.tracker { right: 56px; width: 330px; }
+.tracker-head, .goal-dot { display: none; }
+.tracker-list { background-image: none; }
+.quest { padding: 0; }
+.quest-title { font-size: 21px; color: #FFFFFF; text-shadow: 0 0 4px rgba(0, 0, 0, 0.8); }
+.goal { margin: 4px 0 0 0; }
+.goal-words, .goal-count { font-size: 19px; color: rgba(255, 255, 255, 0.84); text-shadow: 0 0 4px rgba(0, 0, 0, 0.8); }

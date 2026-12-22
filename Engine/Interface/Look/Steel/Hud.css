@@ -1,0 +1,224 @@
+/* What lies over the running game. Everything here has to read on snow and in a cave: light words, dark rims. */
+
+.bar-text { position: absolute; left: 0; top: 0; right: 0; bottom: 0; -unity-font-definition: var(--font-number); font-size: 19px; -unity-text-align: middle-center; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95); }
+.bar-hold { height: 6px; width: 230px; margin-top: 12px; }
+.bar-hold > .bar-clip > .bar-fill { background-color: #E9B85C; }
+
+/* ---------------------------------------------------------------- health, mana, skills: no panel, only the ground a little darker */
+.action { position: absolute; left: 0; right: 0; bottom: 0; align-items: center; padding-bottom: 48px; transition-property: opacity; transition-duration: 0.12s; }
+.action.away { opacity: 0; }
+.action-dusk { position: absolute; left: 50%; bottom: -230px; width: 1500px; height: 460px; margin-left: -750px; background-image: radial-gradient(rgba(9, 7, 8, 0.80), rgba(9, 7, 8, 0) 70%); }
+.vitals { width: 484px; height: 40px; margin-bottom: 14px; transform-origin: center bottom; transition-property: scale, opacity; transition-duration: 0.18s; }
+.vital-bars { position: absolute; left: 0; top: 0; right: 0; }
+.vital-health, .vital-mana { position: absolute; -unity-font-definition: var(--font-count); color: var(--bone); text-shadow: 0 1px 5px rgba(9, 7, 8, 1); }
+.vital-health { right: 502px; top: -7px; height: 48px; width: 120px; font-size: 54px; -unity-text-align: middle-right; transition-property: color; transition-duration: 0.2s; }
+.vital-mana { left: 499px; top: 3px; height: 34px; width: 100px; font-size: 36px; color: #A9D2FF; -unity-text-align: middle-left; }
+/* health won back, for a moment */
+.won { position: absolute; right: 2px; top: -29px; height: 26px; opacity: 0; -unity-font-definition: var(--font-count); font-size: 25px; color: #C8F2B4; -unity-text-align: middle-right; text-shadow: 0 1px 4px rgba(9, 7, 8, 1); transition-property: opacity; transition-duration: 0.4s; }
+.won.shown { opacity: 1; transition-duration: 0.05s; }
+.bar-health { height: 22px; }
+.bar-health > .bar-clip > .bar-fill { background-color: #EBE0C8; }
+.bar-health > .bar-clip > .bar-trail { background-color: #B5301F; }
+.bar-health > .bar-clip > .bar-won { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(232, 150, 110, 0.62); }
+.bar-mark { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; lean: 20deg; background-color: rgba(9, 7, 8, 0.50); }
+.bar-mark-1 { left: 25%; }
+.bar-mark-2 { left: 50%; }
+.bar-mark-3 { left: 75%; }
+.vitals.low .bar-health > .bar-clip > .bar-fill { background-color: #E8472E; }
+.vitals.low > .vital-health { color: #FF7A5E; }
+.bar-mana { height: 9px; margin-top: 7px; margin-left: -8px; margin-right: 8px; }
+.bar-mana > .bar-clip > .bar-fill { background-color: #4B93EE; }
+.bar-mana > .bar-clip > .bar-trail { background-color: rgba(160, 205, 255, 0.55); }
+
+.skills { flex-direction: row; align-items: flex-end; justify-content: center; transform-origin: center bottom; transition-property: scale, opacity; transition-duration: 0.18s; }
+.skill-middle { flex-direction: row; align-items: flex-end; margin: 0 12px; }
+.skill-side { width: 208px; justify-content: flex-end; }
+.skill-upper { position: absolute; left: 0; right: 0; bottom: 78px; }
+/* clear of the numbers beside health and mana */
+.skill-left > .skill-upper { translate: -50px 0; }
+.skill-right > .skill-upper { translate: 24px 0; }
+.action.quiet .skill-left > .skill-upper { translate: -100px 0; }
+.action.quiet .skill-right > .skill-upper { translate: 70px 0; }
+.skill-row { flex-direction: row; justify-content: center; }
+.skill { margin: 0 4px 29px 4px; transition-property: opacity; transition-duration: 0.08s; }
+.skill-72 { width: 72px; height: 72px; }
+.skill-60 { width: 60px; height: 60px; }
+.skill-46 { width: 46px; height: 46px; margin: 0 3px 29px 3px; }
+.skill-pane, .skill-refused { position: absolute; left: -8px; top: -8px; right: -8px; bottom: -8px; }
+.skill-sign, .skill-steps { position: absolute; left: 11%; top: 10%; width: 78%; height: 78%; transition-property: scale; transition-duration: 0.07s; }
+.skill-steps { flex-direction: row; flex-wrap: wrap; }
+.skill-step { width: 50%; height: 50%; }
+.skill-sweep { position: absolute; left: 4px; top: 4px; right: 4px; bottom: 4px; border-radius: 4px; background-color: rgba(6, 5, 7, 0.74); transform-origin: center bottom; }
+.skill-refused { opacity: 0; transition-property: opacity; transition-duration: 0.28s; }
+.skill-refused.on { opacity: 0.9; transition-duration: 0s; }
+.skill-word { position: absolute; left: 0; top: 0; right: 0; bottom: 0; -unity-font-definition: var(--font-number); font-size: 18px; -unity-text-align: middle-center; }
+.skill-key { position: absolute; left: -10px; right: -10px; bottom: -27px; height: 24px; -unity-font-definition: var(--font-number); font-size: 23px; color: var(--bone); -unity-text-align: middle-center; text-shadow: 0 1px 4px rgba(9, 7, 8, 1); }
+.skill-46 > .skill-key { font-size: 20px; color: var(--bone-soft); }
+.skill-level { position: absolute; left: 0; right: 0; top: 0; bottom: 0; -unity-font-definition: var(--font-count); font-size: 26px; color: var(--bone); -unity-text-align: middle-center; text-shadow: 0 1px 4px rgba(0, 0, 0, 1); }
+.skill.empty { opacity: 0.45; }
+.skill-46.empty { opacity: 0; }
+.skill.empty > .skill-key { color: var(--bone-soft); }
+.skill.locked > .skill-sign, .skill.locked > .skill-steps { opacity: 0.25; }
+.skill.dry > .skill-sign, .skill.dry > .skill-steps { -unity-background-image-tint-color: #6F6A68; }
+.skill.dry > .skill-key, .skill.locked > .skill-key { color: #9A9184; }
+.skill.busy > .skill-sign { scale: 1.09; }
+.skill.next > .skill-key { color: var(--amber); }
+/* a controller: what LB or RB puts under the thumbs */
+.skill.out-of-reach { opacity: 0.3; }
+.skill.in-reach > .skill-key { color: var(--amber); }
+.skill .pad-name { -unity-font-definition: var(--font-strong); font-size: 15px; }
+
+/* first person: the gun and what it points at come first */
+.action.quiet > .skills { scale: 0.76; opacity: 0.85; }
+.action.quiet > .vitals { scale: 0.86; translate: 0 22px; }
+.action.quiet > .action-dusk { opacity: 0.8; }
+.action.quiet .skill.empty { display: none; }
+.action.quiet > .arms.gun { opacity: 0; }
+
+.arms { position: absolute; right: 54px; bottom: 50px; align-items: flex-end; transition-property: translate, opacity; transition-duration: 0.16s; }
+.arms.gun { translate: 0 -112px; }
+.arm-line { flex-direction: row; align-items: center; }
+.arm-line > .key { margin-left: 14px; }
+.arm-set { position: absolute; right: 48px; top: -58px; flex-direction: row; align-items: center; opacity: 0.55; scale: 0.6; transform-origin: right center; transition-property: opacity, scale; transition-duration: 0.14s; }
+.arm-set.drawn { position: relative; right: 0; top: 0; opacity: 1; scale: 1; }
+.arm { margin-left: 12px; }
+.arm-skill { margin-right: 10px; }
+
+.signs { flex-direction: row; justify-content: center; align-items: center; height: 40px; margin-bottom: 12px; }
+.sign-chip { flex-direction: row; align-items: center; height: 36px; margin: 0 9px; padding-left: 44px; }
+.sign-chip-text { -unity-font-definition: var(--font-number); font-size: 21px; color: var(--bone); text-shadow: 0 1px 4px rgba(9, 7, 8, 1); }
+.sign-pane { position: absolute; left: -6px; top: -6px; width: 48px; height: 48px; }
+.sign-picture { position: absolute; left: 4px; top: 4px; width: 28px; height: 28px; background-size: cover; }
+
+/* the level's way to the next: the very edge of the picture */
+.xp { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; }
+.bar-xp { height: 4px; }
+.bar-xp > .bar-clip { border-radius: 0; background-color: rgba(9, 7, 8, 0.55); }
+.bar-xp > .bar-clip > .bar-fill { background-image: linear-gradient(to right, #7B52C4, #C39BFF); }
+.bar-xp > .bar-rim { display: none; }
+.xp-level { position: absolute; left: 14px; bottom: 9px; height: 22px; -unity-font-definition: var(--font-number); font-size: 19px; color: var(--bone-soft); text-shadow: 0 1px 4px rgba(9, 7, 8, 1); }
+
+/* ---------------------------------------------------------------- over heads */
+.world-signs { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.plate { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.plate-body { position: absolute; left: -150px; width: 300px; bottom: 0; align-items: center; }
+.plate-line { flex-direction: row; align-items: center; }
+.plate.locked-on .plate-line, .plate.bare .plate-line { display: none; }
+.plate-name { -unity-font-definition: var(--font-number); font-size: 21px; color: var(--bone); text-shadow: 0 1px 4px rgba(9, 7, 8, 1); }
+.plate-level { -unity-font-definition: var(--font-number); font-size: 21px; margin-right: 7px; color: var(--bone-soft); text-shadow: 0 1px 4px rgba(9, 7, 8, 1); }
+.plate.easy .plate-level { color: #A9A9A9; }
+.plate.hard .plate-level { color: #FFB14A; }
+.plate.deadly .plate-level { color: #FF5A47; }
+.plate.elite .plate-name { font-size: 24px; color: var(--amber); }
+.bar-plate { height: 6px; width: 96px; margin-top: 2px; }
+.bar-plate > .bar-clip > .bar-fill { background-color: #D93A27; }
+.bar-plate > .bar-rim { left: -1px; top: -1px; right: -1px; bottom: -1px; border-width: 1px; border-color: rgba(9, 7, 8, 0.95); border-top-color: rgba(9, 7, 8, 0.95); }
+.plate.elite .bar-plate { width: 144px; height: 9px; }
+.plate.angry .bar-plate > .bar-clip > .bar-fill { background-color: #FF6A3C; }
+.plate.friend .plate-name { color: #CFE9BE; font-size: 20px; }
+/* words over somebody's head */
+.bubble { max-width: 290px; margin-bottom: 9px; padding: 8px 14px; background-color: rgba(12, 13, 16, 0.86); border-width: 1px; border-color: rgba(222, 196, 148, 0.45); border-radius: 9px; }
+.bubble-words { font-size: 18px; white-space: normal; color: #F6F1E7; -unity-text-align: middle-center; }
+.bubble.party { border-color: #6FA8E8; }
+.bubble.yell { border-color: #FF8268; }
+/* .mate is a party's frame too, so the plate says both */
+.plate.mate .plate-name { color: #9CCBFF; }
+.plate.mate .bar-plate > .bar-clip > .bar-fill { background-color: #EBE0C8; }
+.plate.mate.angry .bar-plate > .bar-clip > .bar-fill { background-color: #FF6A3C; }
+.quest-mark { height: 44px; margin-bottom: 1px; }
+.quest-mark-word { -unity-font-definition: var(--font-title); font-size: 46px; height: 44px; color: #B7B2A8; -unity-text-align: middle-center; text-shadow: 0 0 6px rgba(0, 0, 0, 1); }
+.quest-mark.bright > .quest-mark-word { color: #FFD04A; text-shadow: 0 0 14px rgba(255, 160, 20, 0.85); }
+.hit { position: absolute; left: 0; top: -20px; width: 180px; height: 40px; transform-origin: left center; -unity-font-definition: var(--font-count); font-size: 31px; color: #FFFFFF; -unity-text-align: middle-left; text-shadow: 0 1px 4px rgba(9, 7, 8, 1); }
+.hit.great { font-size: 38px; color: #FFD04E; }
+.hit.own { color: #FF6653; }
+
+/* ---------------------------------------------------------------- quests */
+.tracker { position: absolute; right: 40px; top: 292px; width: 320px; opacity: 0; transition-property: opacity; transition-duration: 0.2s; }
+.tracker.shown { opacity: 1; }
+.tracker-head { height: 30px; justify-content: center; align-items: flex-end; }
+.tracker-title { -unity-font-definition: var(--font-number); font-size: 19px; color: var(--bone-soft); text-shadow: 0 1px 4px rgba(9, 7, 8, 1); }
+.quest { margin-top: 10px; }
+.tracker-list { padding-bottom: 14px; }
+.quest-line { flex-direction: row; align-items: center; justify-content: flex-end; }
+.quest-sign { -unity-font-definition: var(--font-title); font-size: 26px; margin-right: 8px; color: var(--amber); text-shadow: 0 1px 4px rgba(9, 7, 8, 1); }
+.quest-title { -unity-font-definition: var(--font-title); font-size: 25px; color: #F6D99C; text-shadow: 0 1px 4px rgba(9, 7, 8, 1); }
+.goal { flex-direction: row; align-items: flex-start; justify-content: flex-end; margin: 1px 0 0 0; }
+.goal-dot { display: none; }
+.goal-words { flex-shrink: 1; white-space: normal; -unity-font-definition: var(--font-number); font-size: 22px; color: var(--bone); -unity-text-align: upper-right; text-shadow: 0 1px 4px rgba(9, 7, 8, 1); }
+.goal-count { -unity-font-definition: var(--font-count); font-size: 22px; margin-left: 10px; color: var(--bone); text-shadow: 0 1px 4px rgba(9, 7, 8, 1); }
+.goal.done { opacity: 0.6; }
+.goal.done > .goal-dot { background-color: var(--better); border-color: var(--better); }
+
+/* ---------------------------------------------------------------- using things */
+.use { position: absolute; left: 0; right: 0; top: 662px; align-items: center; opacity: 0; translate: 0 6px; transition-property: opacity, translate; transition-duration: 0.1s; }
+.use.shown { opacity: 1; translate: 0 0; }
+.use-line { flex-direction: row; align-items: center; height: 42px; padding: 0 40px; background-image: linear-gradient(to right, rgba(9, 10, 13, 0), rgba(9, 10, 13, 0.78) 22%, rgba(9, 10, 13, 0.78) 78%, rgba(9, 10, 13, 0)); }
+.use-line > .key { height: 28px; min-width: 28px; font-size: 18px; }
+.use-hold { font-size: 18px; margin-right: 8px; color: var(--text-soft); }
+.use-words { -unity-font-definition: var(--font-strong); font-size: 20px; margin-left: 12px; }
+
+/* ---------------------------------------------------------------- places and news */
+.banner { position: absolute; left: 0; right: 0; top: 168px; align-items: center; opacity: 0; transition-property: opacity; transition-duration: 0.7s; }
+.banner.shown { opacity: 1; }
+.banner-small { -unity-font-definition: var(--font-strong); font-size: 18px; letter-spacing: 2px; color: var(--metal); text-shadow: 0 0 6px rgba(0, 0, 0, 1); }
+.banner-words { -unity-font-definition: var(--font-title); font-size: 52px; color: #FFF1D2; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95); }
+.banner-rule { width: 460px; height: 2px; margin-top: 8px; background-image: linear-gradient(to right, rgba(222, 186, 122, 0), rgba(246, 216, 158, 0.95) 50%, rgba(222, 186, 122, 0)); }
+.events { position: absolute; left: 0; right: 0; top: 296px; align-items: center; }
+.event { height: 34px; margin-bottom: 4px; padding: 0 60px; justify-content: center; background-image: linear-gradient(to right, rgba(9, 10, 13, 0), rgba(9, 10, 13, 0.66) 25%, rgba(9, 10, 13, 0.66) 75%, rgba(9, 10, 13, 0)); opacity: 0; transition-property: opacity; transition-duration: 0.35s; }
+.event.shown { opacity: 1; transition-duration: 0.08s; }
+.event-words { -unity-font-definition: var(--font-strong); font-size: 19px; text-shadow: 0 0 4px rgba(0, 0, 0, 1); }
+.event.great { height: 58px; background-image: linear-gradient(to right, rgba(70, 44, 8, 0), rgba(70, 44, 8, 0.86) 28%, rgba(70, 44, 8, 0.86) 72%, rgba(70, 44, 8, 0)); }
+.event.great > .event-words { -unity-font-definition: var(--font-title); color: #FFE0A0; font-size: 34px; text-shadow: 0 0 18px rgba(255, 170, 40, 0.75); }
+
+/* ---------------------------------------------------------------- talking */
+.talk { position: absolute; left: 150px; top: 0; bottom: 60px; width: 600px; justify-content: center; opacity: 0; translate: -22px 0; transition-property: opacity, translate; transition-duration: 0.14s; }
+.talk.shown { opacity: 1; translate: 0 0; }
+.talk-panel { padding: 28px 32px; }
+.talk-panel > .panel-head > .panel-title { font-size: 29px; }
+.talk-quest { flex-direction: row; align-items: center; margin-top: 10px; }
+.talk-quest.next { margin-top: 24px; padding-top: 18px; border-top-width: 1px; border-color: rgba(222, 186, 122, 0.25); }
+.talk-title { -unity-font-definition: var(--font-title); font-size: 23px; color: #FFE3A6; }
+.talk-note { flex-grow: 1; -unity-text-align: middle-right; color: var(--text-faint); }
+.talk-words { white-space: normal; font-size: 19px; margin-top: 8px; }
+.talk-words.soft { color: var(--text-soft); font-size: 17px; }
+.reward { flex-direction: row; align-items: center; margin-top: 16px; }
+.reward-words { -unity-font-definition: var(--font-strong); margin-left: 14px; color: #C9A4FF; }
+.talk-choice { height: 46px; margin-top: 12px; }
+.talk-choice > .button-text { font-size: 19px; }
+
+/* ---------------------------------------------------------------- falling, travelling */
+.veil { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; background-color: #050403; }
+.veil-words { -unity-font-definition: var(--font-title); font-size: 27px; color: #EBD9B4; }
+.death { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; padding-bottom: 160px; background-image: radial-gradient(rgba(30, 6, 6, 0.32), rgba(12, 2, 3, 0.86)); opacity: 0; transition-property: opacity; transition-duration: 0.9s; }
+.death.shown { opacity: 1; }
+.death-words { -unity-font-definition: var(--font-title); font-size: 66px; color: #F0B9A6; text-shadow: 0 0 34px rgba(190, 20, 10, 0.85); }
+.death-sub { font-size: 20px; margin-top: 18px; color: var(--text); }
+
+/* Last, so that they win: a full screen window lies over the play screen. */
+.world-signs.zone-quiet, .tracker.zone-quiet { opacity: 0; }
+
+/* ---------------------------------------------------------------- during a run: tasks, wounds */
+.run { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.run-tracker { top: 200px; }
+.quest-note { font-size: 15px; color: var(--warn); text-shadow: 0 0 4px rgba(0, 0, 0, 1); }
+.goal-held { margin-left: 19px; font-size: 15px; color: var(--warn); text-shadow: 0 0 4px rgba(0, 0, 0, 1); }
+.carried-goal > .goal-words { color: #FFE3A6; }
+.carried-goal > .goal-dot { background-color: var(--metal); }
+/* Stacked in the lower left: the middle belongs to the cast bar. */
+.hurt { position: absolute; left: 40px; bottom: 104px; align-items: flex-start; }
+.hurt-line { flex-direction: column; align-items: flex-start; }
+.wound { flex-direction: row; align-items: center; height: 44px; padding: 0 14px 0 0; margin: 0 0 6px 0; background-color: rgba(9, 10, 13, 0.84); border-width: 1px; border-color: #C4402F; border-radius: 3px; }
+.wound-word { -unity-font-definition: var(--font-strong); font-size: 17px; margin-left: 12px; color: #FFD9CF; }
+.wound-numb { border-color: #5E97D2; }
+.wound-rounds { background-color: rgba(9, 10, 13, 0.78); border-color: rgba(222, 186, 122, 0.5); }
+.wound-tend { flex-direction: row; align-items: center; margin: 4px 0; }
+.wound-tend-word { -unity-font-definition: var(--font-strong); font-size: 18px; margin-left: 8px; text-shadow: 0 0 5px rgba(0, 0, 0, 1); }
+.tend-bar { margin-top: 0; margin-left: 14px; }
+.wound-ground { width: 42px; height: 42px; background-color: #8E1D14; }
+.wound-numb > .wound-ground { background-color: #24507E; }
+.wound-sign { width: 42px; height: 42px; background-size: 26px 26px; background-position: center; background-repeat: no-repeat; -unity-background-image-tint-color: #FFE4DC; }
+.wound-sign-0 { background-image: resource("Kit/Art/Drop"); }
+.wound-sign-1 { background-image: resource("Kit/Art/Break"); }
+.wound-sign-2 { background-image: resource("Kit/Art/Numb"); }
+.wound-tending { flex-direction: row; align-items: center; height: 26px; margin-top: 4px; }
+.wound-tending.quiet { opacity: 0; }

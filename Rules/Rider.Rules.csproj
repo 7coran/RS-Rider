@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- RS Rider's rules: plain C#. No drawing, no clock, no trainer: riding comes in as Pedal, twenty times a second. -->
+  <PropertyGroup><RootNamespace>Rider.Rules</RootNamespace><AssemblyName>Rider.Rules</AssemblyName></PropertyGroup>
+  <ItemGroup><PackageReference Include="System.IO.Hashing" Version="10.0.0" /></ItemGroup>
+</Project>

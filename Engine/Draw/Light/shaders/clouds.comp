@@ -1,0 +1,111 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "fine.glsl"
+// Clouds above everything (after Schneider 2015 and Hillaire 2016). 0: the lumps they are made of, once; 1: the whole sky as seen from here,
+// one pixel of every 512 a frame (b: which, 1024 and up = all, that many times before); 2: how much sun they let through to the ground round the
+// camera, sixteen rows a frame from row b.
+layout(local_size_x = 8, local_size_y = 8) in;
+const float LOW = 1300, HIGH = 3900, ROUND = 6360000, TILE_M = 5200;       // metres
+
+float Point(ivec3 c, int n, uint salt) { uvec3 q = uvec3(((c % n) + n) % n); return float(Hash(q.x + Hash(q.y + Hash(q.z + salt))) >> 8) / 16777216.0; }
+float Soft(vec3 p, int n, uint salt)
+{
+    p *= float(n); ivec3 i = ivec3(floor(p)); vec3 u = fract(p); u = u * u * u * (u * (u * 6 - 15) + 10); float r[8];
+    for (int k = 0; k < 8; k++) r[k] = Point(i + ivec3(k & 1, k >> 1 & 1, k >> 2), n, salt);
+    return mix(mix(mix(r[0], r[1], u.x), mix(r[2], r[3], u.x), u.y), mix(mix(r[4], r[5], u.x), mix(r[6], r[7], u.x), u.y), u.z);
+}
+float Lumps(vec3 p, int n, uint salt)
+{
+    p *= float(n); ivec3 i = ivec3(floor(p)); float d = 1;
+    for (int z = -1; z < 2; z++) for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { ivec3 c = i + ivec3(x, y, z); vec3 q = vec3(c) + vec3(Point(c, n, salt), Point(c, n, salt + 1), Point(c, n, salt + 2)) - p; d = min(d, dot(q, q)); }
+    return 1 - sqrt(d);
+}
+float Stretch(float x, float a, float b, float c, float d) { return c + (x - a) / (b - a) * (d - c); }
+
+// how much cloud there is here, 0 to 1; h: 0 at the bottom of the layer, 1 at its top
+float Thick(vec3 at, float h, bool fine)
+{
+    vec3 p = at / TILE_M; p.xz += g.now.time * g.wind / TILE_M;
+    float where_ = textureLod(cloud[C_NOISE], vec3(p.x * 0.21, 0.37, p.z * 0.21), 0).b * 0.7 + textureLod(cloud[C_NOISE], vec3(p.z * 0.083, 0.71, p.x * 0.083), 0).b * 0.3;
+    float cover = clamp(Stretch(where_, 0.72 - g.clouds * 0.62, 0.95 - g.clouds * 0.55, 0, 1), 0, 1);
+    if (cover <= 0) return 0;
+    float top = mix(0.35, 1.0, cover), shape = smoothstep(0, 0.07, h) * smoothstep(top, top * 0.45, h);
+    vec4 n = textureLod(cloud[C_NOISE], p, 0);
+    float d = clamp(Stretch(n.r * shape, 1 - cover * 0.82, 1, 0, 1), 0, 1);
+    if (d <= 0 || !fine) return d;
+    float e = textureLod(cloud[C_NOISE], p * 5.3 + vec3(0, g.now.time * 0.0006, 0), 0).g;
+    e = mix(1 - e, e, clamp(h * 5, 0, 1));            // wisps below, lumps above
+    float tiny = textureLod(cloud[C_NOISE], p * 11.3 + 0.37, 0).g;
+    return clamp(Stretch(d, e * 0.30 + tiny * 0.10, 1, 0, 1), 0, 1);
+}
+float High(vec3 at) { return (length(vec3(at.x, at.y + ROUND, at.z)) - ROUND - LOW) / (HIGH - LOW); }
+float Lobe(float c, float s) { float k = 1 - s * s, d = 1 + s * s - 2 * s * c; return k / (4 * PI * d * sqrt(d)); }
+float Shell(vec3 d, float r) { float b = d.y * ROUND; return -b + sqrt(b * b + (r - ROUND) * (r + ROUND)); }
+
+void main()
+{
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (a == 0)
+    {
+        ivec3 size = textureSize(cloud[C_NOISE], 0);
+        if (any(greaterThanEqual(p, size.xy))) return;
+        vec3 q = (vec3(p, b) + 0.5) / vec3(size);
+        float soft = Soft(q, 4, 1) * 0.5 + Soft(q, 8, 2) * 0.27 + Soft(q, 16, 3) * 0.15 + Soft(q, 32, 4) * 0.08;
+        float big = Lumps(q, 4, 11) * 0.6 + Lumps(q, 8, 21) * 0.27 + Lumps(q, 16, 31) * 0.13, small = Lumps(q, 6, 41) * 0.6 + Lumps(q, 12, 51) * 0.28 + Lumps(q, 24, 61) * 0.12;
+        float base = clamp(Stretch(soft, 0.28 - big * 0.28 + 0.0, 0.78, 0, 1), 0, 1) * 0.55 + big * 0.55;
+        imageStore(cloudOut[C_NOISE], ivec3(p, b), vec4(clamp(base, 0, 1), clamp(small, 0, 1), clamp((soft - 0.25) * 2, 0, 1), 1));
+        return;
+    }
+    if (a == 2)
+    {
+        ivec2 size = textureSize(sheet[S_SHADE], 0);
+        p.y += int(b);
+        if (any(greaterThanEqual(p, size))) return;
+        // where the way to the sun crosses the layer
+        // the map repeats: a pixel keeps its ground while the camera walks, and takes the next one over once that is nearer
+        vec2 u = (vec2(p) + 0.5) / vec2(size), ground = (u + round(g.shadeAt / SHADE_M - u)) * SHADE_M;
+        vec3 s = vec3(f.sun.x, max(f.sun.y, 0.12), f.sun.z); float sum = 0;
+        for (int i = 0; i < 6; i++) { float h = (float(i) + 0.5) / 6; vec3 at = vec3(ground.x, 0, ground.y) + s * ((LOW + h * (HIGH - LOW)) / s.y); sum += Thick(at, h, false); }
+        imageStore(paper[S_SHADE], p, vec4(mix(0.06, 1, exp(-sum / 6 * (HIGH - LOW) * 0.014)), 0, 0, 1));
+        return;
+    }
+    bool all_ = b >= 1024;
+    if (!all_) { uint k = b * 37 & 63, row = b * 37 >> 6 & 7; p = ivec2(p.x, p.y * 8 + int(row)) * 8 + ivec2(k & 7, k >> 3); }
+    ivec2 size = textureSize(sheet[S_CLOUD], 0);
+    if (any(greaterThanEqual(p, size))) return;
+    vec3 d = UnDome((vec2(p) + 0.5) / vec2(size));
+    vec4 result = vec4(0, 0, 0, 1);
+    if (g.clouds > 0 && d.y > 0.008)
+    {
+        float near = Shell(d, ROUND + LOW), far = min(Shell(d, ROUND + HIGH), near + 14000);
+        vec3 eye = vec3(g.now.eye.x, 0, g.now.eye.z);
+        float near_ = (far - near) / 48, step_ = near_, t = near + near_ * float(Hash(uint(p.x) + Hash(uint(p.y) + Hash(g.frame / 512 + b * 7))) >> 8) / 16777216.0, left = 1, c = dot(d, f.sun), deep = 0, seen = 0; int empty = 9;
+        // the sun up there, before the air below has reddened it
+        bool day = g.sunWay.y > -0.03; vec3 power = day ? g.sunPower : g.moonPower, s = day ? g.sunWay : g.moonWay;
+        vec3 sun = power * textureLod(sheet[S_THROUGH], vec2(0.5 + 0.5 * sign(s.y) * sqrt(abs(s.y)), sqrt(2.6 / 100)), 0).rgb * smoothstep(-0.03, 0.01, s.y);
+        vec3 sky = g.expose.sky, sum = vec3(0);
+        for (int i = 0; i < 200 && left > 0.01 && t < far; i++, t += step_)
+        {
+            vec3 at = eye + d * t; float h = High(at - vec3(eye.x, 0, eye.z)), k = Thick(at, h, empty < 8);
+            // long steps through clear air, short ones from just before a cloud begins until it has ended
+            if (k <= 0) { if (++empty == 8) step_ = near_; continue; }
+            if (empty >= 8) { t -= near_; step_ = clamp(near_ / 6, 9, 60); empty = 0; continue; }
+            empty = 0;
+            float toSun = 0, st = 45;
+            for (int j = 0; j < 5; j++) { vec3 q = at + s * st; float hq = High(q - vec3(eye.x, 0, eye.z)); if (hq > 1) break; toSun += Thick(q, hq, j < 2) * st * 1.1; st *= 2.1; }
+            float o = k * 0.045, sunk = toSun * 0.045;
+            // light that bounces about inside: weaker, wider and further in with each bounce (Wrenninge 2013)
+            float light = 0, wa = 1, wb = 1, wc = 1;
+            for (int j = 0; j < 4; j++) { light += wa * exp(-sunk * wb) * mix(Lobe(c, 0.75 * wc), Lobe(c, -0.25 * wc), 0.35); wa *= 0.58; wb *= 0.32; wc *= 0.5; }
+            vec3 lit = sun * light * PI + sky * mix(0.32, 0.95, clamp(h, 0, 1));
+            float much = exp(-o * step_);
+            sum += left * lit * (1 - much); deep += left * (1 - much) * t; seen += left * (1 - much); left *= much;
+        }
+        // far ones sink into the air
+        if (seen > 0) { float air = exp(-deep / seen / 26000); sum = mix(BareSky(d) * seen, sum, air); }
+        result = vec4(mix(vec3(0), sum, smoothstep(0.008, 0.04, d.y)), mix(1, left, smoothstep(0.008, 0.04, d.y)));
+    }
+    // each look starts its steps elsewhere; many looks together are smooth
+    if (b != 1024) result = mix(texelFetch(sheet[S_CLOUD], p, 0), result, all_ ? 1 / float(b - 1023) : 0.35);
+    imageStore(paper[S_CLOUD], p, result);
+}

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The game's rules: plain C#, no window, no drawing. Client and server run the same code. -->
+  <PropertyGroup>
+    <RootNamespace>Sapien</RootNamespace>
+    <AssemblyName>Sapien.Rules</AssemblyName>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../World/World.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Events/Lamps/*.txt" LogicalName="Lamps.%(Filename)" />
+    <EmbeddedResource Include="Events/Trails/*.txt" LogicalName="Trails.%(Filename)" />
+    <EmbeddedResource Include="Events/Galleries/*.txt" LogicalName="Galleries.%(Filename)" />
+    <InternalsVisibleTo Include="Tests.Net" />
+    <InternalsVisibleTo Include="Rules.Checks" />
+    <InternalsVisibleTo Include="Tests.Accounts" />
+  </ItemGroup>
+</Project>

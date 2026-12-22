@@ -1,0 +1,7 @@
+0 still
+0 rounds 3
+0.25 fire 0
+0.62 fire 0
+0.99 fire 0
+1.45 reload
+4.3 end

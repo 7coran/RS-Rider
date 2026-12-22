@@ -1,0 +1,55 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "fine.glsl"
+// Shares light between neighbours on the same surface: wide where little is known yet, narrow later. a: the round.
+layout(local_size_x = 8, local_size_y = 8) in;
+void main()
+{
+    ivec2 to = ivec2(gl_GlobalInvocationID.xy), half_ = ivec2(f.size + 1) / 2;
+    if (any(greaterThanEqual(to, half_))) return;
+    int odd = int(g.frame & 1);
+    bool two = (g.options & OPT_CHEAPER) != 0;        // the middle round is left out
+    int fromY = a == 0 ? S_GI_TMP_Y : a == 1 || two ? S_GI_Y + odd : S_GI_NEW_Y, fromC = a == 0 ? S_GI_TMP_C : a == 1 || two ? S_GI_C + odd : S_GI_NEW_C;
+    int intoY = a == 0 ? S_GI_Y + odd : a == 1 ? S_GI_NEW_Y : S_GI_TMP_Y, intoC = a == 0 ? S_GI_C + odd : a == 1 ? S_GI_NEW_C : S_GI_TMP_C;
+    int fromM = a == 0 ? S_MIRROR_TMP : a == 1 || two ? S_MIRROR + odd : S_MIRROR_NEW, intoM = a == 0 ? S_MIRROR + odd : a == 1 ? S_MIRROR_NEW : S_MIRROR_TMP;
+    vec4 y = texelFetch(sheet[fromY], to, 0), c = texelFetch(sheet[fromC], to, 0), m = texelFetch(sheet[fromM], to, 0), here = texelFetch(sheet[S_WHERE + odd], to, 0);
+    if (here.w > 0)
+    {
+        vec3 face = UnOcta(here.yz), at = RayOf(g.now, (vec2(to) + 0.5) / vec2(half_)) * here.x;
+        float seen = c.z, rough = texelFetch(sheet[S_MATTER], to << 1, 0).x;
+        // the reach in pixels: the first round feeds the memory, so it must stay small once enough is known
+        float reach = (a == 0 ? 7.0 : a == 1 ? 3.0 : 8.0) * (a == 0 ? inversesqrt(1 + seen * 0.6) : 1 / (1 + seen * 0.04)) * mix(0.1, 1, c.w * c.w) + 1;
+        bool shiny = rough < 0.65;      // the rest mirrors nothing (gather.comp)
+        float reachM = clamp(rough * rough * 60, 0.3, 5) * (a == 0 ? inversesqrt(1 + seen * 0.6) : 1.0);
+        float turn = Even(to, g.frame + a * 13) * 2 * PI, all_ = 1, allM = 1;
+        float plane = 0.004 * here.x + 0.01;
+        vec4 sy = y; vec2 sc = c.xy; vec4 sm = m;
+        for (int i = 0; i < 8; i++)
+        {
+            float r = sqrt((float(i) + 0.5) / 8), t = turn + float(i) * 2.39996323;
+            vec2 o = vec2(cos(t), sin(t)) * r;
+            ivec2 q = clamp(to + ivec2(round(o * reach)), ivec2(0), half_ - 1);
+            vec4 there = texelFetch(sheet[S_WHERE + odd], q, 0);
+            float w = 0;
+            if (there.w > 0)
+            {
+                vec3 d = RayOf(g.now, (vec2(q) + 0.5) / vec2(half_)) * there.x - at;
+                w = exp(-abs(dot(d, face)) / plane) * pow(max(dot(face, UnOcta(there.yz)), 0), 8);
+            }
+            vec4 k = texelFetch(sheet[fromC], q, 0);
+            w *= exp(-abs(k.w - c.w) * 6 * min(seen * 0.1, 1));
+            if (w > 0.001) { sy += w * texelFetch(sheet[fromY], q, 0); sc += w * k.xy; all_ += w; }
+            if (!shiny) continue;
+            q = clamp(to + ivec2(round(o * reachM)), ivec2(0), half_ - 1);
+            there = texelFetch(sheet[S_WHERE + odd], q, 0);
+            if (there.w > 0)
+            {
+                vec4 k = texelFetch(sheet[fromM], q, 0);
+                float wm = exp(-abs(there.x - here.x) / (0.02 * here.x)) * pow(max(dot(face, UnOcta(there.yz)), 0), 32) / (1 + Lum(k.rgb));
+                sm += wm * k; allM += wm;
+            }
+        }
+        y = sy / all_; c.xy = sc / all_; m = sm / allM;
+    }
+    imageStore(paper[intoY], to, y); imageStore(paper[intoC], to, c); imageStore(paper[intoM], to, m);
+}

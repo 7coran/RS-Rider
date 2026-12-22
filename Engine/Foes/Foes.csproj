@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- How the undercroft's creatures move: from what the server sends of one (Rules/Dungeon/FoeState) to 21 bone places; and the giant of the open events. No drawing. -->
+  <PropertyGroup>
+    <AssemblyName>Sapien.Foes</AssemblyName>
+    <RootNamespace>Sapien.Foes</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="rigs.json" LogicalName="rigs.json" />
+    <EmbeddedResource Include="giant.json" LogicalName="giant.json" />
+    <ProjectReference Include="../Rules/Rules.csproj;../Motion/Motion.csproj" />
+  </ItemGroup>
+</Project>

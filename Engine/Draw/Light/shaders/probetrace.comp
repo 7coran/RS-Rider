@@ -1,0 +1,31 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "fine.glsl"
+// Some of the probes look around themselves; probeblend.comp folds what they see into what they knew.
+layout(local_size_x = 64) in;
+vec3 Way(uint i, uint n, uint turn)
+{
+    float t = (float(i) + 0.5) / float(n), y = 1 - 2 * t, r = sqrt(max(1 - y * y, 0)), a = float(i) * 2.39996323;
+    vec3 d = vec3(r * cos(a), y, r * sin(a));
+    uint s = turn * 7919 + 17; vec3 u = vec3(Unit(s), Unit(s), Unit(s));        // a random turn (Shoemake)
+    vec4 q = vec4(sqrt(1 - u.x) * vec2(sin(2 * PI * u.y), cos(2 * PI * u.y)), sqrt(u.x) * vec2(sin(2 * PI * u.z), cos(2 * PI * u.z)));
+    return d + 2 * cross(q.xyz, cross(q.xyz, d) + q.w * d);
+}
+void main()
+{
+    uint k = gl_GlobalInvocationID.x / g.rays, i = gl_GlobalInvocationID.x % g.rays;
+    if (k >= g.count) return;
+    uint per = uint(GRID.x * GRID.y * GRID.z), index = (g.first + k) % (per * GRIDS);
+    int grid = int(index / per);
+    uint in_ = index % per;
+    ivec3 c = ivec3(in_ % GRID.x, in_ / uint(GRID.x * GRID.z), in_ / GRID.x % GRID.z), base = g.corner[grid].xyz;
+    ivec3 cell = base + Wrap3(c - base);
+    vec3 at = ProbePlace(grid, cell, int(index)), way = Way(i, g.rays, g.frame);
+    uint seed = Hash(index * 1973 + i * 9277 + g.frame * 26699);
+    Hit h;
+    bool met = Trace(at, way, 300, SOLID | GLASS, 4, h);
+    // probes forget slowly: a flash would hang in the room for seconds, so only lamps that always burn count here
+    vec3 light = met ? Leaves(h, way, min(g.steady, f.lampCount), seed) : Sky(way);
+    if (met && h.back && h.kind != M_GLASS) g.probeRays.v[gl_GlobalInvocationID.x] = vec4(0, 0, 0, -h.t);
+    else g.probeRays.v[gl_GlobalInvocationID.x] = vec4(light, h.t);
+}

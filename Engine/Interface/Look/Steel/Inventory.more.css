@@ -1,0 +1,44 @@
+/* What lies at one's feet: the answer first, large, then how it differs in the hand. Leans like everything of this look. */
+.find-card { position: absolute; left: 1216px; top: 236px; width: 500px; padding: 26px 34px 22px 38px; opacity: 0; translate: 22px 0; transition-property: opacity, translate; transition-duration: 0.09s; }
+.find-card.shown { opacity: 1; translate: 0 0; transition-duration: 0.14s; }
+.find-ground { position: absolute; left: 0; top: 0; right: 0; bottom: 0; lean: 4deg; background-color: rgba(13, 11, 12, 0.88); box-shadow: 0 10px 34px 0 rgba(0, 0, 0, 0.45); }
+.find-light { position: absolute; left: 0; top: 0; right: 0; bottom: 0; lean: 4deg; background-image: linear-gradient(to bottom, var(--q-deep), rgba(0, 0, 0, 0) 46%); opacity: 0.75; }
+.find-edge { position: absolute; left: 0; top: 0; width: 5px; bottom: 0; lean: 4deg; background-color: var(--q); }
+.find-stage { height: 136px; align-items: center; justify-content: center; margin-bottom: 6px; }
+.find-picture { width: 268px; height: 128px; scale: 1; }
+.find-name { height: 46px; -unity-font-definition: var(--font-title); font-size: 40px; color: var(--q-text); -unity-text-align: middle-left; }
+.find-kind { margin-top: 5px; height: 28px; -unity-font-definition: var(--font-number); font-size: 23px; color: var(--bone-soft); -unity-text-align: middle-left; }
+.find-verdict { margin-top: 7px; flex-direction: row; align-items: flex-end; flex-wrap: wrap; }
+.find-big { height: 58px; margin-right: 12px; -unity-font-definition: var(--font-count); font-size: 58px; color: var(--bone); -unity-text-align: middle-left; }
+.find-card.better .find-big { color: #86E07A; }
+.find-card.worse .find-big { color: #FF7B63; }
+.find-than { height: 40px; -unity-font-definition: var(--font-number); font-size: 25px; color: var(--bone-soft); -unity-text-align: middle-left; }
+.find-second { height: 28px; -unity-font-definition: var(--font-number); font-size: 24px; color: var(--bone); -unity-text-align: middle-left; }
+.find-feel { margin-top: 8px; -unity-font-definition: var(--font-text); font-size: 22px; color: var(--bone); white-space: normal; }
+.find-lines { margin-top: 10px; flex-direction: row; justify-content: space-between; }
+.find-line { flex-grow: 1; flex-basis: 0; }
+.find-to { height: 34px; -unity-font-definition: var(--font-count); font-size: 33px; color: #86E07A; -unity-text-align: middle-left; }
+.find-line.less > .find-to { color: #FF9A80; }
+.find-from, .find-what { height: 22px; -unity-font-definition: var(--font-number); font-size: 19px; color: var(--bone-soft); -unity-text-align: middle-left; }
+.find-from { position: absolute; left: 0; top: 56px; }
+.find-lines { height: 80px; }
+.find-trait { margin-top: 8px; -unity-font-definition: var(--font-text); font-size: 22px; color: var(--q-text); white-space: normal; }
+.find-lost { margin-top: 5px; -unity-font-definition: var(--font-text); font-size: 20px; color: var(--bone-soft); white-space: normal; }
+.find-others { margin-top: 14px; flex-direction: row; align-items: center; }
+.find-more { margin-right: 12px; -unity-font-definition: var(--font-number); font-size: 21px; color: var(--bone-soft); }
+.slot-find { width: 46px; height: 46px; margin-right: 7px; }
+.slot-find > .slot-number { font-size: 14px; }
+.find-keys { margin-top: 18px; flex-direction: row; align-items: center; }
+.find-key-words { margin: 0 26px 0 9px; -unity-font-definition: var(--font-number); font-size: 25px; color: var(--bone); }
+.find-take-up { flex-direction: row; align-items: center; }
+.find-card.better .find-take-up > .find-key-words { color: var(--amber); }
+/* it is on: one line under the crosshair */
+.find-done { position: absolute; left: 0; right: 0; top: 668px; height: 46px; opacity: 0; scale: 0.94; -unity-font-definition: var(--font-title); font-size: 36px; color: var(--q-text); -unity-text-align: middle-center; text-shadow: 0 1px 6px rgba(9, 7, 8, 1); transition-property: opacity, scale; transition-duration: 0.35s; }
+.find-done.shown { opacity: 1; scale: 1; transition-duration: 0.07s; }
+
+/* names over what lies in the street */
+.ground-name { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.ground-body { position: absolute; left: -160px; width: 320px; bottom: 12px; flex-direction: row; justify-content: center; align-items: center; }
+.ground-words { -unity-font-definition: var(--font-number); font-size: 24px; color: var(--q-text); text-shadow: 0 1px 4px rgba(9, 7, 8, 1); }
+.ground-better { width: 18px; height: 18px; margin-right: 7px; background-image: resource("Kit/Art/Better"); -unity-background-image-tint-color: #86E07A; }
+.ground-stem { position: absolute; left: -1px; bottom: -14px; width: 2px; height: 22px; background-image: linear-gradient(to bottom, var(--q), rgba(0, 0, 0, 0)); }

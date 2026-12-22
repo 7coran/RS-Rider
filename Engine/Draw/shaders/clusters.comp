@@ -1,0 +1,105 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+// Which clusters of about a hundred triangles may be seen. a: which look, as in objects.comp.
+// b = 1: the list is single clusters the first look put off, instead of jobs of up to 64.
+layout(local_size_x = 64) in;
+
+// how many of this cluster's kind the look's list takes: the two kinds share it, and what may have holes is sure of a quarter (args.comp counts the same way)
+uint MostNow(bool holes)
+{
+    uint most = Left(a);
+    return holes ? most - min(f.counts.hard[a], most - most / 4) : most - min(f.counts.holes[a], most / 4);
+}
+
+void main()
+{
+    uint i, c;
+    if (b == 1)
+    {
+        uint n = gl_WorkGroupID.x * 64 + gl_LocalInvocationIndex;
+        if (n >= f.counts.laterClusters) return;
+        i = f.laterClusters.v[n].x; c = f.laterClusters.v[n].y;
+    }
+    else
+    {
+        Job j = f.jobs.v[a * f.jobRoom + gl_WorkGroupID.x];
+        if (gl_LocalInvocationIndex >= j.count) return;
+        i = j.object; c = j.first + gl_LocalInvocationIndex;
+    }
+    Object o = f.objects.v[i];
+    Cluster k = f.clusters.v[c];
+    bool holes = (o.flags & HOLES) != 0;
+    bool moves = false;
+    vec3 middle = k.centre, axis = k.axis;
+    float reach = k.radius, cutoff = k.cutoff;
+    if (o.bones != NONE)
+    {
+        // a corner always lies between the places its bones alone would put it: so one ball round where each of them puts the cluster's ball
+        moves = k.bones == NONE;           // too many bones: only the whole body's own bounds are safe, and objects.comp has tested those
+        if (!moves)
+        {
+            vec3 at[4]; int n = 0; float most = 0, least = 1e9;
+            middle = vec3(0);
+            for (int i = 0; i < 4; i++)
+            {
+                uint j = k.bones >> (i * 8) & 255u;
+                if (j == 255u) break;
+                Bone t = f.bones.v[o.bones + j];
+                at[n] = Move(t.x, t.y, t.z, k.centre); middle += at[n++];
+                axis = Turn(t.x, t.y, t.z, k.axis);
+                // people have their own proportions: a bone may be stretched, a little differently each way
+                vec3 l = sqrt(t.x.xyz * t.x.xyz + t.y.xyz * t.y.xyz + t.z.xyz * t.z.xyz);
+                most = max(most, max(l.x, max(l.y, l.z))); least = min(least, min(l.x, min(l.y, l.z)));
+            }
+            middle /= float(n);
+            float far = 0;
+            for (int i = 0; i < n; i++) far = max(far, distance(at[i], middle));
+            reach = (k.radius * most + far) * 1.001 + 1e-3;
+            if (n > 1 || most > least * 1.001) cutoff = 2;         // it bends or stretches: it may face anywhere
+        }
+    }
+    vec3 centre = Move(o.x, o.y, o.z, middle);
+    vec3 axes = vec3(length(vec3(o.x.x, o.y.x, o.z.x)), length(vec3(o.x.y, o.y.y, o.z.y)), length(vec3(o.x.z, o.y.z, o.z.z)));
+    float radius = reach * max(axes.x, max(axes.y, axes.z));
+    if (a >= 2 && f.shadeOn != 0 && !moves && (f.keepSun == 0 || a >= 2 + MAPS) && !ShadeSeen(MapOf(a), centre, radius)) return;
+    if (a >= 2 && f.keepSun != 0)
+    {
+        // once for each piece of the map it touches
+        vec4 ball = moves ? f.bounds.v[i].sphere : vec4(centre, radius);
+        uint pieces = Pieces(a, ball.xyz, ball.w), n = bitCount(pieces);
+        if (n == 0) return;
+        uint at = holes ? atomicAdd(f.counts.holes[a], n) : atomicAdd(f.counts.hard[a], n), most = MostNow(holes);
+        if (at + n > most) atomicOr(f.counts.overflow, 2);
+        for (; pieces != 0 && at < most; pieces &= pieces - 1) { f.visible.v[holes ? Last(a) - at : First(a) + at] = uvec2(i, c | uint(findLSB(pieces)) << PIECE); at++; }
+        atomicAdd(f.counts.triangles, n * (k.counts >> 8));
+        return;
+    }
+    if (a >= 2) { if (!moves && !InSun(f.cascades[a - 2], centre, radius)) return; }
+    else if (!moves)
+    {
+        vec3 now = ToView(f.now, centre);
+        if (b == 0)
+        {
+            if (!OnScreen(f.now, now, radius)) return;
+            if (f.backfaces != 0 && !holes)
+            {
+                // facing survives any stretch, so ask in the object's own space
+                mat3 m = transpose(mat3(o.x.xyz, o.y.xyz, o.z.xyz));
+                vec3 d = middle - inverse(m) * (f.now.eye - vec3(o.x.w, o.y.w, o.z.w));
+                if (cutoff < 1 && dot(d, axis) >= cutoff * length(d) + reach) return;
+            }
+            if (a == 0 && f.occlusion != 0 && Hidden(f.before, ToView(f.before, centre), radius))
+            {
+                uint later = atomicAdd(f.counts.laterClusters, 1);
+                if (later < f.room / 2) f.laterClusters.v[later] = uvec2(i, c); else atomicOr(f.counts.overflow, 4);
+                return;
+            }
+        }
+        if (a == 1 && Hidden(f.now, now, radius)) return;
+    }
+    uint at = holes ? atomicAdd(f.counts.holes[a], 1) : atomicAdd(f.counts.hard[a], 1);
+    if (at >= MostNow(holes)) { atomicOr(f.counts.overflow, 2); return; }
+    f.visible.v[holes ? Last(a) - at : First(a) + at] = uvec2(i, c);
+    atomicAdd(f.counts.triangles, k.counts >> 8);
+}

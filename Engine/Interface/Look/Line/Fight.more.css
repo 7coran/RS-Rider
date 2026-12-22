@@ -1,0 +1,51 @@
+/* ================================================================ plain */
+.stroke { box-shadow: 0 0 2px 0 rgba(0, 0, 0, 0.8); }
+.rhythm, .lock, .weak { display: none; }
+.marker-tick, .marker.precise .marker-tick, .marker.kill .marker-tick { left: -1px; width: 2px; top: -19px; height: 10px; background-color: #FFFFFF; box-shadow: 0 0 2px 0 rgba(0, 0, 0, 0.7); }
+.marker.precise .marker-tick { top: -23px; height: 14px; }
+.marker.kill .marker-tick { top: -23px; height: 14px; background-color: #E5533C; }
+.peril { background-image: radial-gradient(rgba(70, 6, 3, 0), rgba(70, 6, 3, 0) 62%, rgba(70, 6, 3, 0.62)); }
+.blow-arc { color: rgba(229, 83, 60, 0.92); }
+.blow-dark { color: rgba(0, 0, 0, 0.30); }
+
+.foe { top: 44px; width: 500px; margin-left: -250px; align-items: stretch; }
+.foe-name, .foe.elite .foe-name { font-size: 27px; height: 38px; color: #FFFFFF; -unity-text-align: middle-center; text-shadow: 0 0 4px rgba(0, 0, 0, 0.8); }
+.bar-foe { height: 3px; }
+.bar-foe > .bar-clip > .bar-fill { background-image: none; background-color: #FFFFFF; }
+.bar-foe > .bar-clip > .bar-trail { background-color: rgba(216, 69, 47, 0.85); }
+.foe-lasting { margin: 12px 0 0 0; justify-content: center; }
+.lasting-picture { border-width: 0; width: 30px; height: 30px; margin: 0 4px; }
+.lasting-time, .bar-lasting { display: none; }
+
+.foe-windup { position: absolute; left: -200px; top: 104px; width: 400px; height: 60px; margin: 0; flex-direction: column; align-items: center; }
+.windup-name { height: 32px; font-size: 24px; color: #FFFFFF; -unity-font-definition: var(--font-strong); -unity-text-align: middle-center; text-shadow: 0 0 4px rgba(0, 0, 0, 0.85); }
+.bar-windup { width: 160px; height: 3px; flex-grow: 0; }
+.bar-windup > .bar-clip > .bar-fill { background-image: none; background-color: #E3B665; }
+.foe-windup.firm > .bar-windup > .bar-clip > .bar-fill { background-image: none; background-color: #E5533C; }
+.foe-windup.broken > .bar-windup > .bar-clip > .bar-fill { background-image: none; background-color: #FFFFFF; }
+.pips-break { position: absolute; left: 0; right: 0; top: 40px; margin: 0; }
+.pips-break > .pip, .pips-over > .pip { width: 21px; height: 9px; }
+.pips-break > .pip > .pip-stone, .pips-over > .pip > .pip-stone { width: 16px; height: 3px; border-width: 0; background-color: rgba(255, 255, 255, 0.35); }
+.pips-break > .full > .pip-stone, .pips-over > .full > .pip-stone { background-color: #E3B665; box-shadow: 0 0 0 0 rgba(0, 0, 0, 0); }
+.bar-over { height: 3px; width: 72px; }
+.over.elite .bar-over { width: 110px; }
+.bar-over > .bar-clip > .bar-fill { background-image: none; background-color: #E3B665; }
+
+.cast { top: 716px; width: 260px; margin-left: -130px; }
+.cast-plate, .cast-picture { display: none; }
+.cast-name, .cast-time { font-size: 21px; color: #FFFFFF; text-shadow: 0 0 4px rgba(0, 0, 0, 0.85); }
+.bar-cast { height: 3px; }
+.bar-cast > .bar-clip > .bar-fill, .cast.beam .bar-cast > .bar-clip > .bar-fill { background-image: none; background-color: #FFFFFF; }
+.fight-say-words { background-image: none; font-size: 22px; color: #FFFFFF; text-shadow: 0 0 4px rgba(0, 0, 0, 0.85); }
+.fight-say.good > .fight-say-words { color: #FFFFFF; }
+
+/* rounds: right of the health line */
+.ammo { right: auto; left: 50%; margin-left: 252px; bottom: 114px; width: 200px; align-items: flex-start; }
+.ammo-line, .bar-load, .stroke { transition-property: opacity; transition-duration: 0.5s; }
+.fight.calm .ammo-line, .fight.calm .bar-load, .fight.calm .stroke { opacity: 0; }
+.ammo-rounds { font-size: 42px; height: 46px; -unity-text-align: middle-left; text-shadow: 0 0 4px rgba(0, 0, 0, 0.75); }
+.ammo.low .ammo-rounds { color: #FF8672; }
+.ammo-magazine { font-size: 22px; height: 40px; margin-left: 10px; padding-left: 0; border-left-width: 0; color: rgba(255, 255, 255, 0.78); text-shadow: 0 0 4px rgba(0, 0, 0, 0.75); }
+.ammo-shells, .ammo-word { display: none; }
+.bar-load { height: 3px; }
+.bar-load > .bar-clip > .bar-fill { background-color: #FFFFFF; }

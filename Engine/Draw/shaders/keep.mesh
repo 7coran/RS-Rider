@@ -1,0 +1,28 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#extension GL_EXT_mesh_shader : require
+#include "common.glsl"
+// sun.mesh for a map that is kept: every cluster once for each piece it touches, as clusters.comp listed them. a: 2 and on what stands still, 2 + MAPS and on what moves.
+layout(local_size_x = 64) in;
+layout(triangles, max_vertices = 64, max_primitives = 124) out;
+void main()
+{
+    uint n = gl_WorkGroupID.y * 256 + gl_WorkGroupID.x;
+    if (n >= f.counts.hard[a]) { SetMeshOutputsEXT(0, 0); return; }
+    uvec2 pair = f.visible.v[First(a) + n];
+    uint piece = pair.y >> PIECE;
+    Cluster k = f.clusters.v[pair.y & (1u << PIECE) - 1];
+    uint i = gl_LocalInvocationIndex, vertices = k.counts & 255, count = k.counts >> 8;
+    SetMeshOutputsEXT(vertices, count);
+    if (i < vertices)
+    {
+        vec4 p = ToSun(f.cascades[MapOf(a)], f.objects.v[pair.x], f.clusterVertices.v[k.vertices + i]);
+        gl_MeshVerticesEXT[i].gl_Position = vec4(p.xy - f.regions[(a - 2) * 8 + piece].turn, p.zw);
+    }
+    for (; i < count; i += 64)
+    {
+        uint p = f.localTriangles.v[k.triangles + i];
+        gl_PrimitiveTriangleIndicesEXT[i] = uvec3(p & 255, p >> 8 & 255, p >> 16 & 255);
+        gl_MeshPrimitivesEXT[i].gl_ViewportIndex = int(piece);
+    }
+}

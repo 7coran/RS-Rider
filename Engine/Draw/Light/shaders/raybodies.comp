@@ -1,0 +1,26 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "fine.glsl"
+// Puts the blocks that stand for people's bones into the list of the ray tree (RayBodies.cs), where the bones are now: a group for each person.
+layout(local_size_x = 18) in;
+struct Person { uint who, first, count, to, what; };
+struct Block { vec4 x, y, z; uint bone, pad0, pad1, pad2; };
+struct Instance { vec4 x, y, z; uint what, how; uvec2 shape; };
+layout(buffer_reference, scalar) readonly buffer Blocks { Block v[]; };
+layout(buffer_reference, scalar) writeonly buffer Instances { Instance v[]; };
+layout(buffer_reference, scalar) readonly buffer People { Blocks blocks; Instances into; uvec2 shape; Person v[]; };
+
+vec4 After(vec4 row, vec4 x, vec4 y, vec4 z) { vec4 r = row.x * x + row.y * y + row.z * z; r.w += row.w; return r; }
+
+void main()
+{
+    People people = People(g.bodies);
+    Person j = people.v[gl_WorkGroupID.x];
+    uint i = gl_LocalInvocationID.x;
+    if (i >= j.count) return;
+    Moving m = f.moving.v[j.who];
+    Block k = people.blocks.v[j.first + i];
+    Bone b_ = f.bones.v[m.bones + k.bone];
+    vec4 x = After(b_.x, k.x, k.y, k.z), y = After(b_.y, k.x, k.y, k.z), z = After(b_.z, k.x, k.y, k.z);
+    people.into.v[j.to + i] = Instance(After(m.x, x, y, z), After(m.y, x, y, z), After(m.z, x, y, z), j.what | BODY_ << 24, 0, people.shape);
+}

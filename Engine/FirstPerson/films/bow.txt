@@ -1,0 +1,28 @@
+# The bow, every move once
+0 take Bow
+1.0 look 14 -2 0.32
+1.6 look -22 3 0.40
+2.2 look 8 -1 0.35
+3.0 draw 0.9
+4.9 fire 1.7
+4.9 draw 0.12
+5.27 draw 0.12
+5.64 draw 0.12
+6.01 draw 0.12
+6.38 draw 0.12
+7.4 aim 1
+7.7 draw 0.7
+9.0 draw 0.5
+10.0 aim 0
+10.4 move 0.7 0.4
+10.7 draw 0.5
+11.3 move -0.7 0.3
+11.7 draw 0.5
+12.4 move 0 0
+13.1 draw 0.7 1
+14.7 inspect
+18.0 sprint 1
+18.0 move 0 1
+19.16 sprint 0
+19.16 move 0 0
+20.0 end

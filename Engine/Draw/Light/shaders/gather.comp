@@ -1,0 +1,138 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "fine.glsl"
+// Bounced light at half size: a ray or two from each pixel to see what lights it, one lamp, and what a smooth surface mirrors.
+layout(local_size_x = 8, local_size_y = 8) in;
+
+vec2 Toward(ivec2 to) { return (vec2(to << 1) + 1) / vec2(f.size); }
+// a facing that a rough surface shows to this eye (Dupuy and Benyoub 2023), around z
+vec3 Facet(vec3 e, float a, vec2 u) { vec3 v = normalize(vec3(e.xy * a, e.z)); float t = 2 * PI * u.x, z = (1 - u.y) * (1 + v.z) - v.z, s = sqrt(clamp(1 - z * z, 0, 1)); vec3 h = vec3(s * cos(t), s * sin(t), z) + v; return normalize(vec3(h.xy * a, max(h.z, 1e-4))); }
+
+// what stands in the picture may be mirrored too: moving bodies are not in the scene the rays see
+bool InPicture(vec3 from, vec3 way, float most, float start, out vec3 colour, out float t)
+{
+    const int N = 20; float before = 0; t = 0; colour = vec3(0);
+    most = min(most, 30);
+    for (int i = 1; i <= N; i++)
+    {
+        float k = (float(i) - 1 + start) / float(N); t = max(most * k * k, 0.03 * float(i));
+        if (t > most) return false;
+        float z; vec2 uv = Seen(g.now, from + way * t, z);
+        if (z < 0.1 || any(lessThan(uv, vec2(0))) || any(greaterThan(uv, vec2(1)))) return false;
+        float there = FarAt(ivec2(uv * vec2(f.size))), thick = 0.25 + (t - before);
+        if (z > there + 0.02 && z < there + thick)
+        {
+            // closer in
+            float lo = before, hi = t;
+            for (int j = 0; j < 4; j++) { t = (lo + hi) * 0.5; uv = Seen(g.now, from + way * t, z); there = FarAt(ivec2(uv * vec2(f.size))); if (z > there) hi = t; else lo = t; }
+            t = hi; uv = Seen(g.now, from + way * t, z); ivec2 q = ivec2(uv * vec2(f.size)); there = FarAt(q);
+            if (abs(z - there) > 0.12 + 0.01 * z || dot(UnOcta(texelFetch(sheet[S_FACING], q, 0).zw), way) > 0.1) return false;
+            vec2 was = uv - texelFetch(sheet[S_MOTION], q, 0).xy;
+            if (any(lessThan(was, vec2(0))) || any(greaterThan(was, vec2(1)))) return false;
+            colour = textureLod(sheet[S_SMOOTH + 1 - int(g.frame & 1)], was, 0).rgb;
+            return true;
+        }
+        before = t;
+    }
+    return false;
+}
+
+void main()
+{
+    ivec2 to = ivec2(gl_GlobalInvocationID.xy), half_ = ivec2(f.size + 1) / 2;
+    if (any(greaterThanEqual(to, half_))) return;
+    ivec2 p = min((to << 1) + ivec2(g.frame & 1, g.frame >> 1 & 1), ivec2(f.size) - 1);
+    int odd = int(g.frame & 1);
+    vec4 matter = texelFetch(sheet[S_MATTER], p, 0);
+    float z = FarAt(p);
+    int kind = int(matter.z * 255 + 0.5);
+    if (texelFetch(hardIds, p, 0).x == NONE || kind == int(M_GLASS))
+    {
+        imageStore(paper[S_WHERE + odd], to, vec4(1e6, 0, 0, 0)); imageStore(paper[S_GI_NEW_Y], to, vec4(0)); imageStore(paper[S_GI_NEW_C], to, vec4(0)); imageStore(paper[S_MIRROR_NEW], to, vec4(0));
+        return;
+    }
+    vec3 ray = PixelRay((vec2(p) + 0.5) / vec2(f.size)), at = g.now.eye + ray * z, v = -normalize(ray);
+    vec4 facing = texelFetch(sheet[S_FACING], p, 0);
+    vec3 n = UnOcta(facing.xy), face = UnOcta(facing.zw);
+    uint seed = Hash(uint(to.x) + Hash(uint(to.y) + Hash(g.frame)));
+    vec3 from = at + face * (0.012 + 0.0012 * z) + v * 0.004;
+    // people stand in the lamps' light as rounded blocks; somebody's own skin would lie inside theirs, and the player's hands stand in front of a body that nobody sees. What they keep of the rest: underbody.comp
+    uint kinds = SOLID | GLASS;
+    if ((g.options & OPT_BODIES) != 0 && !((KINDS & 128) != 0 && matter.w > 0.5 && kind < int(TOWN)) && f.objects.v[f.visible.v[texelFetch(hardIds, p, 0).x >> 7].x].body == NONE) shadedBy = SOLID | BODY_;
+    // how far this light may be shared with neighbours, 0 to 1: little where what shapes it is near, or the dark under a foot would be smeared away
+    float wide = 40 * z / f.size.y, share = 0, shares = 1e-4;
+    vec4 y = vec4(0); vec3 all_ = vec3(0);
+    // for how many frames this place has been watched; where the light is smooth and long known, rays go out from every second place only
+    bool rest = false; float age = 0;
+    if (g.fresh == 0 && (g.options & OPT_GATHER) != 0)
+    {
+        vec4 move = texelFetch(sheet[S_MOTION], p, 0);
+        ivec2 was = ivec2(floor(vec2(to) + 0.5 - move.xy * vec2(f.size) * 0.5));
+        if (all(greaterThanEqual(was, ivec2(0))) && all(lessThan(was, half_)))
+        {
+            vec4 there = texelFetch(sheet[S_WHERE + 1 - odd], was, 0), knew = texelFetch(sheet[S_GI_C + 1 - odd], was, 0);
+            if (there.w > 0 && abs(there.x - move.w) < 0.02 * move.w + 0.01 && dot(UnOcta(there.yz), face) > 0.8) age = knew.z;
+            rest = age > 8 && knew.w > 0.5 && ((uint(to.x + to.y) + g.frame + (g.frame >> 2)) & 1) != 0;
+        }
+    }
+    uint steady = min(g.steady, f.lampCount);      // light.comp lights the lamps that come and go
+    // First the rays that see what lights this place, then a lamp, last what it mirrors: one loop, so that the heavy part stands in the program once.
+    uint looks = rest || (g.options & OPT_GATHER) == 0 ? 0 : g.gather;
+    float rough = matter.x;
+    bool shiny = (g.options & OPT_MIRROR) != 0 && rough < 0.6;
+    vec4 mirror = vec4(0);
+    for (uint i = 0; i <= looks; i++)
+    {
+        bool last = i == looks;
+        vec3 way; float most = 60, level = 4; uint meets = kinds;
+        if (!last) way = Cosine(face, Even2(to, g.frame * g.gather + i));
+        else
+        {
+            if (looks > 0)
+            {
+                all_ /= float(looks); y /= float(looks);
+                // what just came into view leans on what the light probes know, or single bright rays would stay as specks for a while;
+                // the lamps come after this, for the probes don't hold them
+                if (age < 6)
+                {
+                    float trust = (age + 1) / 7; vec3 guess = Probes(at, face, v);
+                    all_ = mix(guess, all_, trust); y = mix(vec4(face * 0.5, 1) * Lum(guess), y, trust);
+                }
+            }
+            else if (!rest) { all_ = Probes(at, face, v); y.w = Lum(all_); }
+            if (f.lampCount > 0 && !rest)
+            {
+                vec3 to_, c = OneLamp(at, face, steady, seed, to_);
+                float l = Lum(c), k = lampFull / max(Lum(all_), 1e-3), edge = lampBlocked * 0.15;
+                share += k * (lampBlocked < 0 ? 1 : edge / (edge + wide)); shares += k;
+                all_ += c; y.w += l; y.xyz += to_ * (l * 0.375 / max(dot(to_, face), 0.15));
+            }
+            if (!rest) { vec3 c = FarLamps(at, face); all_ += c; y.w += Lum(c); y.xyz += face * (Lum(c) * 0.5); }
+            vec3 ycc = ToYcc(all_);
+            // luminance keeps its direction, colour doesn't
+            imageStore(paper[S_WHERE + odd], to, vec4(z, facing.zw, 1));
+            imageStore(paper[S_GI_NEW_Y], to, y * (ycc.x / max(y.w, 1e-6)));
+            imageStore(paper[S_GI_NEW_C], to, vec4(ycc.yz, rest ? 1 : 0, share / shares));
+            if (!shiny) break;
+            vec3 a, b_; Frame3(n, a, b_);
+            vec3 e = vec3(dot(v, a), dot(v, b_), max(dot(v, n), 0.02));
+            vec2 u = Even2(to + 19, g.frame); u.y *= 0.85;      // the widest facets only add noise
+            vec3 h_ = Facet(e, rough * rough, u), m = normalize(a * h_.x + b_ * h_.y + n * h_.z); way = reflect(-v, m);
+            if (dot(way, face) < 0.01) way = normalize(way + face * (0.02 - dot(way, face)));
+            most = 120; level = 1 + rough * 5; if (rough <= 0.2) meets = SOLID | GLASS;
+            shadedBy = SOLID;
+        }
+        Hit h;
+        bool met = Trace(from, way, most, meets, level, h);
+        vec3 c; float near;
+        if (last && g.fresh == 0 && rough < 0.45 && InPicture(from, way, h.t, Even2(to + 19, g.frame).x, c, near)) h.t = near;
+        else c = met ? Leaves(h, way, steady, seed) : Sky(way);
+        float l = Lum(c), top = last ? 12 : 60;
+        c *= min(1, top / max(l, 1e-4));
+        if (last) { mirror = vec4(c, h.t); break; }
+        l = min(l, 60);
+        float k = 1 / float(looks); share += k * (met ? h.t / (h.t + wide) : 1); shares += k;
+        all_ += c; y.xyz += way * l; y.w += l;
+    }
+    imageStore(paper[S_MIRROR_NEW], to, mirror);
+}

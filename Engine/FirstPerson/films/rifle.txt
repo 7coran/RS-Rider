@@ -1,0 +1,29 @@
+0 take Rifle
+1.3 look 15 -2 0.35
+2.0 look -27 3 0.45
+2.8 look 12 -1 0.40
+3.4 move -0.6 0
+3.8 move 0.6 0
+4.2 move 0 0
+4.9 fire 0
+5.3 fire 0
+5.7 fire 0
+6.4 fire 0.65
+7.6 reload
+10.3 aim 1
+10.9 fire 0
+11.35 fire 0
+11.95 fire 0.55
+12.9 look 6 -1 0.6
+13.8 aim 0
+14.4 fire 2.5
+16.3 reload
+19.5 inspect
+24.3 look -6 1 0.35
+24.8 sprint 1
+24.8 move 0 1
+25.96 sprint 0
+25.96 move 0 0
+26.6 look -9 0 0.4
+27.5 lower
+28.4 end

@@ -1,0 +1,408 @@
+[
+{
+"name": "Hips",
+"parent": null,
+"at": [
+0.0,
+4.1,
+-0.05
+]
+},
+{
+"name": "Spine",
+"parent": "Hips",
+"at": [
+0.0,
+4.35,
+-0.05
+]
+},
+{
+"name": "Chest",
+"parent": "Spine",
+"at": [
+0.0,
+4.6,
+-0.05
+]
+},
+{
+"name": "Neck",
+"parent": "Chest",
+"at": [
+0.0,
+7.15,
+0.0
+]
+},
+{
+"name": "Head",
+"parent": "Neck",
+"at": [
+0.0,
+7.95,
+0.02
+]
+},
+{
+"name": "Shoulder.L",
+"parent": "Chest",
+"at": [
+-0.8,
+6.75,
+-0.02
+]
+},
+{
+"name": "UpperArm.L",
+"parent": "Shoulder.L",
+"at": [
+-1.8,
+6.72,
+-0.02
+]
+},
+{
+"name": "LowerArm.L",
+"parent": "UpperArm.L",
+"at": [
+-2.26,
+5.05,
+-0.02
+]
+},
+{
+"name": "Hand.L",
+"parent": "LowerArm.L",
+"at": [
+-2.62,
+3.5,
+0.06
+]
+},
+{
+"name": "Shoulder.R",
+"parent": "Chest",
+"at": [
+0.8,
+6.75,
+-0.02
+]
+},
+{
+"name": "UpperArm.R",
+"parent": "Shoulder.R",
+"at": [
+1.8,
+6.72,
+-0.02
+]
+},
+{
+"name": "LowerArm.R",
+"parent": "UpperArm.R",
+"at": [
+2.26,
+5.05,
+-0.02
+]
+},
+{
+"name": "Hand.R",
+"parent": "LowerArm.R",
+"at": [
+2.62,
+3.5,
+0.06
+]
+},
+{
+"name": "UpperLeg.L",
+"parent": "Hips",
+"at": [
+-0.72,
+4.02,
+-0.05
+]
+},
+{
+"name": "LowerLeg.L",
+"parent": "UpperLeg.L",
+"at": [
+-0.8,
+2.2,
+0.0
+]
+},
+{
+"name": "Foot.L",
+"parent": "LowerLeg.L",
+"at": [
+-0.84,
+0.5,
+-0.1
+]
+},
+{
+"name": "Toe.L",
+"parent": "Foot.L",
+"at": [
+-0.86,
+0.16,
+0.62
+]
+},
+{
+"name": "UpperLeg.R",
+"parent": "Hips",
+"at": [
+0.72,
+4.02,
+-0.05
+]
+},
+{
+"name": "LowerLeg.R",
+"parent": "UpperLeg.R",
+"at": [
+0.8,
+2.2,
+0.0
+]
+},
+{
+"name": "Foot.R",
+"parent": "LowerLeg.R",
+"at": [
+0.84,
+0.5,
+-0.1
+]
+},
+{
+"name": "Toe.R",
+"parent": "Foot.R",
+"at": [
+0.86,
+0.16,
+0.62
+]
+},
+{
+"name": "Door.L",
+"parent": "Chest",
+"at": [
+-0.68,
+5.4,
+1.02
+]
+},
+{
+"name": "Door.R",
+"parent": "Chest",
+"at": [
+0.68,
+5.4,
+1.02
+]
+},
+{
+"name": "Heart",
+"parent": "Chest",
+"at": [
+0.0,
+5.42,
+0.45
+]
+},
+{
+"name": "SkirtF",
+"parent": "Hips",
+"at": [
+0.0,
+3.98,
+1.11
+]
+},
+{
+"name": "Hem",
+"parent": "SkirtF",
+"at": [
+0.0,
+2.86,
+1.21
+]
+},
+{
+"name": "SkirtB",
+"parent": "Hips",
+"at": [
+0.0,
+4.02,
+-1.2
+]
+},
+{
+"name": "Belt",
+"parent": "Hips",
+"at": [
+0.0,
+4.1,
+-0.05
+]
+},
+{
+"name": "Chip.Head",
+"parent": "Head",
+"at": [
+-0.25,
+8.6,
+0.3
+],
+"way": [
+-0.8,
+0.62,
+0.1
+]
+},
+{
+"name": "Chip.Shoulder.L",
+"parent": "Shoulder.L",
+"at": [
+-0.8,
+6.75,
+-0.02
+],
+"way": [
+-0.5486,
+0.2494,
+0.798
+]
+},
+{
+"name": "Chip.UpperArm.L",
+"parent": "UpperArm.L",
+"at": [
+-1.8,
+6.72,
+-0.02
+],
+"way": [
+-0.4772,
+-0.5832,
+0.6574
+]
+},
+{
+"name": "Chip.LowerArm.L",
+"parent": "LowerArm.L",
+"at": [
+-2.26,
+5.05,
+-0.02
+],
+"way": [
+-0.303,
+0.8081,
+0.5051
+]
+},
+{
+"name": "Chip.UpperLeg.L",
+"parent": "UpperLeg.L",
+"at": [
+-0.72,
+4.02,
+-0.05
+],
+"way": [
+-0.3424,
+-0.5869,
+0.7337
+]
+},
+{
+"name": "Chip.LowerLeg.L",
+"parent": "LowerLeg.L",
+"at": [
+-0.8,
+2.2,
+0.0
+],
+"way": [
+0.398,
+0.6965,
+0.597
+]
+},
+{
+"name": "Chip.Shoulder.R",
+"parent": "Shoulder.R",
+"at": [
+0.8,
+6.75,
+-0.02
+],
+"way": [
+0.5486,
+0.2494,
+0.798
+]
+},
+{
+"name": "Chip.UpperArm.R",
+"parent": "UpperArm.R",
+"at": [
+1.8,
+6.72,
+-0.02
+],
+"way": [
+0.4772,
+-0.5832,
+0.6574
+]
+},
+{
+"name": "Chip.LowerArm.R",
+"parent": "LowerArm.R",
+"at": [
+2.26,
+5.05,
+-0.02
+],
+"way": [
+0.303,
+0.8081,
+0.5051
+]
+},
+{
+"name": "Chip.UpperLeg.R",
+"parent": "UpperLeg.R",
+"at": [
+0.72,
+4.02,
+-0.05
+],
+"way": [
+0.3424,
+-0.5869,
+0.7337
+]
+},
+{
+"name": "Chip.LowerLeg.R",
+"parent": "LowerLeg.R",
+"at": [
+0.8,
+2.2,
+0.0
+],
+"way": [
+-0.398,
+0.6965,
+0.597
+]
+}
+]

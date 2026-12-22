@@ -1,0 +1,60 @@
+384.5 54.8 302.5 Palace Court
+113.5 39.9 222.5 The Moot Hall
+611.5 53.1 348.5 Palace Gardens
+658.5 49.4 1.5 The Deanery
+-858.5 27.1 368.5 Abbey Ruins
+-147.5 41.4 744.5 North Gate
+447.5 39.4 182.5 Hillfoot Bar
+880.5 26.5 330.5 All Hallows
+688.5 22.4 155.5 Crown Viaduct
+-690.5 32.4 275.5 Harbour
+798.5 23.4 221.5 All Hallows
+-585.5 36.8 326.5 The Catacombs
+606.5 51.3 638.5 Palace of the Crown
+501.5 30.7 -555.5 Gasworks
+-763.5 36.6 416.5 Abbey Ruins
+362.5 21.9 -193.5 Minster Stair
+215.5 46.3 244.5 Hillfoot
+300.5 23.4 50.5 Hillfoot Circus
+836.5 50.3 -208.5 Pilgrims' Causeway
+520.5 39.4 296.5 Palace Gardens
+87.5 52.3 749.5 North Gate
+-687.5 25.0 -452.5 Fishergate
+308.5 34.0 -639.5 Barracks
+511.5 53.1 691.5 Highgate
+405.5 31.8 -607.5 The Lists
+598.5 32.2 -502.5 Gasworks
+700.5 46.5 582.5 Palace of the Crown
+680.5 34.9 -437.5 Gasworks
+-714.5 19.2 -342.5 Fishers' Row
+-367.5 25.7 256.5 Hall of Masters
+-196.5 19.1 -271.5 The Rookery
+52.5 26.7 -363.5 South Bar
+-142.5 37.9 269.5 Belfry top
+882.5 32.2 156.5 East Gate
+782.5 40.2 -75.5 Eastgate and gardens
+213.5 37.1 -669.5 Barracks
+407.5 53.4 709.5 Highgate
+303.5 54.2 727.5 St Hild
+-454.5 32.2 302.5 Scholars' Green
+-133.5 32.7 -390.5 The Rookery
+752.5 38.3 -361.5 Pilgrims' Causeway
+-175.5 8.2 -126.5 Great Bridge
+-376.5 21.1 -364.5 Weavers' Ward
+-128.5 38.8 -516.5 Garrison
+-871.5 20.2 -274.5 St Petroc
+-587.5 28.0 -479.5 Fishergate
+-595.5 23.5 -301.5 Fishers' Row
+123.5 52.9 621.5 Observatory
+-264.5 30.4 -403.5 The Sinks
+-412.5 15.7 -180.5 Almshouse
+-508.5 35.4 192.5 Harbour Bar
+8.5 44.2 290.5 Moot Place
+-33.5 55.2 668.5 North Gate
+873.5 55.8 -110.5 Pilgrims' Causeway
+-232.5 58.5 -524.5 Weavers' Hall
+117.5 41.9 -440.5 South Bar
+757.5 40.7 47.5 Eastgate Circus
+349.5 38.2 179.5 Hillfoot
+-382.5 57.4 -566.5 Weavers' Hall
+-320.5 40.9 -481.5 Weavers' Hall

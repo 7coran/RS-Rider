@@ -1,0 +1,39 @@
+/* The look: every colour, font and picture of the interface. Replace this file for another skin; layouts stay. */
+:root {
+    --ink: #08090B;
+    --ground: rgba(17, 18, 22, 0.90);
+    --ground-raised: rgba(38, 38, 43, 0.72);
+    --ground-sunk: rgba(5, 6, 8, 0.62);
+    --line: rgba(214, 190, 146, 0.20);
+    --line-strong: rgba(222, 196, 148, 0.52);
+    --metal: #D9BE8C;
+    --metal-bright: #F6E3BC;
+    --text: #EEE9DF;
+    --text-soft: #C4BDB0;
+    --text-faint: #A09A8E;
+    --better: #6FD66A;
+    --worse: #F0705C;
+    --warn: #F2A65A;
+    --health: #C8372E;
+    --mana: #3D7FD9;
+    --xp: #9A6BE0;
+
+    /* over the game: warm bone words, dark edges, one amber for what must be seen */
+    --bone: #F1E8D6;
+    --bone-soft: #D3C7B0;
+    --amber: #FFC057;
+
+    --font-title: resource("Kit/Fonts/Grenze-SemiBold");
+    --font-text: resource("Kit/Fonts/SourceSans3-Regular");
+    --font-strong: resource("Kit/Fonts/SourceSans3-SemiBold");
+    --font-chat: resource("Kit/Fonts/SofiaSansCondensed-SemiBold");
+    --font-count: resource("Kit/Fonts/SofiaSansExtraCondensed-Bold");
+    --font-number: resource("Kit/Fonts/SofiaSansExtraCondensed-SemiBold");
+}
+
+/* Qualities: the edge, the ground behind the picture and the words. */
+.q0 { --q: #A9A49A; --q-text: #E2DED4; --q-deep: rgba(120, 116, 108, 0.34); --q-soft: rgba(150, 146, 138, 0.10); }
+.q1 { --q: #4FAE47; --q-text: #74DB69; --q-deep: rgba(52, 140, 48, 0.52); --q-soft: rgba(70, 170, 62, 0.13); }
+.q2 { --q: #3C86DB; --q-text: #6FB1FF; --q-deep: rgba(38, 98, 190, 0.60); --q-soft: rgba(56, 128, 222, 0.15); }
+.q3 { --q: #9A55E0; --q-text: #C592FF; --q-deep: rgba(118, 52, 196, 0.62); --q-soft: rgba(146, 78, 226, 0.17); }
+.q4 { --q: #EE8A2C; --q-text: #FFAE57; --q-deep: rgba(214, 104, 20, 0.64); --q-soft: rgba(236, 130, 38, 0.17); }

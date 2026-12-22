@@ -1,0 +1,451 @@
+using System.Numerics;
+using System.Runtime.InteropServices;
+using Silk.NET.Core.Native;
+using Silk.NET.Vulkan;
+using Buffer = Silk.NET.Vulkan.Buffer;
+
+namespace Sapien.Engine;
+
+/// <summary>What the light and the air of a place are like; the same maths serves every style.</summary>
+sealed record Mood
+{
+    public Vector3 SunWay = -Vector3.Normalize(new(0.7784f, -0.4384f, 0.4494f)), MoonWay = Vector3.Normalize(new(0.35f, 0.6f, 0.5f));
+    /// <summary>The sun's and the moon's strength before the air takes its share; the air makes a low sun red by itself.</summary>
+    public Vector3 SunPower = new Vector3(1, 0.96f, 0.90f) * 32, MoonPower = new(0.16f, 0.20f, 0.30f);
+    /// <summary>Colours the sky, for a place with an air of its own; the glow a night sky never loses; dust in the high air; how bright the stars are.</summary>
+    public Vector3 SkyTint = Vector3.One, NightGlow = new(0.004f, 0.006f, 0.012f);
+    public float Haze = 1, Stars = 0.25f;
+    /// <summary>For a look with a painted sky: the light that casts shadows has this colour, whatever the hour.</summary>
+    public Vector3? Painted;
+    /// <summary>How wide the sun looks, in radians: wider means softer shadows.</summary>
+    public float SunSize = 0.014f;
+    public float FogThick = 0.0012f, FogHeight = 14; public Vector3 FogColour = new(1, 0.98f, 0.95f);
+    public float FogFar = 100;
+    /// <summary>Brightness aimed for, and the limits the eye adapts within.</summary>
+    public float Exposure = 1, ExposeLow = 0.05f, ExposeHigh = 4, Bloom = 0.045f;
+    /// <summary>In halls: a ray confirms the sun where its map says it shines, so that no light slips in where pieces meet.</summary>
+    public bool SureSun;
+    public float GlassGlow = 1.1f, GlassSun = 0.35f, FloorShine = 0.78f;
+    public Vector3 Tint = new(1.0f, 0.995f, 0.98f), ShadowTint = new(0.985f, 1.0f, 1.03f);
+    public float Contrast = 1.18f, Saturation = 1.12f, LampPower = 1;
+    /// <summary>How much of the sky is clouded, 0 to 1, and the wind that carries them in metres a second; how soaked everything under the open sky is.</summary>
+    public float Clouds = 0.45f, Wet; public Vector3 Wind = new(9, 0, 4);
+    /// <summary>How much of the light's own colour the eye gets used to, 0 to 1.</summary>
+    public float Adapt = 0.3f;
+
+    /// <summary>The same under the ground: no sky, only lamps and what they light, and the dust they hang in.</summary>
+    public Mood Under(Vector3 nothing) => this with { SunPower = default, MoonPower = default, SkyTint = default, NightGlow = nothing, Stars = 0, Clouds = 0, FogThick = 0.002f };
+
+    /// <summary>The same place at another hour (0 to 24): where the sun and the moon stand. North is ahead.</summary>
+    public Mood At(float hour)
+    {
+        static Vector3 Way(float hour, float lean) { float a = (hour - 12) / 12 * MathF.PI; return Vector3.Normalize(new(-MathF.Sin(a), MathF.Cos(a) * MathF.Cos(lean) + 0.12f, -MathF.Cos(a) * MathF.Sin(lean))); }
+        return this with { SunWay = Way(hour, 0.75f), MoonWay = Way(hour + 12.5f, 0.55f) };
+    }
+
+    /// <summary>The light that casts shadows now, and its colour here on the ground.</summary>
+    public (Vector3 way, Vector3 colour) Shining()
+    {
+        if (Painted is { } colour) return (SunWay, colour);
+        float day = Math.Clamp((SunWay.Y + 0.01f) / 0.05f, 0, 1), night = Math.Clamp((-0.02f - SunWay.Y) / 0.08f, 0, 1) * Math.Clamp(MoonWay.Y / 0.1f, 0, 1);
+        return day > 0 ? (Vector3.Normalize(SunWay with { Y = MathF.Max(SunWay.Y, 0.03f) }), SunPower * Through(SunWay.Y) * day) : (Vector3.Normalize(MoonWay with { Y = MathF.Max(MoonWay.Y, 0.05f) }), MoonPower * Through(MoonWay.Y) * night);
+    }
+
+    // as sky.comp does it, from the ground up
+    Vector3 Through(float mu)
+    {
+        mu = MathF.Max(mu, 0.005f);
+        Vector3 sum = default; const float R = 6360; float far = -R * mu + MathF.Sqrt(R * R * mu * mu + 6460f * 6460 - R * R);
+        for (int i = 0; i < 64; i++)
+        {
+            float t = far * (i + 0.5f) / 64, h = MathF.Sqrt(R * R + t * t + 2 * R * t * mu) - R;
+            sum += (new Vector3(5.802f, 13.558f, 33.1f) * MathF.Exp(-h / 8) + new Vector3(4.44f * Haze * MathF.Exp(-h / 1.2f)) + new Vector3(0.650f, 1.881f, 0.085f) * MathF.Max(0, 1 - MathF.Abs(h - 25) / 15)) * (1e-3f * far / 64);
+        }
+        return new(MathF.Exp(-sum.X), MathF.Exp(-sum.Y), MathF.Exp(-sum.Z));
+    }
+
+    /// <summary>"SunSize=0.02,SkyHigh=1:2:3": this mood with some values changed, for trying many at once.</summary>
+    public Mood With(string? changes)
+    {
+        var m = this with { }; float hour = -1;
+        foreach (string change in (changes ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var (name, value) = (change.Split('=')[0], change.Split('=')[1].Split(':').Select(float.Parse).ToArray());
+            if (name == "Hour") { hour = value[0]; continue; }
+            var p = typeof(Mood).GetField(name) ?? throw new ArgumentException("No such value: " + name);
+            p.SetValue(m, value.Length == 3 ? new Vector3(value[0], value[1], value[2]) : value[0]);
+        }
+        return hour < 0 ? m with { SunWay = Vector3.Normalize(m.SunWay) } : m.At(hour);
+    }
+}
+
+[StructLayout(LayoutKind.Sequential, Pack = 4)]
+unsafe struct FineFrame
+{
+    public Eye Now, Before;
+    public Vector2 Shift, ShiftBefore;
+    public uint Frame, Fresh, Rays, First, Count, Options, Gather, Most;
+    public fixed int Corner[16], CornerBefore[16];
+    public Vector4 Spacing;
+    public Vector4 GlassX0, GlassX1, GlassY0, GlassY1;
+    public Vector3 SkyTint; public float SunSize; public Vector3 NightGlow; public float FogThick; public Vector3 FogColour; public float FogHeight; public Vector3 FogBase; public float FogTurn;
+    public float Bloom, Exposure, ExposeLow, ExposeHigh, GlassGlow, GlassSun, FogFar, FloorShine;
+    public Vector3 Tint; public float Contrast; public Vector3 ShadowTint; public float Saturation;
+    public Vector3 SunWay; public float Haze; public Vector3 SunPower; public float Stars; public Vector3 MoonWay; public float Adapt; public Vector3 MoonPower; public uint Steady; public Vector2 Wind, ShadeAt; public float Clouds, Wet; public uint SureSun, SteadyFrom; public uint WholeW, WholeH;
+    public ulong ProbeRays, ProbeStates, Expose, RayParts, Bodies;
+    public Vector4 GlassNextX0, GlassNextX1, GlassNextY0, GlassNextY1;
+}
+
+/// <summary>
+/// The finer lighting, from the triangle each pixel shows to the finished picture (shaders/fine.glsl and the shaders that use it):
+/// light probes and half-size rays for bounced light, coloured sun through glass, mirrors, air, smooth edges, glow and the film curve.
+/// Needs a card with ray tracing; without one the renderer keeps its plain way (resolve.comp).
+/// </summary>
+sealed unsafe class Fine
+{
+    public const uint Gather = 1, Mirror = 2, Fog = 4, Glass = 8, Smooth = 16, Truth = 32, Clouds = 64, Bodies = 256, Everything = 31 | Clouds | Bodies;
+    /// <summary>With these in the options: the middle setting (half the probes, less smoothing), the one the game takes (that without mirrored rays: rough stone and cobbles don't show them), and the low one (bounced light from the probes alone, no mirror rays).</summary>
+    public const uint Middle = Everything | 128, Play = Middle & ~Mirror, Low = Middle & ~(Gather | Mirror | Bodies);
+    static readonly uint W = Renderer.DrawnWidth, H = Renderer.DrawnHeight, HalfW = (W + 1) / 2, HalfH = (H + 1) / 2, WholeW = Renderer.Width, WholeH = Renderer.Height;
+    const uint Grids = 4, Gx = 24, Gy = 12, Gz = 24, Probes = Gx * Gy * Gz * Grids, MostProbes = Probes / Grids, MostRays = 64, GlassSize = 1024, Lumps = 96, FogX = 96, FogY = 54, FogZ = 48;
+    static readonly uint Dome = WholeH >= 1000 ? 1536u : 768;      // the clouds' picture; small trial pictures need less
+    const int SheetCount = 48;
+    public static readonly string[] Steps = ["surfaces", "coloured sun", "probes", "rays", "sharing", "air", "light", "smooth edges", "glow and finish"];
+    static readonly float[] Spacing = [1.5f, 3, 6, 12];
+
+    readonly Gpu _g; readonly Vk _vk; readonly PipelineLayout _layout; readonly DescriptorSet _set;
+    readonly Dictionary<string, Pipeline> _steps = [];
+    readonly Memory _frame, _expose;
+    readonly uint _kinds;
+    readonly QueryPool[] _times = new QueryPool[4];
+    readonly bool[] _asked = new bool[4];
+    /// <summary>What each step took on the card, in thousandths of a second: the running mean of the last hundred frames or so.</summary>
+    public readonly double[] Taken = new double[Steps.Length];
+    readonly double[] _sum = new double[Steps.Length], _last = new double[Steps.Length]; int _summed; SlowFrames? _slow;       // only a measured run asks for the slow ones
+    /// <summary>Taken as the mean over everything drawn since the last call, not only over the last frames.</summary>
+    public void Restart() { Array.Clear(_sum); _summed = 0; (_slow ??= new(Steps.Length)).Clear(); }
+    double Mean(int step) => _sum[step] / Math.Max(_summed, 1);
+    /// <summary>For the tables of a measured run: the steps' names, and what each took on average, in millionths of a second.</summary>
+    public static string Columns => string.Join(",", Steps.Select(s => "fine_" + s.Replace(' ', '_') + "_us")) + "," + SlowFrames.Columns(Steps.Select(s => "fine " + s));
+    public static string Means(Fine? f) => string.Join(",", Steps.Select((_, i) => f != null ? (f.Mean(i) * 1000).ToString("0") : "")) + "," + (f?._slow?.Means() ?? new(',', Steps.Length - 1));
+    public readonly RayScene Rays;
+    /// <summary>How the light is now, and how this place has it when nobody changes anything.</summary>
+    public Mood Mood = new(), Own = new();
+    /// <summary>For worlds that have both: the camera is under the ground (<see cref="Way.Under"/>).</summary>
+    public bool Below;
+    readonly Mood _below = new Mood().Under(Scene.Underground.Item2);
+    /// <summary>The mood of the frame that is being drawn.</summary>
+    public Mood Now => Below ? _below : Mood;
+    /// <summary>The first so many lamps always burn; the others come and go (skills, shots) and are kept out of the slow light probes.</summary>
+    public int SteadyLamps;
+    /// <summary>From here on they burn always again: the level's own.</summary>
+    public int LevelLampsFrom = int.MaxValue;
+    /// <summary>Whether lamps burn that come and go: they throw their shadows by rays (light.comp).</summary>
+    public bool Flashes;
+    /// <summary>Rays a pixel of the half-size gather, probes looked at in a frame, rays of each, and the longest memory: more for a still picture.</summary>
+    public uint GatherRays = 1, ProbesNow = 1728, ProbeRays = 32, Memory = 32, TruthStep = 1;
+    FineFrame _f;
+    readonly Picture[] _smooth;
+    uint _n, _first, _nearBefore;
+    // the pictures of coloured sun, near and far: the way of the sun and the place each shows, and the same for the one in the making; how many of its bands are done
+    const uint GlassBands = 16;
+    readonly (Vector3 sun, Vector3 at)[] _glassShows = new (Vector3, Vector3)[2]; readonly (Vector3 sun, Vector3 at)[] _glassNext = new (Vector3, Vector3)[2]; int _glassMap = -1, _glassDone = -1; uint _glassBand; readonly bool[] _glassNow = new bool[2]; readonly bool _anyGlass;
+    readonly Picture[] _glass, _glassNew;
+    (Vector3, Vector3, Vector3, Vector3, Vector3, Vector3, float Haze, float Clouds) _sky; int _skyOld; bool _lumps; Vector3 _cloudSun; float _cloudy;
+
+    public Fine(Gpu gpu, Scene scene, DescriptorSetLayout first, ulong vertices, ulong triangles, ImageView sunMap, int rayLevel = 0)
+    {
+        (_g, _vk, _kinds) = (gpu, gpu.Vk, scene.Surfaces);
+        // under the ground there is no sky for anything to come from
+        Mood = Own = scene.Below is { } below ? scene.Mood.Under(below.Nothing) : scene.Mood;
+        Rays = new RayScene(gpu, scene, vertices, triangles, rayLevel); _anyGlass = scene.Stream != null || scene.Materials.Any(m => m.Pad0 == 1); _f.RayParts = Rays.Parts; _f.Bodies = Rays.Bodies?.Jobs ?? 0;
+        _frame = gpu.Room((ulong)sizeof(FineFrame)); _expose = gpu.Room(32);
+        _f.ProbeRays = gpu.Room(MostProbes * MostRays * 16).Address; var states = gpu.Room(Probes * 16); _f.ProbeStates = states.Address; _f.Expose = _expose.Address;
+        gpu.Once(c => { _vk.CmdFillBuffer(c, states.Buffer, 0, Vk.WholeSize, 0); _vk.CmdFillBuffer(c, _expose.Buffer, 0, Vk.WholeSize, 0); });
+
+        const Format Half = Format.R16G16B16A16Sfloat, Small = Format.R8G8B8A8Unorm;
+        const ImageUsageFlags Use = ImageUsageFlags.StorageBit | ImageUsageFlags.SampledBit | ImageUsageFlags.TransferSrcBit | ImageUsageFlags.TransferDstBit;
+        var sheets = new Picture?[SheetCount];
+        void Add(int at, int count, uint w, uint h, Format f) { for (int i = 0; i < count; i++) sheets[at + i] = gpu.Canvas(w, h, f, Use); }
+        // the same list as in fine.glsl
+        Add(0, 1, W, H, Small); Add(1, 1, W, H, Format.R16G16B16A16SNorm); Add(2, 1, W, H, Small); Add(3, 1, W, H, Format.R32G32B32A32Sfloat);
+        Add(4, 12, HalfW, HalfH, Half); Add(16, 2, HalfW, HalfH, Format.R32G32B32A32Sfloat); Add(19, 2, WholeW, WholeH, Half);
+        Add(21, 1, Gx * Gz * 8, Gy * Grids * 8, Half); Add(22, 1, Gx * Gz * 16, Gy * Grids * 16, Half); Add(23, 2, GlassSize, GlassSize, Half);
+        for (int i = 0; i < 6; i++) Add(25 + i, 1, Math.Max(WholeW >> i + 2, 1), Math.Max(WholeH >> i + 2, 1), Half);
+        for (int i = 0; i < 5; i++) Add(32 + i, 1, Math.Max(WholeW >> i + 2, 1), Math.Max(WholeH >> i + 2, 1), Half);
+        _smooth = [sheets[19]!.Value, sheets[20]!.Value];
+        Add(38, 1, 256, 64, Half); Add(39, 1, 32, 32, Half); Add(40, 1, 256, 128, Half); Add(41, 1, Dome, Dome, Half); Add(42, 1, 256, 256, Half); Add(43, 2, GlassSize, GlassSize, Half); Add(45, 1, HalfW, HalfH, Format.R8Unorm);
+        (_glass, _glassNew) = ([sheets[23]!.Value, sheets[24]!.Value], [sheets[43]!.Value, sheets[44]!.Value]);
+        var clouds = new[] { gpu.Cloud(FogX, FogY, FogZ, Half), gpu.Cloud(FogX, FogY, FogZ, Half), gpu.Cloud(FogX, FogY, FogZ, Half), gpu.Cloud(Lumps, Lumps, Lumps, Half) };
+        (_layout, _set) = Describe(first, sheets, clouds, sunMap);
+        foreach (string s in new[] { "surface", "raybodies", "glassmap", "probetrace", "probeblend", "gather", "remember", "soften", "underbody", "fog", "light", "smoke", "steady", "glow", "finish", "truth", "sky", "clouds" }) Load(s);
+        gpu.Once(c =>
+        {
+            // nothing may start from whatever was in memory
+            var none = new ClearColorValue(); var whole = new ImageSubresourceRange(ImageAspectFlags.ColorBit, 0, 1, 0, 1);
+            foreach (var s in sheets) if (s is { } p) _vk.CmdClearColorImage(c, p.Image, ImageLayout.General, &none, 1, &whole);
+            foreach (var (image, _) in clouds) _vk.CmdClearColorImage(c, image, ImageLayout.General, &none, 1, &whole);
+        });
+        for (int i = 0; i < _times.Length; i++)
+        {
+            var query = new QueryPoolCreateInfo { SType = StructureType.QueryPoolCreateInfo, QueryType = QueryType.Timestamp, QueryCount = (uint)Steps.Length + 1 };
+            Gpu.Check(_vk.CreateQueryPool(gpu.Device, &query, null, out _times[i]));
+        }
+    }
+
+    public bool Has(string step) => _steps.ContainsKey(step);
+
+    public void Load(string name) { Load(name, name, _kinds); if (name is "surface" or "light") Load(name, name + " with rays", _kinds | 1024); }
+
+    void Load(string name, string step, uint kinds)
+    {
+        var entry = new SpecializationMapEntry(0, 0, 4);
+        var special = new SpecializationInfo { MapEntryCount = 1, PMapEntries = &entry, DataSize = 4, PData = &kinds };
+        var stage = new PipelineShaderStageCreateInfo { SType = StructureType.PipelineShaderStageCreateInfo, PSpecializationInfo = &special, Stage = ShaderStageFlags.ComputeBit, Module = _g.Shader(name + ".comp"), PName = (byte*)SilkMarshal.StringToPtr("main") };
+        var info = new ComputePipelineCreateInfo { SType = StructureType.ComputePipelineCreateInfo, Layout = _layout, Stage = stage };
+        Gpu.Check(_vk.CreateComputePipelines(_g.Device, default, 1, &info, null, out var p));
+        _steps[step] = p;
+    }
+
+    (PipelineLayout, DescriptorSet) Describe(DescriptorSetLayout first, Picture?[] sheets, (Image image, ImageView view)[] clouds, ImageView sunMap)
+    {
+        const ShaderStageFlags All = ShaderStageFlags.All;
+        const DescriptorType Read = DescriptorType.CombinedImageSampler, Store = DescriptorType.StorageImage;
+        const int N = 7;
+        var bind = stackalloc DescriptorSetLayoutBinding[N]
+        {
+            new(0, DescriptorType.StorageBuffer, 1, All), new(1, DescriptorType.AccelerationStructureKhr, 1, All), new(2, Store, SheetCount, All), new(3, Read, SheetCount, All), new(4, Store, 4, All), new(5, Read, 4, All), new(6, Read, 1, All),
+        };
+        var flags = stackalloc DescriptorBindingFlags[N] { 0, 0, DescriptorBindingFlags.PartiallyBoundBit, DescriptorBindingFlags.PartiallyBoundBit, DescriptorBindingFlags.PartiallyBoundBit, DescriptorBindingFlags.PartiallyBoundBit, 0 };
+        var partly = new DescriptorSetLayoutBindingFlagsCreateInfo { SType = StructureType.DescriptorSetLayoutBindingFlagsCreateInfo, BindingCount = N, PBindingFlags = flags };
+        var li = new DescriptorSetLayoutCreateInfo { SType = StructureType.DescriptorSetLayoutCreateInfo, PNext = &partly, BindingCount = N, PBindings = bind };
+        Gpu.Check(_vk.CreateDescriptorSetLayout(_g.Device, &li, null, out var second));
+        var sets = stackalloc DescriptorSetLayout[2] { first, second };
+        var push = new PushConstantRange(All, 0, 16);
+        var pi = new PipelineLayoutCreateInfo { SType = StructureType.PipelineLayoutCreateInfo, SetLayoutCount = 2, PSetLayouts = sets, PushConstantRangeCount = 1, PPushConstantRanges = &push };
+        Gpu.Check(_vk.CreatePipelineLayout(_g.Device, &pi, null, out var layout));
+        var sizes = stackalloc DescriptorPoolSize[] { new(Read, SheetCount + 5), new(Store, SheetCount + 4), new(DescriptorType.StorageBuffer, 1), new(DescriptorType.AccelerationStructureKhr, 1) };
+        var po = new DescriptorPoolCreateInfo { SType = StructureType.DescriptorPoolCreateInfo, MaxSets = 1, PoolSizeCount = 4, PPoolSizes = sizes };
+        Gpu.Check(_vk.CreateDescriptorPool(_g.Device, &po, null, out var pool));
+        var ai = new DescriptorSetAllocateInfo { SType = StructureType.DescriptorSetAllocateInfo, DescriptorPool = pool, DescriptorSetCount = 1, PSetLayouts = &second };
+        DescriptorSet given;
+        Gpu.Check(_vk.AllocateDescriptorSets(_g.Device, &ai, &given));
+        var set = given;
+
+        Sampler Sample(Filter filter, SamplerAddressMode over)
+        {
+            var si = new SamplerCreateInfo { SType = StructureType.SamplerCreateInfo, MagFilter = filter, MinFilter = filter, MaxLod = Vk.LodClampNone, AddressModeU = over, AddressModeV = over, AddressModeW = over };
+            Gpu.Check(_vk.CreateSampler(_g.Device, &si, null, out var s));
+            return s;
+        }
+        Sampler linear = Sample(Filter.Linear, SamplerAddressMode.ClampToEdge), exact = Sample(Filter.Nearest, SamplerAddressMode.Repeat), over = Sample(Filter.Linear, SamplerAddressMode.Repeat);
+        void Write(uint binding, uint at, DescriptorType type, Sampler s, ImageView view)
+        {
+            var ii = new DescriptorImageInfo(s, view, ImageLayout.General);
+            var w = new WriteDescriptorSet { SType = StructureType.WriteDescriptorSet, DstSet = set, DstBinding = binding, DstArrayElement = at, DescriptorCount = 1, DescriptorType = type, PImageInfo = &ii };
+            _vk.UpdateDescriptorSets(_g.Device, 1, &w, 0, null);
+        }
+        for (uint i = 0; i < sheets.Length; i++) if (sheets[i] is { } s) { Write(2, i, Store, default, s.View); Write(3, i, Read, i == 42 ? over : linear, s.View); }
+        for (uint i = 0; i < clouds.Length; i++) { Write(4, i, Store, default, clouds[i].view); Write(5, i, Read, i == 3 ? over : linear, clouds[i].view); }
+        Write(6, 0, Read, exact, sunMap);
+        var bi = new DescriptorBufferInfo(_frame.Buffer, 0, Vk.WholeSize);
+        var wb = new WriteDescriptorSet { SType = StructureType.WriteDescriptorSet, DstSet = set, DstBinding = 0, DescriptorCount = 1, DescriptorType = DescriptorType.StorageBuffer, PBufferInfo = &bi };
+        _vk.UpdateDescriptorSets(_g.Device, 1, &wb, 0, null);
+        var world = Rays.World;
+        var tree = new WriteDescriptorSetAccelerationStructureKHR { SType = StructureType.WriteDescriptorSetAccelerationStructureKhr, AccelerationStructureCount = 1, PAccelerationStructures = &world };
+        var wt = new WriteDescriptorSet { SType = StructureType.WriteDescriptorSet, PNext = &tree, DstSet = set, DstBinding = 1, DescriptorCount = 1, DescriptorType = DescriptorType.AccelerationStructureKhr };
+        _vk.UpdateDescriptorSets(_g.Device, 1, &wt, 0, null);
+        return (layout, set);
+    }
+
+    static float Halton(uint i, uint b) { float r = 0, k = 1; for (; i > 0; i /= b) { k /= b; r += k * (i % b); } return r; }
+
+    /// <summary>Shifts the camera by part of a pixel, so that several frames together have smooth edges.</summary>
+    public Eye Shift(Eye eye, uint options, bool fresh)
+    {
+        _f.Before = fresh ? eye : _f.Now; _f.ShiftBefore = _f.Shift;
+        _f.Now = eye;
+        uint i = _n % (W == WholeW ? 16u : 32) + 1;
+        _f.Shift = (options & Smooth) == 0 ? default : new Vector2((Halton(i, 2) - 0.5f) * 2 / W, (Halton(i, 3) - 0.5f) * 2 / H);
+        eye.Right += eye.Ahead * (_f.Shift.X / eye.Fx);
+        eye.Up -= eye.Ahead * (_f.Shift.Y / eye.Fy);
+        return eye;
+    }
+
+    float _pace = 1 / 240f, _paceTime; uint _slice;         // how long a frame usually takes: by the usual one, so that a slow frame is not made slower
+
+    void Set(uint options, bool fresh)
+    {
+        var m = Now; var eye = _f.Now;
+        (_f.WholeW, _f.WholeH) = (WholeW, WholeH);
+        (_f.Frame, _f.Fresh, _f.Options) = (_n, fresh ? 1u : 0, options);
+        (_f.Rays, _f.Count, _f.First, _f.Gather, _f.Most) = (Math.Min(ProbeRays, MostRays), Math.Min((options & 128) != 0 ? ProbesNow / 2 : ProbesNow, MostProbes), _first, GatherRays, Memory);
+        _first = (_first + _f.Count) % Probes;
+        (_f.Steady, _f.SteadyFrom) = ((uint)SteadyLamps, (uint)LevelLampsFrom);
+        _f.Spacing = new(Spacing[0], Spacing[1], Spacing[2], Spacing[3]);
+        for (int g = 0; g < Grids; g++)
+        {
+            float s = Spacing[g];
+            var middle = eye.At + eye.Ahead * (s * 5) + new Vector3(0, s * 3, 0);
+            int[] corner = [(int)MathF.Floor(middle.X / s) - (int)Gx / 2, (int)MathF.Floor(middle.Y / s) - (int)Gy / 2, (int)MathF.Floor(middle.Z / s) - (int)Gz / 2];
+            for (int k = 0; k < 3; k++) { _f.CornerBefore[g * 4 + k] = fresh ? corner[k] : _f.Corner[g * 4 + k]; _f.Corner[g * 4 + k] = corner[k]; }
+        }
+        (_f.SunWay, _f.Haze, _f.SunPower, _f.Stars, _f.MoonWay, _f.MoonPower) = (Vector3.Normalize(m.SunWay), m.Haze, m.SunPower, m.Stars * Math.Clamp((0.02f - m.SunWay.Y) / 0.15f, 0, 1), Vector3.Normalize(m.MoonWay), m.MoonPower);
+        _f.Adapt = m.Adapt; (_f.SureSun, _f.Clouds, _f.Wet, _f.Wind) = (m.SureSun ? 1u : 0, (options & Clouds) != 0 ? m.Clouds : 0, m.Wet, new(m.Wind.X, m.Wind.Z));
+        const float shadeStep = 2048f / 256; _f.ShadeAt = new(MathF.Round(_f.Now.At.X / shadeStep) * shadeStep, MathF.Round(_f.Now.At.Z / shadeStep) * shadeStep);
+        (_f.SkyTint, _f.NightGlow, _f.SunSize, _f.FogThick, _f.FogHeight, _f.FogColour, _f.FogFar) = (m.SkyTint, m.NightGlow, m.SunSize, m.FogThick, m.FogHeight, m.FogColour, m.FogFar);
+        (_f.Bloom, _f.Exposure, _f.ExposeLow, _f.ExposeHigh, _f.GlassGlow, _f.GlassSun, _f.FloorShine) = (m.Bloom, m.Exposure, m.ExposeLow, m.ExposeHigh, m.GlassGlow, m.GlassSun, m.FloorShine);
+        (_f.Tint, _f.ShadowTint, _f.Contrast, _f.Saturation) = (m.Tint, m.ShadowTint, m.Contrast, m.Saturation);
+
+        var sky = (m.SunWay, m.MoonWay, m.SunPower, m.MoonPower, m.SkyTint, m.NightGlow, m.Haze, m.Clouds);
+        if (_sky != sky) { _skyOld = _sky.Haze != sky.Haze ? 2 : 1; _sky = sky; }
+        if ((options & Glass) != 0) Glasses(eye, m.Shining().way, fresh);
+    }
+
+    // The pictures of coloured sun follow the camera in wide steps and the sun as it goes. Each is made a band a frame beside the one in use, for a million rays
+    // at once would be seen as a jerk; only a jump of the camera or the sun has it made at once.
+    // A turn never does: until the new picture is there, the wide one stands in for the near one, and it still reaches 58 m behind the back.
+    void Glasses(in Eye eye, Vector3 sun, bool fresh)
+    {
+        _glassDone = -1;
+        if (_glassMap >= 0 && _glassBand == GlassBands) { _glassDone = _glassMap; _glassShows[_glassMap] = _glassNext[_glassMap]; _glassMap = -1; }
+        for (int k = 1; k <= 2; k++)
+        {
+            int i = (_glassDone + k) & 1;           // the other one first
+            float r = i == 0 ? 22 : 90, step = r / 8;
+            var (right, up) = Across(sun);
+            var c = eye.At + eye.Ahead * (r * (i == 0 ? 0.7f : 0.35f));
+            var want = (sun, at: new Vector3(MathF.Round(Vector3.Dot(c, right) / step) * step, MathF.Round(Vector3.Dot(c, up) / step) * step, 0));
+            var here = new Vector3(Vector3.Dot(eye.At, right), Vector3.Dot(eye.At, up), 0);
+            _glassNow[i] = fresh || Vector3.Dot(_glassShows[i].sun, sun) < 0.9998f || Vector3.Distance(_glassShows[i].at, here) > r;
+            if (_glassNow[i]) { _glassShows[i] = _glassNext[i] = want; if (_glassMap == i) _glassMap = -1; if (_glassDone == i) _glassDone = -1; }
+            else if (_glassMap < 0 && _glassShows[i] != want) (_glassMap, _glassNext[i], _glassBand) = (i, want, 0);
+        }
+        ((_f.GlassX0, _f.GlassY0), (_f.GlassX1, _f.GlassY1)) = (Edges(0, _glassShows[0]), Edges(1, _glassShows[1]));
+        ((_f.GlassNextX0, _f.GlassNextY0), (_f.GlassNextX1, _f.GlassNextY1)) = (Edges(0, _glassNext[0]), Edges(1, _glassNext[1]));
+        static (Vector3 right, Vector3 up) Across(Vector3 sun) { var right = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, -sun)); return (right, Vector3.Cross(-sun, right)); }
+        static (Vector4, Vector4) Edges(int i, (Vector3 sun, Vector3 at) of)
+        {
+            if (of.sun == default) return default;
+            float r = i == 0 ? 22 : 90; var (right, up) = Across(of.sun);
+            return (new(right / r, -of.at.X / r), new(up / r, -of.at.Y / r));
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)] struct Push { public ulong Frame; public uint A, B; }
+
+    /// <summary>Everything from the triangle numbers to the finished picture; between, whatever glows by itself is drawn into the light.</summary>
+    public void Draw(CommandBuffer c, ulong frame, uint options, bool fresh, Action sparks, Buffer many = default, ulong at = 0)
+    {
+        var pool = _times[_n % (uint)_times.Length];
+        if (_asked[_n % (uint)_times.Length]) Read(pool);
+        _asked[_n % (uint)_times.Length] = true;
+        _vk.ResetQueryPool(_g.Device, pool, 0, (uint)Steps.Length + 1);
+        uint stamp = 0;
+        void Stamp() => _vk.CmdWriteTimestamp2(c, PipelineStageFlags2.AllCommandsBit, pool, stamp++);
+        void Run(string step, uint a, uint x, uint y = 1, uint b = 0, bool wait = true)
+        {
+            _vk.CmdBindPipeline(c, PipelineBindPoint.Compute, _steps[step]);
+            var p = new Push { Frame = frame, A = a, B = b };
+            _vk.CmdPushConstants(c, _layout, ShaderStageFlags.All, 0, 16, &p);
+            _vk.CmdDispatch(c, x, y, 1);
+            if (wait) _g.Wait(c);
+        }
+        if (!_anyGlass) options &= ~Glass;
+        Set(options, fresh);
+        _pace += (Math.Clamp(_f.Now.Time - _paceTime, 0, 1 / 30f) - _pace) * 0.05f; _paceTime = _f.Now.Time;
+        uint slower = (uint)(Math.Clamp(MathF.Sqrt(_pace * 240), 1, 2.5f) * 1000);      // what is gathered over frames settles in about the same time at any FPS
+        fixed (FineFrame* f = &_f) _vk.CmdUpdateBuffer(c, _frame.Buffer, 0, (ulong)sizeof(FineFrame), f);
+        _g.Wait(c);
+        var set = _set;
+        _vk.CmdBindDescriptorSets(c, PipelineBindPoint.Compute, _layout, 1, 1, &set, 0, null);
+        Rays.Coming?.Frame(c, (uint)_times.Length, (options & Bodies) != 0 ? Rays.Bodies : null, _f.Now.At, n => Run("raybodies", 0, n));
+        uint W8 = (W + 7) / 8, H8 = (H + 7) / 8, Hw8 = (HalfW + 7) / 8, Hh8 = (HalfH + 7) / 8;
+        Stamp();
+        Run(_f.Wet > 0 ? "surface with rays" : "surface", 0, W8, H8); Stamp();
+        if (_skyOld == 2) { Run("sky", 0, 32, 8); Run("sky", 1, 4, 4); }
+        if (_skyOld > 0) { Run("sky", 2, 32, 16); Run("sky", 3, 1); }
+        if (_f.Clouds > 0)
+        {
+            if (!_lumps) { for (uint z = 0; z < Lumps; z++) Run("clouds", 0, Lumps / 8, Lumps / 8, z, z == Lumps - 1); _lumps = true; }
+            // a slow sunset goes along with the pieces redone each frame; only a jump needs the whole sky at once
+            bool all = Vector3.Dot(Vector3.Normalize(Now.SunWay), _cloudSun) < 0.9994f || MathF.Abs(Now.Clouds - _cloudy) > 0.1f;
+            (_cloudSun, _cloudy) = (Vector3.Normalize(Now.SunWay), Now.Clouds);
+            // spread evenly, so that no frame is slower than the others
+            if (all) Run("clouds", 2, 32, 32, 0, false); else Run("clouds", 2, 32, 2, _n % 16 * 16, false);
+            // the first whole look tells how much light the sky with clouds gives, which the next ones then use
+            if (all) { Run("clouds", 1, Dome / 8, Dome / 8, 1024); Run("sky", 3, 1); Run("clouds", 1, Dome / 8, Dome / 8, 1024); Run("clouds", 1, Dome / 8, Dome / 8, 1025); }
+            else
+            {
+                // a round takes about two seconds at any FPS, or drifting edges would look combed
+                for (int i = Math.Clamp((int)MathF.Round(_pace * 240), 1, 4); i > 0; i--) Run("clouds", 1, Dome / 64, (Dome + 511) / 512, _slice++ % 512, i == 1);
+            }
+            if (all || _n % 128 == 0) Run("sky", 3, 1);      // the average, now with clouds
+        }
+        _skyOld = 0;
+        if ((options & Glass) != 0)
+        {
+            void Show(int i) { var part = new ImageSubresourceLayers(ImageAspectFlags.ColorBit, 0, 0, 1); var copy = new ImageCopy(part, default, part, default, new(GlassSize, GlassSize, 1)); _vk.CmdCopyImage(c, _glassNew[i].Image, ImageLayout.General, _glass[i].Image, ImageLayout.General, 1, &copy); _g.Wait(c); }
+            if (_glassDone >= 0) Show(_glassDone);
+            for (int i = 0; i < 2; i++) if (_glassNow[i]) { Run("glassmap", (uint)i, GlassSize / 8, GlassSize / 8); Show(i); }
+            if (_glassMap >= 0) Run("glassmap", (uint)_glassMap, GlassSize / 8, GlassSize / 8 / GlassBands, _glassBand++ * (GlassSize / GlassBands));
+        }
+        Stamp();
+        if ((options & Truth) != 0) { for (int i = 0; i < 5; i++) Stamp(); Run("truth", TruthStep, (W8 + TruthStep - 1) / TruthStep, (H8 + TruthStep - 1) / TruthStep); sparks(); _vk.CmdBindDescriptorSets(c, PipelineBindPoint.Compute, _layout, 1, 1, &set, 0, null); Stamp(); End(); return; }
+        Run("probetrace", 0, (_f.Count * _f.Rays + 63) / 64);
+        for (uint b = 0; b < 3; b++) Run("probeblend", 0, 64, (_f.Count + 63) / 64, b);
+        Stamp();
+        Run("gather", 0, Hw8, Hh8); Stamp();
+        Run("remember", 0, Hw8, Hh8);
+        uint near = (options & Bodies) != 0 ? Rays.Bodies?.Count ?? 0 : 0;
+        if (near + _nearBefore > 0) Run("underbody", 0, Hw8, Hh8, near, false);
+        _nearBefore = near;
+        for (uint a = 0; a < 3; a++) if (a != 1 || (options & 128) == 0) Run("soften", a, Hw8, Hh8);
+        Stamp();
+        if ((options & Fog) != 0) { Run("fog", 0, (FogX + 7) / 8, (FogY + 7) / 8, slower); Run("fog", 1, (FogX + 7) / 8, (FogY + 7) / 8); }
+        Stamp();
+        Run(_f.SureSun != 0 || Flashes ? "light with rays" : "light", 0, W8, H8);
+        if ((options & Fog) != 0 && many.Handle != 0)
+        {
+            _vk.CmdBindPipeline(c, PipelineBindPoint.Compute, _steps["smoke"]);
+            var p = new Push { Frame = frame };
+            _vk.CmdPushConstants(c, _layout, ShaderStageFlags.All, 0, 16, &p);
+            _vk.CmdDispatchIndirect(c, many, at);
+            _g.Wait(c);
+        }
+        sparks();
+        _vk.CmdBindDescriptorSets(c, PipelineBindPoint.Compute, _layout, 1, 1, &set, 0, null);
+        Stamp();
+        Run("steady", 0, (WholeW + 7) / 8, (WholeH + 7) / 8, slower); Stamp();
+        End();
+
+        void End()
+        {
+        for (uint a = 0; a < 11; a++) { int l = a < 6 ? (int)a : 10 - (int)a; Run("glow", a, ((WholeW >> l + 2) + 7) / 8, ((WholeH >> l + 2) + 7) / 8); }
+        Run("glow", 11, 1);
+        Run("finish", 0, (WholeW + 7) / 8, (WholeH + 7) / 8);
+        Stamp();
+        _n++;
+        }
+    }
+
+    /// <summary>The finished light before the film curve, four numbers a pixel.</summary>
+    public Half[] Light()
+    {
+        var picture = _smooth[(_n - 1) & 1];
+        var to = _g.Room(W * H * 8, true);
+        _g.Once(c => { var copy = new BufferImageCopy { ImageSubresource = new(ImageAspectFlags.ColorBit, 0, 0, 1), ImageExtent = new(W, H, 1) }; _vk.CmdCopyImageToBuffer(c, picture.Image, ImageLayout.General, to.Buffer, 1, &copy); });
+        var all = new Half[W * H * 4];
+        new Span<Half>((void*)to.Mapped, all.Length).CopyTo(all);
+        _g.Free(to);
+        return all;
+    }
+
+    void Read(QueryPool pool)
+    {
+        var t = stackalloc ulong[Steps.Length + 1];
+        if (_vk.GetQueryPoolResults(_g.Device, pool, 0, (uint)Steps.Length + 1, (nuint)((Steps.Length + 1) * 8), t, 8, QueryResultFlags.Result64Bit) != Result.Success) return;
+        for (int i = 0; i < Steps.Length; i++) { double now = (t[i + 1] - t[i]) * (double)_g.TickMs; Taken[i] = Taken[i] == 0 ? now : Taken[i] + (now - Taken[i]) * 0.02; _sum[i] += now; _last[i] = now; }
+        _summed++; _slow?.Add(_last);
+    }
+}

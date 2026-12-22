@@ -1,0 +1,252 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#extension GL_EXT_texture_shadow_lod : require
+#include "common.glsl"
+// Colours each pixel once, from the triangle it shows: the nave's stone as BakedStone.shader does it, characters as URP's Lit does.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 5, rgba8) uniform writeonly image2D picture;
+layout(set = 0, binding = 11, rgba16f) uniform writeonly image2D light;
+#include "tone.glsl"
+#include "corners.glsl"
+#include "building.glsl"
+#include "made.glsl"
+// 1 sun, 2 lamps, 4 corner shading, 8 leave the tone curve to tone.comp, 16 the style street (town.glsl), which always has sun and lamps.
+// 32 there are finished buildings, 64 things from the bake, 128 the player's own hands, 256 the nave's stone, 512 pieces with carved maps: what a scene can't show is left out, for a program that could do everything is slower at each (Scene.Surfaces)
+layout(constant_id = 0) const uint LIGHTS = 0;
+const uint PLAIN = 0, STONE = 1, POLISHED = 2, CLOTHED = 3, BARE = 4, CARVED = 5, PAINTED = 6, MASONRY = 7, WINDOW = 8;
+const float LIGHT_MAX = 12;
+
+// ---- light
+
+// one number a texel of a tent seven texels wide, summed over eight texels and read in pairs
+float Tent(float x) { x = clamp(x / 3.5, -1, 1); return 0.5 + x - 0.5 * x * abs(x); }
+// face: the triangle's own facing
+float Shadow(vec3 world, vec3 face)
+{
+    uint k = MAPS;
+    for (uint i = 0; i < MAPS; i++) { vec3 d = world - f.cascades[i].sphere.xyz; if (dot(d, d) < f.cascades[i].sphere.w) { k = i; break; } }
+    if (k == MAPS) return 1;
+    Cascade s = f.cascades[k];
+    float size = float(textureSize(sunMap, 0).x);
+    vec3 c = Move(s.x, s.y, s.z, world + face * (f.shadowLift * 2 / (size * s.perMetre)));
+    vec2 p = (c.xy * 0.5 + 0.5) * size, first = floor(p - 3.5), w[4], at[4];
+    for (int i = 0; i < 4; i++)
+    {
+        vec2 e = first + float(i * 2) - p;
+        vec2 w0 = vec2(Tent(e.x + 1) - Tent(e.x), Tent(e.y + 1) - Tent(e.y)), w1 = vec2(Tent(e.x + 2) - Tent(e.x + 1), Tent(e.y + 2) - Tent(e.y + 1));
+        w[i] = w0 + w1;
+        at[i] = (first + float(i * 2) + 0.5 + w1 / max(w[i], vec2(1e-6))) / size;
+    }
+    float lit = 0;
+    for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) lit += w[x].x * w[y].y * textureLod(sunMap, vec4(at[x].x, at[y].y, k, c.z), 0);
+    return lit;
+}
+
+float Fade(float d2, float range, float closest) { float q = d2 / (range * range); q = clamp(1 - q * q, 0, 1); return q * q / max(d2, max(closest, 1e-4)); }
+
+// what metal mirrors (NaveBuilder.Surroundings), softer the rougher it is
+vec3 Around(vec3 d, float rough)
+{
+    float blur = rough * (1.7 - 0.7 * rough) * 0.5;
+    vec3 stone = mix(vec3(0.12, 0.10, 0.08), vec3(0.34, 0.31, 0.26), clamp((mix(d.y, 0, blur * 0.5) + 0.5) / 0.9, 0, 1));
+    float tall = sqrt(0.04 + blur * blur * 0.5), t = (d.y - 0.42) / tall;
+    float window = smoothstep(0.55 - blur * 0.5, 0.8 + blur * 0.5, abs(d.x)) * exp(-t * t) * 0.2 / tall;
+    return stone + vec3(1.7, 1.6, 1.45) * window;
+}
+
+struct Surface { vec3 diffuse, spec; float rough, r2; };
+vec3 Direct(Surface s, vec3 n, vec3 v, vec3 l)
+{
+    vec3 h = normalize(l + v);
+    float nh = max(dot(n, h), 0), lh = max(dot(l, h), 0), q = nh * nh * (s.r2 - 1) + 1.00001;
+    return (s.diffuse + s.spec * (s.r2 / (q * q * max(0.1, lh * lh) * (s.rough * 4 + 2)))) * max(dot(n, l), 0);
+}
+
+#define FIRES(way, far) TownFires(f.now.eye, way, far, f.now.time)
+// one pixel that is no number would become a white square a third of the picture wide: the glow spreads it
+void Put(ivec2 p, vec3 c) { c = min(mix(c, vec3(0), isnan(c)), vec3(60000)); if ((LIGHTS & 8) != 0) imageStore(light, p, vec4(c, 1)); else imageStore(picture, p, vec4(Tone(c), 1)); }
+
+#include "town.glsl"
+
+vec3 Hue(uint n) { n = (n ^ 61u ^ n >> 16) * 9u; n = (n ^ n >> 4) * 0x27d4eb2du; n ^= n >> 15; return vec3(n & 255, n >> 8 & 255, n >> 16 & 255) / 255; }
+
+// The sun on hands and weapons. Whether it reaches the player at all is asked over their head, or their own body, which only throws a shadow,
+// would always shade them. What they do to each other is looked up in the picture itself.
+float OwnShadow(vec3 place, vec3 face)
+{
+    float lit = Shadow(f.now.eye + vec3(0, 0.6, 0), vec3(0));
+    return lit <= 0 ? 0 : lit * OwnSun(place, face, fract(52.9829189 * fract(dot(vec2(gl_GlobalInvocationID.xy), vec2(0.06711056, 0.00583715)))));
+}
+
+void main()
+{
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(p, ivec2(f.size)))) return;
+    uint id = texelFetch(hardIds, p, 0).x;
+    if (id == NONE) { if ((LIGHTS & 16) != 0) { vec3 way = normalize(Ray(vec2(p))); Put(p, TownSky(way, 2 / (f.now.fy * float(f.size.y))) + FIRES(way, 1e5)); } else Put(p, f.clear); return; }
+    vec2 step1 = 2 / vec2(f.size);
+    vec3 across = f.now.right / f.now.fx, down = -f.now.up / f.now.fy, ray = Ray(vec2(p));
+
+    uvec2 pair = f.visible.v[id >> 7];
+    uint triangle = f.clusters.v[pair.y].triangles + (id & 127u);
+    Object o = f.objects.v[pair.x];
+    uvec3 t = f.triangles.v[triangle];
+    if (f.showMode == 1) { imageStore(picture, p, vec4(Hue(triangle), 1)); return; }
+    if (f.showMode == 2) { imageStore(picture, p, vec4(Hue(pair.y * 31 + pair.x), 1)); return; }
+
+    bool own = (LIGHTS & 128) != 0 && (o.flags & OWN_VIEW) != 0;
+    vec3 at[3], n[3], real[3]; vec2 uv[3];
+    for (int i = 0; i < 3; i++)
+    {
+        Vertex v = f.vertices.v[t[i]];
+        at[i] = v.at; n[i] = Unpack(v.normal); uv[i] = v.uv;
+        Skinned(o, t[i], at[i], n[i]);
+        real[i] = at[i];
+        at[i] = Move(o.x, o.y, o.z, at[i]) - f.now.eye;
+    }
+    // where the pixel's ray, and its neighbours' rays, meet the triangle
+    vec3 c0 = cross(at[1], at[2]), c1 = cross(at[2], at[0]), c2 = cross(at[0], at[1]);
+    vec3 w = vec3(dot(ray, c0), dot(ray, c1), dot(ray, c2));
+    vec3 wx = w + step1.x * vec3(dot(across, c0), dot(across, c1), dot(across, c2)), wy = w + step1.y * vec3(dot(down, c0), dot(down, c1), dot(down, c2));
+    w /= w.x + w.y + w.z; wx /= wx.x + wx.y + wx.z; wy /= wy.x + wy.y + wy.z;
+    vec2 u = uv[0] * w.x + uv[1] * w.y + uv[2] * w.z;
+    vec2 ux = uv[0] * wx.x + uv[1] * wx.y + uv[2] * wx.z - u, uy = uv[0] * wy.x + uv[1] * wy.y + uv[2] * wy.z - u;
+    vec3 place = at[0] * w.x + at[1] * w.y + at[2] * w.z, eye = normalize(-place), world = place + f.now.eye;
+    vec3 normal = n[0] * w.x + n[1] * w.y + n[2] * w.z;
+    if (own)
+    {
+        // hands and weapons: drawn small and close, lit where and as large as they are; before the squeeze they are in the eye's own axes
+        for (int i = 0; i < 3; i++) at[i] = f.now.right * real[i].x + f.now.up * real[i].y + f.now.ahead * real[i].z;
+        place = at[0] * w.x + at[1] * w.y + at[2] * w.z; eye = normalize(-place); world = place + f.now.eye;
+    }
+
+    vec3 face = normalize(cross(at[1] - at[0], at[2] - at[0]));
+    bool behind = dot(face, place) > 0;
+    if (behind) face = -face;
+
+    Material m = f.materials.v[o.material];
+    if (behind && (m.pad1 & SHEET) != 0 && m.kind != MADE_FOLIAGE) normal = -normal;        // leaves keep the crown's own roundness
+    if ((LIGHTS & 16) != 0 && m.kind >= TOWN)
+    {
+        vec4 k0 = unpackUnorm4x8(Uints(f.what).v[t.x]), k1 = unpackUnorm4x8(Uints(f.what).v[t.y]), k2 = unpackUnorm4x8(Uints(f.what).v[t.z]);
+        Dab s = Dab(world, normalize(Turn(o.x, o.y, o.z, normal)), face, eye, at[0] * wx.x + at[1] * wx.y + at[2] * wx.z - place, at[0] * wy.x + at[1] * wy.y + at[2] * wy.z - place, u, ux, uy, vec3(k0.x * w.x + k1.x * w.y + k2.x * w.z, k0.yz));
+        uint tile = (uint(p.y) / TILE * ((f.size.x + TILE - 1) / TILE) + uint(p.x) / TILE) * LAMP_WORDS;
+        Put(p, TownColour(p, o, m, s, tile, (f.lampCount + 31) / 32, (LIGHTS & 4) != 0 ? Corners(p) : 1) + FIRES(-eye, length(place)));
+        return;
+    }
+    if ((LIGHTS & 32) != 0 && (m.kind == MASONRY || m.kind == WINDOW))
+    {
+        Spot s;
+        vec3 local[3];
+        for (int i = 0; i < 3; i++) local[i] = f.vertices.v[t[i]].at;
+        s.at = local[0] * w.x + local[1] * w.y + local[2] * w.z;
+        s.atX = local[0] * wx.x + local[1] * wx.y + local[2] * wx.z - s.at; s.atY = local[0] * wy.x + local[1] * wy.y + local[2] * wy.z - s.at;
+        s.world = world; s.worldX = at[0] * wx.x + at[1] * wx.y + at[2] * wx.z - place; s.worldY = at[0] * wy.x + at[1] * wy.y + at[2] * wy.z - place;
+        s.turn = mat3(cross(o.y.xyz, o.z.xyz), cross(o.z.xyz, o.x.xyz), cross(o.x.xyz, o.y.xyz));
+        if (determinant(s.turn) < 0) s.turn = -s.turn;       // a mirrored piece
+        s.eye = eye; s.normal = normalize(normal); s.turned = normalize(s.normal * s.turn);
+        s.uv = u; s.uvX = ux; s.uvY = uy;
+        Corner c0 = f.building.corners.v[t.x];
+        s.what = vec4(c0.what) / 255.0; s.halfSlab = unpackHalf2x16(c0.halfSlab);
+        s.corners = (LIGHTS & 4) != 0 ? Corners(p) : 1;
+        s.sun = (LIGHTS & 1) != 0 && dot(s.turned, f.sun) > -0.2 ? mix(Shadow(world, face), 1, clamp((dot(place, place) - f.shadowFade) / f.shadowFadeOver, 0, 1)) : 0;
+        Put(p, m.kind == WINDOW ? Window(s, m) : LitByAir(s, Masonry(s, m), m));
+        return;
+    }
+    vec3 albedo = m.colour.rgb;
+    if (m.map != NONE) albedo *= textureGrad(maps[nonuniformEXT(m.map)], u, ux, uy).rgb;
+    float ao = (LIGHTS & 4) != 0 ? Corners(p) : 1;
+    uint near = (uint(p.y) / TILE * ((f.size.x + TILE - 1) / TILE) + uint(p.x) / TILE) * LAMP_WORDS, here = LampsNear(world), words = (LIGHTS & 2) != 0 ? (f.lampCount + 31) / 32 : 0;
+    vec3 colour;
+    if ((LIGHTS & 256) != 0 && (m.kind == STONE || m.kind == POLISHED))
+    {
+        vec3 l = textureGrad(maps[nonuniformEXT(m.extra)], u, ux, uy).rgb, light = l * l * LIGHT_MAX;
+        vec3 facing = vec3(0);
+        if ((LIGHTS & 3) != 0 || m.kind == POLISHED) facing = normalize(Turn(o.x, o.y, o.z, textureGrad(maps[nonuniformEXT(m.facing)], u, ux, uy).xyz * 2 - 1));
+        if ((LIGHTS & 1) != 0) { float nl = dot(facing, f.sun); if (nl > 0) light += f.sunColour * (nl * Shadow(world, vec3(0))); }
+        for (uint k = 0; k < words; k++)
+            for (uint bits = f.tiles.v[near + k] & f.lampCells.v[here + k]; bits != 0; bits &= bits - 1)
+            {
+                Lamp a = f.lamps.v[k * 32 + findLSB(bits)];
+                vec3 d = a.at - world; float d2 = dot(d, d);
+                light += a.colour * (Fade(d2, a.range, a.closest) * clamp(dot(facing, d) * inversesqrt(d2), 0, 1));
+            }
+        light *= mix(1, ao, 0.6);
+        colour = albedo * light;
+        if (m.kind == POLISHED)
+        {
+            // the tall windows stand on both sides of the nave: a shaft mirrors them as thin bright lines
+            vec3 r = reflect(-eye, facing);
+            float nv = dot(facing, eye), edge = (0.04 + 0.96 * pow(1 - clamp(nv, 0, 1), 5)) * clamp(nv * 5, 0, 1);
+            colour += edge * light * (1 + 24 * pow(abs(r.x), 24));
+        }
+    }
+    else
+    {
+        // directions turn by the inverse transpose when the object is stretched: the rows' cross products
+        mat3 turn = mat3(cross(o.y.xyz, o.z.xyz), cross(o.z.xyz, o.x.xyz), cross(o.x.xyz, o.y.xyz));
+        if ((LIGHTS & 512) != 0 && m.kind == CARVED) normal = textureGrad(maps[nonuniformEXT(m.facing)], u, ux, uy).xyz * 2 - 1;       // in the piece's own axes
+        normal = own ? normalize(f.now.right * normal.x + f.now.up * normal.y + f.now.ahead * normal.z) : normalize(normal * turn);
+        if (m.kind == CLOTHED)
+        {
+            vec3 facing = textureGrad(maps[nonuniformEXT(m.facing)], u, ux, uy).xyz * 2 - 1;
+            // the way the texture's u runs over this triangle
+            vec3 e1 = at[1] - at[0], e2 = at[2] - at[0];
+            vec2 d1 = uv[1] - uv[0], d2 = uv[2] - uv[0];
+            float det = d1.x * d2.y - d1.y * d2.x;
+            vec3 tangent = (e1 * d2.y - e2 * d1.y) * (det < 0 ? -1 : 1), other = (e2 * d1.x - e1 * d2.x) * (det < 0 ? -1 : 1);
+            tangent -= normal * dot(normal, tangent);
+            if (dot(tangent, tangent) > 1e-20)
+            {
+                tangent = normalize(tangent);
+                vec3 bi = cross(normal, tangent);
+                if (dot(bi, other) > 0) bi = -bi;      // v runs down the picture, the facing map's y runs up
+                normal = normalize(tangent * facing.x + bi * facing.y + normal * max(facing.z, 0.05));
+            }
+        }
+        float metal = 0, open = 1, smoothness = m.smoothness;
+        if (m.kind == PAINTED)
+        {
+            // a body far away: colour and masks are kept in its corners, as whole numbers in place of a spot on the maps
+            vec3 c = vec3(0), k = vec3(0);
+            for (int i = 0; i < 3; i++) { uvec2 q = uvec2(uv[i]); c += w[i] * vec3(q.x & 255, q.x >> 8 & 255, q.x >> 16 & 255); k += w[i] * vec3(q.y & 255, q.y >> 8 & 255, q.y >> 16 & 255); }
+            c /= 255; k /= 255;
+            albedo = mix(c / 12.92, pow((max(c, vec3(0)) + 0.055) / 1.055, vec3(2.4)), greaterThan(c, vec3(0.04045)));
+            metal = k.x; open = k.y; smoothness = k.z;
+        }
+        if (m.extra != NONE) { vec4 k = textureGrad(maps[nonuniformEXT(m.extra)], u, ux, uy); metal = k.r; open = k.g; smoothness = k.a; }
+        vec3 glow = vec3(0);
+        if ((LIGHTS & 64) != 0 && m.kind >= MADE) { float rough; MadeSeen(o.material, p, ux, uy); MadeSurface(m, t, w, at, uv, u, ux, uy, albedo, normal, rough, metal, open, glow); smoothness = 1 - rough; }
+        Surface s;
+        float soft = 1 - smoothness;
+        s.diffuse = albedo * (0.96 * (1 - metal)); s.spec = mix(vec3(0.04), albedo, metal); s.rough = max(soft * soft, 0.0078125); s.r2 = s.rough * s.rough;
+        float grazing = clamp(smoothness + 0.04 + 0.96 * metal, 0, 1), edge = 1 - clamp(dot(normal, eye), 0, 1); edge *= edge; edge *= edge;
+        // in the style street what is not painted by it stands in the same air: its sky from above, its stone from below, its houses in a mirror
+        if ((LIGHTS & 16) != 0) colour = (s.diffuse * TownAround(normal) + TownMirror(reflect(-eye, normal), soft) / (s.r2 + 1) * mix(s.spec, vec3(grazing), edge)) * min(open, ao);
+        else colour = (s.diffuse * f.ambient + mix(f.ambient, Around(reflect(-eye, normal), soft), clamp(dot(f.ambient, vec3(4)) - 0.5, 0, 1)) / (s.r2 + 1) * mix(s.spec, vec3(grazing), edge)) * min(open, ao);
+        float some = mix(1, ao, 0.25);
+        vec3 direct = vec3(0);
+        if ((LIGHTS & 1) != 0) { float lit = dot(normal, f.sun) > 0 ? own ? OwnShadow(place, face) : mix(Shadow(world, face), 1, clamp((dot(place, place) - f.shadowFade) / f.shadowFadeOver, 0, 1)) : 0;
+            if (lit > 0) direct += f.sunColour * lit * Direct(s, normal, eye, f.sun); }
+        direct += f.fillColour * Direct(s, normal, eye, f.fill);
+        for (uint k = 0; k < words; k++)
+            for (uint bits = f.tiles.v[near + k] & f.lampCells.v[here + k]; bits != 0; bits &= bits - 1)
+            {
+                Lamp a = f.lamps.v[k * 32 + findLSB(bits)];
+                vec3 d = a.at - world; float d2 = dot(d, d);
+                direct += a.colour * Fade(d2, a.range, a.closest) * Direct(s, normal, eye, d * inversesqrt(d2));
+            }
+        if ((LIGHTS & 2) != 0) direct += s.diffuse * FarLamps(world, normal);
+        // the street's sun and moon are strong enough for paint, which mirrors nothing: a rifle's flat side turned to them would be white from end to end
+        if ((LIGHTS & 16) != 0) { vec2 bear = own ? vec2(0.15, 0.2) : vec2(0.6, 0.6); float most = max(direct.r, max(direct.g, direct.b)), over = most - bear.x; if (over > 0) direct *= (bear.x + over / (1 + over / bear.y)) / most; }
+        colour += direct * some + glow;
+        // somebody in the street stands out from the house fronts behind: more of the sky, and a narrow bright edge that grows with the way
+        if ((LIGHTS & 16) != 0 && !own && m.kind != BARE)
+        {
+            colour += TownApart(s.diffuse, normal, eye, length(place));
+        }
+        if (m.kind == BARE) colour = albedo;        // glows by itself
+    }
+    if ((LIGHTS & 16) != 0) colour = TownFog(colour, world);
+    Put(p, colour);
+}

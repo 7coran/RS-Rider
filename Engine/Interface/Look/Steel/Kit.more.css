@@ -1,0 +1,6 @@
+/* a bar over the game: dark steel, both ends leaning the way everything of this look leans */
+.lean > .bar-clip { lean: 20deg; border-radius: 0; background-color: rgba(13, 10, 11, 0.88); }
+.lean > .bar-clip > .bar-trail, .lean > .bar-clip > .bar-fill, .lean > .bar-clip > .bar-won { lean: 20deg; }
+.lean > .bar-clip > .bar-fill > .bar-shine { lean: 20deg; background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0) 48%, rgba(0, 0, 0, 0.20)); }
+.lean > .bar-clip > .bar-fill > .bar-edge { display: none; }
+.lean > .bar-rim { lean: 20deg; left: -2px; top: -2px; right: -2px; bottom: -2px; border-width: 2px; border-color: #3A3330; border-top-color: #A08F78; border-radius: 0; box-shadow: 0 2px 7px 0 rgba(0, 0, 0, 0.62); }

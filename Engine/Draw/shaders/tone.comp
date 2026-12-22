@@ -1,0 +1,13 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+#include "tone.glsl"
+// Linear light to the finished picture, after the sparks and smoke.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 5, rgba8) uniform writeonly image2D picture;
+layout(set = 0, binding = 11, rgba16f) uniform readonly image2D light;
+void main()
+{
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (all(lessThan(p, ivec2(f.size)))) imageStore(picture, p, vec4(Tone(imageLoad(light, p).rgb), 1));
+}

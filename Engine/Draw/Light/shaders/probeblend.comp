@@ -1,0 +1,76 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "fine.glsl"
+// b = 0: light, 1: distances, 2: where each probe stands and whether it is any use. One work group a probe.
+layout(local_size_x = 16, local_size_y = 16) in;
+vec3 Way(uint i, uint n, uint turn)
+{
+    float t = (float(i) + 0.5) / float(n), y = 1 - 2 * t, r = sqrt(max(1 - y * y, 0)), a = float(i) * 2.39996323;
+    vec3 d = vec3(r * cos(a), y, r * sin(a));
+    uint s = turn * 7919 + 17; vec3 u = vec3(Unit(s), Unit(s), Unit(s));
+    vec4 q = vec4(sqrt(1 - u.x) * vec2(sin(2 * PI * u.y), cos(2 * PI * u.y)), sqrt(u.x) * vec2(sin(2 * PI * u.z), cos(2 * PI * u.z)));
+    return d + 2 * cross(q.xyz, cross(q.xyz, d) + q.w * d);
+}
+// every texel weighs every ray: read and turned once for all of them
+shared vec4 rays_[64]; shared vec3 ways[64];
+// the border repeats the texels across the fold, so that reading between texels works
+ivec2 Fold(ivec2 p, int side)
+{
+    int m = side - 2; ivec2 q = p - 1;
+    if (q.x < 0 || q.x >= m) { q.x = q.x < 0 ? 0 : m - 1; q.y = m - 1 - q.y; }
+    if (q.y < 0 || q.y >= m) { q.y = q.y < 0 ? 0 : m - 1; q.x = m - 1 - q.x; }
+    return clamp(q, ivec2(0), ivec2(m - 1));
+}
+void main()
+{
+    uint k = gl_WorkGroupID.y * 64 + gl_WorkGroupID.x;
+    if (gl_WorkGroupID.y * 64 + gl_WorkGroupID.x >= g.count) return;
+    uint per = uint(GRID.x * GRID.y * GRID.z), index = (g.first + k) % (per * GRIDS), at = k * g.rays;
+    int grid = int(index / per);
+    vec4 state = g.probeStates.v[index];
+    uint in_ = index % per;
+    ivec3 c = ivec3(in_ % GRID.x, in_ / uint(GRID.x * GRID.z), in_ / GRID.x % GRID.z), base = g.corner[grid].xyz, cell = base + Wrap3(c - base), old = g.cornerBefore[grid].xyz;
+    bool fresh = g.fresh != 0 || state.w < 0.5 || cell != old + Wrap3(c - old);
+    uint j = gl_LocalInvocationIndex;
+    if (j < g.rays) { rays_[j] = g.probeRays.v[at + j]; ways[j] = Way(j, g.rays, g.frame); }
+    barrier();
+    if (b == 2)
+    {
+        if (gl_LocalInvocationIndex != 0) return;
+        float gap = g.spacing[grid], near = 1e9, nearBack = 1e9; vec3 wayNear = vec3(0), wayBack = vec3(0), open = vec3(0); float backs = 0;
+        for (uint i = 0; i < g.rays; i++)
+        {
+            float d = rays_[i].w; vec3 way = ways[i];
+            if (d < 0) { backs++; if (-d < nearBack) { nearBack = -d; wayBack = way; } } else if (d < near) { near = d; wayNear = way; }
+        }
+        vec3 move = state.xyz;
+        float inside = backs / float(g.rays);
+        if (inside > 0.25 && nearBack < gap * 0.6) move += wayBack * (nearBack + gap * 0.08);       // out through the closest wall
+        else if (near < gap * 0.12) move -= wayNear * (gap * 0.12 - near);
+        move = clamp(move, vec3(-0.45 * gap), vec3(0.45 * gap));
+        g.probeStates.v[index] = vec4(move, inside > 0.25 ? 0 : 1);
+        return;
+    }
+    int side = b == 0 ? LIT : FAR;
+    ivec2 p = ivec2(gl_LocalInvocationID.xy);
+    if (p.x >= side || p.y >= side) return;
+    vec3 face = UnOcta((vec2(Fold(p, side)) + 0.5) / float(side - 2) * 2 - 1);
+    vec3 sum = vec3(0); float all_ = 0;
+    float most = g.spacing[grid] * 2;
+    for (uint i = 0; i < g.rays; i++)
+    {
+        vec4 r = rays_[i];
+        float w = max(dot(face, ways[i]), 0);
+        if (w <= (b == 0 ? 0 : 0.8)) continue;
+        if (b == 0) { if (r.w < 0) continue; sum += min(r.rgb, vec3(60)) * w; }
+        else { w = pow(w, 50); float d = min(abs(r.w) * (r.w < 0 ? 0.2 : 1), most); sum.xy += vec2(d, d * d) * w; }
+        all_ += w;
+    }
+    ivec2 spot = ProbeSpot(int(index)) * side + p;
+    if (all_ < 1e-6) { if (fresh) imageStore(paper[b == 0 ? S_PROBE_LIT : S_PROBE_FAR], spot, vec4(0)); return; }
+    sum /= all_;
+    vec4 was = texelFetch(sheet[b == 0 ? S_PROBE_LIT : S_PROBE_FAR], spot, 0);
+    // was.a counts how often this probe has looked, up to a limit
+    float seen = fresh ? 0 : min(was.a, b == 0 ? 24.0 : 60.0);
+    imageStore(paper[b == 0 ? S_PROBE_LIT : S_PROBE_FAR], spot, vec4(fresh ? sum : mix(was.rgb, sum, 1 / (seen + 1)), seen + 1));
+}

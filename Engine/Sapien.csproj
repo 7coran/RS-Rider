@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The game program: every mode of it (play, serve, bake, check, pictures, bench). What is where, and whose: README.md. -->
+  <PropertyGroup>
+    <!-- what goes to a player is compiled in advance: otherwise the first shot, the first hit and the like stop to be compiled -->
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <!-- or a method with a long loop is made anew in the middle of a frame, up to 10 ms (Core/Warm.cs makes the good version while loading) -->
+    <TieredCompilationQuickJitForLoops>false</TieredCompilationQuickJitForLoops>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Sapien</AssemblyName>
+    <RootNamespace>Sapien.Engine</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Silk.NET.Vulkan" Version="2.23.0" />
+    <PackageReference Include="Silk.NET.Vulkan.Extensions.EXT" Version="2.23.0" />
+    <PackageReference Include="Silk.NET.Vulkan.Extensions.KHR" Version="2.23.0" />
+    <PackageReference Include="StbImageWriteSharp" Version="1.16.7" />
+    <PackageReference Include="ppy.SDL3-CS" Version="2026.1217.0" />
+    <Compile Include="App/**/*.cs;Draw/**/*.cs;Play/**/*.cs;Trials/**/*.cs;Game/**/*.cs;FirstPerson/Draw/**/*.cs" />
+    <ProjectReference Include="Core/Core.csproj;Bake/Bake.csproj;World/World.csproj;Rules/Rules.csproj;Sound/Sound.csproj;FirstPerson/FirstPerson.csproj;Server/Server.csproj;Server/Net/Net.csproj;Server/Accounts/Accounts.csproj;Motion/Motion.csproj;Foes/Foes.csproj;Interface/Interface.csproj;Interface/Screens/Screens.csproj" />
+  </ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include="Tests.Crowd" /><InternalsVisibleTo Include="Tests.RaidFights" /><InternalsVisibleTo Include="Tests.StreetFights" /></ItemGroup>
+  <!-- Every shader is compiled when it, or a file they share, has changed. Names are unique across folders. -->
+  <ItemGroup>
+    <ShaderSource Include="Draw/**/*.comp;Draw/**/*.vert;Draw/**/*.mesh;Draw/**/*.frag" />
+    <ShaderShared Include="Draw/**/*.glsl" />
+  </ItemGroup>
+  <Target Name="CompileShaders" BeforeTargets="PrepareForBuild" Inputs="%(ShaderSource.FullPath);@(ShaderShared->'%(FullPath)')" Outputs="$(IntermediateOutputPath)shaders/%(ShaderSource.Filename)%(ShaderSource.Extension).spv">
+    <MakeDir Directories="$(IntermediateOutputPath)shaders" />
+    <Exec Command="glslangValidator --quiet --target-env vulkan1.3 &quot;-I$(MSBuildProjectDirectory)/Draw/shaders&quot; -o &quot;$(IntermediateOutputPath)shaders/%(ShaderSource.Filename)%(ShaderSource.Extension).spv&quot; &quot;%(ShaderSource.FullPath)&quot;" />
+  </Target>
+  <Target Name="ShaderFiles" AfterTargets="CompileShaders" BeforeTargets="AssignTargetPaths">
+    <ItemGroup><Content Include="@(ShaderSource->'$(IntermediateOutputPath)shaders/%(Filename)%(Extension).spv')" Link="shaders/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" TargetPath="shaders/%(Filename)%(Extension).spv" /></ItemGroup>
+  </Target>
+</Project>

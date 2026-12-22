@@ -1,0 +1,41 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "fine.glsl"
+// Folds this frame's few rays into what the last frames saw at the same place.
+layout(local_size_x = 8, local_size_y = 8) in;
+void main()
+{
+    ivec2 to = ivec2(gl_GlobalInvocationID.xy), half_ = ivec2(f.size + 1) / 2;
+    if (any(greaterThanEqual(to, half_))) return;
+    int odd = int(g.frame & 1), old = 1 - odd;
+    ivec2 p = min((to << 1) + ivec2(g.frame & 1, g.frame >> 1 & 1), ivec2(f.size) - 1);
+    vec4 y = texelFetch(sheet[S_GI_NEW_Y], to, 0), c = texelFetch(sheet[S_GI_NEW_C], to, 0), m = texelFetch(sheet[S_MIRROR_NEW], to, 0), here = texelFetch(sheet[S_WHERE + odd], to, 0);
+    vec4 move = texelFetch(sheet[S_MOTION], p, 0);
+    vec2 was = (vec2(to) + 0.5) - move.xy * vec2(f.size) * 0.5, q = was - 0.5, base = floor(q), t = q - base;
+    vec4 sy = vec4(0), sc = vec4(0), sm = vec4(0); float all_ = 0;
+    vec3 face = UnOcta(here.yz);
+    if (g.fresh == 0 && here.w > 0)
+        for (int i = 0; i < 4; i++)
+        {
+            ivec2 o = ivec2(i & 1, i >> 1), at = ivec2(base) + o;
+            if (any(lessThan(at, ivec2(0))) || any(greaterThanEqual(at, half_))) continue;
+            vec4 there = texelFetch(sheet[S_WHERE + old], at, 0);
+            float slope = max(dot(face, -normalize(PixelRay((vec2(p) + 0.5) / vec2(f.size)))), 0.08);
+            if (there.w <= 0 || abs(there.x - move.w) > (0.01 + 0.006 * move.w) / slope || dot(UnOcta(there.yz), face) < 0.7) continue;
+            float w = mix(1 - t.x, t.x, float(o.x)) * mix(1 - t.y, t.y, float(o.y)) + 1e-3;
+            sy += w * texelFetch(sheet[S_GI_Y + old], at, 0); sc += w * texelFetch(sheet[S_GI_C + old], at, 0); sm += w * texelFetch(sheet[S_MIRROR + old], at, 0); all_ += w;
+        }
+    float seen = 0;
+    if (all_ > 0.01) { sy /= all_; sc /= all_; sm /= all_; seen = min(sc.z, float(g.most)); }
+    float k = 1 / (seen + 1);
+    bool rested = c.z > 0.5 && here.w > 0;     // no ray went out here this time
+    float kl = rested ? 0 : k;
+    imageStore(paper[S_GI_TMP_Y], to, mix(sy, y, kl));
+    imageStore(paper[S_GI_TMP_C], to, vec4(mix(sc.xy, c.xy, kl), rested ? seen : seen + 1, rested ? sc.w : mix(sc.w, c.w, max(k, 1 / 12.0))));
+    // a mirror may not remember what its neighbours no longer show
+    vec3 lo = vec3(1e9), hi = vec3(-1e9), s1 = vec3(0), s2 = vec3(0);
+    for (int i = 0; i < 9; i++) { vec3 x = texelFetch(sheet[S_MIRROR_NEW], clamp(to + (ivec2(i % 3, i / 3) - 1) * 2, ivec2(0), half_ - 1), 0).rgb; s1 += x; s2 += x * x; }
+    s1 /= 9; s2 = sqrt(max(s2 / 9 - s1 * s1, vec3(0)));
+    if (seen > 0) sm.rgb = clamp(sm.rgb, s1 - 2.5 * s2 - 0.02, s1 + 2.5 * s2 + 0.02);
+    imageStore(paper[S_MIRROR_TMP], to, mix(sm, m, max(k, 1 / 24.0)));
+}

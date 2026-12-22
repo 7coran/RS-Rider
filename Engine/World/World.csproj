@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Collision and named places, used by the game and the server alike. Knows nothing of drawing. -->
+  <PropertyGroup>
+    <AssemblyName>Sapien.World</AssemblyName>
+    <RootNamespace>Sapien.World</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="JoltPhysicsSharp" Version="2.19.0" />
+    <ProjectReference Include="../Core/Core.csproj" />
+  </ItemGroup>
+</Project>

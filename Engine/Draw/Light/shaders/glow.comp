@@ -1,0 +1,47 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "fine.glsl"
+// Bright things glow. a: the step (0 to 5 smaller and smaller, from a quarter of the size; 6 to 10 back up); then 11 measures how bright the picture is.
+layout(local_size_x = 8, local_size_y = 8) in;
+void main()
+{
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (a == 11)
+    {
+        if (gl_GlobalInvocationID.x + gl_GlobalInvocationID.y != 0) return;
+        ivec2 s = textureSize(sheet[S_DOWN + 3], 0); float sum = 0, all_ = 0; vec3 tone = vec3(0);
+        for (int y = 0; y < s.y; y++) for (int x = 0; x < s.x; x++)
+        {
+            vec2 e = (vec2(x, y) + 0.5) / vec2(s) - 0.5; float w = exp(-dot(e, e) * 3);
+            vec3 c = texelFetch(sheet[S_DOWN + 3], ivec2(x, y), 0).rgb; float l = log2(max(Lum(c), 1e-4));
+            tone += w * c / max(Lum(c), 1e-4); sum += w * l; all_ += w;
+        }
+        float seen = exp2(sum / all_), want = clamp(g.exposure * 0.18 / pow(max(seen, 1e-4), 0.85), g.exposeLow, g.exposeHigh);
+        // eyes get used to part of the light's colour, so a lamp-lit hall is warm without everything in it turning orange
+        tone = pow(all_ / max(tone, vec3(all_ * 0.05)), vec3(g.adapt)); tone /= Lum(tone);
+        g.expose.white = g.fresh != 0 || g.expose.now <= 0 ? tone : mix(g.expose.white, tone, 0.03);
+        g.expose.seen = seen;
+        g.expose.now = g.fresh != 0 || g.expose.now <= 0 ? want : mix(g.expose.now, want, 0.12);
+        return;
+    }
+    int odd = int(g.frame & 1);
+    if (a < 6)
+    {
+        ivec2 size = textureSize(sheet[S_DOWN + a], 0);
+        if (any(greaterThanEqual(p, size))) return;
+        int from = a == 0 ? S_SMOOTH + odd : S_DOWN + int(a) - 1;
+        vec2 uv = (vec2(p) + 0.5) / vec2(size), t = (a == 0 ? 2 : 1) / vec2(textureSize(sheet[from], 0));
+        #define AT(x, y) textureLod(sheet[from], uv + vec2(x, y) * t, 0).rgb
+        vec3 c = AT(0, 0) * 0.125 + (AT(-1, -1) + AT(1, -1) + AT(-1, 1) + AT(1, 1)) * 0.125 + (AT(-2, 0) + AT(2, 0) + AT(0, -2) + AT(0, 2)) * 0.0625 + (AT(-2, -2) + AT(2, -2) + AT(-2, 2) + AT(2, 2)) * 0.03125;
+        if (a == 0) c *= min(1, 40 / max(Lum(c) * g.expose.now, 1e-4));
+        imageStore(paper[S_DOWN + a], p, vec4(c, 1));
+        return;
+    }
+    int level = 10 - int(a);                 // 4 to 0
+    ivec2 size = textureSize(sheet[S_UP + level], 0);
+    if (any(greaterThanEqual(p, size))) return;
+    int from = level == 4 ? S_DOWN + 5 : S_UP + level + 1;
+    vec2 uv = (vec2(p) + 0.5) / vec2(size), t = 1 / vec2(textureSize(sheet[from], 0));
+    vec3 c = AT(0, 0) * 0.25 + (AT(-1, 0) + AT(1, 0) + AT(0, -1) + AT(0, 1)) * 0.125 + (AT(-1, -1) + AT(1, -1) + AT(-1, 1) + AT(1, 1)) * 0.0625;
+    imageStore(paper[S_UP + level], p, vec4(mix(texelFetch(sheet[S_DOWN + level], p, 0).rgb, c, 0.62), 1));
+}

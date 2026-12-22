@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- How characters move: clips, each race's own way of moving, feet, hands, tails. Knows nothing of rules or drawing. -->
+  <PropertyGroup>
+    <AssemblyName>Sapien.Motion</AssemblyName>
+    <RootNamespace>Sapien.Motion</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="Data/people.clips" Link="people.clips" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Data/wings.bytes" LogicalName="wings.bytes" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The interface kit: elements, style sheets, layout, letters and the list of flat shapes a frame is made of. No drawing code: Draw/Flats.cs puts the list on the card. README.md -->
+  <PropertyGroup>
+    <AssemblyName>Sapien.Interface</AssemblyName>
+    <RootNamespace>Sapien.Interface</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <PackageReference Include="HarfBuzzSharp" Version="15.0.0.100" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" Version="15.0.0.100" />
+    <PackageReference Include="StbTrueTypeSharp" Version="1.26.13" />
+    <PackageReference Include="StbImageSharp" Version="2.30.15" />
+    <Content Include="pages.zip" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Look/**" Link="look/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

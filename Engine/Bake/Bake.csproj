@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Turns Content/ (GLB, PNG, level files) into packed files the engine reads. No graphics card needed. -->
+  <PropertyGroup>
+    <AssemblyName>Sapien.Bake</AssemblyName>
+    <RootNamespace>Sapien.Bake</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="SharpGLTF.Core" Version="1.0.7" />
+    <PackageReference Include="Alimer.Bindings.MeshOptimizer" Version="1.3.0" />
+    <PackageReference Include="StbImageSharp" Version="2.30.16" />
+    <ProjectReference Include="../Core/Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="BakeTest" />
+    <InternalsVisibleTo Include="Sapien" />
+  </ItemGroup>
+</Project>

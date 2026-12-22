@@ -1,0 +1,220 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "fine.glsl"
+#include "building.glsl"
+
+float Grain(vec3 p) { vec3 i = floor(p), u = fract(p); u = u * u * (3 - 2 * u); float r[8]; for (int k = 0; k < 8; k++) { uvec3 c = uvec3(ivec3(i) + ivec3(k & 1, k >> 1 & 1, k >> 2) + 4096); r[k] = float(Hash(c.x + Hash(c.y + Hash(c.z))) >> 8) / 16777216.0; }
+    return mix(mix(mix(r[0], r[1], u.x), mix(r[2], r[3], u.x), u.y), mix(mix(r[4], r[5], u.x), mix(r[6], r[7], u.x), u.y), u.z); }
+#include "looks/surface.glsl"
+// What each pixel shows, before any light: colour, facing, roughness and the like, and where it was a frame ago.
+layout(local_size_x = 8, local_size_y = 8) in;
+
+// where the bones had a vertex a frame ago
+vec3 BentBefore(Object o, uint vertex, vec3 at)
+{
+    if (o.bones != NONE)
+    {
+        Skin s = f.skins.v[vertex - f.skinned];
+        vec4 x = vec4(0), y = vec4(0), z = vec4(0);
+        for (int i = 0; i < 4; i++) { float w = float(s.weights[i]) / 255.0; Bone b = f.bonesBefore.v[o.bones + uint(s.bones[i])]; x += b.x * w; y += b.y * w; z += b.z * w; }
+        at = Move(x, y, z, at);
+    }
+    return at;
+}
+
+// where a moving body's vertex was a frame ago
+vec3 Before(Object o, uint vertex, vec3 at)
+{
+    at = BentBefore(o, vertex, at);
+    return Move(f.movingBefore.v[o.body].x, f.movingBefore.v[o.body].y, f.movingBefore.v[o.body].z, at);
+}
+
+// the same for hands and weapons, which hang in front of the eye
+vec3 OwnBefore(Object o, uint vertex, vec3 at)
+{
+    at = BentBefore(o, vertex, at);
+    float side = OWN_SHRINK * OWN_FY / g.before.fy;
+    return g.before.eye + g.before.right * (at.x * side) + g.before.up * (at.y * side) + g.before.ahead * (at.z * OWN_SHRINK);
+}
+
+void main()
+{
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(p, ivec2(f.size)))) return;
+    uint id = texelFetch(hardIds, p, 0).x;
+    vec2 uvp = (vec2(p) + 0.5) / vec2(f.size);
+    vec3 ray = PixelRay(uvp);
+    if (id == NONE)
+    {
+        // the sky: it only turns
+        float z; vec2 was = Seen(g.before, g.before.eye + ray * 1000, z);
+        imageStore(paper[S_MOTION], p, vec4(uvp - g.shift * 0.5 - was, 1e6, 1e6));
+        imageStore(paper[S_ALBEDO], p, vec4(0)); imageStore(paper[S_FACING], p, vec4(0)); imageStore(paper[S_MATTER], p, vec4(1, 0, 1, 0));
+        return;
+    }
+    vec2 step1 = 2 / vec2(g.whole);       // pictures as sharp as the finished size needs
+    vec3 across = g.now.right / g.now.fx, down = -g.now.up / g.now.fy;
+    uvec2 pair = f.visible.v[id >> 7];
+    uint triangle = f.clusters.v[pair.y].triangles + (id & 127u);
+    Object o = f.objects.v[pair.x];
+    uvec3 t = f.triangles.v[triangle];
+    vec3 at[3], n[3], old[3]; vec2 uv[3];
+    for (int i = 0; i < 3; i++)
+    {
+        Vertex v = f.vertices.v[t[i]];
+        at[i] = v.at; n[i] = Unpack(v.normal); uv[i] = v.uv; if (o.body != NONE) old[i] = Before(o, t[i], v.at); else if ((KINDS & 128) != 0 && (o.flags & OWN_VIEW) != 0) old[i] = OwnBefore(o, t[i], v.at);
+        Skinned(o, t[i], at[i], n[i]);
+        at[i] = Move(o.x, o.y, o.z, at[i]) - g.now.eye;
+    }
+    vec3 c0 = cross(at[1], at[2]), c1 = cross(at[2], at[0]), c2 = cross(at[0], at[1]);
+    vec3 w = vec3(dot(ray, c0), dot(ray, c1), dot(ray, c2));
+    vec3 wx = w + step1.x * vec3(dot(across, c0), dot(across, c1), dot(across, c2)), wy = w + step1.y * vec3(dot(down, c0), dot(down, c1), dot(down, c2));
+    w /= w.x + w.y + w.z; wx /= wx.x + wx.y + wx.z; wy /= wy.x + wy.y + wy.z;
+    const float SHARP = 0.6;            // edges are smoothed over several frames, so maps may be read a little finer
+    vec2 u = uv[0] * w.x + uv[1] * w.y + uv[2] * w.z;
+    vec2 ux = (uv[0] * wx.x + uv[1] * wx.y + uv[2] * wx.z - u) * SHARP, uy = (uv[0] * wy.x + uv[1] * wy.y + uv[2] * wy.z - u) * SHARP;
+    vec3 place = at[0] * w.x + at[1] * w.y + at[2] * w.z, world = place + g.now.eye;
+    vec3 normal = n[0] * w.x + n[1] * w.y + n[2] * w.z;
+    bool own = (KINDS & 128) != 0 && (o.flags & OWN_VIEW) != 0;
+    mat3 turn = mat3(cross(o.y.xyz, o.z.xyz), cross(o.z.xyz, o.x.xyz), cross(o.x.xyz, o.y.xyz));
+    float deep = dot(place, g.now.ahead);
+    if (own)
+    {
+        // hands and weapons: drawn small and close, shaded in their true shape; their own axes are the eye's
+        for (int i = 0; i < 3; i++) at[i] = OwnTrue(f.now, at[i]);
+        place = OwnTrue(f.now, place); turn = transpose(mat3(f.now.right, f.now.up, f.now.ahead));
+    }
+    vec3 face = normalize(cross(at[1] - at[0], at[2] - at[0]));
+    bool behind = dot(face, place) > 0;
+    if (behind) face = -face;
+    // seen this close, a palm folded round a grip would show each of its long thin triangles as a stripe of its own light
+    if (own) { vec3 round = normalize(normal * turn); if (dot(round, face) > 0.3) face = round; }
+
+    Material m = f.materials.v[o.material];
+    if ((KINDS & 16) != 0 && m.kind >= TOWN)
+    {
+        vec4 k0 = unpackUnorm4x8(Uints(f.what).v[t.x]), k1 = unpackUnorm4x8(Uints(f.what).v[t.y]), k2 = unpackUnorm4x8(Uints(f.what).v[t.z]);
+        Dab s = Dab(world, normalize(Turn(o.x, o.y, o.z, normal)), face, normalize(-place), at[0] * wx.x + at[1] * wx.y + at[2] * wx.z - place, at[0] * wy.x + at[1] * wy.y + at[2] * wy.z - place, u, ux, uy, vec3(k0.x * w.x + k1.x * w.y + k2.x * w.z, k0.yz));
+        Paintwork k = TownPaint(o, m, s);
+        float z, shine = m.kind == TOWN ? max(k.glow.r, max(k.glow.g, k.glow.b)) : 0; vec2 was = Seen(g.before, world, z);
+        if (shine > 0.02) k.colour = k.glow / shine; else shine = 0;
+        if (dot(k.normal, place) > 0 && dot(face, k.normal) < 0) k.normal = normalize(k.normal - 2 * dot(k.normal, face) * face);
+        imageStore(paper[S_ALBEDO], p, vec4(sqrt(clamp(k.colour, 0, 1)), mix(1, k.open, 0.6)));
+        imageStore(paper[S_FACING], p, vec4(Octa(k.normal), Octa(face)));
+        imageStore(paper[S_MATTER], p, vec4(k.rough, k.metal, float(m.kind == BODY && m.facing != NONE ? HERO : m.kind) / 255.0, sqrt(clamp(shine / SHINE, 0, 1))));
+        imageStore(paper[S_MOTION], p, vec4(uvp - g.shift * 0.5 - was, dot(place, g.now.ahead), z));
+        return;
+    }
+    uint kind = m.pad0 == 1 ? M_GLASS : m.kind;
+    vec3 albedo = m.colour.rgb;
+    if (m.map != NONE) albedo *= textureGrad(maps[nonuniformEXT(PictureOf(m.map))], u, ux, uy).rgb;
+    float rough = 1 - m.smoothness, metal = 0, open = 1;
+    if (kind == M_STONE || kind == M_POLISHED || kind == M_CARVED || kind == M_GLASS) normal = textureGrad(maps[nonuniformEXT(PictureOf(m.facing))], u, ux, uy).xyz * 2 - 1;
+    normal = normalize(normal * turn);
+    if (behind && (m.pad1 & SHEET) != 0 && m.kind != MADE_FOLIAGE) normal = -normal;
+    if ((KINDS & 32) != 0 && m.kind == M_MASONRY)
+    {
+        Spot s;
+        vec3 local[3];
+        for (int i = 0; i < 3; i++) local[i] = f.vertices.v[t[i]].at;
+        s.at = local[0] * w.x + local[1] * w.y + local[2] * w.z;
+        s.atX = (local[0] * wx.x + local[1] * wx.y + local[2] * wx.z - s.at) * SHARP; s.atY = (local[0] * wy.x + local[1] * wy.y + local[2] * wy.z - s.at) * SHARP;
+        s.world = world; s.worldX = (at[0] * wx.x + at[1] * wx.y + at[2] * wx.z - place) * SHARP; s.worldY = (at[0] * wy.x + at[1] * wy.y + at[2] * wy.z - place) * SHARP;
+        s.turn = determinant(turn) < 0 ? -turn : turn;
+        s.eye = -normalize(place); s.normal = normalize(n[0] * w.x + n[1] * w.y + n[2] * w.z); s.turned = normalize(s.normal * s.turn);
+        s.uv = u; s.uvX = ux; s.uvY = uy;
+        Corner c0 = f.building.corners.v[t.x];
+        s.what = vec4(c0.what) / 255.0; s.halfSlab = unpackHalf2x16(c0.halfSlab); s.corners = 1; s.sun = 0;
+        Stuff made = Masonry(s, m);
+        albedo = max(made.colour, vec3(0)); normal = made.facing; rough = clamp(made.rough, 0.05, 1); metal = made.metal; open = made.open;
+    }
+    if ((KINDS & 32) != 0 && m.kind == M_WINDOW)
+    {
+        uint flags = f.building.paints.v[m.extra].flags;
+        if ((flags & LANTERN) != 0) kind = M_FLAME;
+        else if ((flags & OUTSIDE) != 0)
+        {
+            // from outside by day: dark panes, each a little askew, that mirror
+            float pane = fract(sin(dot(floor(u * vec2(23, 61)), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+            kind = M_WINDOW; albedo *= 0.06; if (dot(normal, place) > 0) normal = -normal; normal = normalize(normal + vec3(pane, -pane, pane) * 0.05);
+        }
+    }
+    if (kind == M_CLOTHED)
+    {
+        vec3 facing = textureGrad(maps[nonuniformEXT(PictureOf(m.facing))], u, ux, uy).xyz * 2 - 1;
+        vec3 e1 = at[1] - at[0], e2 = at[2] - at[0];
+        vec2 d1 = uv[1] - uv[0], d2 = uv[2] - uv[0];
+        float det = d1.x * d2.y - d1.y * d2.x;
+        vec3 tangent = (e1 * d2.y - e2 * d1.y) * (det < 0 ? -1 : 1), other = (e2 * d1.x - e1 * d2.x) * (det < 0 ? -1 : 1);
+        tangent -= normal * dot(normal, tangent);
+        if (dot(tangent, tangent) > 1e-20)
+        {
+            tangent = normalize(tangent);
+            vec3 bi = cross(normal, tangent);
+            if (dot(bi, other) > 0) bi = -bi;
+            normal = normalize(tangent * facing.x + bi * facing.y + normal * max(facing.z, 0.05));
+        }
+    }
+    vec3 glow;
+    if ((KINDS & 64) != 0 && kind >= MADE) MadeSeen(o.material, p, ux, uy);
+    if (LOOK > 0 && m.pad1 >> 24 != 0)
+    {
+        // the corners' colours are facts here, not paint: tone, open, edge and one that is free
+        LookPoint q;
+        q.facts = vec4(0);
+        for (int i = 0; i < 3; i++) q.facts += w[i] * unpackUnorm4x8((m.pad1 & MADE_COLOURED) != 0 ? f.colours.v[t[i]] : 0xff00ffffu);
+        m.pad1 &= ~MADE_COLOURED;
+        MadeSurface(m, t, w, at, uv, u, ux, uy, albedo, normal, rough, metal, open, glow);
+        q.role = m.pad1 >> 24; q.kind = kind; q.uv = u; q.world = world; q.face = face; q.eye = -normalize(place); q.turn = turn;
+        q.at = f.vertices.v[t.x].at * w.x + f.vertices.v[t.y].at * w.y + f.vertices.v[t.z].at * w.z;
+        q.round = normalize((n[0] * w.x + n[1] * w.y + n[2] * w.z) * turn);
+        q.wide = length(place) / (g.now.fy * float(g.whole.y) * 0.5);
+        LookPaint k = LookPaint(albedo, normal, rough, metal, open * q.facts.y);
+        LookSurface(q, k);
+        albedo = k.albedo; normal = normalize(k.normal); rough = clamp(k.rough, 0.04, 1); metal = k.metal; open = k.open;
+    }
+    else if ((KINDS & 64) != 0 && kind >= MADE) MadeSurface(m, t, w, at, uv, u, ux, uy, albedo, normal, rough, metal, open, glow);
+    if (kind == M_PAINTED)
+    {
+        vec3 c = vec3(0), k = vec3(0);
+        for (int i = 0; i < 3; i++) { uvec2 q = uvec2(uv[i]); c += w[i] * vec3(q.x & 255, q.x >> 8 & 255, q.x >> 16 & 255); k += w[i] * vec3(q.y & 255, q.y >> 8 & 255, q.y >> 16 & 255); }
+        c /= 255; k /= 255;
+        albedo = mix(c / 12.92, pow((max(c, vec3(0)) + 0.055) / 1.055, vec3(2.4)), greaterThan(c, vec3(0.04045)));
+        metal = k.x; open = k.y; rough = 1 - k.z;
+    }
+    if ((kind == M_CLOTHED || kind == M_CARVED) && m.extra != NONE) { vec4 k = textureGrad(maps[nonuniformEXT(PictureOf(m.extra))], u, ux, uy); metal = k.r; open = k.g; rough = 1 - k.a; }
+    if ((KINDS & 256) != 0 && kind == M_STONE)
+    {
+        // stone has no roughness map yet: worn, pale spots are smoother, joints and pits are rough
+        float l = sqrt(Lum(albedo));
+        if (m.smoothness > 0)
+        {
+            // a floor walked smooth for centuries, duller in patches and in the joints
+            float worn = Grain(world * 0.9) * 0.55 + Grain(world * 3.7) * 0.3 + Grain(world * 17.0) * 0.15;
+            rough = clamp(1 - g.floorShine * smoothstep(0.12, 0.45, l) * (0.62 + 0.55 * worn), 0.16, 0.95);
+        }
+        else rough = clamp(0.92 - 0.35 * smoothstep(0.25, 0.75, l), 0.5, 1);
+    }
+    if (kind == M_POLISHED) rough = 0.22;
+    if (kind == M_WINDOW) rough = 0.12;
+    if (kind == M_GLASS) { rough = 0.12; if (dot(normal, place) > 0) normal = -normal; }
+    if ((KINDS & 1024) != 0 && g.wet > 0 && kind != M_GLASS && kind != M_BARE && kind != M_FLAME && kind != M_WINDOW)
+    {
+        // rain: whatever the sky can see soaks and darkens, flat ground gathers puddles
+        float up = max(normal.y, 0), soak = g.wet * smoothstep(-0.35, 0.3, normal.y);
+        if (soak > 0.02 && Blocked(world + face * 0.02, normalize(vec3(0.12, 1, 0.07)), 120, SOLID)) soak = 0;
+        float low = Grain(world * vec3(0.35, 0.35, 0.35)) * 0.6 + Grain(world * vec3(1.3)) * 0.28 + Grain(world * 5.0) * 0.12;
+        float pool = soak * (o.body != NONE ? 0 : smoothstep(0.94, 0.99, face.y)) * smoothstep(0.62 - 0.2 * g.wet, 0.70 - 0.2 * g.wet, low);
+        float drinks = clamp((rough - 0.25) / 0.5, 0, 1) * (1 - metal);
+        albedo *= mix(1, mix(1, 0.5, drinks), soak); rough = mix(rough, max(0.22, rough * 0.55), soak * (0.5 + 0.5 * up));
+        rough = mix(rough, 0.05, pool); normal = normalize(mix(normal, vec3(0, 1, 0), pool)); albedo *= 1 - 0.35 * pool; metal *= 1 - pool;
+    }
+    // facing that changes within a pixel would sparkle: count it as roughness (Kaplanyan and others, 2016)
+    if (dot(normal, place) > 0 && dot(face, normal) < 0) normal = normalize(normal - 2 * dot(normal, face) * face);
+
+    float z; vec2 was = Seen(g.before, o.body != NONE || own ? old[0] * w.x + old[1] * w.y + old[2] * w.z : world, z);
+    imageStore(paper[S_ALBEDO], p, vec4(sqrt(clamp(albedo, 0, 1)), open));
+    imageStore(paper[S_FACING], p, vec4(Octa(normal), Octa(face)));
+    imageStore(paper[S_MATTER], p, vec4(rough, metal, float(kind) / 255.0, own ? 1 : 0));
+    imageStore(paper[S_MOTION], p, vec4(uvp - g.shift * 0.5 - was, deep, z));
+}

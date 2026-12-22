@@ -1,0 +1,7 @@
+.rhythm, .foe, .lock, .weak, .ammo-shells, .ammo-word { display: none; }
+.ammo { right: 48px; bottom: 40px; }
+.ammo-rounds { font-size: 34px; height: 34px; color: rgba(255, 255, 255, 0.92); }
+.ammo-magazine { font-size: 19px; height: 28px; color: rgba(255, 255, 255, 0.55); border-left-width: 0; padding-left: 0; }
+.bar-load { height: 2px; }
+.stroke-up { height: 5px; }
+.stroke-side { width: 5px; }

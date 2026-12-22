@@ -1,0 +1,10 @@
+/* The compass: letters and ticks alone, fading to both sides. */
+.compass { position: absolute; top: 16px; left: 50%; width: 560px; height: 44px; margin-left: -280px; }
+.compass-ground { position: absolute; left: -60px; top: -70px; right: -60px; height: 170px; background-image: radial-gradient(rgba(9, 7, 8, 0.50), rgba(9, 7, 8, 0) 70%); }
+.compass-strip { overflow: visible; }
+.compass-letter { position: absolute; left: 0; top: 0; width: 48px; height: 32px; -unity-font-definition: var(--font-title); font-size: 29px; color: var(--bone); text-shadow: 0 1px 5px rgba(9, 7, 8, 1); -unity-text-align: middle-center; }
+.compass-letter.small { font-size: 20px; color: var(--bone-soft); }
+.compass-tick { display: flex; position: absolute; left: 0; top: 13px; bottom: auto; width: 2px; height: 7px; lean: 20deg; background-color: var(--bone); box-shadow: 0 0 3px 0 rgba(9, 7, 8, 1); }
+.compass-tick.long { top: 10px; height: 13px; }
+.compass-mark { position: absolute; left: 0; top: 4px; width: 26px; height: 26px; }
+.compass-needle { position: absolute; left: 277px; top: 35px; width: 6px; height: 9px; lean: 20deg; background-color: var(--amber); box-shadow: 0 0 4px 0 rgba(0, 0, 0, 1); }

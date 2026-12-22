@@ -1,0 +1,130 @@
+/* The raid side: kit on the body, pockets, pack and pouch, the Locker or a container, all in cells of 64. Shapes only; colours come from Skin.uss. */
+.raid { flex-grow: 1; flex-direction: row; justify-content: space-between; padding: 4px 56px 0 56px; }
+.raid-head { flex-direction: row; justify-content: space-between; align-items: center; height: 20px; margin-bottom: 5px; }
+.raid-note { font-size: 16px; color: var(--text-soft); }
+
+/* ---------------------------------------------------------------- raid rank, in the top bar */
+.rank { flex-grow: 1; flex-direction: row; align-items: center; margin-left: 40px; }
+.rank-name { -unity-font-definition: var(--font-strong); font-size: 18px; color: var(--text); }
+.rank-bar { width: 210px; height: 7px; margin: 0 20px; }
+.rank-bar > .bar-clip > .bar-fill { background-image: linear-gradient(to right, #8A6A32, #E9C47C); }
+.rank-note { font-size: 16px; color: var(--text-soft); }
+
+/* ---------------------------------------------------------------- things in cells */
+.cells { background-color: rgba(6, 7, 9, 0.66); overflow: hidden; align-self: flex-start; }
+.cells-field { background-image: resource("Kit/Art/Cell"); background-repeat: repeat; background-size: 64px 64px; }
+.cells-rim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-width: 1px; border-color: rgba(214, 190, 146, 0.34); }
+.land { position: absolute; background-color: rgba(92, 200, 84, 0.30); border-width: 2px; border-color: var(--better); }
+.land.bad { background-color: rgba(220, 70, 48, 0.30); border-color: var(--worse); }
+
+.thing { overflow: hidden; }
+.thing-cell, .thing-dragged { position: absolute; left: 0; top: 0; }
+.thing-ground { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(20, 21, 25, 0.94); }
+.thing-picture { position: absolute; background-size: 100% 100%; }
+.thing-picture.turned { rotate: 90deg; }
+.thing-rim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-width: 1px; border-color: var(--q); background-image: linear-gradient(to top, var(--q-deep), rgba(0, 0, 0, 0) 58%); opacity: 0.72; }
+.thing-name { position: absolute; left: 0; right: 6px; top: 2px; font-size: 14px; height: 18px; color: var(--text); text-shadow: 0 1px 2px rgba(0, 0, 0, 1); -unity-text-align: upper-right; overflow: hidden; }
+.thing.narrow > .thing-name { font-size: 12px; right: 3px; }
+.thing-tag { position: absolute; right: 5px; bottom: 1px; -unity-font-definition: var(--font-number); font-size: 17px; color: var(--metal-bright); text-shadow: 0 1px 3px rgba(0, 0, 0, 1); }
+.thing-trait { position: absolute; left: 6px; bottom: 6px; width: 7px; height: 7px; rotate: 45deg; background-color: var(--metal-bright); box-shadow: 0 0 3px 1px rgba(0, 0, 0, 0.9); }
+.thing.hover > .thing-rim { border-width: 2px; border-color: var(--metal-bright); opacity: 1; }
+.thing.faded { opacity: 0.2; }
+.thing.held { opacity: 0.3; }
+.thing.waiting { opacity: 0.86; }
+.thing.unknown > .thing-ground { background-color: rgba(44, 45, 50, 0.92); }
+.thing.unknown > .thing-rim { border-color: rgba(238, 233, 223, 0.22); background-image: none; }
+.thing-what { position: absolute; left: 0; top: 0; right: 0; bottom: 0; -unity-font-definition: var(--font-title); font-size: 30px; color: rgba(238, 233, 223, 0.42); -unity-text-align: middle-center; }
+.thing-ring { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-width: 3px; border-radius: 22px; border-color: rgba(238, 233, 223, 0.16); border-top-color: var(--metal-bright); }
+.thing-lens { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; background-image: resource("Kit/Art/Lens"); -unity-background-image-tint-color: var(--text); }
+.thing-dragged { opacity: 0.9; }
+
+/* ---------------------------------------------------------------- what is worn */
+.worn { width: 604px; flex-shrink: 0; height: 900px; padding: 20px 22px; }
+/* through it one sees the player's own body, standing in the world */
+.worn { background-color: rgba(10, 11, 14, 0.16); }
+.worn > .panel-grain, .worn > .panel-light { display: none; }
+.worn-top { flex-direction: row; justify-content: space-between; height: 446px; }
+.worn-column { width: 140px; }
+.worn-figure { position: absolute; left: 140px; top: 0; width: 280px; height: 440px; background-size: contain; background-position: center bottom; }
+.worn-light { position: absolute; left: 20px; top: -20px; width: 520px; height: 480px; background-image: resource("Kit/Art/Light"); -unity-background-image-tint-color: rgba(214, 158, 92, 0.20); }
+.worn-word { margin-top: 14px; font-size: 16px; color: var(--text-soft); }
+.worn-number { -unity-font-definition: var(--font-number); font-size: 32px; height: 34px; color: var(--metal-bright); }
+.body-box { margin-bottom: 14px; }
+.body-box > .eyebrow { margin-bottom: 5px; }
+.thing-body > .thing-rim { opacity: 0.85; }
+.thing-body.empty > .thing-ground { background-color: rgba(6, 7, 9, 0.62); }
+.thing-body.empty > .thing-rim { border-color: rgba(214, 190, 146, 0.26); background-image: none; }
+.thing-body.empty > .thing-picture { opacity: 0.24; }
+.thing-body.wanted > .thing-rim { border-width: 2px; border-color: var(--better); opacity: 1; }
+.worn-set { flex-direction: row; justify-content: space-between; opacity: 0.62; }
+.worn-set.in-hand { opacity: 1; }
+.worn-hand { position: absolute; left: 100px; top: -1px; font-size: 15px; color: var(--text-soft); }
+.worn-set.in-hand > .worn-hand { color: var(--metal-bright); }
+.worn-traits { flex-grow: 1; padding-top: 12px; border-top-width: 1px; border-color: var(--line); }
+
+/* ---------------------------------------------------------------- what is carried */
+.carried { width: 428px; flex-shrink: 0; height: 900px; padding: 20px 22px; }
+.carried > .cells { margin-bottom: 14px; }
+.pouch-row { flex-direction: row; align-items: flex-end; }
+.desk-buttons { flex-grow: 1; }
+.desk-buttons > .button { margin-top: 8px; margin-left: 14px; }
+
+/* The home along the bottom edge, as the rank is along the top: a full pack leaves no room in its panel. */
+.home { position: absolute; left: 56px; bottom: -53px; height: 36px; flex-direction: row; align-items: center; }
+.home-name { margin: 0 14px 2px 16px; -unity-font-definition: var(--font-title); font-size: 24px; color: var(--metal-bright); }
+.home-line { font-size: 17px; }
+.home-week { margin-left: 26px; color: var(--text-soft); }
+.home-week.done { color: var(--better); }
+
+/* ---------------------------------------------------------------- Locker, container, what the ranks bring */
+.raid-side { width: 702px; flex-shrink: 0; }
+.locker-tools { flex-direction: row; align-items: center; margin-bottom: 10px; }
+.chip { height: 36px; padding: 0 10px; margin-left: 6px; justify-content: center; border-width: 1px; border-color: rgba(0, 0, 0, 0); border-radius: 2px; }
+.chip.hover > .chip-word { color: var(--metal-bright); }
+.locker-row { flex-direction: row; justify-content: space-between; }
+.track { width: 6px; background-color: rgba(255, 255, 255, 0.06); border-radius: 3px; }
+.track-bar { width: 6px; background-color: var(--metal); border-radius: 3px; opacity: 0.72; }
+
+.stash { align-self: flex-start; min-width: 380px; padding: 16px 20px 20px 20px; }
+.stash > .panel-head > .raid-note { margin-left: 26px; }
+.stash > .cells { align-self: center; }
+.search-bar { height: 4px; margin-top: 12px; transition-property: opacity; transition-duration: 0.12s; }
+.search-bar.quiet { opacity: 0; }
+.search-bar > .bar-clip > .bar-fill { background-color: var(--metal-bright); }
+.stash-take { margin-top: 12px; }
+.stash-full { margin-top: 12px; color: var(--text-soft); -unity-text-align: middle-center; }
+.stash-float { position: absolute; left: 1080px; top: 0; bottom: 0; justify-content: center; opacity: 0; translate: 14px 0; transition-property: opacity, translate; transition-duration: 0.12s; }
+.stash-float .cells-field { background-size: 56px 56px; }
+.stash-float.shown { opacity: 1; translate: 0 0; }
+
+.rank-row { flex-direction: row; align-items: center; height: 40px; padding: 0 14px; border-bottom-width: 1px; border-color: rgba(214, 190, 146, 0.10); opacity: 0.66; }
+.rank-row.have { opacity: 1; }
+.rank-row.next { opacity: 1; background-color: rgba(98, 82, 56, 0.42); }
+.rank-number { width: 44px; -unity-font-definition: var(--font-number); font-size: 21px; color: var(--text-soft); }
+.rank-row.have > .rank-number { color: var(--metal-bright); }
+.rank-gift { flex-grow: 1; flex-shrink: 1; font-size: 17px; white-space: normal; }
+.rank-kind { width: 70px; font-size: 15px; color: var(--metal); -unity-text-align: middle-right; }
+
+/* ---------------------------------------------------------------- over the play screen */
+/* Beside the compass: under it stands the locked target. */
+.time-left { position: absolute; left: 50%; margin-left: 298px; top: 20px; height: 36px; flex-direction: row; align-items: center; opacity: 0; }
+.time-left.shown { opacity: 1; }
+.time-words { margin-right: 18px; -unity-font-definition: var(--font-number); font-size: 26px; color: var(--text); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95); }
+.time-left.late > .time-words { color: var(--worse); }
+.light-words { font-size: 17px; margin-left: 8px; color: var(--text-soft); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95); }
+.light-words.lit { color: var(--warn); }
+.bell { position: absolute; left: 0; right: 0; top: 176px; align-items: center; opacity: 0; transition-property: opacity; transition-duration: 0.4s; }
+.bell.shown { opacity: 1; }
+.bell-words { -unity-font-definition: var(--font-title); font-size: 27px; color: var(--metal-bright); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95); }
+.waiting-words { position: absolute; left: 0; right: 0; top: 716px; align-items: center; opacity: 0; }
+.waiting-words.shown { opacity: 1; }
+.waiting-text { padding: 7px 18px; font-size: 19px; background-color: rgba(8, 9, 11, 0.70); }
+
+/* ---------------------------------------------------------------- a trade at a Locker: takes the place of the worn kit */
+.locker, .ranks { height: 900px; padding: 20px 22px; }
+.worn.trading > .panel-grain, .worn.trading > .panel-light, .worn.trading > .panel-frame { display: none; }
+.worn.trading { background-color: rgba(0, 0, 0, 0); box-shadow: none; padding: 0; }
+.thing-tag.worth { padding-left: 15px; background-image: resource("Kit/Art/Star"); background-size: 11px 11px; background-repeat: no-repeat; background-position: left center; }
+.worn-traits > .trait { margin-bottom: 8px; }
+.worn.trading > .worn-top, .worn.trading > .worn-set, .worn.trading > .worn-traits { display: none; }
+.worn.trading > .trade { width: 372px; }

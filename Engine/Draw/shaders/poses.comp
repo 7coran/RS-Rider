@@ -1,0 +1,23 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+// The bones of every character at its moment: two frames of a clip mixed, over two frames of the clip it came from.
+layout(local_size_x = 64) in;
+layout(buffer_reference, scalar) writeonly buffer BonesOut { Bone v[]; };
+struct Joint { vec3 at; vec4 turn; };
+Joint Read(uint i) { i *= 7; return Joint(vec3(f.poses.v[i], f.poses.v[i + 1], f.poses.v[i + 2]), vec4(f.poses.v[i + 3], f.poses.v[i + 4], f.poses.v[i + 5], f.poses.v[i + 6])); }
+Joint Mix(Joint a, Joint b, float t) { return Joint(mix(a.at, b.at, t), normalize(mix(a.turn, dot(a.turn, b.turn) < 0 ? -b.turn : b.turn, t))); }
+void main()
+{
+    uint i = gl_GlobalInvocationID.x / f.boneCount, bone = gl_GlobalInvocationID.x % f.boneCount;
+    if (i >= uint(b)) return;
+    Moving m = f.moving.v[i];
+    Joint j = Mix(Read(m.a + bone), Read(m.b + bone), m.t);
+    if (m.fade < 1) j = Mix(Mix(Read(m.c + bone), Read(m.d + bone), m.u), j, m.fade);
+    vec4 q = j.turn;
+    vec3 x = vec3(1 - 2 * (q.y * q.y + q.z * q.z), 2 * (q.x * q.y - q.w * q.z), 2 * (q.x * q.z + q.w * q.y));
+    vec3 y = vec3(2 * (q.x * q.y + q.w * q.z), 1 - 2 * (q.x * q.x + q.z * q.z), 2 * (q.y * q.z - q.w * q.x));
+    vec3 z = vec3(2 * (q.x * q.z - q.w * q.y), 2 * (q.y * q.z + q.w * q.x), 1 - 2 * (q.x * q.x + q.y * q.y));
+    vec3 rest = f.rest.v[bone];
+    BonesOut(f.bones).v[m.bones + bone] = Bone(vec4(x, j.at.x - dot(x, rest)), vec4(y, j.at.y - dot(y, rest)), vec4(z, j.at.z - dot(z, rest)));
+}

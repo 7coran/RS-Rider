@@ -1,0 +1,4 @@
+# For the check that the hands are seen: the rifle, then the same place without it
+0 take Rifle
+0.7 away
+1.6 end

@@ -1,0 +1,20 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+// Which lamps reach each cell of the world around the eye, for light that isn't looked up from a square of the picture: rays, probes, air.
+// One group row a lamp; every group takes 4 by 4 by 4 of the cells its reach touches, and a says how many such blocks there are each way.
+layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
+void main()
+{
+    uint i = gl_WorkGroupID.x, words = (f.lampCount + 31) / 32;
+    ivec3 block = ivec3(gl_WorkGroupID.y % a, gl_WorkGroupID.y / a % a, gl_WorkGroupID.y / (a * a));
+    Lamp l = f.lamps.v[i];
+    float reach = l.range * 1.001 + 0.01;
+    ivec3 lo = ivec3(floor((l.at - reach - f.lampLo) / LAMP_CELL)), hi = ivec3(floor((l.at + reach - f.lampLo) / LAMP_CELL));
+    if (gl_WorkGroupID.y == 0 && gl_LocalInvocationIndex == 0 && (any(lessThan(lo, ivec3(0))) || any(greaterThanEqual(hi, LAMP_CELLS)))) atomicOr(f.lampCells.v[LampsOutside() + (i >> 5)], 1u << (i & 31));
+    lo = max(lo, ivec3(0)); hi = min(hi, LAMP_CELLS - 1);
+    ivec3 c = lo + block * 4 + ivec3(gl_LocalInvocationID);
+    if (any(greaterThan(c, hi))) return;
+    vec3 from = f.lampLo + vec3(c) * LAMP_CELL, d = l.at - clamp(l.at, from, from + LAMP_CELL);
+    if (dot(d, d) <= reach * reach) atomicOr(f.lampCells.v[uint((c.z * LAMP_CELLS.y + c.y) * LAMP_CELLS.x + c.x) * words + (i >> 5)], 1u << (i & 31));
+}

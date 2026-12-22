@@ -1,0 +1,23 @@
+# The Bellringer in the high street against one big man, slugs, bells and all:
+# Sapien game OUT -headless -level HighStreet -shooter -gunner -race redorc_m -weapon Bellringer -foes SmugglerBruiser -tough 5 -unhurt -sound -play THIS
+0 move 0 0.6
+1.2 fire 0
+1.7 fire 0
+2.0 track 1
+2.2 move 0 0
+2.4 aim 1
+3.2 fire 0
+3.7 fire 0
+4.2 fire 0
+4.7 fire 0
+5.1 aim 0
+5.2 move 0 -0.7
+5.3 reload
+7.4 move 0 0
+7.6 key 1 0.35
+8.2 move 0 -0.8
+8.6 fire 0
+9.1 fire 0
+9.6 fire 0
+10.1 reload
+12.6 end

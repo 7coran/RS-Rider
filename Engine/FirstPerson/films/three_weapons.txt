@@ -1,0 +1,27 @@
+# All three weapons with changes of weapon in full fight, for a film from the engine
+0 take Rifle
+0.3 look 9 -1 0.32
+0.8 fire 0.5
+1.6 fire 0
+1.95 fire 0
+2.3 reload
+4.95 aim 1
+5.3 fire 0.4
+5.9 aim 0
+6.1 look -13 1 0.36
+6.2 take Pistol
+6.25 fire 0
+6.5 fire 0
+6.75 fire 0
+7.1 reload
+9.05 fire 0
+9.25 fire 0
+9.6 take Bow
+9.7 draw 0.6
+10.6 move -0.6 0.3
+10.7 draw 0.45
+11.4 move 0 0
+11.6 take Rifle
+11.7 look 6 0 0.3
+11.95 fire 0.45
+13.0 end

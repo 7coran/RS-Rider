@@ -1,0 +1,15 @@
+# The free hand: a quick throw, one held, one in the middle of a reload, then a slide with a shot in it
+0 orc 1
+0 take Rifle
+1.0 grenade 0.12
+2.0 grenade 0.8
+3.6 rounds 5
+3.8 reload
+4.3 grenade 0.12
+6.4 sprint 1
+6.4 move 0 1
+7.4 slide 0.7
+7.7 fire 0.3
+8.4 sprint 0
+8.4 move 0 0
+9.4 end

@@ -1,0 +1,32 @@
+name Five a Day
+giver Cook
+tier 0
+teaches Cooking 12
+teaches Strength 6
+gives food0 6
+gives coins 120
+
+talk Cook Ask the palace cook why he is crying
+  Cook: The Duke's on a cleanse. No carbs, no joy, just "lean protein". I'm a PASTRY chef.
+  Cook: He wants rat. Artisanal, free-range, locally sourced rat.
+  You: So. Rat.
+  Cook: Say it with a French accent and it's forty coins a plate.
+  ? Is this legal? -> cook_asked
+    Cook: It's Varrock. The health inspector IS a rat.
+  ? I'll do it for the exposure -> cook_exposure
+    Cook: Finally, someone who understands the restaurant business.
+
+kill rat 5 Get five giant rats
+  Cook: Get the plump ones. The skinny ones do meth behind the bank.
+
+bring raw0 3 Bring the cook three cuts of rat
+  Cook: Oh, that's marbled. Somebody's been living under a bakery.
+
+hold Cooking 60 Simmer the rat for a minute
+  Cook: Gentle. GENTLE. You're simmering, not punishing it.
+  Cook: The Duke says he can taste the terroir. That's the sewer, your Grace.
+
+talk Cook See what the Duke thought
+  Cook: He loved it. He's told everyone. There's a waiting list for rat.
+  You: Congratulations?
+  Cook: I trained for nine years.

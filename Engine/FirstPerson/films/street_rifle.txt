@@ -1,0 +1,26 @@
+# The first rifle in the high street against one big man:
+# Sapien game OUT -headless -level HighStreet -shooter -gunner -race redorc_m -foes SmugglerBruiser -tough 3 -unhurt -sound -play THIS
+0 move 0 0
+0.9 move 0 0.7
+1.4 track 1
+1.6 fire 0.3
+2.2 aim 1
+2.8 fire 0.12
+3.2 fire 0.12
+3.6 fire 0.5
+4.4 aim 0
+4.5 move 0 -0.6
+4.6 reload
+6.7 move 0 0
+6.9 fire 0.4
+7.6 track 0
+7.6 sprint 1
+7.6 move 0 1
+8.6 key 12 0.2
+9.0 track 1
+9.1 fire 0.4
+9.8 sprint 0
+9.8 move 0 0
+10.0 aim 1
+10.4 fire 0.3
+11.2 end
