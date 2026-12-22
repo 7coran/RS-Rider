@@ -1,0 +1,107 @@
+using System.Numerics;
+using Rider.Rules;
+using Sapien.Sound;
+
+namespace Rider.Game;
+
+/// <summary>
+/// What a ride sounds like. The rules' news comes in through <see cref="Hear"/>, all that goes on is read off the game every frame. Warnings have a tone each
+/// (falling: ease off; rising: push; low twice: left; high twice: right), so that nobody has to look at the screen to dodge.
+/// </summary>
+sealed class Noise : IDisposable
+{
+    readonly Play _play; readonly SoundEngine _sound; readonly Vector3? _church; float _until, _steps, _work, _warned; bool _sheet; int _coins; double _gain, _bell = 600; Offer _offer; Blow _blow;
+    enum Offer : byte { None, Something }
+
+    public Noise(Play play, string content)
+    {
+        _play = play; _sound = new(content); _coins = play.Hero.Has("coins"); play.Heard = Hear;
+        int church = Array.IndexOf(play.Roads.Nodes, "church"); if (church >= 0) _church = play.Roads.At[church] + Vector3.UnitY * 18;
+        _sound.Load(["ChainRun", "FreeWheel", "TyresRoll", "AirTown", "AirPeople", "AirGarden", "AirHigh", "Forge", "Market", "River", "LevelUp", "LevelBig", "QuestDone", "SealWon", "RareFound", "Coin", "Gain", "WarnEase", "WarnPush", "WarnLeft", "WarnRight", "BikeBell",
+            "HitBlade", "HitFlesh", "HitBone", "HitStone", "Swing", "Struck", "Stab", "SpellShot", "SpellHit", "SpellCast", "Heal", "ArrowHit", "BowTake", "StepCobble", "StepGrass", "StepGravel", "LandMud", "BreakStone", "BreakWood", "Anvil", "Mallet", "Sawing", "Cheer", "Blades", "BellParish", "Open", "Close", "Pick", "Place", "Refused", "Wear", "Upgrade", "Found", "Rare", "Tick"]);
+    }
+    /// <summary>False when there is no sound device: the game goes on in silence.</summary>
+    public bool Open() => _sound.Open();
+    /// <summary>For tests: everything runs, nothing is heard.</summary>
+    public void OpenSilent() => _sound.OpenSilent();
+    public Action<string>? Started { set => _sound.Started = value; }
+    public void Volume(float loud) => _sound.Volume(loud);
+
+    void Hear(Event e)
+    {
+        switch (e.What)
+        {
+            case What.Level: _sound.Own(e.Count % 10 == 0 ? "LevelBig" : "LevelUp", 0.9f); if (e.Count % 10 == 0) _sound.Own("Cheer", 0.35f, 1, 0.8f); break;
+            case What.QuestDone: _sound.Own("QuestDone", 0.9f); break;
+            case What.Seal: _sound.Own("SealWon"); _sound.Own("Cheer", 0.5f, 1, 1.2f); break;
+            case What.Made: _sound.Own(e.Who == "coins" ? "Coin" : "Pick", 0.55f); break;
+            case What.Drop: _sound.Own(e.Who == "coins" ? "Coin" : Items.All.ContainsKey(e.Who) ? "Pick" : "RareFound", 0.6f); break;
+            case What.Find or What.Pet or What.Rank or What.Casket or What.Page or What.Scroll: _sound.Own("RareFound", 0.9f); break;
+            case What.Logged or What.Errand or What.Riddle: _sound.Own("Found", 0.55f); break;
+            case What.Built: _sound.Own("Mallet"); _sound.Own("Upgrade", 0.7f, 1, 0.3f); break;
+            case What.Ran_Out or What.Full or What.Away: _sound.Own("Refused", 0.6f); break;
+            case What.Won: _sound.Own("LandMud", 0.8f, 0.9f); _sound.Own("Coin", 0.4f, 1, 0.35f); break;
+            case What.Lost or What.Caught: _sound.Own("LandMud", 1, 0.8f); _sound.Own("Struck", 0.8f); break;
+            case What.Hunted: _sound.Own("WarnPush"); break;
+            case What.Drank: _sound.Own("Heal", 0.6f); break;
+            case What.Blow:
+                if (e.Told == Told.Struck) _sound.Own("Struck", 0.9f);
+                else if (e.Told is Told.Dodged) _sound.Own("Swing", 0.9f);
+                else if (e.Told is Told.Broke or Told.Finisher) { _sound.Own("HitBone"); _sound.Own("Swing", 0.6f, 0.9f); }
+                else if (e.Told is Told.Ate or Told.Prayed) _sound.Own("Heal", 0.5f);
+                break;
+        }
+    }
+
+    public void Frame(Vector3 ear, Vector3 ahead, float dt, bool hushed)
+    {
+        var p = _play; var g = p.Game; ahead = Vector3.Normalize(ahead with { Y = 0 }); var right = new Vector3(ahead.Z, 0, -ahead.X); var at = p.Riding.At;
+        _sound.Frame(ear, ahead, right, dt);
+        // the city hums less the fewer pedal: when the legs stop, its people hold their breath
+        bool wild = p.Roads.Wild(at); float alive = p.Now.Cadence > 1 || p.Speed > 0.5f || g.Doing != Doing.Riding ? 1 : 0.25f;
+        _sound.Bed(wild ? "AirHigh" : "AirTown", (wild ? 0.5f : 0.4f) * (hushed ? 0.5f : 1)); if (!wild) _sound.Bed("AirPeople", 0.4f * alive * (hushed ? 0.4f : 1));
+        if (hushed) return;
+        if (!p.Now.OnFoot)
+        {
+            float turn = Math.Clamp(p.Now.Cadence / 90, 0, 1.3f), roll = Math.Clamp(p.Speed / 10, 0, 1);
+            if (turn > 0.15f) _sound.Bed("ChainRun", 0.10f + 0.16f * turn); else if (p.Speed > 1.5f) _sound.Bed("FreeWheel", 0.16f + 0.2f * roll);
+            if (p.Speed > 0.5f && g.Work == null) _sound.Bed("TyresRoll", 0.45f * roll);
+        }
+        else
+        {
+            // Turned goes round once for two steps
+            float half = p.Turned / MathF.PI; if (MathF.Floor(half) != MathF.Floor(_steps) && p.Now.Cadence > 0) _sound.Own(wild ? "StepGravel" : "StepCobble", 0.5f); _steps = half;
+        }
+
+        _until -= dt; _work -= dt;
+        if (g.Fight is { } f)
+        {
+            if (f.Until < Fight.Warned && (_warned >= Fight.Warned || _blow != f.Next)) _sound.Own(f.Next switch { Blow.Ease => "WarnEase", Blow.Break => "WarnPush", Blow.SweepLeft => "WarnRight", _ => "WarnLeft" }, 0.8f);
+            (_warned, _blow) = (f.Until, f.Next);
+            if (_until <= 0 && p.Now.Effort > 0.25f && p.FoeAt < 9)
+            {
+                _until = Math.Clamp(1.25f - 0.45f * p.Now.Effort, 0.55f, 1.2f); float loud = 0.35f + 0.35f * MathF.Min(1, p.Now.Effort);
+                if (f.Style == Style.Melee) { _sound.Own("Swing", loud * 0.6f); _sound.Own(f.Foe.Id is "skeleton" or "champion" or "gate7" ? "HitBone" : f.Foe.Id is "guard" or "black_knight" or "gate2" ? "HitBlade" : "HitFlesh", loud, 1, 0.12f); }
+                else if (f.Style == Style.Ranged) { _sound.Own("BowTake", loud); _sound.Own("ArrowHit", loud, 1, 0.22f); }
+                else { _sound.Own("SpellShot", loud * 0.8f); _sound.Own("SpellHit", loud * 0.8f, 1, 0.3f); }
+            }
+        }
+        else _warned = 99;
+        if (g.Work is { } w && p.Now.Cadence > 5)
+        {
+            (string sound, float every, float loud) = w.Job.Skill switch
+            {
+                Skill.Mining => ("HitStone", 1.1f, 0.6f), Skill.Smithing or Skill.Construction => ("Anvil", 1.3f, 0.45f), Skill.Woodcutting => ("BreakWood", 1.4f, 0.4f), Skill.Fletching => ("Sawing", 2.6f, 0.4f),
+                Skill.Crafting => ("Blades", 2.2f, 0.35f), Skill.Runecraft or Skill.Prayer => ("SpellCast", 3.5f, 0.3f), _ => ("", 1, 0),
+            };
+            if (sound != "" && _work <= 0) { _work = every * Math.Clamp(75 / MathF.Max(40, p.Now.Cadence), 0.6f, 1.6f); _sound.Own(sound, loud); }
+            if (w.Job.Skill is Skill.Smithing or Skill.Cooking or Skill.Firemaking) _sound.Bed("Forge", 0.5f); else if (w.Job.Skill == Skill.Fishing) _sound.Bed("River", 0.6f);
+        }
+        int coins = p.Hero.Has("coins"); if (coins != _coins && g.Work == null && g.Fight == null && Math.Abs(coins - _coins) > 9) _sound.Own("Coin", 0.5f); _coins = coins;
+        if (p.Sheet != _sheet) _sound.Own((_sheet = p.Sheet) ? "Open" : "Close", 0.5f);
+        var offer = p.Offer != null ? Offer.Something : Offer.None; if (offer != _offer && offer != Offer.None) _sound.Own("Tick", 0.35f); _offer = offer;
+        // every ten minutes of riding the church says so
+        if (p.Time > _bell) { _bell = (Math.Floor(p.Time / 600) + 1) * 600; if (_church is { } church) _sound.At("BellParish", church, 1.4f); }
+    }
+    public void Dispose() => _sound.Dispose();
+}

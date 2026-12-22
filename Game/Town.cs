@@ -109,6 +109,7 @@ sealed class Town : Ground, IDisposable
     public override (Vector3 At, float Yaw) Beside(Spot spot)
     {
         if (Folk.Of(spot) is { } who) return (who.At, who.Yaw);
+        if (spot.Kind is "job" or "patch") foreach (var look in _roads.Looks) if (Vector2.Distance(new(look.X, look.Z), new(spot.At.X, spot.At.Z)) < 18) return (look with { Y = Height(look.X, look.Z) }, 0);
         return (spot.At with { Y = Height(spot.At.X, spot.At.Z) }, 0);
     }
     public override float Tall(Spot spot) => Folk.Of(spot) is { } who ? who.Tall + 0.35f : 2.4f;

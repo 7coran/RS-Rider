@@ -20,7 +20,7 @@ static class Rides
         using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0);
         var legs = new KeyLegs(); var play = Start.Game(args, legs, Copy(args)); var robot = new Robot(play, legs);
         foreach (var w in new[] { ("mine", 10), ("smelt", 5), ("make", 1) }) robot.Wishes.Enqueue(w);
-        var view = new View(gpu, play, 0);
+        var begin = args.Contains("-begin") ? new Begin(play.Bike, null, legs, Mode.Bike) : null; var view = new View(gpu, play, 0, null, begin);
         var moments = (Start.Option(args, "-moments") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(double.Parse).ToList();
         var when = (Start.Option(args, "-when") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).ToList();
         double most = 60 * (double.TryParse(Start.Option(args, "-minutes"), out double m) ? m : 30);
@@ -123,30 +123,40 @@ static class Rides
         var needs = Sapien.Engine.Window.Needs();
         using var gpu = new Gpu(false, Start.Option(args, "-card"), needs.names, needs.count);
         window.Attach(gpu);
-        var legs = new KeyLegs(); var play = Start.Game(args, legs, save);
+        string self = Path.Combine(home, "person.json"); var person = Person.Load(self);
+        var legs = new KeyLegs(); var play = Start.Game(args, legs, save, person);
         using var foot = new OnFoot(play.Bike, Path.Combine(home, "jog.json"));
         using var note = Start.Option(args, "-note") is { } to ? new FootNote(to, foot, play.Bike) : null;
-        var view = new View(gpu, play, 1, foot);
+        var begin = new Begin(play.Bike, foot, legs, person.Mode); begin.Show();
+        var view = new View(gpu, play, 1, foot, begin); play.Bike.Start();
+        using var noise = new Noise(play, Path.Combine(Start.Content, "sound")); if (!args.Contains("-silent")) noise.Open();
+        void Remember() => (person with { Kilograms = play.Bike.Rider.Kilograms, Ftp = play.Bike.Rider.Ftp, Mode = begin.At, Bike = play.Bike.Settings }).Save(self);
         var clock = Stopwatch.StartNew(); double was = 0;
         while (!window.Closed)
         {
             window.Read();
             bool Down(SDL_Scancode k) => window.Down.Contains(k);
             bool Hit(SDL_Scancode k) => window.Pressed.Contains(k);
-            if (Hit(SDL_Scancode.SDL_SCANCODE_J)) { if (Down(SDL_Scancode.SDL_SCANCODE_LSHIFT)) foot.Again(); else foot.Toggle(); }
+            if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_J)) { if (Down(SDL_Scancode.SDL_SCANCODE_LSHIFT)) foot.Again(); else foot.Toggle(); }
             bool asks = foot.Now == OnFoot.Page.Ask;
             if (asks && Hit(SDL_Scancode.SDL_SCANCODE_RETURN)) foot.Yes(false); else if (asks && Hit(SDL_Scancode.SDL_SCANCODE_M)) foot.Yes(true);
-            if (Hit(SDL_Scancode.SDL_SCANCODE_ESCAPE)) { if (foot.Now != OnFoot.Page.None) foot.Leave(); else if (play.Sheet) play.Sheet = false; else break; }
+            if (Hit(SDL_Scancode.SDL_SCANCODE_ESCAPE)) { if (foot.Now != OnFoot.Page.None) foot.Leave(); else if (play.Sheet) play.Sheet = false; else if (begin.Open) break; else { play.Keep(); Remember(); begin.Show(); } }
             (legs.More, legs.Less, legs.Sprint, legs.Coast) = (Down(SDL_Scancode.SDL_SCANCODE_W), Down(SDL_Scancode.SDL_SCANCODE_S), Down(SDL_Scancode.SDL_SCANCODE_SPACE), Down(SDL_Scancode.SDL_SCANCODE_C));
             var s = play.Game.Work is { } w ? w.Way.At(w.Time) : default; (legs.From, legs.To) = (s.From, s.To);
             float left = Down(SDL_Scancode.SDL_SCANCODE_A) || Down(SDL_Scancode.SDL_SCANCODE_LEFT) || Down(SDL_Scancode.SDL_SCANCODE_PAGEUP) ? 1 : 0, right = Down(SDL_Scancode.SDL_SCANCODE_D) || Down(SDL_Scancode.SDL_SCANCODE_RIGHT) || Down(SDL_Scancode.SDL_SCANCODE_PAGEDOWN) ? 1 : 0;
             play.Bike.Steer(right - left, Down(SDL_Scancode.SDL_SCANCODE_B) ? 1 : 0);
-            if (!asks) foreach (var (key, press) in Keys) if (Hit(key)) play.Bike.Press(press);
+            if (begin.Open)
+            {
+                if (Hit(SDL_Scancode.SDL_SCANCODE_LEFT) || Hit(SDL_Scancode.SDL_SCANCODE_A)) begin.Press(Press.Left); if (Hit(SDL_Scancode.SDL_SCANCODE_RIGHT) || Hit(SDL_Scancode.SDL_SCANCODE_D)) begin.Press(Press.Right);
+                foreach (var (key, press) in Keys) if (Hit(key)) begin.Press(press); while (play.Bike.TryPress(out var clicked)) begin.Press(clicked);
+            }
+            else if (!asks) foreach (var (key, press) in Keys) if (Hit(key)) play.Bike.Press(press);
             double now = clock.Elapsed.TotalSeconds, before = was; float dt = (float)Math.Min(now - was, 0.1); was = now;
-            play.Bike.Pump(now); foot.Step(dt); play.Step(dt); view.Frame(dt, window); note?.Frame((float)(now - before));
+            foot.Step(dt); bool opened = begin.Open; begin.Step(); if (opened && !begin.Open) Remember(); if (!begin.Open) play.Step(dt); view.Frame(dt, window); noise.Frame(view.Ear, view.Looks, dt, begin.Open); note?.Frame((float)(now - before));
         }
         view.Finish();
-        play.Keep();
+        play.Keep(); Remember();
+        play.Bike.DisposeAsync().AsTask().Wait(3000);        // the trainer goes flat before we go
         return 0;
     }
     static readonly (SDL_Scancode, Press)[] Keys =

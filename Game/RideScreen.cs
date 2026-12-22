@@ -18,7 +18,8 @@ sealed class RideScreen
     readonly (Element Box, Label Turn, Label Name)[] _way = new (Element, Label, Label)[4];
     readonly Label[] _notes = new Label[7], _tags = new Label[4];
     readonly Dictionary<Spot, Vector3> _stand = [];
-    readonly Element _paged; readonly PageScreen _page; readonly RouteScreen _routes;
+    /// <summary>Nothing of a ride is shown on the first page.</summary>
+    public bool Hidden; readonly Element _paged; readonly PageScreen _page; readonly RouteScreen _routes;
     readonly SmallMap _map; readonly Label _scroll; readonly Gains _gains; readonly Element _zone, _loadBox; readonly Bar _effort = new("bar-effort"), _bagBar = new("bar-bag"); int _zoneIs = -1;
     float _met;
     /// <summary>The gauge reaches from nothing to this effort.</summary>
@@ -154,7 +155,7 @@ sealed class RideScreen
         Ui.On(_scroll, "gone", p.Scroll == null || g.Fight != null); if (p.Scroll is { } riddle) _scroll.Text = riddle;
         _map.Frame(); _gains.Frame();
         Tags(eye);
-        Ui.On(_paged, "paged", p.Sheet); _page.Frame(); _routes.Frame();
+        Ui.On(_paged, "paged", p.Sheet || Hidden); Ui.On(_paged, "bare", Hidden); _page.Frame(); _routes.Frame();
         _met += dt;
     }
 

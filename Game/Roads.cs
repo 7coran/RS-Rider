@@ -76,13 +76,16 @@ public sealed class Roads
         var wild = w.GetProperty("wild"); (_wildFrom, _wildStep) = (wild.GetProperty("from").GetSingle(), wild.GetProperty("step").GetSingle());
         foreach (int i in Enumerable.Range(0, Nodes.Length)) if (!All.Any(r => r.From == i || r.To == i)) throw new InvalidDataException($"{file}: no road leads to {Nodes[i]}");
     }
-    /// <summary>NAME.spots beside the map: a line for each, "kind what where reach Say"; where is a node, or @ and somebody of the map.</summary>
+    /// <summary>What is really worked at, where a spot is only the piece of road beside it.</summary>
+    public readonly List<Vector3> Looks = [];
+    /// <summary>NAME.spots beside the map: "look what x z", or a line for each spot, "kind what where reach Say"; where is a node, or @ and somebody of the map.</summary>
     IEnumerable<Spot> More(string file)
     {
         int n = 0;
         foreach (string line in File.ReadLines(file))
         {
             n++; if (line.Length == 0 || line[0] == '#') continue;
+            if (line.Split(' ') is ["look", _, var x, var z]) { Looks.Add(new(float.Parse(x), 0, float.Parse(z))); continue; }
             var p = line.Split(' ', 5); if (p.Length < 5) throw new InvalidDataException($"{file}, line {n}: kind what where reach Say");
             Vector3 at;
             if (p[2][0] == '@') at = (Spots.FirstOrDefault(s => s.Kind == "talk" && s.What == p[2][1..]) ?? throw new InvalidDataException($"{file}, line {n}: nobody is called {p[2][1..]}")).At;

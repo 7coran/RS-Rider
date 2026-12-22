@@ -21,6 +21,9 @@ job hunt bridge_w 16 Track
 job hunt fork11 14 Track
 job hunt fork10 14 Track
 
+# the pit with the rocks lies beside the road to it: x and z in the level
+look mine 71.5 -63
+
 # what grows, what is built, and who buys
 patch farm farm 16 The farm bed
 patch farmhouse farmhouse 14 The bed by the farmhouse

@@ -109,7 +109,7 @@ public sealed partial class Play
             case What.Casket: Shout("The casket opens!", 4); Keep(); break;
             case What.Find: Tell($"Found: {Items.Of(e.Who).Name}. It opens at a bank", 2); break;
             case What.Pet: Shout($"{Items.Of(e.Who).Name} follows you home", 5); Tell("A pet: " + Items.Of(e.Who).Name, 2); Keep(); break;
-            case What.Logged: Tell($"New in the log: {Log.Of(e.Who).Name} ({e.Count} of {Log.All})", 1); break;
+            case What.Logged: if (Time > 5) Tell($"New in the log: {Log.Of(e.Who).Name} ({e.Count} of {Log.All})", 1); break;
             case What.Rank: Shout(e.Who, 4); Tell($"Collector's rank {e.Count}: {e.Who}, and a lamp", 2); break;
             case What.Errand: Tell("Diary: " + e.Who, 2); break;
             case What.Page: Shout("Diary page done: " + e.Who, 4); Keep(); break;

@@ -11,11 +11,12 @@ sealed class View
 {
     readonly Play _play; readonly Dolls _dolls; readonly Boxes _boxes; readonly Stage _stage; readonly RideScreen _screen; readonly Ground _land; readonly Town? _town; readonly Bicycle? _bike; readonly RouteDolls _route; readonly Hours _hours; bool _cut;
     readonly Renderer _renderer; readonly FootScreen? _foot; readonly Way _way = new() { Sun = true, Corners = true, KeepSun = true, Interface = true, Fill = false };
-    Vector3 _at, _look; bool _first = true; float _side, _tip, _still, _fell = -1; string? _foe; Vector3 _foeAt; float _foeYaw; int _spot; Line? _told; Folk.Person? _waved;
+    Vector3 _at, _look; bool _first = true; Vector3 _toWork; float _side, _tip, _still, _fell = -1; string? _foe; Vector3 _foeAt; float _foeYaw; int _spot; Line? _told; Folk.Person? _waved;
 
+    readonly Begin? _begin; readonly BeginScreen? _beginScreen; double _loading;
     readonly Scene _scene; float _rise; Eye _eye;
 
-    public View(Gpu gpu, Play play, int inFlight, OnFoot? foot = null)
+    public View(Gpu gpu, Play play, int inFlight, OnFoot? foot = null, Begin? begin = null)
     {
         _play = play;
         if (play.Level is { } level)
@@ -34,7 +35,7 @@ sealed class View
             _boxes = new(scene, 1100);
         }
         _stage = new(Path.Combine(AppContext.BaseDirectory, "look"));
-        _screen = new(_stage, play, _land); if (foot != null) _foot = new(_stage, foot);
+        _screen = new(_stage, play, _land); if (foot != null) _foot = new(_stage, foot); _begin = begin; if (begin != null) _beginScreen = new(_stage, begin);
         _renderer = new(gpu, _scene, inFlight) { Over = new(gpu, _stage, inFlight) };
         if (_town != null)
         {
@@ -95,7 +96,14 @@ sealed class View
         _side += ((g.Work != null ? 1 : 0) - _side) * MathF.Min(1, dt * 1.5f);
         float back = g.Fight != null ? 5.2f : g.Doing == Doing.Hunted ? 6 : 4.4f + p.Speed * 0.05f, swing = _side * (1.9f + 0.25f * MathF.Sin((float)p.Time * 0.12f));
         var way = Vector3.Normalize(ahead * MathF.Cos(swing) + right * MathF.Sin(swing));
-        Vector3 eye = r.At - way * back + Vector3.UnitY * (2.35f - 0.6f * _side - r.Slope * back), look = r.At + ahead * (5 * (1 - _side)) + Vector3.UnitY * (1.25f - 0.25f * _side + r.Slope * 4);
+        // at work the eye goes round until what is worked at lies behind the rider: the pit, the furnace, the man with the pestle
+        if (_town != null && g.Work != null && p.Here is { } work && _town.Beside(work).At - r.At is var there && new Vector2(there.X, there.Z).LengthSquared() > 4)
+        {
+            there = Vector3.Normalize(there with { Y = 0 }); var aside = new Vector3(there.Z, 0, -there.X) * (Vector3.Dot(new(there.Z, 0, -there.X), ahead) < 0 ? 1 : -1);
+            _toWork = Vector3.Normalize(there * 0.86f + aside * (0.5f + 0.12f * MathF.Sin((float)p.Time * 0.12f)));
+        }
+        if (_town != null && _toWork != default) way = Vector3.Normalize(Vector3.Lerp(ahead, _toWork, _side * _side * (3 - 2 * _side)) + new Vector3(1e-4f, 0, 0));
+        Vector3 eye = r.At - way * back + Vector3.UnitY * (2.35f - (_town != null ? 0.1f : 0.6f) * _side - r.Slope * back), look = r.At + (_town != null ? way : ahead) * (5 * (1 - _side) + (_town != null ? 2 * _side : 0)) + Vector3.UnitY * (1.25f - 0.25f * _side + r.Slope * 4);
         // a hill that is only in the legs tips the picture like a real one: the road ahead comes up, the eye behind drops back
         float tip = _tip += (p.Routes.Hill - _tip) * (_first ? 1 : MathF.Min(1, dt * 1.5f)); eye.Y += back * tip; look.Y -= 5 * tip;
         float follow = _first ? 1 : MathF.Min(1, dt * 7);
@@ -104,7 +112,10 @@ sealed class View
         if (_town != null) { var head = r.At + Vector3.UnitY * 1.5f; _at = head + (_at - head) * _town.Free(head, _at); People(dt); _town.Folk.End(_at, _still > 2.5f ? 0 : dt); }
         var camera = _eye = Renderer.Camera(_at, _look - _at, 58 + Math.Clamp(p.Speed - 6, 0, 8), 0.15f, (float)p.Time);
         _hours.Frame(p.Routes.Now == RouteRide.Stage.None ? Hour.Day : p.Routes.Track!.Route.Hour, r.At, ahead, dt, _cut); _cut = false;
-        _screen.Frame(camera, dt); _foot?.Frame();
+        _screen.Hidden = _begin is { Open: true }; _screen.Frame(camera, dt); _foot?.Frame();
+        // the first page goes once everything near stands; a slow disk doesn't hold it for more than a minute
+        if (_begin is { Ready: false }) _begin.Ready = (_loading += dt) > 1 && (_scene.Stream is not { Settled: false } || _loading > 60);
+        _beginScreen?.Frame(dt);
         _stage.Frame(dt, (int)Renderer.Width, (int)Renderer.Height);
         _renderer.Draw(camera, _way, to);
     }
@@ -169,6 +180,8 @@ sealed class View
         for (int i = 0; i < 3; i++) _renderer.Draw(_eye, way, null);
         return Picture();
     }
+    /// <summary>Where the ears are: with the rider, not up at the camera.</summary>
+    public Vector3 Ear => Vector3.Lerp(_at, _play.Riding.At + Vector3.UnitY * 1.6f, 0.7f); public Vector3 Looks => _look - _at;
     float OnRoad(Vector3 at) => _land.Height(at.X, at.Z) + 0.12f;
 
     /// <summary>Waits until everything the camera sees has come, for pictures and behind the first screen.</summary>

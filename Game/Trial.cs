@@ -9,12 +9,14 @@ public static class Start
 {
     public static string? Option(string[] args, string key) { int i = Array.IndexOf(args, key); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
     public static string Content => Path.Combine(AppContext.BaseDirectory, "Content");
-    public static Play Game(string[] args, IPedals? legs, string? save)
+    public static Play Game(string[] args, IPedals? legs, string? save, Person? person = null)
     {
         // the finished level when it is there, the plain one otherwise: the same game on both
         string? asked = Option(args, "-world"), level = asked != null && asked != "gielinor" || args.Contains("-grey") ? null : Town.Find(Option(args, "-level"), "gielinor");
         var roads = new Roads(asked != null && asked != "gielinor" ? asked : Path.Combine(Content, "world", (level != null || asked != null ? "gielinor" : "grey") + ".world.json"));
-        var link = new BikeLink(new RiderProfile { Kilograms = float.TryParse(Option(args, "-kilograms"), out float kilograms) ? kilograms : 75, Ftp = float.TryParse(Option(args, "-ftp"), out float ftp) ? ftp : 0 }, new BikeSettings()) { Pretend = legs };
+        // only somebody's own ride looks for real devices: scripts have theirs made up
+        var link = new BikeLink(new RiderProfile { Kilograms = float.TryParse(Option(args, "-kilograms"), out float kilograms) ? kilograms : person?.Kilograms ?? 75, Ftp = float.TryParse(Option(args, "-ftp"), out float ftp) ? ftp : person?.Ftp ?? 0 },
+            person?.Bike ?? new BikeSettings(), person != null ? Radios.All() : []) { Pretend = person != null ? null : legs };
         var hero = save != null && File.Exists(save) ? Save.Load(save) : new Hero();
         return new(roads, hero, QuestText.Folder(Path.Combine(Content, "quests")), link, ulong.TryParse(Option(args, "-seed"), out ulong seed) ? seed : 1, save, new Clues(File.ReadAllText(Path.Combine(Content, "clues", Directory.GetFiles(Path.Combine(Content, "clues"))[0])), roads.Nodes), Diaries.Folder(Path.Combine(Content, "diary"), roads.Nodes)) { Level = level, Plain = args.Contains("-plain") };
     }
@@ -29,14 +31,17 @@ public static class Trial
         var legs = new KeyLegs(); var play = Start.Game(args, legs, save); var robot = new Robot(play, legs) { Did = s => Say(play, s) };
         foreach (var w in new[] { ("mine", 10), ("smelt", 5), ("make", 1) }) robot.Wishes.Enqueue(w);
         var feet = args.Contains("-foot") ? new RobotFeet(play.Bike) : null; robot.OnFoot = feet != null;
+        // -sound: everything that would be heard is counted, and nothing is
+        var heard = new SortedDictionary<string, int>(); using var noise = args.Contains("-sound") ? new Noise(play, Path.Combine(Start.Content, "sound")) { Started = s => heard[s] = heard.GetValueOrDefault(s) + 1 } : null; noise?.OpenSilent();
         int seen = 0; double most = 60 * (double.TryParse(Start.Option(args, "-minutes"), out double m) ? m : 40);
         const float dt = 1 / 60f;
         while (play.Time < most && (args.Contains("-on") || !(play.Game.Journal.Finished("five_a_day") && robot.Wishes.Count == 0)))
         {
-            play.Bike.Pump(play.Time); robot.Step(); feet?.Step(play.Time, legs, robot.Steer); play.Step(dt);
+            play.Bike.Pump(play.Time); robot.Step(); feet?.Step(play.Time, legs, robot.Steer); play.Step(dt); noise?.Frame(play.Riding.At, play.Riding.Ahead, dt, false);
             if (play.Notes.Count > 0) foreach (var n in play.Notes.Where(n => n.At == play.Time)) { Say(play, "  " + n.Text); seen++; }
             if (play.Said is { } l && l != _said) { _said = l; Say(play, $"    {l.Who}: {l.Says}"); }
         }
+        if (noise != null) Console.WriteLine(string.Join(", ", heard.Select(h => $"{h.Key} {h.Value}")));
         play.Keep();
         var back = Save.Load(save); var h = play.Hero;
         bool Good(string what, bool ok) { Console.WriteLine((ok ? "ok     " : "WRONG  ") + what); return ok; }

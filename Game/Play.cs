@@ -261,8 +261,11 @@ public sealed partial class Play
         Game.News.Clear();
     }
 
+    /// <summary>Whoever else wants to know what happens: the sounds.</summary>
+    public Action<Event>? Heard;
     void Hear(Event e)
     {
+        Heard?.Invoke(e);
         switch (e.What)
         {
             case What.Made: if (e.Who != "coins" || e.Count > 0) Tell($"+{e.Count} {Items.Of(e.Who).Name}"); break;
