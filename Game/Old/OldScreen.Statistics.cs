@@ -75,7 +75,8 @@ sealed partial class OldScreen
     {
         if (P.Training.Now is not { } o) { Shut(); return; }
         Sheet2(x, y, o.Chief switch { Way.Bike => "Your ride", Way.Foot => "Your run", _ => "Your outing" }); int by = y + AllH - 62;
-        Large(x + 14, by, 420, "Save and finish", () => Finished?.Invoke()); Large(x + 446, by, 420, o.Chief == Way.Bike ? "Ride on" : "Go on", Shut);
+        int n = P.JustRiding ? 3 : 2, bw = (AllW - 28 - (n - 1) * 12) / n;
+        Large(x + 14, by, bw, "Save and finish", () => Finished?.Invoke()); Large(x + 26 + bw, by, bw, o.Chief == Way.Bike ? "Ride on" : "Go on", Shut); if (n == 3) Large(x + 38 + 2 * bw, by, bw, "Adventure", () => { Shut(); P.Change(); });
         Sheet(o, Day(Outings.Here(o.Start)) + When(Outings.Here(o.Start), ", H:mm"), Than(o, false), x + 14, y + 54, AllW - 28, AllH - 124);
     }
 

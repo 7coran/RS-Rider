@@ -29,7 +29,7 @@ public sealed partial class Play
         enum Doing1 : byte { Rides, Busy, Banks }
         sealed record File1(List<Stop> Stops, int At, int Did, float Time, bool On, bool Round);
 
-        readonly Play _p; readonly string? _file; Doing1 _now; string _why = ""; int _tries, _lost; float _calm; double _next; Result? _last; Spot? _to;
+        readonly Play _p; readonly string? _file; Doing1 _now; string _why = ""; int _tries, _lost; bool _under; float _calm; double _next; Result? _last; Spot? _to;
         public readonly List<Stop> Stops = [];
         /// <summary>The stop that is ridden to or worked at, what was done there, and for how many seconds.</summary>
         public int At { get; private set; } public int Did { get; private set; } public float Time { get; private set; }
@@ -116,12 +116,20 @@ public sealed partial class Play
 
         // ---- riding it
 
-        public void Go(int from = 0) { if (Stops.Count == 0) return; if (_p.Routes.Now != RouteRide.Stage.None) _p.Routes.Leave(); (On, Held, At, Did, Time) = (true, false, from, 0, 0); Fresh(); if (_p.Game.Doing is Doing.Working or Doing.Hunting) Leave(); Write(); }
+        public void Go(int from = 0) { if (Stops.Count == 0) return; _p.Adventure(); if (_p.Routes.Now != RouteRide.Stage.None) _p.Routes.Leave(); (On, Held, At, Did, Time) = (true, false, from, 0, 0); Fresh(); if (_p.Game.Doing is Doing.Working or Doing.Hunting) Leave(); Write(); }
         public void Stop() { if (!On) return; if (Goes) Leave(); On = Held = false; Free(); Write(); }
         /// <summary>Somebody took it into their own hands.</summary>
         public void Hold() { if (!Goes) return; Held = true; _calm = 0; _now = Doing1.Rides; Free(); _p.Put($"Your trip waits at: {Names(Stops[At])}. OK goes on with it, or some quiet riding."); }
-        public void GoOn() { if (!On) return; if (_p.Wish != null) _p.Wish = null; if (_p.Routes.Now != RouteRide.Stage.None) _p.Routes.Leave(); Held = false; Fresh(); }
-        void Fresh() { (_now, _why, _tries, _lost, _to) = (Doing1.Rides, "", 0, 0, null); _p._left = null; _p.Riding.Strayed = false; Free(); }
+        public void GoOn() { if (!On) return; _p.Adventure(); if (Rode()) return; if (_p.Wish != null) _p.Wish = null; if (_p.Routes.Now != RouteRide.Stage.None) _p.Routes.Leave(); Held = false; Fresh(); }
+        /// <summary>The route of this stop went on while the trip waited, or came to its end: it counts, and isn't ridden again.</summary>
+        bool Rode()
+        {
+            var r = _p.Routes; string route = Stops[At].Route; if (!_under || route == "") return false;
+            if (r.Now != RouteRide.Stage.None) { if (r.Track!.Route.Id != route) return false; (Held, _now) = (false, Doing1.Busy); return true; }
+            if (r.Last == _last || r.Last?.Track.Route.Id != route) return false; Held = false; Ridden1(); return true;
+        }
+        void Ridden1() { (_last, _under) = (_p.Routes.Last, false); Did++; if (Did >= Stops[At].Many) Next(); else { _now = Doing1.Rides; _next = _p.Time + 5; } }
+        void Fresh() { (_now, _why, _tries, _lost, _to, _under) = (Doing1.Rides, "", 0, 0, null, false); _p._left = null; _p.Riding.Strayed = false; Free(); }
         void Free() { if (_to != null && _p.Wish == _to) _p.Wish = null; _to = null; _p.Fresh(); }
         void Leave() { if (_p.Game.Doing is Doing.Working or Doing.Hunting) { _p._left = _p.Here; _p.Game.Leave(); } }
         void Next(string why = "")
@@ -140,7 +148,7 @@ public sealed partial class Play
         public void Step(float dt)
         {
             if (!On) return; var p = _p; var g = p.Game; var s = Stops[At]; bool quiet = p.Said == null && p.Choices.Length == 0 && p._lines.Count == 0;
-            if (Held) { _calm = g.Doing == Doing.Riding && quiet && p.Wish == null && !p.Sheet && !p.Menu.Shown && p.Routes.Now == RouteRide.Stage.None && MathF.Abs(p.Now.Steer) < 0.5f ? _calm + dt : 0; if (_calm > Calm) { p.Put("Your trip goes on."); GoOn(); } return; }
+            if (Held) { if (Rode()) return; _calm = g.Doing == Doing.Riding && quiet && p.Wish == null && !p.Sheet && !p.Menu.Shown && p.Routes.Now == RouteRide.Stage.None && MathF.Abs(p.Now.Steer) < 0.5f ? _calm + dt : 0; if (_calm > Calm) { p.Put("Your trip goes on."); GoOn(); } return; }
             if (p.Riding.Strayed) { p.Riding.Strayed = false; Hold(); return; }
             if (s.Route != "") { Rides(s); return; }
             if (p.Routes.Now != RouteRide.Stage.None) { Hold(); return; }
@@ -188,10 +196,10 @@ public sealed partial class Play
             var r = _p.Routes; if (_now == Doing1.Rides)
             {
                 if (_p.Game.Doing != Doing.Riding || _p.Time < _next) return; var route = r.All.First(a => a.Id == s.Route); _last = r.Last;
-                if (!r.Begin(route)) { Next($"{route.Name}: {r.Shut(route)}."); return; } _now = Doing1.Busy; return;
+                if (!r.Begin(route)) { Next($"{route.Name}: {r.Shut(route)}."); return; } (_now, _under) = (Doing1.Busy, true); return;
             }
             if (r.Now != RouteRide.Stage.None && r.Track!.Route.Id == s.Route) return;
-            if (r.Last != _last && r.Last?.Track.Route.Id == s.Route) { _last = r.Last; Did++; if (Did >= s.Many) Next(); else { _now = Doing1.Rides; _next = _p.Time + 5; } } else Hold();
+            if (r.Last != _last && r.Last?.Track.Route.Id == s.Route) Ridden1(); else Hold();
         }
 
         /// <summary>Follows the goal at the top as somebody who only presses OK would.</summary>

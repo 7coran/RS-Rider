@@ -63,7 +63,7 @@ static class FilmStatistics
             Sub("progress-months", 2, 6); Sub("progress-hour", 2, 10); Sub("records-rides", 3, 6); Sub("records-routes", 3, 7); Sub("now-brought", 0, 6);
         }
         Press(Bike.Press.Back); Must(screen.Pane == Old.Pane.None && !play.Reading, "Back didn't shut the statistics"); Must(screen.Sums(), "No summary came"); Picture("summary"); Press(Bike.Press.Right, Bike.Press.Ok); Must(screen.Pane == Old.Pane.None && !finished, "Ride on didn't go on");
-        Must(screen.Sums(), "No second summary came"); Wait(2); Press(Bike.Press.Ok); Must(finished, "Save and finish did nothing"); play.Training.End(); Must(play.Training.Ledger.Outings.All.Count == had + 1, "The ride isn't in the history");
+        Must(screen.Sums(), "No second summary came"); play.JustRide(); Must(!screen.Sums(), "The summary came twice"); Picture("summary-just"); Wait(2); screen.Escape(); Wait(2); Must(screen.Pane == Old.Pane.Summary, "Leaving a mere ride shows no summary"); Wait(2); Press(Bike.Press.Ok); Must(finished, "Save and finish did nothing"); play.Training.End(); Must(play.Training.Ledger.Outings.All.Count == had + 1, "The ride isn't in the history");
         Directory.Delete(rides, true); foreach (string w in wrong) Console.WriteLine("WRONG: " + w); return wrong.Count == 0 ? 0 : 1;
     }
 }

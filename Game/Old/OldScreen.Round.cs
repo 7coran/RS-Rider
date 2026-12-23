@@ -50,7 +50,9 @@ sealed partial class OldScreen
             for (int y = -Round1; y <= Round1; y++) { int half = (int)MathF.Sqrt(Round1 * Round1 + 20 - y * y); for (int x = -half; x <= half; x++) { float wx = me.X + (x * c - y * s) / _zoom, wz = me.Y + (-x * s - y * c) / _zoom; int g = ((int)MathF.Floor(wx) * 73 ^ (int)MathF.Floor(wz) * 151) & 7; C.Dot(mx + x, my + y, wz > P.Roads.WildFrom ? 0x5A4C34 + g * 0x010101 : 0x4F6B2C + g * 0x010201); } }
             foreach (var (a, b, wide, wild) in _roads) { Vector2 p = To(a), q = To(b), mid = (p + q) / 2; if (Vector2.Distance(mid, new(mx, my)) > Round1 + Vector2.Distance(p, q) / 2 + 4) continue; C.Line(p, q, MathF.Max(3, wide * _zoom), wild ? 0x7A6748 : 0x9A8C70, In); }
         }
-        foreach (var spot in P.Roads.Spots)
+        // who only rides sees where the way goes, and nothing that wants something
+        if (P.JustRiding) { Vector2? was = null; foreach (var at in WayOn()) { var p = To(new(at.X, at.Z)); if (was is { } w) C.Line(w, p, 3, 0xFFE060, In); was = p; } }
+        else foreach (var spot in P.Roads.Spots)
         {
             var at = To(new(spot.At.X, spot.At.Z)); int x = (int)at.X, y = (int)at.Y; if (!In(x, y)) continue; bool gives = spot.Kind == "talk" && _gives.Contains(spot.What);
             if (gives) Icon("map_quest", x, y); else if (Sign(spot) is { } sign) Icon(sign, x, y); else if (spot.Kind is "talk" or "foe") { var dot = Art["dot_npc"]; C.Show(dot, x - 2, y - 2); }
@@ -76,6 +78,7 @@ sealed partial class OldScreen
         int cx = mx - 78, cy = 20; C.Disc(cx, cy, 19, 0x0E0E0C); C.Disc(cx, cy, 18, 0x6E6250); if (Art["compass"] is { } rose) C.Turned(rose, cx, cy, 16, rose.W / 2f, rose.H / 2f, s, c, rose.W / 35f, 0x3E3529);
         if (D.Over(cx - 18, cy - 18, 36, 36)) { D.Cover(cx - 18, cy - 18, 36, 36); D.Place(cx - 18, cy - 18, 36, 36, new Option("Turn round", "", r.Around)); }
 
+        if (P.JustRiding) return;
         int ox = mx - 134; var f = G.Fight; int most = H[Skill.Hitpoints];
         if (Orb(ox + 0, 44, Health, most, 0xA01414, "orb_heart", "Hitpoints", null)) { }
         Orb(ox - 2, 78, (int)MathF.Ceiling(H.PrayerLeft), H[Skill.Prayer], 0x1E8A9E, "orb_prayer", H.Praying.Count > 0 ? "Deactivate" : "Prayer", () => { if (H.Praying.Count > 0) foreach (string p in H.Praying.ToArray()) P.Pray(p); else Open(Tab.Prayer); }, H.Praying.Count > 0 ? "prayers" : "");
@@ -88,7 +91,7 @@ sealed partial class OldScreen
         bool cross = D.Over(W - 22, 2, 20, 20); D.Raised(W - 22, 2, 20, 20, cross); for (int i = 0; i < 9; i++) for (int k = 0; k < 2; k++) { C.Dot(W - 17 + i + k, 7 + i, 0xE8D8B0); C.Dot(W - 17 + i + k, 15 - i, 0xE8D8B0); }
         if (cross) { D.Cover(W - 22, 2, 20, 20); D.Place(W - 22, 2, 20, 20, new Option("Logout", "", () => Toggle(Tab.Logout))); D.Tip("Logout"); }
         Buffs(G.Depth > 0 ? 212 : 176);
-        if (First is { Began: true, Open: false } begun) Movers(begun, W - 224, 172);
+        if (First is { Began: true, Open: false } begun) Movers(begun, W - 224, 172); if (D.Button(W - 160, 172, 72, 26, "Just ride", false, "Switch", "to just riding", P.Change, D.Small)) D.Tip("Only the ride: no quests, nobody\nwho starts anything (G)");
         if (_xp) Drops(ox - 6);
         if (G.Depth > 0) { C.Show(Art["skull"], W - 62, 172); D.Middle(D.Plain, $"Level: {G.Depth}", W - 90, 190, 74, Tint.Yellow); }
     }
@@ -102,7 +105,7 @@ sealed partial class OldScreen
             D.Cover(bx, y, 30, 26); if (bike && on && !can) D.Place(bx, y, 30, 26, new Option("Set up", "bike", () => AllOptions(0))); else if (!on && b.HasFoot) D.Place(bx, y, 30, 26, new Option("Go by", bike ? "bike" : "foot", () => b.To(mode)));
             D.Tip(bike ? can ? "By bike" : "No trainer is awake yet.\nTurn the pedals, or click to set it up" : can ? "On foot, before the camera (J)" : "No camera part here");
         }
-        if (!P.ByKeys) return; string pace = $"Keyboard: {P.Quick * 100:0}% pace"; int w = D.Small.Wide(pace) + 10; x = W - 146 - w; Box(x, y + 28, w, 17); D.Text(D.Small, pace, x + 5, y + 32, Tint.Orange);
+        if (!P.ByKeys || P.JustRiding) return; string pace = $"Keyboard: {P.Quick * 100:0}% pace"; int w = D.Small.Wide(pace) + 10; x = W - 146 - w; Box(x, y + 28, w, 17); D.Text(D.Small, pace, x + 5, y + 32, Tint.Orange);
         if (D.Over(x, y + 28, w, 17)) { D.Cover(x, y + 28, w, 17); D.Tip("Pedal or jog, and you're at full pace at once.\nEvery level makes the keys quicker too"); }
     }
 
