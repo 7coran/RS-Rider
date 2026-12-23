@@ -12,6 +12,7 @@ return args.FirstOrDefault() switch
     "listen" => Listen.Run(args),
     "sounds" => SoundTrial.Run(args),
     "swap" => SwapTrial.Run(args),
+    "bench" => BenchTrial.Run(),
     "train" => Trial.Train(args),
     "outing" => TrialOuting.Run(args),
     "feel" => Feel.Run(args),
