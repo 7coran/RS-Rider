@@ -31,6 +31,8 @@ public sealed class Wants
     public bool AutoTravel { get; set; }
     /// <summary>How strongly a lean, a step and a key steer.</summary>
     public float SteerBike { get; set; } = 1; public float SteerFoot { get; set; } = 1; public float SteerKeys { get; set; } = 1;
+    /// <summary>The weather and the season that always are; null: they change by themselves. And whether storms flash.</summary>
+    public Weather? Weather { get; set; } public Season? Season { get; set; } public bool Lightning { get; set; } = true;
     /// <summary>How far somebody got with the first pages who then closed the game.</summary>
     public string HalfName { get; set; } = ""; public Page HalfPage { get; set; }
     /// <summary>The door taken last: to the adventure, or else to a ride. And whether they were asked who they are, which happens once.</summary>

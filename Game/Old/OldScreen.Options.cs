@@ -111,10 +111,16 @@ sealed partial class OldScreen
         Pick(x, "Size of the interface", "Large is easiest to read from the bike.", ["Small", "Normal", "Large"], _wants.Size, 104, i => _wants.Size = i);
         Pick(x, "Most FPS", "Fewer keep the computer cooler and quieter.", ["60", "120", "No limit"], Array.IndexOf(s_frames, _wants.Frames), 118, i => _wants.Frames = s_frames[i]);
         { bool every = _wants.EveryPixel && _wants.Share == 1; Tick(x, "Every pixel", "Sharper, and more work for the graphics card. It counts from the next start.", every, () => { if (Renderer.Height > 1080) (_wants.EveryPixel, _wants.Share) = (!every, 1); else (_wants.EveryPixel, _wants.Share) = (true, every ? 0.7f : 1); }); }
+        Set(x, "Weather", "It never changes your speed. Clear is the lightest for the graphics card.", _wants.Weather?.ToString() ?? "Changes", d => _wants.Weather = Turned(_wants.Weather, 6, d));
+        Set(x, "Season", "By itself it changes every three hours of play. Summer is the land as it was made.", _wants.Season?.ToString() ?? "Changes", d => _wants.Season = Turned(_wants.Season, 4, d));
+        Tick(x, "Lightning", "Storms light up the sky. Off leaves only the thunder.", _wants.Lightning, () => _wants.Lightning = !_wants.Lightning);
         Tick(x, "Watts and rpm on screen", "The numbers of your legs, at the upper left.", _wants.Numbers, () => _wants.Numbers = !_wants.Numbers);
         Tick(x, "See through the chatbox", "The world shows behind the words.", _wants.SeeChat, () => _wants.SeeChat = !_wants.SeeChat);
         Tick(x, "See through the side panel", "The world shows behind the tabs.", _wants.SeePanel, () => _wants.SeePanel = !_wants.SeePanel);
     }
+
+    /// <summary>The next or the one before among all of a kind and "it changes".</summary>
+    static T? Turned<T>(T? now, int all, int by) where T : struct, Enum { int i = ((now is { } n ? Convert.ToInt32(n) + 1 : 0) + by + all + 1) % (all + 1); return i == 0 ? null : (T)Enum.ToObject(typeof(T), i - 1); }
 
     void SoundOptions(int x)
     {

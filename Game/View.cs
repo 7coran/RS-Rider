@@ -61,7 +61,7 @@ sealed class View
     }
 
     /// <summary>For trials of the picture (<see cref="Views"/>): the finer light's parts, 0 for the plain light; changes of its mood; no interface.</summary>
-    public Hour? At; public bool? Wet; public uint? Try; public string? Mood; public bool Bare; public Fine.Ways Does { set { if (_renderer.Fine is { } fine) fine.Does = value; if (_town != null) _town.Wider = value.HasFlag(Fine.Ways.Beyond); _renderer.Blow = value.HasFlag(Fine.Ways.Wind) ? 1 : 0; } }
+    public Hour? At; public uint? Try; public string? Mood; public bool Bare; public Fine.Ways Does { set { if (_renderer.Fine is { } fine) fine.Does = value; if (_town != null) _town.Wider = value.HasFlag(Fine.Ways.Beyond); _renderer.Blow = value.HasFlag(Fine.Ways.Wind) ? 1 : 0; } }
     /// <summary>Fewer pixels can be drawn than there are.</summary>
     public bool Fills { get; }
     /// <summary>What the last frame drew, in words; and what each step of the finer light took on average since <see cref="Restart"/>.</summary>
@@ -160,8 +160,8 @@ sealed class View
         }
         if (Watch is { } w) (_at, _look, _round) = (w.Eye, w.Look, 0);
         if (_things != null) _things.Eye = _at; _placed?.Frame(); var camera = _eye = Renderer.Camera(_at, Vector3.Lerp(_look, r.At + Vector3.UnitY, MathF.Min(1, MathF.Abs(_round))) - _at, 58 + Math.Clamp(p.Speed - 6, 0, 8) + (_swollen = (_swollen + Swells) % 8), 0.15f, (float)p.Time); camera.Fx *= Closer; camera.Fy *= Closer; _eye = camera;
-        _hours.Rains = Wet ?? Daytime.Rains(p); _hours.Frame(At ?? Daytime.Now(p), r.At, ahead, dt, _cut); _cut = false;
-        _way.Effects = _town != null && _hours.Wetness > 0.05f; if (_way.Effects) Rainfall.Fall(_renderer, _at, _look - _at, (float)p.Time, _hours.Wetness, _hours.Gleam, _town!.Top);
+        _hours.Sky = p.Sky; _hours.Frame(At ?? Daytime.Now(p), r.At, ahead, dt, _cut); _cut = false;
+        _way.Effects = _town != null && p.Sky.Rain > 0.03f; if (_way.Effects) Rainfall.Fall(_renderer, _at, _look - _at, (float)p.Time, p.Sky.Rain, _hours.Gleam, _town!.Top);
         if (Try is { } parts) { bool fine = parts > 0 && _renderer.Fine != null; (_way.Fine, _way.Interface) = (fine, !Bare); if (fine) { _way.Parts = parts; if (Mood != null) _renderer.Fine!.Mood = _renderer.Fine.Mood.With(Mood); } }
         _renderer.MustSee = _town != null ? ((_poses ? _stand.At : r.At) + Vector3.UnitY * 1.2f, 1f) : default;
         _screen.Foe = g.Fight is { } now ? (_foeAt, Folk.Tall(now.Foe.Id)) : null; if (_moved != p.Moved) { _moved = p.Moved; Cut(); }
