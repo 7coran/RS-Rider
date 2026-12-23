@@ -274,6 +274,6 @@ static class Rides
     static readonly (SDL_Scancode, Press)[] Keys =
     [
         (SDL_Scancode.SDL_SCANCODE_RETURN, Press.Ok), (SDL_Scancode.SDL_SCANCODE_E, Press.Ok), (SDL_Scancode.SDL_SCANCODE_BACKSPACE, Press.Back), (SDL_Scancode.SDL_SCANCODE_DOWN, Press.UTurn), (SDL_Scancode.SDL_SCANCODE_UP, Press.Up),
-        (SDL_Scancode.SDL_SCANCODE_Q, Press.Action1), (SDL_Scancode.SDL_SCANCODE_F, Press.Action2), (SDL_Scancode.SDL_SCANCODE_TAB, Press.Map), (SDL_Scancode.SDL_SCANCODE_R, Press.Action3),
+        (SDL_Scancode.SDL_SCANCODE_Q, Press.Action1), (SDL_Scancode.SDL_SCANCODE_F, Press.Action2), (SDL_Scancode.SDL_SCANCODE_TAB, Press.Map), (SDL_Scancode.SDL_SCANCODE_R, Press.Action3), (SDL_Scancode.SDL_SCANCODE_MINUS, Press.ShiftDown), (SDL_Scancode.SDL_SCANCODE_EQUALS, Press.ShiftUp), (SDL_Scancode.SDL_SCANCODE_KP_MINUS, Press.ShiftDown), (SDL_Scancode.SDL_SCANCODE_KP_PLUS, Press.ShiftUp),
     ];
 }

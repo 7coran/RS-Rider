@@ -89,21 +89,6 @@ sealed partial class OldScreen
     // ---- the pages
 
     void ToTrainer(bool others) { (Pane, _others, _fromAll) = (Pane.Trainer, others, true); D.Forget(); }
-    void BikeOptions(int x)
-    {
-        var b = P.Bike; var set = b.Settings; var it = b.Devices.OrderByDescending(d => d.Stage == DeviceStage.Ready).ThenByDescending(d => (d.Can & Parts.Slope) != 0).FirstOrDefault(d => (d.Can & (Parts.Slope | Parts.Power)) != 0 || d.Stage != DeviceStage.Ready); bool there = it.Name != null && it.Stage == DeviceStage.Ready; int more = b.Devices.Count(d => d.Address != it.Address);
-        Go(x, "Your trainer", "What it says right now, and the one-minute check whether it does what the game asks.", P.Now.OnFoot ? "on foot" : it.Name == null ? "none yet" : there ? it.Name : it.Words, there ? Tint.Green : Tint.Yellow, "Open", () => ToTrainer(false));
-        Go(x, "Other devices", "Heart straps, power meters, clickers and controllers: add them or forget them.", more == 0 ? "none" : $"{more} more", more == 0 ? Tint.Grey : Tint.Green, "Open", () => ToTrainer(true));
-        Go(x, "Calibrate", "After ten minutes of riding, then every two weeks: pedal up, stop, and let it roll out.", set.Calibrated is { } on ? (DateTime.Now - on).Days switch { 0 => "today", 1 => "yesterday", var n => $"{n} days ago" } : "never", Tint.Grey, b.Calibration.Running ? "Running" : "Start", () => { ToTrainer(false); Calibrate(it.Name); }, there && Rides && !b.Calibration.Running);
-        void Felt(string name, string why, string value, Action<int> by) => Set(x, name, why, value, d => { by(d); b.Felt(); });
-        Set(x, "You weigh", "It decides how fast you climb.", $"{b.Rider.Kilograms:0} kg", d => b.Rider = b.Rider with { Kilograms = Math.Clamp(MathF.Round(b.Rider.Kilograms) + d, 30, 200) });
-        Set(x, "Watts for one hour", "The most you could hold for an hour. The whole game is measured against it.", $"{b.Rider.FtpInUse:0}", d => b.Rider = b.Rider with { Ftp = Math.Clamp(MathF.Round(b.Rider.FtpInUse / 5) * 5 + d * 5, 50, 500) });
-        Felt("Hills you feel", "How much of a hill reaches your legs. Your speed always follows the whole hill.", $"{set.HillFeel * 100:0}%", d => set.HillFeel = Math.Clamp(MathF.Round(set.HillFeel * 10 + d) / 10, 0, 1));
-        Felt("Steepest hill", "The trainer never gets steeper than this, whatever the game asks for.", $"{set.SteepestFelt * 100:0}%", d => set.SteepestFelt = Math.Clamp(set.SteepestFelt + d * 0.01f, 0.03f, 0.20f));
-        Felt("Most watts it holds", "The limit for when the trainer holds a power by itself.", $"{set.MostWatts:0}", d => set.MostWatts = Math.Clamp(set.MostWatts + d * 25, 100, 1000));
-        Tick(x, "It holds the power at work", "You only turn the pedals, in any gear: good for a film. It pays a little less.", set.Holds, () => set.Holds = !set.Holds);
-        Tick(x, "Gear levers choose in windows", "Harder gear is right, easier is left, so no hand leaves the bars.", set.LeversChoose, () => set.LeversChoose = !set.LeversChoose);
-    }
     /// <summary>Somebody rides, so the trainer can be checked and calibrated. Not on the first page, where the world stands still.</summary>
     bool Rides => First is not { Open: true } && G.Doing == Doing.Riding;
     void Calibrate(string? name) { P.Check = null; if (!P.Bike.Calibrate()) P.Put($"{name ?? "It"} can't be calibrated from here. The Wahoo app can do it: Sensors, KICKR, Spindown."); }
