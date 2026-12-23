@@ -74,11 +74,22 @@ public sealed class OnFoot : IDisposable
 
     public void Step(float dt)
     {
-        _time += dt; Jogger.Heart(_bike.Now.Heart); StepLean(dt); if (_time > _adviceUntil) Advice = "";
+        _time += dt; Keep(dt); Jogger.Heart(_bike.Now.Heart); StepLean(dt); if (_time > _adviceUntil) Advice = "";
         if (Now == Page.Setup && Jogger.Setup is { Done: true }) { Jogger.Setup = null; Now = Page.None; _bike.Body = Jogger; JogStore.Save(_file, Jogger.Who); Tell("You're set. One hand up is yes, both are back", 9); }
         if (Jogger.Learned) JogStore.Save(_file, Jogger.Who);
         if (_bike.Body != Jogger) return;
         _care.Step(dt, _bike.Now.Effort); if (_care.TryAdvice(out var a)) Tell(a, 12);
+    }
+    double _kept; int _pictures, _counted; float _lost, _still, _moved, _hard; string _wrong = "";
+    /// <summary>What a jog leaves in the game's log, so that its report says how well it went: numbers once a minute, never a picture.</summary>
+    void Keep(float dt)
+    {
+        var j = Jogger; if (!j.Watching && _kept == 0) return;
+        if ((j.Trouble ?? "") is var wrong && wrong != _wrong) { _wrong = wrong; if (wrong != "") Sapien.Core.Log.Warn("Camera: " + wrong); }
+        var n = j.Step(0); if (!n.Seen) _lost += dt; else if (n.Effort <= 0) _still += dt; else { _moved += dt; _hard += n.Effort * dt; }
+        _kept += dt; if (_kept < 60 && j.Watching) return; var s = j.Shown; var w = j.Who;
+        Sapien.Core.Log.Say(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"On foot, {_kept:0} s{(Now == Page.Setup ? " of the setup" : "")}: {(j.Pictures >= _pictures ? j.Pictures - _pictures : j.Pictures) / _kept:0.0} pictures a second, {j.Took:0} ms each, light {s.Light:0.00}, {s.Sight}; {(j.Count >= _counted ? j.Count - _counted : j.Count)} steps, moving {_moved:0} s at effort {(_moved > 0 ? _hard / _moved : 0):0.00}, still {_still:0} s, not seen {_lost:0} s. Own: easy {w.Chat:0.00}, most {w.Sprint:0.00}, {w.Rate:0} steps, lift {w.Lift:0.00}{(w.Gentle ? ", walking" : "")}"));
+        (_kept, _lost, _still, _moved, _hard, _pictures, _counted) = (0, 0, 0, 0, 0, j.Pictures, j.Count);
     }
     void Tell(string text, float seconds) => (Advice, _adviceUntil) = (text, _time + seconds);
     public void Dispose() { Jogger.Dispose(); Leaner.Dispose(); }
@@ -91,12 +102,12 @@ public sealed class FootNote(string file, OnFoot foot, BikeLink bike) : IDisposa
     readonly StreamWriter _to = new(file) { AutoFlush = true }; double _since; float _longest; int _frames, _pictures; string _trouble = ""; bool _begun; int _second;
     public void Frame(float dt)
     {
-        if (!_begun) { _begun = true; _to.WriteLine($"{Environment.ProcessorCount} threads, {Environment.OSVersion}\nsecond fps longest-ms camera pictures ms-each sight people light page step steps effort watts-kg cadence steer"); }
+        if (!_begun) { _begun = true; _to.WriteLine($"{Environment.ProcessorCount} threads, {Environment.OSVersion}\nsecond fps longest-ms camera pictures ms-each sight people light page step steps effort watts-kg steps-a-minute quick knees steer"); }
         _since += dt; _frames++; _longest = Math.Max(_longest, dt); if (_since < 1) return;
         if (foot.Leans) { Lean(); return; }
         var j = foot.Jogger; var s = j.Shown; var n = bike.Now; int seen = Math.Max(0, j.Pictures - _pictures); _pictures = j.Pictures;
         if ((j.Trouble ?? "") != _trouble) { _trouble = j.Trouble ?? ""; _to.WriteLine("trouble: " + (_trouble == "" ? "over" : _trouble)); }
-        _to.WriteLine($"{++_second} {_frames / _since:0} {_longest * 1000:0} {(j.Watching ? "on" : "off")} {seen} {j.Took:0.0} {s.Sight} {s.People} {s.Light:0.00} {foot.Now} {j.Setup?.Part.ToString() ?? "-"} {j.Count} {n.Effort:0.00} {j.Working:0.0} {n.Cadence:0} {n.Steer:0.00}");
+        _to.WriteLine($"{++_second} {_frames / _since:0} {_longest * 1000:0} {(j.Watching ? "on" : "off")} {seen} {j.Took:0.0} {s.Sight} {s.People} {s.Light:0.00} {foot.Now} {j.Setup?.Part.ToString() ?? "-"} {j.Count} {n.Effort:0.00} {j.Working:0.00} {j.Pace:0} {n.Cadence:0} {n.Knees:0.00} {n.Steer:0.00}");
         (_since, _frames, _longest) = (0, 0, 0);
     }
     void Lean()
@@ -121,7 +132,7 @@ sealed class FootScreen
         var w = Ui.Window(_on, "foot", "Run on the spot", out _head);
         _ask = Ui.Box(w, "foot-ask"); Ui.Text(_ask, "foot-title", Setup.Ask); Ui.Text(_ask, "foot-text", Setup.Promise); Ui.Text(_ask, "page-head", "Before you start");
         foreach (var s in Setup.Safety) Ui.Text(_ask, "foot-safe", s);
-        var keys = Ui.Box(_ask, "foot-keys"); foreach (var (key, text) in new[] { ("Enter", "Yes, jogging"), ("M", "Yes, marching"), ("Esc", "Not now") }) { var k = Ui.Box(keys, "foot-key"); Ui.Key(k, key); Ui.Text(k, "foot-keytext", text); }
+        var keys = Ui.Box(_ask, "foot-keys"); foreach (var (key, text) in new[] { ("Enter", "Yes, jogging"), ("M", "Yes, walking or marching"), ("Esc", "Not now") }) { var k = Ui.Box(keys, "foot-key"); Ui.Key(k, key); Ui.Text(k, "foot-keytext", text); }
         _leanAsk = Ui.Box(w, "foot-ask"); Ui.Text(_leanAsk, "foot-title", LeanTry.Ask); Ui.Text(_leanAsk, "foot-text", LeanTry.Promise); Ui.Text(_leanAsk, "page-head", "How it works");
         foreach (var s in LeanTry.Tips) Ui.Text(_leanAsk, "foot-safe", s);
         var yes = Ui.Box(_leanAsk, "foot-keys"); foreach (var (key, text) in new[] { ("Enter", "Yes, watch me lean"), ("Esc", "Not now") }) { var k = Ui.Box(yes, "foot-key"); Ui.Key(k, key); Ui.Text(k, "foot-keytext", text); }
@@ -142,7 +153,7 @@ sealed class FootScreen
         if (_foot.Now == OnFoot.Page.Setup && j.Setup is { } u)
         {
             _title.Text = u.Title; _help.Text = j.Trouble ?? u.Help; _part.Set(u.Progress); _large.Show(s, j.Who.Mirrored);
-            for (int i = 0; i < _steps.Length; i++) { _steps[i].Text = Names[i]; Ui.On(_steps[i], "done", i < (int)u.Part); Ui.On(_steps[i], "now", i == (int)u.Part); }
+            for (int i = 0; i < _steps.Length; i++) { _steps[i].Text = i == 4 && u.Gentle ? "Brisk" : i == 2 && u.Gentle ? "Walk" : Names[i]; Ui.On(_steps[i], "done", i < (int)u.Part); Ui.On(_steps[i], "now", i == (int)u.Part); }
         }
         if (_foot.Now == OnFoot.Page.LeanTry && _foot.Leaner.Try is { } t)
         {

@@ -28,8 +28,11 @@ public sealed record JogProfile
     public float Chat { get; init; }
     /// <summary>The work of this player's own short sprint, by definition an effort of 1.6. 0: never tried, so a usual one is assumed.</summary>
     public float Sprint { get; init; }
-    /// <summary>Marching instead of jogging, with one foot always on the floor: no sprint is asked for, and lively marching counts as one.</summary>
+    /// <summary>Walking or marching instead of jogging, with one foot always on the floor: the most is measured with brisk steps, not a sprint.</summary>
     public bool Gentle { get; init; }
+    /// <summary>Steps a minute at <see cref="Chat"/>, and how high the legs come there. 0: not measured, then the game's own marks for quick feet and high knees count as they are.</summary>
+    public float Rate { get; init; }
+    public float Lift { get; init; }
     /// <summary>The pulse at <see cref="Chat"/>, once a strap was worn. 0: not known.</summary>
     public float ChatPulse { get; init; }
     /// <summary>The camera shows a mirror image.</summary>
@@ -43,11 +46,29 @@ public sealed record JogProfile
     public bool Leans { get; init; }
 
     /// <summary>Until the setup has measured it: a jog of 150 steps with low knees, or a march of 110.</summary>
-    public float ChatInUse => Chat > 0 && float.IsFinite(Chat) ? Math.Clamp(Chat, .25f, 4) : Gentle ? .62f : 1.35f;
+    public float ChatInUse => Chat > 0 && float.IsFinite(Chat) ? Math.Clamp(Chat, .1f, 4) : Gentle ? .62f : 1.35f;
     public float SprintInUse
     {
         get { var usual = ChatInUse * (Gentle ? 1.45f : 1.9f); return Sprint > 0 && float.IsFinite(Sprint) ? Math.Clamp(Sprint, ChatInUse * 1.3f, ChatInUse * 3) : usual; }
     }
+}
+
+/// <summary>
+/// Quick feet and high knees as the game counts them. The game has one mark for each, right for somebody who jogs; a walker's feet never get there, however hard they try. So the mark is
+/// clearly quicker, or clearly higher, than this player's own easy pace, and never more than the game's. Up to the easy pace nothing is changed, and for nobody it gets harder.
+/// </summary>
+public static class Own
+{
+    /// <summary>The game's marks (Ride.QuickStrides and Ride.HighKnees): steps a minute, and lift.</summary>
+    public const float Quick = 170, High = .55f;
+    /// <summary>The steps a minute that count as quick feet for this player, and the lift that counts as high knees.</summary>
+    public static float QuickFor(JogProfile who) => Known(who.Rate) ? Math.Clamp(who.Rate * 1.13f, 90, Quick) : Quick;
+    public static float HighFor(JogProfile who) => Known(who.Lift) ? Math.Clamp(Math.Max(who.Lift * 1.4f, who.Lift + .1f), .18f, High) : High;
+    public static float Steps(float rate, JogProfile who) => Bend(rate, who.Rate, QuickFor(who), Quick, 320);
+    public static float Knees(float lift, JogProfile who) => Bend(lift, who.Lift, HighFor(who), High, 1);
+    static bool Known(float v) => v > 0 && float.IsFinite(v);
+    // the easy pace stays what it is, the player's mark becomes the game's, and what is beyond goes on to the same most
+    static float Bend(float v, float easy, float own, float mark, float most) => own >= mark || v <= easy ? v : v < own ? easy + (v - easy) / (own - easy) * (mark - easy) : Math.Min(most, mark + (v - own) / (most - own) * (most - mark));
 }
 
 /// <summary>Turns work into effort, so that the same number is equally hard for everybody, on the spot and on a bike.</summary>

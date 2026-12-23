@@ -23,7 +23,7 @@ public sealed class Steps
     public const float Longest = 1.1f;
 
     readonly Smooth height = new(1.5f), noise = new(1.0f), slow = new(1.1f), low = new(.10f);
-    double last = double.NaN, lastStep = double.NaN; float older, old, down, strong, peakAnkle, peakKnee, peak; int side, run;
+    double last = double.NaN, lastStep = double.NaN; float older, old, down, strong, peakAnkle, peakKnee, peak; double stepped = -10; bool missed; int side, run;
     readonly List<Step> waiting = []; readonly Queue<Step> news = new();
     // the bounce, for when the legs can't be seen
     float beforeA, beforeB, top, bottom; bool rising; int bounces;
@@ -153,14 +153,17 @@ public sealed class Steps
         var gap = double.IsNaN(lastStep) ? 0 : (float)(time - lastStep); lastStep = time;
         var s = new Step(time, left, lift, gap);
         run++;
-        // shifting the weight once is no step: the first ones count when the third comes, and for a shuffle when the beat is even
-        if (gap > 0 && strong < Clear && Sees > 0 && (gap > .5f || kept > 1 && Math.Abs(gap + gaps[(next + 3) % 4] - 2 * Mean) > .4f * Mean)) { waiting.Clear(); run = 1; kept = next = 0; }
+        // shifting the weight once is no step: the first ones count when the third comes, and for a shuffle when the beat is even. Whoever is under way may miss one beat
+        var off = gap > 0 && strong < Clear && Sees > 0 && (gap > .85f || kept > 1 && Math.Abs(gap + gaps[(next + 3) % 4] - 2 * Mean) > (gap > .5f ? .25f : .4f) * Mean);
+        if (off && (waiting.Count > 0 || run < 3 || missed)) { waiting.Clear(); run = 1; kept = next = 0; }
+        missed = off;
         // holding a leg up and changing it now and then has no beat either
         if (waiting.Count > 0 && (gap > 1 || waiting[^1].Gap > 0 && Math.Max(gap, waiting[^1].Gap) > 2.2f * Math.Min(gap, waiting[^1].Gap))) { waiting.Clear(); run = 1; kept = next = 0; }
         if (gap > 0) { gaps[next] = gap; next = (next + 1) % gaps.Length; kept = Math.Min(kept + 1, gaps.Length); }
-        if (run > 1 && waiting.Count == 0) { news.Enqueue(s); Count++; return; }
+        if (run > 1 && waiting.Count == 0) { news.Enqueue(s); Count++; stepped = time; return; }
         waiting.Add(s);
-        if (waiting.Count < (strong >= Clear || Sees == 0 ? 3 : 7)) return;
+        // or, after a stumble, sooner than at the start
+        if (waiting.Count < (strong >= Clear || Sees == 0 ? 3 : time - stepped < 5 ? 4 : 7)) return; stepped = time;
         foreach (var w in waiting) news.Enqueue(w); Count += waiting.Count; waiting.Clear();
     }
 

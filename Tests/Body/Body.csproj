@@ -8,5 +8,5 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
-  <ItemGroup><ProjectReference Include="../../Body/Rider.Body.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../../Body/Rider.Body.csproj;../../Rules/Rider.Rules.csproj" /></ItemGroup>
 </Project>
