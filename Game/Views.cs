@@ -35,13 +35,13 @@ static class Views
         var on = play.Roads.All[road]; (r.Road, r.Forward) = (road, on.From == a); float along = MathF.Min(12, on.Length * 0.4f); r.Along = r.Forward ? along : on.Length - along; r.Move(0.01f, 0, 1 / 60f);
     }
 
-    /// <summary>`-only square,gate`, `-light plain,fine+Hour=8`, `-size 960x540`, `-interface`, `-frames N` to let the finer light settle.</summary>
+    /// <summary>`-only square,gate`, `-light plain,fine+Hour=8`, `-size 960x540`, `-interface`, `-frames N` to let the finer light settle, `-drawn 0.75` as on a finer screen, `-closer 2` the middle alone, twice as large, `-ride 8` metres a second at 120 FPS instead of standing still.</summary>
     public static int Pictures(string[] args)
     {
         string dir = args[1]; Directory.CreateDirectory(dir); var only = Start.Option(args, "-only")?.Split(','); string[] lights = (Start.Option(args, "-light") ?? "fine").Split(',');
-        var size = (Start.Option(args, "-size") ?? "960x540").Split('x').Select(uint.Parse).ToArray(); (Renderer.Width, Renderer.Height) = (size[0], size[1]);
+        var size = (Start.Option(args, "-size") ?? "960x540").Split('x').Select(uint.Parse).ToArray(); (Renderer.Width, Renderer.Height) = (size[0], size[1]); if (Start.Option(args, "-drawn") is { } drawn) Renderer.Drawn = View.Share(drawn); float ride = float.Parse(Start.Option(args, "-ride") ?? "0");
         using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0); var clock = Stopwatch.StartNew();
-        var play = Start.Game(args, new KeyLegs(), null); var view = new View(gpu, play, 0) { Bare = !args.Contains("-interface") }; Console.WriteLine($"begun after {clock.Elapsed.TotalSeconds:0} s"); string at = "";
+        var play = Start.Game(args, new KeyLegs(), null); var view = new View(gpu, play, 0) { Bare = !args.Contains("-interface"), Closer = float.Parse(Start.Option(args, "-closer") ?? "1") }; Console.WriteLine($"begun after {clock.Elapsed.TotalSeconds:0} s"); string at = "";
         foreach (var p in Places.Where(p => only == null || only.Contains(p.Name))) { Go(p); foreach (string light in lights) Take(p.Name, light, $"{p.Name}-{light.Replace('=', '_').Replace(':', '_')}"); }
         // then whatever is asked for in a file, line by line, until it says "end": "square still+Exposure=1.2 NAME", or "shader finish.comp FILE.spv" to try one that was compiled anew
         if (Start.Option(args, "-ask") is { } ask) for (int done = 0; ; Thread.Sleep(200))
@@ -62,18 +62,18 @@ static class Views
         }
         void Take(string place, string light, string name)
         {
-            clock.Restart(); Light(view, light); view.Fresh(); int frames = light.StartsWith("plain") ? 3 : light.StartsWith("exact") ? 1 : int.Parse(Start.Option(args, "-frames") ?? "30");
-            for (int i = 0; i < frames; i++) view.Frame(1e-4f, null);
+            clock.Restart(); Light(view, light); if (ride > 0) { var p = Places.First(p => p.Name == place); Stand(play, p.From, p.To); play.Step(1 / 60f); view.Cut(); } view.Fresh(); int frames = light.StartsWith("plain") ? 3 : light.StartsWith("exact") ? 1 : int.Parse(Start.Option(args, "-frames") ?? "30");
+            for (int i = 0; i < frames; i++) { if (ride > 0) { play.Riding.Along += (play.Riding.Forward ? ride : -ride) / 120; play.Riding.Move(1e-4f, 0, 1e-3f); } view.Frame(ride > 0 ? 1 / 120f : 1e-4f, null); }
             Rides.Save(Path.Combine(dir, name + ".png"), view.Picture()); Console.WriteLine($"{name}: {frames} frames in {clock.Elapsed.TotalSeconds:0} s");
         }
         return 0;
     }
 
-    /// <summary>`-seconds N` (60) for the whole way, `-light plain,fine`, `-rounds N` (2), `-size 1920x1080`, `-rest N` seconds for the card to cool between rides, `-race ID` a race instead of the way through the level.</summary>
+    /// <summary>`-seconds N` (60) for the whole way, `-light plain,fine`, `-rounds N` (2), `-size 1920x1080`, `-drawn 1` every pixel on a fine screen, `-rest N` seconds for the card to cool between rides, `-race ID` a race instead of the way through the level.</summary>
     public static int Pace(string[] args)
     {
         string file = args[1]; string[] lights = (Start.Option(args, "-light") ?? "fine").Split(','); double seconds = double.Parse(Start.Option(args, "-seconds") ?? "60"); int rest = int.Parse(Start.Option(args, "-rest") ?? "0");
-        if (Start.Option(args, "-size")?.Split('x').Select(uint.Parse).ToArray() is { } size) (Renderer.Width, Renderer.Height) = (size[0], size[1]);
+        if (Start.Option(args, "-size")?.Split('x').Select(uint.Parse).ToArray() is { } size) (Renderer.Width, Renderer.Height) = (size[0], size[1]); Renderer.Drawn = View.Share(Start.Option(args, "-drawn"));
         using var gpu = new Gpu(false, Start.Option(args, "-card"), 0, 0); var race = Start.Option(args, "-race"); var who = new Somebody("pace", 200, 75, 0.74f, 1, false);
         // a race is really ridden by a made-up rider, in the time that passes, with everybody else in it
         var (play, legs) = race != null ? RouteTrial.Game([.. args, "-ftp", "200"], who, 90, 8) : (Start.Game(args, new KeyLegs(), null), null!); var robot = race != null ? new RouteRobot(play, legs, who, 4) : null; double owed = 0;

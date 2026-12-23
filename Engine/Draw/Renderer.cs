@@ -527,7 +527,7 @@ sealed unsafe class Renderer
     public void PlainLight(Vector3 sun, Vector3 colour, Vector3 around, Vector3 sky) => (_plainSun, _plainSunColour, _sky) = (Vector3.Normalize(sun), colour, (around, sky));
 
     /// <summary>Forgets the kept maps: everything that stands still has changed.</summary>
-    public void SunChanged() { Array.Clear(_window); foreach (var s in _stale) s.Clear(); }
+    public void SunChanged() { _rested = true; Array.Clear(_window); foreach (var s in _stale) s.Clear(); }
 
     /// <summary>Something that stands still came, went or changed inside this box: only its part of the kept maps is drawn again, one map a frame.</summary>
     public void SunChanged(Vector3 lo, Vector3 hi)
@@ -539,6 +539,8 @@ sealed unsafe class Renderer
             s.Add((lo, hi));
         }
     }
+    /// <summary>RS Rider's addition: whether the second map rests every other frame.</summary>
+    public bool TakeTurns = true; bool _rested; float _heldAt; Cascade _held; Vector4 _heldFor;
     const int MostStale = 16;
     readonly List<(Vector3 lo, Vector3 hi)>[] _stale = [[], [], [], []];
     int _mended;
@@ -946,7 +948,11 @@ sealed unsafe class Renderer
             // one map a frame, so that a whole square of the city coming in is no hitch
             for (int i = 0; i < Maps; i++) if (_stale[_mended = (_mended + 1) % Maps].Count > 0) break;
             _turned = false;
-            _f.Cascades[0] = Keep(0, _f.Cascades[0], _f.Sun); _f.Cascades[1] = Keep(1, _f.Cascades[1], _f.Sun);
+            _f.Cascades[0] = Keep(0, _f.Cascades[0], _f.Sun);
+            // RS Rider: shadows more than 20 m away (Scene.Split) move every other frame, unless frames are slow or the eye jumped
+            float since = eye.Time - _heldAt; _heldAt = eye.Time; Vector4 now1 = _f.Cascades[1].Sphere;
+            _rested = TakeTurns && !_rested && _window[1] != null && since is >= 0 and < 1 / 45f && Vector3.DistanceSquared(new(now1.X, now1.Y, now1.Z), new(_heldFor.X, _heldFor.Y, _heldFor.Z)) < 4;
+            if (_rested) { _f.Cascades[1] = _held; _mends[1].Clear(); } else { _heldFor = now1; _held = _f.Cascades[1] = Keep(1, _f.Cascades[1], _f.Sun); }
             for (int i = 2; i < Maps && _scene.SunReach > 0; i++) _f.Cascades[i] = Keep(i, Ring(eye.At, i == 2 ? _scene.SunReach / 4 : _scene.SunReach), _f.Sun);
         }
         else if (way.Sun) SunChanged();     // the other way draws over the map
@@ -1054,7 +1060,7 @@ sealed unsafe class Renderer
             foreach (var mend in _mends)
                 if (mend.Count > 0) fixed (ImageCopy* p = CollectionsMarshal.AsSpan(mend)) _vk.CmdCopyImage(c, _kept.Image, ImageLayout.General, _sunMap.Image, ImageLayout.General, (uint)mend.Count, p);
             _g.Wait(c);
-            for (uint i = 0; i < 2; i++) DrawKept(c, 2 + Maps + i, mesh);
+            for (uint i = 0; i < 2; i++) if (_f.RegionCount[(int)(Maps + i)] > 0) DrawKept(c, 2 + Maps + i, mesh);
         }
         else if (way.Sun) { Pick([2, 3]); Stamp(); DrawClusters(c, 2, mesh); DrawClusters(c, 3, mesh); }
         else Stamp();

@@ -192,6 +192,7 @@ static class Rides
         var (wide, high) = Screens(); bool small = high < 1160; using var window = new Window("RS Rider", small ? 1600 : 1920, small ? 900 : 1080, whole, !args.Contains("-free")) { OwnEscape = true, Free = true };
         // the picture is as large as the screen, or half as large on a very fine one, so that the interface keeps whole pixels
         (Renderer.Width, Renderer.Height) = !whole || high < 700 ? (small ? 1600u : 1920u, small ? 900u : 1080u) : high > 1650 ? (wide / 2, high / 2) : (wide, high);
+        Renderer.Drawn = View.Share(Start.Option(args, "-drawn"));
         var needs = Sapien.Engine.Window.Needs();
         using var gpu = new Gpu(false, Start.Option(args, "-card"), needs.names, needs.count);
         window.Attach(gpu);

@@ -9,20 +9,40 @@ struct Instance { vec4 x, y, z; uint what, how; uvec2 shape; };
 layout(buffer_reference, scalar) readonly buffer Instances { Instance v[]; };
 layout(buffer_reference, scalar) readonly buffer People { uvec2 blocks; Instances at; uvec2 shape; Person v[]; };       // as RayBodies.cs has them
 const float REACH = 1.2, FURTHEST = 40;
+// most of the picture lies near nobody: eight by eight places ask together who is close at all
+shared vec4 places[64]; shared vec4 ball; shared uint close[2];
 
 void main()
 {
     ivec2 to = ivec2(gl_GlobalInvocationID.xy), p = to << 1;
-    if (any(greaterThanEqual(p, ivec2(f.size)))) return;
-    float open = 1, z = FarAt(p);
-    uint id = texelFetch(hardIds, p, 0).x;
-    // somebody's own skin lies inside their blocks
-    if (id != NONE && z < FURTHEST && f.objects.v[f.visible.v[id >> 7].x].body == NONE)
+    uint me = gl_LocalInvocationIndex; bool inside = all(lessThan(p, ivec2(f.size))), asks = false; float open = 1, z = 1e5; vec3 at = vec3(0);
+    if (inside)
+    {
+        z = FarAt(p); uint id = texelFetch(hardIds, p, 0).x;
+        // somebody's own skin lies inside their blocks
+        asks = id != NONE && z < FURTHEST && f.objects.v[f.visible.v[id >> 7].x].body == NONE;
+        at = g.now.eye + PixelRay((vec2(p) + 0.5) / vec2(f.size)) * z;
+    }
+    places[me] = vec4(at, asks ? 1 : 0);
+    if (me < 2) close[me] = 0;
+    barrier();
+    if (me == 0)
+    {
+        vec3 lo = vec3(1e9), hi = vec3(-1e9);
+        for (int i = 0; i < 64; i++) if (places[i].w > 0) { lo = min(lo, places[i].xyz); hi = max(hi, places[i].xyz); }
+        ball = hi.x < lo.x ? vec4(0, 0, 0, -1) : vec4((lo + hi) * 0.5, length(hi - lo) * 0.5 + 0.01);
+    }
+    barrier();
+    if (me < b && ball.w >= 0) { vec4 round = f.moving.v[People(g.bodies).v[me].who].sphere; if (distance(round.xyz, ball.xyz) < round.w + REACH + ball.w) atomicOr(close[me >> 5], 1u << (me & 31)); }
+    barrier();
+    if (!inside) return;
+    if (asks && (close[0] | close[1]) != 0)
     {
         People people = People(g.bodies);
-        vec3 at = g.now.eye + PixelRay((vec2(p) + 0.5) / vec2(f.size)) * z, n = UnOcta(texelFetch(sheet[S_FACING], p, 0).zw);
-        for (uint i = 0; i < b; i++)
+        vec3 n = UnOcta(texelFetch(sheet[S_FACING], p, 0).zw);
+        for (uint half_ = 0; half_ < 2; half_++) for (uint left = close[half_]; left != 0; left &= left - 1)
         {
+            uint i = half_ * 32 + findLSB(left);
             Person one = people.v[min(i, b - 1)];      // the clamp is for the software card of the cloud, which reads once more as a loop ends
             vec4 round = f.moving.v[one.who].sphere;
             vec3 off = round.xyz - at; float far = length(off) - round.w;
