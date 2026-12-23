@@ -206,7 +206,8 @@ static class Rides
         var view = new View(gpu, play, 1, foot, begin, wants); var screen = view.Screen; play.Bike.Start();
         using var noise = new Noise(play, Path.Combine(Start.Content, "sound")); if (!args.Contains("-silent")) noise.Open(); view.Screen.Slams = noise.Slam;
         void Remember() => (person with { Wants = wants, Kilograms = play.Bike.Rider.Kilograms, Ftp = play.Bike.Rider.Ftp, Mode = begin.At, Bike = play.Bike.Settings }).Save(self);
-        void Leave() { play.Training.End(); play.Keep(); Remember(); foot.StopLean(); foot.Leave(); begin.Show(); }
+        if (wants.JustRide) play.JustRide(); play.Doors = () => { wants.JustRide = play.JustRiding; Remember(); };
+        void Leave() { play.Training.End(); play.Anew(); play.Keep(); Remember(); foot.StopLean(); foot.Leave(); begin.Show(); }
         bool asked = wants.Whole; void Want() { noise.Volume(wants); if (wants.Whole != asked) window.Full = asked = wants.Whole; (play.Game.Grade, play.Game.EatsAlone, play.BanksAlone) = (Grade.Of(wants.Level), wants.EatsAlone, wants.BanksAlone); }
         Want(); screen.Changed = () => { Want(); Remember(); }; screen.Leaves = Leave; screen.Reports = () => Report.Save(play.Bike); (screen.Leans, screen.Lean) = (() => foot.Leans, foot.ToggleLean);
         begin.Swapped = to => { play.Swap(to); Remember(); };
@@ -223,6 +224,7 @@ static class Rides
             bool Hit(SDL_Scancode k) => window.Pressed.Contains(k);
             if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_J)) { if (Down(SDL_Scancode.SDL_SCANCODE_LSHIFT)) foot.Again(); else foot.Toggle(); }
             if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_N)) screen.Next();
+            if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_G)) play.Change();
             if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_L)) foot.ToggleLean();
             bool asks = foot.Asks;
             if (asks && Hit(SDL_Scancode.SDL_SCANCODE_RETURN)) foot.Yes(false); else if (foot.Now == OnFoot.Page.Ask && Hit(SDL_Scancode.SDL_SCANCODE_M)) foot.Yes(true);
@@ -251,7 +253,7 @@ static class Rides
         }
         view.Finish();
         // whoever never got through the first pages is still new next time, and goes on where they were
-        if (begin.New) (wants.HalfName, wants.HalfPage) = (play.Hero.Name, begin.Page); else { play.Training.End(); play.Keep(); }
+        if (begin.New) (wants.HalfName, wants.HalfPage) = (play.Hero.Name, begin.Page); else { play.Training.End(); play.Settle(); play.Keep(); }
         Remember();
         play.Bike.DisposeAsync().AsTask().Wait(3000);        // the trainer goes flat before we go
         // too slow a card: once more with fewer pixels, while nobody rides yet

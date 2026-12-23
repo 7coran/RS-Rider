@@ -81,6 +81,13 @@ The level is small, so its bounced light is worked out ahead instead of being tr
 - The game fills the screen; `-window` or the settings keep it in a window. The interface is painted on 540 lines or a few more, so that each of its pixels is a whole number of the screen's.
 - `Rider film-route OUT ID -at list,5,40,end [-foot] [-twice]`: pictures of one route; `-twice` rides against a ghost; `bag`, `coins` and `mud` in the list are the first of them on the way, `times` and `trip` the windows.
 
+## Just ride, and left and right
+
+- `Game/JustRide.cs`: the door beside the adventure. `Play.JustRide()`, `Adventure()` and `Change()` (G, and a button on the bars) go through it at any moment without a stop. While `JustRiding`, nobody wants anything: no quests, offers, foes or chat. Talks, trips and finds wait and are told when the adventure goes on; a route that is under way goes on in both. Contracts and quests don't count meanwhile, experience does, quietly.
+- `Game/Wander.cs` is the way nobody has to choose: without end, through town and Wilderness, no block twice in a row, never into a dead end, with hills made up on the way (`Riding.Drift` is its next turn). A hand steers elsewhere and it goes on from there. The display is `Game/Old/OldScreen.Ride.cs`; `Play.QuickRides()` are the suggestions of the first page.
+- One lean, side step or key is one sign further to that side at the junction ahead, and held it goes on to the next (`Riding.Choose`). What is lit is what will be ridden. On a route it has to be held for 0.9 s. Standing still, holding it turns round. A hand that answers a question, goes through a window or gets out of the way of a blow chooses no road.
+- `Rider just [-foot] [-tell]` rides for hours without a hand and goes through the doors in the middle of everything; `Rider steer [-tell]` takes every road at every junction by keyboard, walking, jogging and leaning on a bike; `Rider film-just OUT [-only ride,hand,...]` photographs the display.
+
 ## What was here before
 
 The browser add-ons and Tarrowmere are on the branch `browser-add-ons`.

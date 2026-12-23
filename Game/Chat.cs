@@ -15,7 +15,7 @@ public sealed partial class Play
 {
     const int MostLines = 200; const int Loot = 0xEF1020, Good = 0x7F0000;
     public readonly List<Told1> Chat = []; public int Lines { get; private set; }
-    public void Put(string text, Channel to = Channel.Game, string who = "", int colour = -1) { Chat.Add(new(to, who, text, colour, Time)); Lines++; if (Chat.Count > MostLines) Chat.RemoveAt(0); }
+    public void Put(string text, Channel to = Channel.Game, string who = "", int colour = -1) { if (JustRiding && to != Channel.Game) return; Chat.Add(new(to, who, text, colour, Time)); Lines++; if (Chat.Count > MostLines) Chat.RemoveAt(0); }
 
     /// <summary>What somebody calls out in passing: over their head for a moment, and in the chat.</summary>
     public Line? Called { get; private set; } public double CalledUntil;
@@ -96,7 +96,7 @@ public sealed partial class Play
         }
     }
     /// <summary>Counts jumps to somewhere else, for whoever draws them.</summary>
-    public int Moved { get; private set; }
+    public int Moved { get; private set; } public void Jumped() => Moved++;
 
     /// <summary>To be led somewhere by hand: a spot, or the junction nearest to a point of the map. Nothing calls it off.</summary>
     public void Lead(Spot? to) { Tour.Hold(); Wish = to; Fresh(); if (to != null && Routes.Now is RouteRide.Stage.On or RouteRide.Stage.ToStart) Put("The route comes first. Leave it to be led elsewhere."); }

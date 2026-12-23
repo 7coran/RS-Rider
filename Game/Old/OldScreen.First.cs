@@ -19,7 +19,7 @@ sealed partial class OldScreen
             if (!_lit) { _lit = true; for (int i = 0; i < 160; i++) foreach (var f in _fires) Burn(f, W, 0); }
             Burn(_fires[0], 40, Tall - 150 - FireH + 8); Burn(_fires[1], W - 40 - FireW, Tall - 150 - FireH + 8); foreach (int bx in new[] { 40, W - 40 - FireW }) Bowl(bx, Tall - 150);
         }
-        _shaken = _placard == null ? 0 : _placard.Shakes; Logo("RS Rider", W / 2, 22 + _shaken); if (mirror && !Tight && b.At == Mode.Bike) D.Middle(D.Plain, "Varrock only exists while you pedal. Its people have started to notice.", 0, 142, W, Tint.Yellow);
+        _shaken = _placard == null ? 0 : _placard.Shakes; Logo("RS Rider", W / 2, (Tight ? 8 : 22) + _shaken, Tight ? 3 : 5); if (mirror && !Tight && b.At == Mode.Bike) D.Middle(D.Plain, "Varrock only exists while you pedal. Its people have started to notice.", 0, 142, W, Tint.Yellow);
 
         switch (b.Page) { case Page.Who: WhoPage(b); break; case Page.Legs: LegsPage(b); break; default: HomePage(b); break; }
         // whoever comes without a bike is told so; a little to the left, or the last letter hangs over the name of the fourth page
@@ -89,14 +89,14 @@ sealed partial class OldScreen
     }
 
     /// <summary>The name in letters of gold three times their size, lit from above and with a dark edge.</summary>
-    void Logo(string name, int mx, int y)
+    void Logo(string name, int mx, int y, int big)
     {
-        const int Big = 5; var f = D.Quill; int wide = f.Wide(name) * Big, x = mx - wide / 2; for (int a = -3; a <= 3; a++) for (int b = -3; b <= 4; b++) if (a * a + b * b <= 17) f.Draw(C, name, x + a, y + b, 0x1A0E04, false, Big);
-        f.Draw(C, name, x, y + 2, 0x7A4A08, false, Big); _gold ??= Gold(name, wide); var (mask, gw, gh) = _gold.Value;
+        var f = D.Quill; int wide = f.Wide(name) * big, round = big * big * 17 / 25, x = mx - wide / 2; for (int a = -3; a <= 3; a++) for (int b = -3; b <= 4; b++) if (a * a + b * b <= round) f.Draw(C, name, x + a, y + b, 0x1A0E04, false, big);
+        f.Draw(C, name, x, y + 2, 0x7A4A08, false, big); if (_gold?.W != wide + 5) _gold = Gold(name, wide, big); var (mask, gw, gh) = _gold!.Value;
         for (int v = 0; v < gh; v++) { float k = v / (float)gh, s = k < 0.45f ? 1 - k * 0.5f : 0.62f + (k - 0.45f) * 0.6f; int ink = (int)(255 * Math.Min(1, s * 1.02f)) << 16 | (int)(214 * s) << 8 | (int)(74 * s * s); for (int u = 0; u < gw; u++) if (mask[v * gw + u]) C.Dot(x + u, y + v, ink); }
     }
     (bool[] Mask, int W, int H)? _gold;
-    (bool[], int, int) Gold(string name, int wide) { var c = new Canvas(wide + 5, 130); D.Quill.Draw(c, name, 0, 0, 0xFFFFFF, false, 5); return ([.. c.Pixels.Select(p => p != 0)], c.W, c.H); }
+    (bool[], int, int) Gold(string name, int wide, int big) { var c = new Canvas(wide + 5, 130); D.Quill.Draw(c, name, 0, 0, 0xFFFFFF, false, big); return ([.. c.Pixels.Select(p => p != 0)], c.W, c.H); }
 
     /// <summary>One step of an old kind of fire: every spot takes the warmth from below, a little of it is lost on the way.</summary>
     void Burn(byte[] heat, int x, int y)
