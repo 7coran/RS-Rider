@@ -12,12 +12,14 @@ public sealed record Guise(string Id, string Name, bool Woman = false, string[]?
     /// <summary>Everybody whose body is there.</summary>
     public static readonly Guise[] All = File.Exists(Path.Combine(s_people, "riders.json")) ? [.. JsonSerializer.Deserialize<Guise[]>(File.ReadAllText(Path.Combine(s_people, "riders.json")), JsonSerializerOptions.Web)!.Where(k => File.Exists(Path.Combine(s_people, k.Id + ".pack")))] : [];
     static readonly Guise s_none = new("rider_m", "Rider");
-    /// <summary>Whoever is called that, or the first there is.</summary>
-    public static Guise Of(string? id) => All.FirstOrDefault(k => k.Id == id) ?? All.FirstOrDefault() ?? s_none;
+    /// <summary>Whoever is called that, or the first there is; the first woman for who was the woman before there were more.</summary>
+    public static Guise Of(string? id) => All.FirstOrDefault(k => k.Id == id) ?? (id == "rider_f" ? All.FirstOrDefault(k => k.Woman) : null) ?? All.FirstOrDefault() ?? s_none;
 
     public int Styled => Hair?.Length ?? 0;
     /// <summary>The piece for a hair style: null when their own head stays as it is, "" for none.</summary>
     public string? Haired(int style) => Styled == 0 ? null : Hair![Math.Clamp(style, 0, Styled - 1)];
+    /// <summary>Whether a piece came from somebody else, in that one's colours: every head of hair but their own, which is the first, and the beard of whoever came without.</summary>
+    public bool Borrows(string piece) => piece == "beard" ? !Bearded : piece.StartsWith("hair") && piece != Hair?[0];
     public bool Takes(int hue) => Hues?.Contains(Looks.Hues[hue].Material) == true;
     /// <summary>The colours to choose from, and what each is in <see cref="Looks"/>: first the one they came in, which is 0, then all others.</summary>
     public (int[] At, uint[] Colours) Palette(int hue)

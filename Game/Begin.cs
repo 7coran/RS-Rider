@@ -56,12 +56,8 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, IPedals legs, Mode mode)
     public IEnumerable<(string Name, int At, uint[]? Colours, string[] Names, Action<int> To)> Rows()
     {
         var (look, who) = (Wants.Look, Wants.Who);
-        if (Guise.All.Length > 1) yield return ("Body", Array.IndexOf(Guise.All, who), null, Array.ConvertAll(Guise.All, k => k.Name), i =>
-        {
-            // whoever comes with a beard has it, until somebody says otherwise
-            var to = Guise.All[i]; if (Wants.Chosen is { } mine && mine.Beard == who.Bearded) Wants.Chosen = mine with { Beard = to.Bearded }; Wants.Body = to.Id;
-        });
-        if (who.Styled > 1) yield return ("Hair", Math.Min(look.Hair, who.Styled - 1), null, [.. Enumerable.Range(0, who.Styled).Select(i => who.Styles?.ElementAtOrDefault(i) ?? $"Style {i + 1}")], i => Wants.Look = Wants.Look with { Hair = i });
+        if (Guise.All.Length > 1) yield return ("Body", Array.IndexOf(Guise.All, who), null, Array.ConvertAll(Guise.All, k => k.Name), i => Wants.Be(Guise.All[i]));
+        if (who.Styled > 1) yield return ("Hair", Math.Clamp(look.Hair, 0, who.Styled - 1), null, [.. Enumerable.Range(0, who.Styled).Select(i => who.Styles?.ElementAtOrDefault(i) ?? $"Style {i + 1}")], i => Wants.Look = Wants.Look with { Hair = i });
         for (int k = 0; k < Looks.Hues.Length; k++) if (who.Takes(k)) { int kind = k; var (at, colours) = who.Palette(k); yield return (s_kinds[k], Math.Max(0, Array.IndexOf(at, look[k])), colours, [], i => Wants.Look = Wants.Look.With(kind, at[i])); }
         if (who.Beard) yield return ("Beard", look.Beard ? 1 : 0, null, ["None", "Beard"], i => Wants.Look = Wants.Look with { Beard = i == 1 });
     }

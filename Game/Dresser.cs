@@ -48,8 +48,8 @@ sealed class Dresser(People people, Scene scene)
                 if (seen != 0 && model.Step(note.Errors.Length - 1 - l)[k] is { Cuts.Length: > 0 } level) {
                     var made = model.About.Materials[note.Material]; int hue = Array.FindIndex(Looks.Hues, h => h.Material == made.Name); bool dots = level.Colour.Length > 0;
                     if (!_hung.TryGetValue((file, k, l), out var shape)) _hung[(file, k, l)] = shape = scene.Hung(level, null, to);
-                    // the hair under a hat is in the wearer's own colour
-                    uint own = hue >= 0 && file.StartsWith($"{_packs}/gear") && Guise.Of(body) is { Own: { } came } && came.TryGetValue(made.Name, out var text) ? InHue(made, Convert.ToUInt32(text.TrimStart('#'), 16), dots) : dots ? scene.Coloured(materials[note.Material]) : materials[note.Material];
+                    // hair under a hat, and hair or a beard taken from somebody else, is in the wearer's own colour
+                    uint own = hue >= 0 && Guise.Of(body) is { Own: { } came } kind && kind.Id == body && (file.StartsWith($"{_packs}/gear") || kind.Borrows(name)) && came.TryGetValue(made.Name, out var text) ? InHue(made, Convert.ToUInt32(text.TrimStart('#'), 16), dots) : dots ? scene.Coloured(materials[note.Material]) : materials[note.Material];
                     all.Add(new(shape, own, Tones.Of(made.Name), seen, hue, hue < 0 ? [] : InHues(made, hue, dots)));
                 }
             }

@@ -23,6 +23,8 @@ public sealed class Wants
     /// <summary>The player's body: a woman's, or else a man's.</summary>
     /// <summary>Who they are (<see cref="Guise"/>), and what they chose about them; nothing yet means as they were painted.</summary>
     public string Body { get; set; } = ""; public Looks? Chosen { get; set; } [System.Text.Json.Serialization.JsonIgnore] public Looks Look { get => Chosen ?? Who.Plain; set => Chosen = value; }
+    /// <summary>Somebody else from now on: whoever comes with a beard has it, until the player says otherwise.</summary>
+    public void Be(Guise to) { if (Chosen is { } mine && mine.Beard == Who.Bearded) Chosen = mine with { Beard = to.Bearded }; Body = to.Id; }
     /// <summary>How far somebody got with the first pages who then closed the game.</summary>
     public string HalfName { get; set; } = ""; public Page HalfPage { get; set; }
     [System.Text.Json.Serialization.JsonIgnore] public Guise Who => Guise.Of(Body); [System.Text.Json.Serialization.JsonIgnore] public string Rider => Who.Id;
