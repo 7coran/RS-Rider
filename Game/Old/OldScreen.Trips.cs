@@ -26,8 +26,12 @@ sealed partial class OldScreen
     /// <summary>Names over those who ride close by.</summary>
     void RaceNames()
     {
-        if (P.Routes is not { Race: { } race, Track: { } t, Now: RouteRide.Stage.On } routes || G.Fight != null) return; int n = 0;
-        foreach (var r in race.Field.Where(r => r.Done == null && r.Metres > routes.Metres - 2 && r.Metres < routes.Metres + 45).OrderBy(r => r.Metres)) if (n++ < 5 && On(t.At(r.Metres, r.Across).At + Vector3.UnitY * 1.95f, out int x, out int y, out _)) D.Middle(D.Small, r.Who.Name, x - 80, y - 10, 160, Tint.Yellow);
+        if (P.Routes is not { Race: { } race, Track: { } t, Now: RouteRide.Stage.On } routes || G.Fight != null) return; List<(int X, int Y, int W)> taken = [];
+        foreach (var r in race.Field.Where(r => r.Done == null && r.Metres > routes.Metres - 2 && r.Metres < routes.Metres + 45).OrderBy(r => r.Metres))
+        {
+            if (!On(t.At(r.Metres, r.Across).At + Vector3.UnitY * 1.95f, out int x, out int y, out _)) continue; int w = D.Small.Wide(r.Who.Name); if (taken.Any(o => Math.Abs(o.X - x) < (o.W + w) / 2 + 4 && Math.Abs(o.Y - y) < 12)) continue;
+            taken.Add((x, y, w)); D.Middle(D.Small, r.Who.Name, x - 80, y - 10, 160, Tint.Yellow); if (taken.Count == 5) return;
+        }
     }
 
     /// <summary>The paper after a race: everybody, in the order they came in.</summary>
@@ -62,5 +66,43 @@ sealed partial class OldScreen
             for (int k = 0; k < Math.Min(3, rows.Count); k++) D.Right(k == 0 ? D.Bold : D.Plain, RouteRide.Time(rows[k].Seconds), x + 270 + k * 52, ly, k == 0 ? Tint.Green : 0xB8B0A0); if (rows.Count > 0) D.Right(D.Small, rows[0].Day.ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture), x + 446, ly + 2, 0xB8B0A0); else D.Right(D.Small, "no time yet", x + 446, ly + 2, 0xB8B0A0);
         }
         C.Whole(); D.Button(x + 144, y + PaneH - 34, 200, 26, "Choose a route", false, "Open", "Routes", () => { Shut(); P.Menu.Open(); });
+    }
+
+    // ---- the trip
+
+    static readonly string[] s_adds = ["Ready", "Work", "Fights", "Quests", "People", "Routes"]; int _adds, _stopsAt, _addsAt;
+    Option AddTo(Spot s) => new("Add to trip", Called(s), () => P.Tour.Add(s.Id), s.Kind is "talk" or "foe" ? Tint.Person : Tint.Object);
+    /// <summary>The trip on the left, and on the right everything that can be a stop of it. Two clicks and it goes: a ready one, or a stop and Go.</summary>
+    void Plan1(int x, int y)
+    {
+        var t = P.Tour; const int left = 236, line = 32; D.Window(x, y, PaneW, PaneH, t.Stops.Count == 0 ? "Plan a trip" : $"Your trip <ffffff>({t.Stops.Count} {(t.Stops.Count == 1 ? "stop" : "stops")}, {t.Metres() / 1000:0.0} km)</>", Shut);
+        int top = y + 38, h = PaneH - 114; D.Sunk(x + 9, top, left, h); int from = D.Scroll("stops", ref _stopsAt, x + 11, top + 2, left - 4, h - 4, t.Stops.Count * line + 4); C.Clip(x + 11, top + 2, left - 22, h - 4);
+        if (t.Stops.Count == 0) D.Wrapped(D.Plain, "Choose something on the right. You ride there, do it, and go on to the next, all by yourself. Take a ready trip, or put your own together: a click adds a stop.", x + 20, top + 16, left - 42, Tint.White, true, true);
+        for (int i = 0; i < t.Stops.Count; i++)
+        {
+            int ly = top + 3 + i * line - from, n = i; if (ly < top - line || ly > top + h) continue; var s = t.Stops[i]; bool now = t.On && t.At == i; int a = top + 2, b = top + h - 2; if (now) C.Fill(x + 11, ly, left - 22, line - 2, 0x5A4A20, 170);
+            bool on = D.Row(x + 11, ly, left - 62, line - 2, a, b, new Option("Longer", t.Names(s), () => t.Longer(n, 1)), new Option("Shorter", t.Names(s), () => t.Longer(n, -1)), new Option("Begin here", t.Names(s), () => { t.Go(n); Shut(); }), new Option("Remove", t.Names(s), () => t.Take(n)));
+            D.Text(D.Bold, $"{i + 1}", x + 16, ly + 8, now ? Tint.Green : Tint.Orange); D.Text(D.Plain, Cap(t.Names(s)), x + 34, ly + 3, on ? Tint.White : Tint.Yellow); D.Text(D.Small, now ? s.Until == Enough.Minutes ? $"{t.Time / 60:0} of {s.Many} minutes" : s.Until == Enough.Pieces ? $"{t.Did} of {s.Many}" : Cap(t.Long(s)) : Cap(t.Long(s)), x + 34, ly + 17, Tint.White);
+            bool up = i > 0 && D.Row(x + left - 50, ly + 6, 16, 18, a, b, new Option("Move up", t.Names(s), () => t.Up(n))); if (i > 0) D.Middle(D.Bold, "^", x + left - 50, ly + 11, 16, up ? Tint.White : Tint.Orange); bool off = D.Row(x + left - 32, ly + 6, 16, 18, a, b, new Option("Remove", t.Names(s), () => t.Take(n))); D.Middle(D.Bold, "x", x + left - 32, ly + 8, 16, off ? Tint.White : 0xFF6040);
+        }
+        C.Whole(); int by = y + PaneH - 70; D.Button(x + 9, by, 116, 24, t.Round ? "Round and round" : "Once through", t.Round, "Change", "", () => { t.Round = !t.Round; t.Write(); }); D.Button(x + 129, by, 116, 24, "Clear", false, "Clear", "the trip", t.Clear, null, t.Stops.Count > 0);
+        D.Button(x + 9, by + 28, 236, 30, t.Held ? "Go on" : t.On ? "Stop the trip" : "Go!", t.Goes, t.Held ? "Go on" : t.On ? "Stop" : "Go", "", () => { if (t.Held) t.GoOn(); else if (t.On) { t.Stop(); return; } else t.Go(); Shut(); }, D.Bold, t.Stops.Count > 0);
+
+        int rx = x + left + 15, rw = PaneW - left - 24, tw = rw / 3; for (int i = 0; i < s_adds.Length; i++) { int n = i; D.Button(rx + i % 3 * tw, top + i / 3 * 22, tw - 2, 20, s_adds[i], _adds == i, "View", s_adds[i], () => (_adds, _addsAt) = (n, 0), D.Small); }
+        if (P.Sheet) D.Middle(D.Small, "Bars left and right choose, OK takes, Back leaves", x, y + PaneH - 9, PaneW, 0xB8B0A0);
+        int at = top + 48, ah = PaneH - 96; List<(string Name, string About, int Colour, Option Does)> all = []; string away(Spot s) => $"{Vector3.Distance(s.At, P.Riding.At):0} m away"; Option Adds(string name, string id) => new("Add", name, () => t.Add(id));
+        switch (_adds)
+        {
+            case 0: foreach (var (name, about, stops, round) in t.Ready()) all.Add((name, about, Tint.Yellow, new("Ride", name, () => { t.Make(stops, round); Shut(); }))); break;
+            // of every kind the nearest place, and all banks
+            case 1: foreach (var s in P.Roads.Spots.Where(s => s.Kind is not ("talk" or "foe" or "look" or "place")).GroupBy(s => (s.Kind, s.What)).Select(g => g.MinBy(s => Vector3.DistanceSquared(s.At, P.Riding.At))!).OrderBy(s => s.Kind != "bank").ThenBy(s => s.Kind != "job").ThenBy(Called)) all.Add((Called(s), away(s), Tint.Yellow, Adds(Called(s), s.Id))); break;
+            case 2: foreach (var s in P.Roads.Spots.Where(s => s.Kind == "foe").GroupBy(s => s.What).Select(g => g.MinBy(s => Vector3.DistanceSquared(s.At, P.Riding.At))!).OrderBy(s => Foes.Of(s.What).Combat)) { var f = Foes.Of(s.What); all.Add((f.Name + Level(f.Combat), G.MayFight(f) ? away(s) : $"Wants to see {f.Needs} seals", G.MayFight(f) ? Tint.Yellow : Tint.Red, Adds(f.Name, s.Id))); } break;
+            case 3: all.Add(("Quests, as they come", "Whatever is next, for as long as you like", Tint.Yellow, Adds("quests", "goals"))); foreach (var q in G.Journal.Running.Select(r => r.Item1)) all.Add((q.Name, "Begun. To its end", Tint.Yellow, Adds(q.Name, "quest:" + q.Id))); foreach (var q in G.Journal.Offers) all.Add((q.Name, "From " + q.Giver, 0xFF6A40, Adds(q.Name, "quest:" + q.Id))); break;
+            case 4: foreach (var s in P.Roads.Spots.Where(s => s.Kind == "talk").OrderBy(s => !_gives.Contains(s.What)).ThenBy(s => s.What)) all.Add((Cap(s.What), _gives.Contains(s.What) ? "Has something for you" : away(s), _gives.Contains(s.What) ? Tint.Yellow : Tint.White, Adds(s.What, s.Id))); break;
+            default: foreach (var r in P.Routes.All.Where(P.Routes.Open)) all.Add((r.Name, $"{P.Routes.Lay(r).Length / 1000:0.0} km{(r.Riders > 0 ? $", a race against {r.Riders}" : "")}", r.Riders > 0 ? 0x80D0FF : Tint.Yellow, Adds(r.Name, "route:" + r.Id))); break;
+        }
+        D.Sunk(rx, at, rw - 2, ah); int down = D.Scroll("adds", ref _addsAt, rx + 2, at + 2, rw - 6, ah - 4, all.Count * 28 + 4); C.Clip(rx + 2, at + 2, rw - 24, ah - 4);
+        for (int i = 0; i < all.Count; i++) { int ly = at + 3 + i * 28 - down; if (ly < at - 28 || ly > at + ah) continue; bool on = D.Row(rx + 2, ly, rw - 24, 27, at + 2, at + ah - 2, all[i].Does); D.Text(D.Plain, all[i].Name, rx + 7, ly + 1, on ? Tint.White : all[i].Colour); D.Text(D.Small, D.Small.Break(all[i].About, rw - 34)[0], rx + 7, ly + 14, 0xB8B0A0); }
+        C.Whole();
     }
 }

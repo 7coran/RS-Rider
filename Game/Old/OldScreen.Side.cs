@@ -157,7 +157,7 @@ sealed partial class OldScreen
             foreach (var q in j.All.Values.Where(q => q.Sort == sort).OrderBy(q => q.Tier).ThenBy(q => q.Name))
             {
                 int c = j.Finished(q.Id) ? Tint.Done : H.Quests.ContainsKey(q.Id) ? Tint.Yellow : j.Open(q) ? 0xFF6A40 : Tint.Red; string id = q.Id;
-                all.Add(("  " + q.Name, c, [new("Read journal:", q.Name, () => { (_quest, Pane, _scroll) = (id, Pane.Journal, 0); }), .. P.Roads.Spots.FirstOrDefault(s => s.Kind == "talk" && s.What == q.Giver) is { } who && c != Tint.Done ? [new Option("Lead me to", q.Giver, () => P.Lead(who), Tint.Person)] : Array.Empty<Option>()], null));
+                all.Add(("  " + q.Name, c, [new("Read journal:", q.Name, () => { (_quest, Pane, _scroll) = (id, Pane.Journal, 0); }), .. P.Roads.Spots.FirstOrDefault(s => s.Kind == "talk" && s.What == q.Giver) is { } who && c != Tint.Done ? [new Option("Lead me to", q.Giver, () => P.Lead(who), Tint.Person), new Option("Add to trip", q.Name, () => P.Tour.Add("quest:" + id))] : Array.Empty<Option>()], null));
             }
         }
         Part("The story", Sort.Story); Part("Quests of the city", Sort.City); Part("Jobs", Sort.Job); Names(1, x, y + 14, 200, all);
@@ -176,6 +176,7 @@ sealed partial class OldScreen
     void RouteList(int x, int y)
     {
         var r = P.Routes; List<(string, int, Option[], string?)> all = [];
+        all.Add(("Plan a trip", Tint.Orange, [new("Open", "Trip", () => Pane = Pane.Trip)], P.Tour.On ? "on" : null)); all.Add(("Your best times", Tint.Orange, [new("Open", "Best times", () => Pane = Pane.Times)], null));
         foreach (var route in r.All.Where(a => a.Of == null || r.Finishes(a.Of) > 0))
         {
             int medal = r.Medal(route.Id); bool open = r.Open(route), now = r.Now != RouteRide.Stage.None && r.Track!.Route == route;

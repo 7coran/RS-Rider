@@ -26,13 +26,13 @@ public sealed partial class Play
         if (n.Blow && (n.Steer != 0 || Game.Fight!.Next is Blow.Ease or Blow.Break)) n = Styled(Game.Fight!, Game.Grade.Asks, false);
         if (Game.Fight is { CanFinish: true } && !n.Blow) n = Styled(Game.Fight, Game.Grade.Asks, false);
         if (n.Must) return (Game.Doing == Doing.Down ? 0.3f : n.Aim, n.Cadence, n.Cadence);
-        return Wish != null || Routes.Now != RouteRide.Stage.None ? (0.8f, 0, 0) : (0, 0, 0);
+        return Wish != null || Tour.Goes || Routes.Now != RouteRide.Stage.None ? (0.8f, 0, 0) : (0, 0, 0);
     }
 
     /// <summary>What was clicked on is done on arrival, not only ridden to.</summary>
     bool _does, _toldSlow; double _steered = -100, _behind;
     /// <summary>To be led to a place, and to begin there with what it is for.</summary>
-    public void Do(Spot at) { if (Here == at && Offer != null) { Use(); return; } Lead(at); _does = Wish == at; if (Game.Doing is Doing.Working or Doing.Hunting) { _left = Here; Game.Leave(); } }
+    public void Do(Spot at) { if (Tour.Held && at == Goal) { Tour.GoOn(); return; } if (Tour.Goes && at == Goal) return; if (Here == at && Offer != null) { Use(); return; } Lead(at); _does = Wish == at; if (Game.Doing is Doing.Working or Doing.Hunting) { _left = Here; Game.Leave(); } }
 
     /// <summary>Whoever is led need not touch anything: the bike turns round by itself when the goal lies behind, and what they were led to begins when they are there.</summary>
     void Led(float dt)
@@ -56,6 +56,7 @@ public sealed partial class Play
     /// <summary>The way to the bank with bags that hold no more. False for whoever does that themselves, or is on a route.</summary>
     bool ToBank()
     {
+        if (Tour.Goes) return true;
         if (!BanksAlone || Bench is not { } bench || Routes.Now != RouteRide.Stage.None) return false;
         if (Roads.Spots.Where(s => s.Kind == "bank").MinBy(s => Vector3.Distance(s.At, Riding.At)) is not { } bank) return false;
         // what was being done a moment ago: the work is still there when its last step is told

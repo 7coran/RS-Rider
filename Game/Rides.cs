@@ -82,7 +82,7 @@ static class Rides
         File.WriteAllText(Path.Combine(level, "map.txt"), $"{x0} {z0} {Dots}\n"); return 0;
     }
 
-    /// <summary>`Rider film-route OUT ID -at 5,20,50`: somebody rides one route, and the named percents of it become pictures. "list" and "end" are the list before it and the finish, "bag", "coins" and "mud" the first of them on the way. "-foot" jogs, "-twice" rides against a ghost.</summary>
+    /// <summary>`Rider film-route OUT ID -at 5,20,50`: somebody rides one route, and the named percents of it become pictures. "list" and "end" are the list before it and the finish, "times" and "trip" the windows after it, "bag", "coins" and "mud" the first of them on the way. "-foot" jogs, "-twice" rides against a ghost.</summary>
     public static int FilmRoute(string[] args)
     {
         string dir = args[1]; Directory.CreateDirectory(dir);
@@ -104,7 +104,7 @@ static class Rides
         var want = (Start.Option(args, "-at") ?? "list,30").Split(',').ToList();
         if (args.Contains("-twice")) { play.Routes.Begin(r); while (play.Routes.Last == null) Once(); }
         if (want.Remove("list")) { play.Menu.Open(); while (play.Menu.List[play.Menu.At] != r) play.Menu.Press(Press.Right); Take("list"); play.Menu.Close(); }
-        bool end = want.Remove("end"); var things = new[] { "bag", "coins", "mud" }.Where(want.Remove).ToList(); play.Routes.Begin(r); play.Routes.Last = null;
+        bool end = want.Remove("end"), times = want.Remove("times"), trip = want.Remove("trip"); var things = new[] { "bag", "coins", "mud" }.Where(want.Remove).ToList(); play.Routes.Begin(r); play.Routes.Last = null;
         while (things.Count > 0 && play.Routes.Last == null)
         {
             Once(); if (play.Routes.Now != RouteRide.Stage.On) continue; float m = play.Routes.Metres;
@@ -112,6 +112,8 @@ static class Rides
         }
         foreach (float at in want.Select(float.Parse).Order()) { while (play.Routes.Last == null && (play.Routes.Now != RouteRide.Stage.On || play.Routes.Metres < at / 100 * play.Routes.Track!.Length)) Once(); Take($"{at:00}"); }
         if (end) { while (play.Routes.Last == null) Once(); Take("end"); }
+        play.Routes.LastUntil = 0; if (times) { view.Screen.Show(Old.Pane.Times, null); Take("times"); }
+        if (trip) { foreach (string s in new[] { "mine", "smelt", "rat" }) play.Tour.Add(play.Roads.Spots.First(o => o.What == s).Id); play.Tour.Add("route:" + r.Id); play.Tour.Add(play.Roads.Spots.First(o => o.Kind == "bank").Id); play.Tour.Go(); view.Screen.Show(Old.Pane.Trip, null); Take("trip"); }
         return 0;
     }
 

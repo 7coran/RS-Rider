@@ -28,7 +28,7 @@ public sealed class Road(int from, int to, float wide, Vector3[] points, float[]
     {
         if (eye == null) return 0; int i = 0; while (i < _along.Length - 1 && _along[i + 1] < along) i++;
         if (i < _along.Length - 1 && along - _along[i] > _along[i + 1] - along) i++;
-        return forward ? eye[0][i] : eye[1][^(i + 1)];
+        return forward ? eye[0][i] : eye[1][i];
     }
     /// <summary>Metres to the left and to the right of the middle in which one can ride there, looking forwards.</summary>
     public (float Left, float Right) Room(float along)
@@ -73,7 +73,7 @@ public sealed class Roads
             Vector3[] via = r.TryGetProperty("via", out var v) ? [.. v.EnumerateArray().Select(V)] : [];
             Vector3[] along = [At[a], .. via, At[b]], points = Smooth(along);
             float[]? Side(string name) => r.TryGetProperty(name, out var free) ? Sides(along, points, [.. free.EnumerateArray().Select(m => m.GetSingle())]) : null;
-            return new Road(a, b, r.TryGetProperty("wide", out var wide) ? wide.GetSingle() : 5, points, Side("left"), Side("right"), r.TryGetProperty("eye", out var eye) ? [.. eye.EnumerateArray().Select(e => e.EnumerateArray().Select(x => x.GetInt32()).ToArray())] : null);
+            return new Road(a, b, r.TryGetProperty("wide", out var wide) ? wide.GetSingle() : 5, points, Side("left"), Side("right"), r.TryGetProperty("eye", out var eye) ? Eyes(along, [.. eye.EnumerateArray().Select(e => e.EnumerateArray().Select(x => x.GetInt32()).ToArray())]) : null);
         })];
         Spots = [.. w.GetProperty("spots").EnumerateArray().Select(s => new Spot(s.GetProperty("id").GetString()!, s.GetProperty("kind").GetString()!, s.TryGetProperty("what", out var what) ? what.GetString()! : "",
             s.TryGetProperty("at", out var at) ? V(at) : At[Node(s, "node")], s.TryGetProperty("reach", out var reach) ? reach.GetSingle() : 12, s.GetProperty("say").GetString()!))];
@@ -165,6 +165,12 @@ public sealed class Roads
         for (int i = room.Length - 2; i >= 0; i--) room[i] = MathF.Min(room[i], room[i + 1] + Closes * Vector3.Distance(points[i + 1], points[i]));
         return room;
     }
+    /// <summary>The eye for every smoothed point, forwards and backwards, both in the order of the points; the file counts the second from the far end.</summary>
+    static int[][] Eyes(Vector3[] along, int[][] of)
+    {
+        int[] One(int[] raw) { var all = new List<int>(); for (int i = 0; i + 1 < along.Length; i++) { int n = Steps(along[i], along[i + 1]); for (int k = 0; k < n; k++) all.Add(raw[k * 2 < n ? i : i + 1]); } all.Add(raw[^1]); return [.. all]; }
+        return [One(of[0]), One([.. of[1].Reverse()])];
+    }
     /// <summary>Half a rider's width, and metres of room lost or won with every metre ridden at most.</summary>
     const float Half = 0.4f, Closes = 0.3f;
     static Vector3 Between(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float t) => 0.5f * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * (t * t) + (3 * b - a - 3 * c + d) * (t * t * t));
@@ -198,6 +204,8 @@ public sealed class Riding
     public float GoalFar => _stop is { } s && s.Road == Road && (Forward ? s.Along - Along : Along - s.Along) is >= 0 and var d ? d : Goal![Node] + (Forward ? _roads.All[Road].Length - Along : Along);
     /// <summary>The turn a route takes next, or null. It stands unless a hand is held to one side for a while just before the junction, so that swerving along the way never leaves it.</summary>
     public Turn? Planned;
+    /// <summary>A hand took another way than the one that leads to the goal. Whoever wants to know puts it back.</summary>
+    public bool Strayed;
     /// <summary>Metres before a junction in which a hand is listened to on a route, and how many of them it has to be held for.</summary>
     public const float Choosing = 18, Held = 12;
     float _held;
@@ -278,6 +286,7 @@ public sealed class Riding
         float over = Forward ? Along - road.Length : -Along;
         if (over >= 0)
         {
+            if (_wish != 0 && Goal != null && Planned == null && Next != ways.MinBy(Left)) Strayed = true;
             (Road, Forward) = (Next.Road, Next.Forward);
             road = _roads.All[Road];
             Along = Forward ? over : road.Length - over;
