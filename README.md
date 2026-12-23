@@ -49,7 +49,8 @@ The level is small, so its bounced light is worked out ahead instead of being tr
 - `settle` needs `libembree-dev` (Linux). Run it again after a change to the level, or to an hour's sun or sky in `Hours` (`Game/RouteDolls.cs`).
 - Without `gielinor.light` the game traces its light as before (`fine`), and without a card that can trace, or with `-plain`, it takes the quick light.
 - `-light still+Exposure=1.2+Haze=1` tries other weather; the names are the fields of `Mood` in `Engine/Draw/Light/Fine.cs`. With `-ask FILE` the program stays and takes more pictures as lines are added to the file.
-- On a screen with more than 1080 lines only as many pixels as 1920x1080 are drawn (`View.Share`), and the frames before fill in the rest; the interface keeps every pixel. `-drawn 1` draws them all, `-drawn 0.67` was visibly rougher. `views -size 800x450 -closer 3.2 -ride 8 -drawn 0.75` photographs the middle of such a picture while riding.
+- Every pixel is drawn, and FPS are counted that way. With "Every pixel" switched off in the settings, a screen with more than 1080 lines gets only as many as 1920x1080 has (`View.Share`), and the frames before fill in the rest; the interface keeps all of its own. `-drawn 0.67` was visibly rougher. `views -size 800x450 -closer 3.2 -ride 8 -drawn 0.75` photographs the middle of such a picture while riding.
+- The sun's maps are kept from frame to frame and must keep their size: the view widens with speed. `pace` and `views` print how many pieces were drawn into them; while nothing changes, "still" is close to 0. `pace -count 40 -size 320x180` counts it on a slow card, `views -swell 0.05` widens the view.
 - What stands between the camera and the rider: leaves and twigs are left out (`clusters.comp`), and in narrow places the camera goes round to the free side (`View.Clear`).
 
 ## Rules that hold everywhere

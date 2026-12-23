@@ -18,7 +18,7 @@ sealed unsafe class PictureStream : IDisposable
     /// <summary>Frames after which a picture that is not looked at may go, and after which it may get coarser.</summary>
     const ulong Forget = 120, Settle = 60;
     /// <summary>Bytes that may cross to the card beside one frame, and the largest a picture may be to come ahead of need: finer sizes wait until somebody is close.</summary>
-    const long Piece = 1 << 20, Ahead = 4 << 20;
+    const long Piece = 1 << 20, Ahead = 6 << 20;
 
     /// <summary>One picture on the card, with its sizes from some size down.</summary>
     sealed class Copy { public Image Image; public ImageView View; public int Pool = -1; public uint At, Pages, Slot; public int Top; }
@@ -59,7 +59,7 @@ sealed unsafe class PictureStream : IDisposable
     public int Switched { get; private set; }
     public int Coarser { get; private set; }
     public long Read { get; private set; }
-    public string State => $"{_all.Count(e => e.Now != e.Small)} of {_all.Length} pictures finer than 64, {Interlocked.Read(ref _held) >> 20} of {_budget >> 20} MB, {Read >> 20} MB read" + (Coarser > 0 ? $", {Coarser} sizes coarser than wanted" : "");
+    public string State => $"{_all.Count(e => e.Now != e.Small)} of {_all.Length} pictures finer than 64, {Interlocked.Read(ref _held) >> 20} of {_budget >> 20} MB, {Read >> 20} MB read, {_all.Count(e => e.Now.Top > e.Early)} still to come ahead of need" + (Coarser > 0 ? $", {Coarser} sizes coarser than wanted" : "");
 
     static long Size(PictureNote n, int level) => (Math.Max(n.Width >> level, 1) + 3L) / 4 * ((Math.Max(n.Height >> level, 1) + 3L) / 4) * 16;
 

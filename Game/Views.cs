@@ -35,13 +35,13 @@ static class Views
         var on = play.Roads.All[road]; (r.Road, r.Forward) = (road, on.From == a); float along = MathF.Min(12, on.Length * 0.4f); r.Along = r.Forward ? along : on.Length - along; r.Move(0.01f, 0, 1 / 60f);
     }
 
-    /// <summary>`-only square,gate`, `-light plain,fine+Hour=8`, `-size 960x540`, `-interface`, `-frames N` to let the finer light settle, `-drawn 0.75` as on a finer screen, `-closer 2` the middle alone, twice as large, `-ride 8` metres a second at 120 FPS instead of standing still.</summary>
+    /// <summary>`-only square,gate`, `-light plain,fine+Hour=8`, `-size 960x540`, `-interface`, `-frames N` to let the finer light settle, `-drawn 0.75` as on a finer screen, `-closer 2` the middle alone, twice as large, `-ride 8` metres a second at 120 FPS instead of standing still, `-swell 0.05` degrees a frame that the view widens by, as while speeding up.</summary>
     public static int Pictures(string[] args)
     {
         string dir = args[1]; Directory.CreateDirectory(dir); var only = Start.Option(args, "-only")?.Split(','); string[] lights = (Start.Option(args, "-light") ?? "fine").Split(',');
         var size = (Start.Option(args, "-size") ?? "960x540").Split('x').Select(uint.Parse).ToArray(); (Renderer.Width, Renderer.Height) = (size[0], size[1]); if (Start.Option(args, "-drawn") is { } drawn) Renderer.Drawn = View.Share(drawn); float ride = float.Parse(Start.Option(args, "-ride") ?? "0");
         using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0); var clock = Stopwatch.StartNew();
-        var play = Start.Game(args, new KeyLegs(), null); var view = new View(gpu, play, 0) { Bare = !args.Contains("-interface"), Closer = float.Parse(Start.Option(args, "-closer") ?? "1") }; Console.WriteLine($"begun after {clock.Elapsed.TotalSeconds:0} s"); string at = "";
+        var play = Start.Game(args, new KeyLegs(), null); var view = new View(gpu, play, 0) { Bare = !args.Contains("-interface"), Closer = float.Parse(Start.Option(args, "-closer") ?? "1"), Swells = float.Parse(Start.Option(args, "-swell") ?? "0") }; Console.WriteLine($"begun after {clock.Elapsed.TotalSeconds:0} s"); string at = "";
         foreach (var p in Places.Where(p => only == null || only.Contains(p.Name))) { Go(p); foreach (string light in lights) Take(p.Name, light, $"{p.Name}-{light.Replace('=', '_').Replace(':', '_')}"); }
         // then whatever is asked for in a file, line by line, until it says "end": "square still+Exposure=1.2 NAME", or "shader finish.comp FILE.spv" to try one that was compiled anew
         if (Start.Option(args, "-ask") is { } ask) for (int done = 0; ; Thread.Sleep(200))
@@ -62,19 +62,19 @@ static class Views
         }
         void Take(string place, string light, string name)
         {
-            clock.Restart(); Light(view, light); if (ride > 0) { var p = Places.First(p => p.Name == place); Stand(play, p.From, p.To); play.Step(1 / 60f); view.Cut(); } view.Fresh(); int frames = light.StartsWith("plain") ? 3 : light.StartsWith("exact") ? 1 : int.Parse(Start.Option(args, "-frames") ?? "30");
-            for (int i = 0; i < frames; i++) { if (ride > 0) { play.Riding.Along += (play.Riding.Forward ? ride : -ride) / 120; play.Riding.Move(1e-4f, 0, 1e-3f); } view.Frame(ride > 0 ? 1 / 120f : 1e-4f, null); }
-            Rides.Save(Path.Combine(dir, name + ".png"), view.Picture()); Console.WriteLine($"{name}: {frames} frames in {clock.Elapsed.TotalSeconds:0} s");
+            double sent = 0; int timed = 0; var looks = new double[Renderer.Looks]; clock.Restart(); Light(view, light); if (ride > 0) { var p = Places.First(p => p.Name == place); Stand(play, p.From, p.To); play.Step(1 / 60f); view.Cut(); } view.Fresh(); int frames = light.StartsWith("plain") ? 3 : light.StartsWith("exact") ? 1 : int.Parse(Start.Option(args, "-frames") ?? "30");
+            for (int i = 0; i < frames; i++) { if (ride > 0) { play.Riding.Along += (play.Riding.Forward ? ride : -ride) / 120; play.Riding.Move(1e-4f, 0, 1e-3f); } if (view.Frame(ride > 0 ? 1 / 120f : 1e-4f, null) is { } k && i > 5) { sent += k.Counts.Triangles; timed++; Add(looks, k.Counts); } }
+            Rides.Save(Path.Combine(dir, name + ".png"), view.Picture()); Console.WriteLine($"{name}: {frames} frames in {clock.Elapsed.TotalSeconds:0} s, {sent / Math.Max(timed, 1):0} triangles each; pieces of about a hundred: {Pieces(looks, timed)}");
         }
         return 0;
     }
 
-    /// <summary>`-seconds N` (60) for the whole way, `-light plain,fine`, `-rounds N` (2), `-size 1920x1080`, `-drawn 1` every pixel on a fine screen, `-rest N` seconds for the card to cool between rides, `-race ID` a race instead of the way through the level.
+    /// <summary>`-seconds N` (60) for the whole way, `-light plain,fine`, `-rounds N` (2), `-size 1920x1080`, `-drawn 0.75` as with "Every pixel" switched off, `-rest N` seconds for the card to cool between rides, `-count N` that many frames of a 120th of a second each, for counting what is drawn on a slow card, `-race ID` a race instead of the way through the level.
     /// Beside the csv stands NAME.frames.csv with every single frame, to see what the slow ones have in common.</summary>
     public static int Pace(string[] args)
     {
-        string file = args[1]; string[] lights = (Start.Option(args, "-light") ?? "fine").Split(','); double seconds = double.Parse(Start.Option(args, "-seconds") ?? "60"); int rest = int.Parse(Start.Option(args, "-rest") ?? "0");
-        if (Start.Option(args, "-size")?.Split('x').Select(uint.Parse).ToArray() is { } size) (Renderer.Width, Renderer.Height) = (size[0], size[1]); Renderer.Drawn = View.Share(Start.Option(args, "-drawn"));
+        string file = args[1]; string[] lights = (Start.Option(args, "-light") ?? "fine").Split(','); double seconds = double.Parse(Start.Option(args, "-seconds") ?? "60"); int rest = int.Parse(Start.Option(args, "-rest") ?? "0"), counted = int.Parse(Start.Option(args, "-count") ?? "0");
+        if (Start.Option(args, "-size")?.Split('x').Select(uint.Parse).ToArray() is { } size) (Renderer.Width, Renderer.Height) = (size[0], size[1]); Renderer.Drawn = View.Share(Start.Option(args, "-drawn") ?? "1");
         using var gpu = new Gpu(false, Start.Option(args, "-card"), 0, 0); var race = Start.Option(args, "-race"); var who = new Somebody("pace", 200, 75, 0.74f, 1, false);
         // a race is really ridden by a made-up rider, in the time that passes, with everybody else in it
         var (play, legs) = race != null ? RouteTrial.Game([.. args, "-ftp", "200"], who, 90, 8) : (Start.Game(args, new KeyLegs(), null), null!); var robot = race != null ? new RouteRobot(play, legs, who, 4) : null; double owed = 0;
@@ -87,24 +87,24 @@ static class Views
         for (int round = 1; round <= int.Parse(Start.Option(args, "-rounds") ?? "2"); round++) foreach (string light in lights)
         {
             if (rest > 0) Thread.Sleep(rest * 1000);
-            Light(view, light); var frames = new List<double>(200000); var at = new List<(double Took, string Where)>(200000); var steps = new double[Renderer.Steps.Length]; double cpu = 0, card = 0, sent = 0; int timed = 0;
+            Light(view, light); var frames = new List<double>(200000); var at = new List<(double Took, string Where)>(200000); var steps = new double[Renderer.Steps.Length]; double cpu = 0, card = 0, sent = 0; int timed = 0; var looks = new double[Renderer.Looks];
             var each = new List<string>(200000); long came = 0; int turned = 0;
-            if (race == null) Go(0); view.Cut(); view.Frame(0.016f, null); view.Load(); GC.Collect(); long begin = Stopwatch.GetTimestamp(), before = begin; const double Warm = 2;
+            if (race == null) Go(0); view.Cut(); view.Frame(0.016f, null); view.Load(); GC.Collect(); long begin = Stopwatch.GetTimestamp(), before = begin; const double Warm = 2; int made = 0;
             while (true)
             {
-                double now = Stopwatch.GetElapsedTime(begin).TotalSeconds - Warm; if (now >= seconds && frames.Count > 2) break;
-                string where = race != null ? $"{(int)(play.Routes.Metres / 50) * 50} m" : Go(Math.Max(now, 0) / seconds * length); long after = Stopwatch.GetTimestamp(); double took = Stopwatch.GetElapsedTime(before, after).TotalSeconds; before = after;
+                double now = Stopwatch.GetElapsedTime(begin).TotalSeconds - Warm; if (counted > 0) { now = made++ / 120d - 0.2; seconds = counted / 120d; } if (now >= seconds && frames.Count > 2) break;
+                string where = race != null ? $"{(int)(play.Routes.Metres / 50) * 50} m" : Go(Math.Max(now, 0) / seconds * length); long after = Stopwatch.GetTimestamp(); double took = Stopwatch.GetElapsedTime(before, after).TotalSeconds; before = after; if (counted > 0) took = 1 / 120d;
                 if (race != null) for (owed = Math.Min(owed + took, 0.25); owed >= 1 / 60d; owed -= 1 / 60d) Once();
                 var time = view.Frame((float)Math.Clamp(took, 1e-4, 0.1), null); if (now < 0) continue;
                 if (frames.Count == 0) view.Restart(); frames.Add(took); at.Add((took, where));
-                if (time is { } k) { cpu += k.Cpu; card += k.Gpu; sent += k.Counts.Triangles; for (int i = 0; i < steps.Length; i++) steps[i] += k.Steps[i]; timed++; }
+                if (time is { } k) { cpu += k.Cpu; card += k.Gpu; sent += k.Counts.Triangles; Add(looks, k.Counts); for (int i = 0; i < steps.Length; i++) steps[i] += k.Steps[i]; timed++; }
                 // the card's times are those of a frame or two earlier, the finer light's of four
                 var (nowCame, nowTurned) = view.Pictures; each.Add(string.Create(CultureInfo.InvariantCulture, $"{light},{round},{frames.Count},{where},{took * 1e6:0},{time?.Cpu * 1000 ?? 0:0},{time?.Gpu * 1000 ?? 0:0},{time?.Counts.Triangles ?? 0},{(nowCame - came) >> 10},{nowTurned - turned},{GC.CollectionCount(0)},{string.Join(",", steps.Select((_, i) => ((time?.Steps[i] ?? 0) * 1000).ToString("0")))},{string.Join(",", view.Steps.Select(s => (s * 1000).ToString("0")))}")); (came, turned) = (nowCame, nowTurned);
             }
             string all = Path.ChangeExtension(file, ".frames.csv"); if (!File.Exists(all)) File.WriteAllText(all, "light,round,frame,where,took_us,cpu_us,gpu_us,triangles,pictures_kb,pictures_turned,gc," + string.Join(",", Renderer.Steps.Concat(Fine.Steps.Select(s => "fine " + s)).Select(s => s.Replace(' ', '_') + "_us")) + "\n"); File.AppendAllLines(all, each);
             view.Finish(); frames.Sort(); double fps = frames.Count / frames.Sum(), low = Slowest(frames); timed = Math.Max(timed, 1);
             File.AppendAllText(file, string.Create(CultureInfo.InvariantCulture, $"{light},{round},{fps:0},{low:0},{1 / frames[^1]:0},{cpu / timed * 1000:0},{card / timed * 1000:0},{sent / timed:0},{string.Join(",", steps.Select(s => (s / timed * 1000).ToString("0")))},{view.Means}\n"));
-            Console.WriteLine($"{light}: {fps:0} FPS, slowest 1% {low:0}, slowest frame {1 / frames[^1]:0}; the slow ones: {string.Join(", ", at.OrderByDescending(a => a.Took).Take(Math.Max(1, at.Count / 100)).GroupBy(a => a.Where).OrderByDescending(g => g.Count()).Take(4).Select(g => $"{g.Key} {g.Count()}"))}");
+            Console.WriteLine($"{light}: {fps:0} FPS, slowest 1% {low:0}, slowest frame {1 / frames[^1]:0}; {sent / timed:0} triangles, pieces {Pieces(looks, timed)}; the slow ones: {string.Join(", ", at.OrderByDescending(a => a.Took).Take(Math.Max(1, at.Count / 100)).GroupBy(a => a.Where).OrderByDescending(g => g.Count()).Take(4).Select(g => $"{g.Key} {g.Count()}"))}");
         }
         return 0;
 
@@ -119,6 +119,9 @@ static class Views
         }
     }
 
+    static unsafe void Add(double[] to, Counts c) { for (int i = 0; i < to.Length; i++) to[i] += c.Hard[i] + (double)c.Holes[i]; }
+    /// <summary>How many pieces of about a hundred triangles went into the camera's two looks, the sun's four maps where things stand still, and its two near ones where they move.</summary>
+    static string Pieces(double[] looks, int frames) => string.Join(" ", looks.Take(8).Select((n, i) => $"{(i < 2 ? "eye" : i < 6 ? "still" : "moves")}{(i < 2 ? i : i < 6 ? i - 2 : i - 6)}={n / Math.Max(frames, 1):0}"));
     static double Slowest(List<double> sorted) { int n = Math.Max(1, sorted.Count / 100); return n / sorted.TakeLast(n).Sum(); }
 
     /// <summary>The roads from stop to stop, each with the way it is ridden.</summary>

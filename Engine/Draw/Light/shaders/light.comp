@@ -21,17 +21,18 @@ float SunLight(vec3 at, vec3 n, vec3 face, ivec2 p)
     vec2 uv = c.xy * 0.5 + 0.5;
     float turn = Even(p, g.frame) * 2 * PI, widest = min(g.sunSize * 12, 0.6) * s.perMetre * 0.5, sum = 0, all_ = 0;
     widest = max(widest, 2 / size);
-    for (int i = 0; i < 10; i++)
+    // five looks at four texels each, for what stands in the way
+    for (int i = 0; i < 5; i++)
     {
-        float r = sqrt((float(i) + 0.5) / 10), t = turn + float(i) * 2.39996323;
-        float d = textureLod(sunDepth, vec3(uv + vec2(cos(t), sin(t)) * r * widest, k), 0).x;
-        if (d < c.z - 0.02 / metres) { sum += d; all_++; }
+        float r = sqrt((float(i) + 0.5) / 5), t = turn + float(i) * 2.39996323;
+        vec4 d = textureGather(sunDepth, vec3(uv + vec2(cos(t), sin(t)) * r * widest, k), 0), on = vec4(lessThan(d, vec4(c.z - 0.02 / metres)));
+        sum += dot(d, on); all_ += dot(on, vec4(1));
     }
     if (all_ == 0) return 1;
     float gap = (c.z - sum / all_) * metres, wide = clamp(gap * g.sunSize * s.perMetre * 0.5, 1.1 / size, widest), lit = 0;
     for (int j = 0; j < 12; j++)
     {
-        if (j == 7 && all_ == 10 && lit == 0) return 0;        // deep in the shade: seventeen looks found nothing but what throws it
+        if (j == 4 && all_ == 20 && lit == 0) return 0;        // deep in the shade: twenty texels and four looks found nothing but what throws it
         int i = j * 5 % 12;
         float r = sqrt((float(i) + 0.5) / 12), t = turn + 1 + float(i) * 2.39996323;
         lit += textureLod(sunMap, vec4(uv + vec2(cos(t), sin(t)) * r * wide, k, c.z - wide * r * 0.6 / s.perMetre / metres * side), 0);

@@ -37,6 +37,17 @@ vec3 OwnBefore(Object o, uint vertex, vec3 at)
     return g.before.eye + g.before.right * (at.x * side) + g.before.up * (at.y * side) + g.before.ahead * (at.z * OWN_SHRINK);
 }
 
+// Four bones at most move a cluster, so they are read once for a pixel instead of up to twenty-four times for its three corners, now and a frame ago. A crowd close by is all such pixels.
+struct Hold { uvec4 which; Bone now[4], old[4]; };
+// how much of a corner each of the held bones has
+vec4 Shares(Hold h, uint vertex)
+{
+    Skin s = f.skins.v[vertex - f.skinned]; vec4 share = vec4(0);
+    for (int i = 0; i < 4; i++) share += float(s.weights[i]) / 255.0 * vec4(equal(h.which, uvec4(uint(s.bones[i]))));
+    return share;
+}
+#define BENT(b, k) vec4[3](b[0].x * k.x + b[1].x * k.y + b[2].x * k.z + b[3].x * k.w, b[0].y * k.x + b[1].y * k.y + b[2].y * k.z + b[3].y * k.w, b[0].z * k.x + b[1].z * k.y + b[2].z * k.z + b[3].z * k.w)
+
 void main()
 {
     ivec2 p = ivec2(gl_GlobalInvocationID.xy);
@@ -59,11 +70,32 @@ void main()
     Object o = f.objects.v[pair.x];
     uvec3 t = f.triangles.v[triangle];
     vec3 at[3], n[3], old[3]; vec2 uv[3];
+    uint bones = f.clusters.v[pair.y].bones; Hold h; bool held = o.bones != NONE && bones != NONE;
+    if (held)
+    {
+        h.which = uvec4(bones & 255u, bones >> 8 & 255u, bones >> 16 & 255u, bones >> 24);
+        for (int i = 0; i < 4; i++)
+        {
+            bool used = h.which[i] != 255u; uint from = o.bones + (used ? h.which[i] : h.which[0]); if (!used) h.which[i] = 256u;
+            if (i > 0 && !used) { h.now[i] = h.now[0]; h.old[i] = h.old[0]; } else { h.now[i] = f.bones.v[from]; h.old[i] = f.bonesBefore.v[from]; }
+        }
+    }
     for (int i = 0; i < 3; i++)
     {
         Vertex v = f.vertices.v[t[i]];
-        at[i] = v.at; n[i] = Unpack(v.normal); uv[i] = v.uv; if (o.body != NONE) old[i] = Before(o, t[i], v.at); else if ((KINDS & 128) != 0 && (o.flags & OWN_VIEW) != 0) old[i] = OwnBefore(o, t[i], v.at);
+        at[i] = v.at; n[i] = Unpack(v.normal); uv[i] = v.uv;
+        if (held)
+        {
+            vec4 share = Shares(h, t[i]), b_[3] = BENT(h.now, share);
+            at[i] = Move(b_[0], b_[1], b_[2], v.at); n[i] = Turn(b_[0], b_[1], b_[2], n[i]);
+            if (o.body != NONE) { vec4 c_[3] = BENT(h.old, share); Moving m = f.movingBefore.v[o.body]; old[i] = Move(m.x, m.y, m.z, Move(c_[0], c_[1], c_[2], v.at)); }
+            else if ((KINDS & 128) != 0 && (o.flags & OWN_VIEW) != 0) old[i] = OwnBefore(o, t[i], v.at);
+        }
+        else
+        {
+        if (o.body != NONE) old[i] = Before(o, t[i], v.at); else if ((KINDS & 128) != 0 && (o.flags & OWN_VIEW) != 0) old[i] = OwnBefore(o, t[i], v.at);
         Skinned(o, t[i], at[i], n[i]);
+        }
         at[i] = Move(o.x, o.y, o.z, at[i]) - g.now.eye;
     }
     vec3 c0 = cross(at[1], at[2]), c1 = cross(at[2], at[0]), c2 = cross(at[0], at[1]);
