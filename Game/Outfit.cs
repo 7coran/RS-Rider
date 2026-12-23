@@ -47,7 +47,7 @@ readonly record struct Outfit(Style Style, int Body, int Helm, int Weapon, int C
         var all = new List<(string, int)>(); int s = (int)Style;
         if (Hat != null) all.Add((Hat, 0)); else if (Helm >= 0) all.Add((s_helm[s] + Shape(Helm), Helm)); else if (kind.Haired(look?.Hair ?? 0) is { Length: > 0 } hair) all.Add((hair, 0));
         // its tip would show under a deep hood, and nobody sees it behind a visor
-        if (kind.Beard && look is { Beard: true } && (Hat != null || Helm < 0 || Style == Style.Magic || Shape(Helm) == 1)) all.Add(("beard", 0));
+        if (kind.Beard && (look?.Beard ?? kind.Bearded) && (Hat != null || Helm < 0 || Style == Style.Magic || Shape(Helm) == 1)) all.Add(("beard", 0));
         if (Body < 0) all.AddRange([("top", 0), ("legs", 0), ("hands", 0), ("shoes", 0)]); else all.Add((s_body[s] + Shape(Body), Body));
         if (Cloak != null) all.Add((Cloak, 0)); else if (Cape >= 0) all.Add(("cape", Cape));
         // nothing fits on a back that carries a picture or a storm
