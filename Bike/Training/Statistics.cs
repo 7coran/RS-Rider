@@ -122,4 +122,21 @@ public static class Statistics
         }
         return (calm, seconds);
     }
+
+    /// <summary>In which outings something was better than ever before, by their start: the best watts over four spans, the farthest, a route's best time, a race won. A best is one only for somebody who has been out three times.</summary>
+    public static Dictionary<DateTime, List<Feat>> Feats(IReadOnlyList<Outing> all)
+    {
+        Dictionary<DateTime, List<Feat>> fell = []; Dictionary<string, (DateTime At, int Index)> last = []; var watts = new float[Records.Spans.Length]; int measured = 0; var far = new double[3]; var times = new int[3];
+        // whoever falls keeps the place, but no longer stands
+        void Fell(string what, Outing o, Feat f) { if (last.TryGetValue(what, out var was)) fell[was.At][was.Index] = fell[was.At][was.Index] with { Stands = false }; if (!fell.TryGetValue(o.Start, out var here)) fell[o.Start] = here = []; last[what] = (o.Start, here.Count); here.Add(f); }
+        foreach (var o in all)
+        {
+            if (o.Power is { Estimated: false } p) { foreach (int i in new[] { 7, 5, 3, 0 }) { if (measured >= 3 && watts[i] > 0 && p.Bests[i] >= watts[i] + 1) Fell("w" + i, o, new(i, p.Bests[i], "", true)); watts[i] = Math.Max(watts[i], p.Bests[i]); } measured++; }
+            int way = (int)o.Chief; if (o.Main.Seconds >= 600 && times[way] >= 3 && o.Main.Metres > far[way]) Fell("f" + way, o, new(-1, (float)o.Main.Metres, "", true)); far[way] = Math.Max(far[way], o.Main.Metres); times[way]++;
+            foreach (var r in o.Earned.Routes) if (r.Best) Fell("r" + r.Id + r.OnFoot, o, new(-2, r.Seconds, r.Name, true)); else if (r.Place == 1) Fell("v" + o.Start.Ticks + r.Id, o, new(-3, r.Seconds, r.Name, true));
+        }
+        return fell;
+    }
 }
+/// <summary>Something that was better than ever before. <paramref name="Span"/> is one of <see cref="Records.Spans"/>, -1 the farthest, -2 a route's best time, -3 a race won; <paramref name="Stands"/>: nothing since was better.</summary>
+public readonly record struct Feat(int Span, float Much, string Route, bool Stands);

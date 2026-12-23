@@ -161,4 +161,12 @@ public static class StatisticsTests
     {
         var (zone, seconds) = Statistics.Settled([2, 2, 1, 2, 1, 1, 0, 2, 5, 2, 3, 3], 10); Check.That(zone is [2, 2, 2, 2, 1, 1, 0, 2, 5, 2, 3, 3], string.Join(' ', zone)); Check.That(seconds is [20, 60, 20, 0, 10, 0, 0], string.Join(' ', seconds)); Check.That(Statistics.Settled([1, 2, 1], 20).Zone is [1, 2, 1], "twenty seconds count");
     }
+
+    public static void FeatsFallAndStand()
+    {
+        Outing Went(int day, float five, double metres = 5000, RouteDone? r = null, bool estimated = false) => Ridden(At(2026, 12, day), metres: metres, power: Watts(five, 100, estimated: estimated)) with { Earned = new() { Routes = r == null ? [] : [r] } };
+        var walls = new RouteDone("walls", "The walls", 600, 1, 0, false, true, true); Outing[] all = [Went(1, 200), Went(2, 210), Went(3, 220, r: walls), Went(4, 230), Went(5, 230.5f), Went(6, 900, 6000, estimated: true), Went(7, 240), Went(8, 235, r: walls with { Seconds = 580 }), Went(9, 100, r: walls with { Best = false, Place = 1 })]; var f = Statistics.Feats(all);
+        Check.That(!f.ContainsKey(all[1].Start), "nobody has records on the second day"); Check.That(f[all[3].Start] is [{ Span: 5, Much: 230, Stands: false }], "a best that fell later"); Check.That(!f.ContainsKey(all[4].Start), "half a watt is none"); Check.That(f[all[5].Start] is [{ Span: -1, Much: 6000, Stands: true }], "guessed watts are none, the metres are");
+        Check.That(f[all[6].Start] is [{ Span: 5, Much: 240, Stands: true }], "still the best"); Check.That(f[all[2].Start] is [{ Span: -2, Stands: false }] && f[all[7].Start] is [{ Span: -2, Much: 580, Stands: true }], "a route's times"); Check.That(f[all[8].Start] is [{ Span: -3, Stands: true }], "a race won stays won"); Check.That(Statistics.Feats([]).Count == 0, "none");
+    }
 }
