@@ -42,7 +42,7 @@ sealed class View
             _boxes = new(scene, 1100);
         }
         _stage = new(Path.Combine(AppContext.BaseDirectory, "look"));
-        _begin = begin; if (begin != null) (begin.Wants, begin.Hero) = (wants, play.Hero);
+        _begin = begin; if (begin != null) (begin.Wants, begin.Hero, begin.Play) = (wants, play.Hero, play);
         // only the finer light makes a whole picture of fewer pixels
         Fills = _town != null && !play.Plain && (gpu.Rays || File.Exists(play.Light ?? Path.Combine(play.Level!, play.Roads.Name + ".light"))); if (!Fills) Renderer.Drawn = 1;
         _renderer = new(gpu, _scene, inFlight) { Over = new(gpu, _stage, inFlight) };

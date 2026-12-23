@@ -202,7 +202,7 @@ static class Rides
         Report.AtTheLast(() => play.Bike.DisposeAsync().AsTask().Wait(3000));        // the trainer goes light, whatever happened
         using var foot = new OnFoot(play.Bike, Path.Combine(home, "jog.json"));
         using var note = Start.Option(args, "-note") is { } to ? new FootNote(to, foot, play.Bike) : null;
-        var wants = person.Wants; var begin = new Begin(play.Bike, foot, legs, person.Mode) { Grey = play.Level == null, Wants = wants, Hero = play.Hero }; begin.Show(); if (!File.Exists(save)) begin.Meet(wants.HalfName, wants.HalfPage);
+        var wants = person.Wants; var begin = new Begin(play.Bike, foot, legs, person.Mode) { Play = play, Grey = play.Level == null, Wants = wants, Hero = play.Hero }; begin.Show(); if (!File.Exists(save)) begin.Meet(wants.HalfName, wants.HalfPage);
         var view = new View(gpu, play, 1, foot, begin, wants); var screen = view.Screen; play.Bike.Start();
         using var noise = new Noise(play, Path.Combine(Start.Content, "sound")); if (!args.Contains("-silent")) noise.Open(); view.Screen.Slams = noise.Slam;
         void Remember() => (person with { Wants = wants, Kilograms = play.Bike.Rider.Kilograms, Ftp = play.Bike.Rider.Ftp, Mode = begin.At, Bike = play.Bike.Settings }).Save(self);
@@ -248,7 +248,7 @@ static class Rides
             else if (play.Choices.Length > 0 && s_numbers.Take(play.Choices.Length).ToList().FindIndex(Hit) is >= 0 and var chosen) play.Choose(chosen);
             else if (!asks) foreach (var (key, press) in Keys) if (Hit(key)) play.Bike.Press(press);
             double now = clock.Elapsed.TotalSeconds, before = was; float dt = (float)Math.Min(now - was, 0.1); was = now;
-            foot.Step(dt); bool opened = begin.Open; begin.Step(); if (opened && !begin.Open) { (wants.HalfName, wants.HalfPage) = ("", default); Remember(); } begin.Ride(legs.More || legs.Sprint || sent); sent = false; if (!begin.Open) play.Step(dt); var wish = play.Wish; var drew = view.Frame(dt, window); sent = play.Wish != null && play.Wish != wish; if (begin.Ready) { fit.Frame(drew?.Gpu ?? 0, dt); if (fit.Told is { } word) { Remember(); if (!begin.Open) play.Put(word); } } Report.Frame(dt, play, !begin.Open); noise.Frame(view.Ear, view.Looks, dt, begin.Open); note?.Frame((float)(now - before));
+            foot.Step(dt); bool opened = begin.Open; begin.Step(dt); if (opened && !begin.Open) { (wants.HalfName, wants.HalfPage) = ("", default); Remember(); } begin.Ride(legs.More || legs.Sprint || sent); sent = false; if (!begin.Open) play.Step(dt); var wish = play.Wish; var drew = view.Frame(dt, window); sent = play.Wish != null && play.Wish != wish; if (begin.Ready) { fit.Frame(drew?.Gpu ?? 0, dt); if (fit.Told is { } word) { Remember(); if (!begin.Open) play.Put(word); } } Report.Frame(dt, play, !begin.Open); noise.Frame(view.Ear, view.Looks, dt, begin.Open); note?.Frame((float)(now - before));
         }
         view.Finish();
         // whoever never got through the first pages is still new next time, and goes on where they were

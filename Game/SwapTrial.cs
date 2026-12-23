@@ -34,7 +34,7 @@ static class SwapTrial
         bool Until(Func<bool> done, double most) { for (double end = t + most; !done() && t < end;) Step(); return done(); }
         void Shot(string name) { if (view == null) return; view.Cut(); for (int i = 0; i < 6; i++) view.Frame(1 / 30f, null); Rides.Save(Path.Combine(dir!, $"swap-{name}-{ui}.png"), view.Picture()); }
 
-        begin.Next(); Go(1); Good("without a trainer or a camera the game begins all the same", begin is { Open: false, At: Mode.Bike, Keys: true } && play.ByKeys);
+        (begin.Play, begin.Wants.Met) = (play, true); begin.Go(true); Go(1); Good("without a trainer or a camera the game begins all the same", begin is { Open: false, At: Mode.Bike, Keys: true } && play.ByKeys);
         legs.More = true; Go(6); legs.More = false; Good($"W rides ({play.Speed:0.0} m/s)", play.Speed > 3); Shot("keys");
 
         // the trainer wakes, and somebody sits down on it

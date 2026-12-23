@@ -29,6 +29,8 @@ public sealed class Wants
     public bool JustRide { get; set; }
     /// <summary>How far somebody got with the first pages who then closed the game.</summary>
     public string HalfName { get; set; } = ""; public Page HalfPage { get; set; }
+    /// <summary>The door taken last: to the adventure, or else to a ride. And whether they were asked who they are, which happens once.</summary>
+    public bool Adventures { get; set; } public bool Met { get; set; }
     /// <summary>The same for a report, which never holds a name.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public Wants Nameless { get { var w = (Wants)MemberwiseClone(); w.HalfName = ""; return w; } }
     [System.Text.Json.Serialization.JsonIgnore] public Guise Who => Guise.Of(Body); [System.Text.Json.Serialization.JsonIgnore] public string Rider => Who.Id;
