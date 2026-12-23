@@ -12,6 +12,7 @@ void main()
     payload = uint(gl_InstanceIndex) << 7 | t;
     gl_Position = vec4(0, 0, 0, 1);
     if (t >= k.counts >> 8) return;
-    uint vertex = f.triangles.v[k.triangles + t][gl_VertexIndex % 3];
+    uint corner = gl_VertexIndex % 3; if ((f.objects.v[pair.x].flags & MIRRORED) != 0) corner = (3 - corner) % 3;
+    uint vertex = f.triangles.v[k.triangles + t][corner];
     gl_Position = SUN != 0 ? ToSun(f.cascades[a - 2], f.objects.v[pair.x], vertex) : ToClip(f.now, pair.x, vertex);
 }

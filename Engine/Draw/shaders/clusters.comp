@@ -61,7 +61,7 @@ void main()
     }
     vec3 centre = Move(o.x, o.y, o.z, middle);
     vec3 axes = vec3(length(vec3(o.x.x, o.y.x, o.z.x)), length(vec3(o.x.y, o.y.y, o.z.y)), length(vec3(o.x.z, o.y.z, o.z.z)));
-    float radius = reach * max(axes.x, max(axes.y, axes.z));
+    float radius = reach * max(axes.x, max(axes.y, axes.z)) * ((o.flags & LEANS) != 0 ? 1.25 : 1) + ((o.flags & (SWAYS | STIRS)) != 0 ? 0.1 : 0);
     // what grows between the eye and whoever must be seen; only small pieces, and leaves farther to the side than wood
     if (a < 2 && f.keep > 0 && o.bones == NONE)
     {
