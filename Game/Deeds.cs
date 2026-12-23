@@ -46,7 +46,7 @@ public sealed partial class Play
         return null;
     }
     Quick New(Quest q, Spot who) => Deed(q.Name, $"New quest from {q.Giver}, {Mins(Way(who) + Lasts(q, 0))}", "tab_quests", Brings(q), new Stop("quest:" + q.Id)) with { Worth = 60, Why = Because("Somebody needs you", Brings(q)) };
-    static string Because(string why, string brings) => brings.Length == 0 ? why : $"{why}. {brings.TrimEnd('.')}";
+    static string Because(string why, string brings) => brings.Length == 0 ? why : $"{why}. {brings.Split(", ")[0].TrimEnd('.')}";
     static string Brings(Quest q)
     {
         List<string> all = []; if (q.Teaches.Length > 0) all.Add(string.Join(" and ", q.Teaches.Select(t => t.Skill.ToString()).Distinct().Take(3)) + " experience"); foreach (var g in q.Wear) all.Add(g.Name); foreach (var (item, n) in q.Gives) all.Add(item == "coins" ? $"{n:N0} coins" : (n > 1 ? $"{n} x " : "") + Items.Of(item).Name.ToLowerInvariant());
