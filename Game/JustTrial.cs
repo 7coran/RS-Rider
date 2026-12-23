@@ -9,7 +9,7 @@ public static class JustTrial
 {
     public static int Run(string[] args)
     {
-        bool good = true; Action<Say>[] all = [Free, Free, Free, Hands, Doors, Rides, Keys]; var told = new string[all.Length];
+        bool good = true; Action<Say>[] all = [Free, Free, Free, Hands, Doors, Rides, Keys, Waits, Busy]; var told = new string[all.Length];
         Parallel.For(0, all.Length, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1) }, i =>
         {
             var say = new Say(args, i); try { all[i](say); } catch (Exception e) when (!System.Diagnostics.Debugger.IsAttached) { say.Good(all[i].Method.Name + ": " + e, false); } told[i] = string.Join("\n", say.Lines); if (!say.Well) good = false;
@@ -88,7 +88,7 @@ public static class JustTrial
     {
         foreach (var (agility, seals) in new[] { (0, 0), (90, 8) })
         {
-            var p = s.Game(agility, seals); s.Go(p, 1); var all = p.QuickRides(); s.Good($"{all.Length} suggestions: {string.Join(" | ", all.Select(q => $"{q.Name}, {q.Line}"))}", all.Length is >= 2 and <= 4 && all.All(q => q.Line.Length <= 48) && all.Select(q => q.Name).Distinct().Count() == all.Length);
+            var p = s.Game(agility, seals); s.Go(p, 1); var all = p.QuickRides(); s.Good($"{all.Length} suggestions: {string.Join(" | ", all.Select(q => $"{q.Name}, {q.Line}"))}", all.Length is >= 3 and <= 4 && all.All(q => q.Name.Length <= 38) && all.All(q => q.Line.Length <= 48) && all.Select(q => q.Name).Distinct().Count() == all.Length);
             foreach (var q in all) { q.Go(); bool on = s.Until(p, () => p.Routes.Now == RouteRide.Stage.On, 4); s.Good($"{q.Name} begins within {4} s", on && p.JustRiding && p.Speed > 1); s.Go(p, 25); }
             var r = p.Routes.All.First(r => p.Routes.Open(r) && r.Riders == 0 && r.Km > 1); p.Routes.Begin(r); s.Until(p, () => p.Routes.Metres > 400, 400); float at = p.Routes.Metres; p.Routes.Leave(); s.Go(p, 30); var left = p.QuickRides()[0]; s.Good($"the one left at {at:0} m comes first: {left.Name}, {left.Line}", left.Name == r.Name && left.Line.StartsWith("Go on")); left.Go(); s.Go(p, 3); s.Good($"and goes on at {p.Routes.Metres:0} m", p.Routes.Now == RouteRide.Stage.On && p.Routes.Metres >= at && p.Routes.Metres < at + 60);
         }
@@ -98,5 +98,37 @@ public static class JustTrial
     static void Keys(Say s)
     {
         s.ByKeys = true; var p = s.Game(); p.JustRide(); s.Go(p, 120); double m = p.Sum().Metres; s.Good($"by keyboard {m:0} m in two minutes, untouched", m > 60 && Still(p)); foreach (var q in p.QuickRides()) s.Lines.Add($"       {q.Name}, {q.Line}");
+    }
+
+    /// <summary>What was going on is neither done twice nor forgotten.</summary>
+    static void Waits(Say s)
+    {
+        var p = s.Game(60, 3); s.Go(p, 1); var r = p.Routes.All.Where(r => p.Routes.Open(r) && r.Riders == 0 && r.Km > 1).MinBy(r => r.Km)!; int before = p.Routes.Finishes(r.Id);
+        p.Tour.Make([new("route:" + r.Id), new(p.Roads.Spots.First(o => o.Kind == "bank").Id)], false); s.Until(p, () => p.Routes.Now == RouteRide.Stage.On && p.Routes.Metres > 200, 600); p.Change(); s.Go(p, 5); p.Change(); s.Go(p, 1); s.Good("a trip whose route went on goes on with it", p.Tour.Goes && p.Routes.Metres > 200);
+        p.Change(); s.Until(p, () => p.Routes.Now == RouteRide.Stage.None, 2000); s.Go(p, 5); p.Change(); s.Go(p, 3); s.Good($"finished while just riding, it counts, and the trip is at stop {p.Tour.At + 1}", p.Tour.On && p.Tour.At == 1 && p.Routes.Finishes(r.Id) == before + 1 && p.Routes.Now == RouteRide.Stage.None);
+        p.Tour.Clear(); p.JustRide(); p.Tour.Make([new(p.Roads.Spots.First(o => o.Kind == "bank").Id)], false); s.Good("a trip that is started leaves the quiet ride", !p.JustRiding && p.Tour.Goes); p.Tour.Clear();
+        p.JustRide(); p.Menu.Open(); p.Change(); s.Good("the list of routes closes with the door", !p.Menu.Shown);
+        p.Anew(); s.Go(p, 60); float even = p.Sum().Watts; p.Game.Begin(Jobs.List.First(j => j.Id.StartsWith("mine"))); s.Go(p, 120); p.Game.Leave(); s.Go(p, 30); s.Good($"{even:0} W on the road, {p.Sum().Watts:0} W with work in between", MathF.Abs(p.Sum().Watts - even) < even * 0.15f);
+    }
+
+    /// <summary>A hand that is busy with something else chooses no road.</summary>
+    static void Busy(Say s)
+    {
+        var p = s.Game(60, 3); int wrong = 0, tried = 0; s.Go(p, 5);
+        for (int i = 0; i < 12; i++)
+        {
+            s.Steer = 0; s.Until(p, () => p.Riding.ToNext is < 25 and > 15 && p.Riding.Ways().Length > 1 && p.Game.Doing == Doing.Riding, 120); p.Menu.Open(); s.Steer = i % 2 * 2 - 1; s.Go(p, 0.3); p.Menu.Close(); int road = p.Riding.Road; tried++; s.Until(p, () => p.Riding.Road != road || p.Riding.Picked, 10); if (p.Riding.Picked) wrong++; s.Steer = 0; s.Go(p, 2);
+        }
+        s.Good($"a lean in a window took {wrong} of {tried} roads", wrong == 0); wrong = tried = 0; bool sure = true;
+        foreach (var r in p.Routes.All.Where(r => p.Routes.Open(r) && r.Riders == 0 && r.Km > 2).Take(4))
+        {
+            p.JustRide(); p.Routes.Begin(r); for (int i = 0; i < 4; i++)
+            {
+                s.Steer = 0; s.Until(p, () => p.Riding.ToNext is < 30 and > 20 && p.Riding.Ways().Length > 1, 60); var ways = p.Riding.Ways(); if (p.Riding.Next.Road == ways[0].Road) { p.Riding.Pick(ways[^1]); } else p.Riding.Pick(ways[0]); var to = p.Riding.Next; s.Step(p); to = p.Riding.Next; int road = p.Riding.Road; s.Until(p, () => p.Riding.Road != road, 30); sure &= p.Riding.Road == to.Road; break;
+            }
+            p.Routes.Leave();
+        }
+        s.Good("a sign clicked early on a route is taken", sure); p.Adventure(); s.Go(p, 5);
+        s.Until(p, () => p.Riding.ToNext is < 40 and > 15 && p.Riding.Ways().Length > 1 && p.Game.Doing == Doing.Riding, 200); p.Game.Begin(Foes.List.First(f => f.Boss)); bool chose = false; for (int i = 0; i < 20 && p.Game.Fight != null; i++) { s.Steer = i % 2 * 2 - 1; s.Go(p, 1); chose |= p.Riding.Picked; } s.Good("getting out of the way of a blow chooses no road", !chose);
     }
 }

@@ -39,14 +39,24 @@ public sealed partial class Play
     public void Adventure()
     {
         if (!JustRiding) return;
-        var sum = Sum(); JustRiding = Game.Quiet = false; Riding.Drift = null; Lead((Spot?)null); Fresh(); Doors?.Invoke();
+        var sum = Sum(); JustRiding = Game.Quiet = false; Menu.Close(); Riding.Drift = null; Lead((Spot?)null); Fresh(); Doors?.Invoke();
         if (_talk is { } t) { (Said, Choices, _after, _picks) = (t.Said, t.Choices, t.After, t.Picks); foreach (var l in t.Lines) _lines.Enqueue(l); _later.AddRange(t.Later); _saidFor = 3; _chooseFor = 10; } _talk = null;
+        foreach (var e in _heard.ToArray()) Hear(e); _heard.Clear();
         if (sum.Metres < 200) return; (Card, CardUntil) = (sum, Time + 14);
         Put($"You rode {Say(sum)}." + (sum.Learnt.Length > 0 ? $" It taught you {string.Join(", ", sum.Learnt.Select(l => $"{l.Points:N0} {l.Skill}"))} experience." : ""), Channel.Game, "", 0x0000B0);
         foreach (var (s, l) in sum.Levels.GroupBy(l => l.Skill).Select(g => g.Last())) Put($"Congratulations, your {s} level is now {l}.", Channel.Game, "", 0x0000B0);
     }
     /// <summary>The other door, in mid-ride and without a stop.</summary>
     public void Change() { if (JustRiding) Adventure(); else JustRide(); }
+
+    /// <summary>Before the game closes: whoever was asked something and never answered has said the first thing, as when they wait too long.</summary>
+    public void Settle()
+    {
+        var (choices, picks) = _talk is { } t ? (t.Choices.Length > 0 ? t.Choices : t.After, t.Picks) : (Choices.Length > 0 ? Choices : _after, _picks); (_talk, Choices, _after, _picks) = (null, [], [], null);
+        if (choices.Length == 0) return; if (picks != null) picks(0); else Game.Journal.Choose(choices[0]);
+    }
+    /// <summary>What was found and finished on the way, told when the ride is over.</summary>
+    readonly List<Event> _heard = [];
 
     (Line? Said, Choice[] Choices, Choice[] After, Line[] Lines, Line[] Later, Action<int>? Picks)? _talk;
     double[] _points = []; readonly List<(Skill, int)> _levels = []; double _seconds, _metres, _up, _joules;
@@ -68,7 +78,7 @@ public sealed partial class Play
     /// <summary>Counts, and goes on with the free way.</summary>
     void Rolls(float dt, float metres, float up)
     {
-        if (metres > 0.001f) { _seconds += dt; _metres += metres; _up += up; } _joules += Now.Watts * dt;
+        if (metres > 0.001f) { _seconds += dt; _metres += metres; _up += up; _joules += Now.Watts * dt; }
         if (JustRiding) Free.Step(Loose ? metres : 0);
     }
     /// <summary>What the bars and buttons do for somebody who only rides.</summary>

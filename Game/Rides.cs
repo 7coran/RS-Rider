@@ -252,7 +252,7 @@ static class Rides
         }
         view.Finish();
         // whoever never got through the first pages is still new next time, and goes on where they were
-        if (begin.New) (wants.HalfName, wants.HalfPage) = (play.Hero.Name, begin.Page); else { play.Training.End(); play.Keep(); }
+        if (begin.New) (wants.HalfName, wants.HalfPage) = (play.Hero.Name, begin.Page); else { play.Training.End(); play.Settle(); play.Keep(); }
         Remember();
         play.Bike.DisposeAsync().AsTask().Wait(3000);        // the trainer goes flat before we go
         // too slow a card: once more with fewer pixels, while nobody rides yet

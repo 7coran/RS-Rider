@@ -121,7 +121,7 @@ public sealed class RouteRide
         {
             float at = (i + 0.2f + 0.6f * Roll()) * Track.Length / n, side = Roll() < 0.65f ? -1.2f : 1.2f;
             // not right before a junction: leaning there means turning off
-            var leg = Track.Legs[Track.LegAt(at)]; float room = MathF.Min(Riding.Choosing / Play.Pace + 4, (leg.End - leg.Start) * 0.6f); at = MathF.Min(at, leg.End - room);
+            var leg = Track.Legs[Track.LegAt(at)]; float room = MathF.Min(Riding.Choosing1 / Play.Pace + 4, (leg.End - leg.Start) * 0.6f); at = MathF.Min(at, leg.End - room);
             // where the street is wide enough to steer for it, if that is anywhere near
             float best = at, most = -1; for (int k = 0; k < 12; k++) { float a = at - k * 4; if (a <= leg.Start) break; var (left, right) = Track.Room(a); float there = MathF.Min(1.2f, side < 0 ? left : right); if (there > most + 0.05f) (best, most) = (a, there); }
             at = best; side = side < 0 ? -most : most;

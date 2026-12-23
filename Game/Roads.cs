@@ -205,10 +205,13 @@ public sealed class Riding
     const float Leant = 0.27f, Upright = 0.14f, Again = 1.3f;
     static bool Same(Turn a, Turn b) => a.Road == b.Road && a.Forward == b.Forward;
     /// <summary>One lean is one sign further to that side, and held it goes on to the next: what is lit is what will be ridden. It counts from the moment the junction is near, also when it began before.</summary>
-    void Choose(Turn[] ways, Turn led, float steer, float dt)
+    void Choose(Turn[] ways, Turn led, float steer, float dt, bool busy)
     {
         int side = MathF.Abs(steer) > (_side == 0 ? Leant : Upright) ? Math.Sign(steer) : 0; bool fresh = side != _side; _side = side; if (side == 0 || side != _spent) _spent = 0; if (fresh) NoRoad = 0;
-        if (ToNext > Within) { (_picked, _held) = (null, 0); return; }
+        // what it did elsewhere says nothing about roads, not even while it comes back
+        if (busy) { (_spent, _held, NoRoad) = (side, 0, 0); return; }
+        // slowing down makes the stretch shorter; a road chosen before stays chosen
+        if (ToNext > Within) { _held = 0; return; }
         if (side == 0) { _held = 0; return; }
         if (_spent != 0) return;
         // on a route everybody swerves, so there it takes a moment longer to leave it
@@ -234,7 +237,7 @@ public sealed class Riding
     /// <summary>A hand took another way than the one that leads to the goal. Whoever wants to know puts it back.</summary>
     public bool Strayed;
     /// <summary>Metres before a junction in which a hand is listened to on a route, at the least, and the seconds it has to be held for.</summary>
-    public const float Choosing = 18, Held = 0.9f;
+    public const float Choosing = 18, Choosing1 = 30, Held = 0.9f;
     float _held;
     /// <summary>Metres to the right of the middle where the bike rides by itself, if there is room.</summary>
     public const float Mine = 1.1f;
@@ -302,17 +305,17 @@ public sealed class Riding
     public void Put(int road, bool forward, float along) { (Road, Forward) = (road, forward); Along = forward ? along : _roads.All[road].Length - along; (Across, _picked, _held, _spent, _first) = (0, null, 0, _side, true); Move(0, 0, 0.05f); }
     public void Around() { Forward = !Forward; Across = -Across; _sway = -_sway; (_picked, _held, _spent) = (null, 0, _side); }
 
-    /// <param name="steer">-1 to 1.</param>
-    public void Move(float metres, float steer, float dt)
+    /// <param name="steer">-1 to 1.</param><param name="busy">What the hand does while it answers a question, goes through a window or gets out of the way of a blow: it chooses no road then.</param>
+    public void Move(float metres, float steer, float dt, float? busy = null)
     {
         var ways = Ways();
         var road = _roads.All[Road];
         ToNext = Forward ? road.Length - Along : Along;
-        _pace += (metres / MathF.Max(dt, 1e-3f) - _pace) * MathF.Min(1, dt * 3); Within = Planned == null ? Math.Clamp(_pace * Ahead1, 45, 85) : Math.Clamp(_pace * 3.2f, Choosing, 30);
+        _pace += (metres / MathF.Max(dt, 1e-3f) - _pace) * MathF.Min(1, dt * 3); Within = Planned == null ? Math.Clamp(_pace * Ahead1, 45, 85) : Math.Clamp(_pace * 3.2f, Choosing, Choosing1);
         // straight on or towards the goal, unless a hand says otherwise
         var led = Planned is { } plan && Array.FindIndex(ways, w => Same(w, plan)) is >= 0 and var there ? ways[there] : Goal != null ? ways.MinBy(Left) : Drift is { } free && Array.FindIndex(ways, w => Same(w, free)) is >= 0 and var on ? ways[on] : ways.MinBy(w => MathF.Abs(w.Angle));
         if (_picked is { } old && !ways.Any(w => Same(w, old))) _picked = null;
-        Choose(ways, led, steer, dt); Next = _picked ?? led;
+        Choose(ways, led, busy ?? steer, dt, busy != null); Next = _picked ?? led;
         Along += Forward ? metres : -metres;
         float over = Forward ? Along - road.Length : -Along;
         if (over >= 0)
