@@ -52,16 +52,19 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, IPedals legs, Mode mode)
         foreach (char c in typed ?? "") if (Hero.Name.Length < LongestName && (char.IsAsciiLetterOrDigit(c) || c is ' ' or '-' or '_' && Hero.Name != "")) Hero.Name += c;
     }
 
-    /// <summary>What can be chosen about somebody's look, row by row: what it is called, which of how many, and what choosing does.</summary>
-    public IEnumerable<(string Name, int At, int Of, uint[]? Colours, Action<int> To)> Rows()
+    /// <summary>What can be chosen about somebody's look, row by row: what it is called, which of how many, their colours or their names, and what choosing does.</summary>
+    public IEnumerable<(string Name, int At, uint[]? Colours, string[] Names, Action<int> To)> Rows()
     {
-        var look = Wants.Look; yield return ("Body", Wants.Woman ? 1 : 0, 2, null, i => Wants.Woman = i == 1);
-        yield return ("Hair", Math.Min(look.Hair, Dresser.Hairs(Wants.Rider) - 1), Dresser.Hairs(Wants.Rider), null, i => Wants.Look = Wants.Look with { Hair = i });
-        for (int k = 0; k < Looks.Hues.Length; k++) { int kind = k; yield return (s_kinds[k], look[k], Looks.Hues[k].Colours.Length, Looks.Hues[k].Colours, i => Wants.Look = Wants.Look.With(kind, i)); }
-        if (!Wants.Woman && Dresser.Bearded(Wants.Rider)) yield return ("Beard", look.Beard ? 1 : 0, 2, null, i => Wants.Look = Wants.Look with { Beard = i == 1 });
+        var (look, who) = (Wants.Look, Wants.Who);
+        if (Guise.All.Length > 1) yield return ("Body", Array.IndexOf(Guise.All, who), null, Array.ConvertAll(Guise.All, k => k.Name), i => Wants.Body = Guise.All[i].Id);
+        if (who.Styled > 1) yield return ("Hair", Math.Min(look.Hair, who.Styled - 1), null, [.. Enumerable.Range(0, who.Styled).Select(i => who.Styles?.ElementAtOrDefault(i) ?? $"Style {i + 1}")], i => Wants.Look = Wants.Look with { Hair = i });
+        for (int k = 0; k < Looks.Hues.Length; k++) if (who.Takes(k)) { int kind = k; var (at, colours) = who.Palette(k); yield return (s_kinds[k], Math.Max(0, Array.IndexOf(at, look[k])), colours, [], i => Wants.Look = Wants.Look.With(kind, at[i])); }
+        if (who.Beard) yield return ("Beard", look.Beard ? 1 : 0, null, ["None", "Beard"], i => Wants.Look = Wants.Look with { Beard = i == 1 });
     }
     static readonly string[] s_kinds = ["Hair colour", "Skin", "Jersey", "Shorts"];
-    public void Surprise() { Wants.Woman = Random.Shared.Next(2) == 1; Wants.Look = Looks.Any(Random.Shared, Wants.Woman); }
+    /// <summary>What is being chosen is best seen from close by.</summary>
+    public bool Face => Row > 0 && Rows().ElementAtOrDefault(Row - 1).Name is "Hair" or "Hair colour" or "Skin" or "Beard";
+    public void Surprise() { if (Guise.All.Length == 0) return; Wants.Body = Guise.All[Random.Shared.Next(Guise.All.Length)].Id; Wants.Look = Wants.Who.Any(Random.Shared); }
 
     /// <summary>One page on, or into the game from the last.</summary>
     public void Next()
@@ -99,7 +102,7 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, IPedals legs, Mode mode)
         {
             var rows = Rows().ToArray(); Row = Math.Clamp(Row, 0, rows.Length); int by = press is Bike.Press.Left ? -1 : press is Bike.Press.Right ? 1 : 0;
             if (press == Bike.Press.Ok) Next(); else if (press is Bike.Press.Up) Row = Math.Max(0, Row - 1); else if (press is Bike.Press.Down or Bike.Press.UTurn) Row = Math.Min(rows.Length, Row + 1);
-            else if (by != 0 && Row > 0 && rows[Row - 1] is var r) r.To((r.At + by + r.Of) % r.Of); else if (press == Bike.Press.Back) Back();
+            else if (by != 0 && Row > 0 && rows[Row - 1] is var r && (r.Colours?.Length ?? r.Names.Length) is var of) r.To((r.At + by + of) % of); else if (press == Bike.Press.Back) Back();
             Writing = Row == 0 && press != Bike.Press.Ok; return;
         }
         if (New && press == Bike.Press.Back) { Back(); return; }

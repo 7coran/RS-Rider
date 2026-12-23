@@ -5,7 +5,6 @@ namespace Rider.Game.Old;
 sealed partial class OldScreen
 {
     static readonly string[] s_steps = ["You", "Your bike", "Your legs", "How it works"];
-    static readonly string[][] s_words = [["Man", "Woman"]];
 
     /// <summary>The frame all four share: which page this is, what it asks, and the way on and back. From the second page on everything is twice as large: it is read from the saddle.</summary>
     (int X, int Y) Sheet(Begin b, int x, int y, int w, int h, string asks, string next, bool may = true)
@@ -25,19 +24,19 @@ sealed partial class OldScreen
         Mark(0); D.Text(D.Bold, "Name", lx, ly + 3, Tint.Orange); int nx = lx + Left, nw = w - 40 - Left; D.Sunk(nx, ly - 3, nw, 25);
         D.Text(D.Bold, H.Name + (b.Writing && _clock % 1 < 0.6 ? "|" : ""), nx + 8, ly + 4, Tint.White); if (H.Name == "" && !b.Writing) D.Text(D.Plain, "Rider", nx + 8, ly + 4, Tint.Grey); else if (H.Name == "") D.Text(D.Small, "type a name", nx + 20, ly + 5, Tint.Grey);
         D.Place(nx, ly - 3, nw, 25, new Option("Write", "your name", () => (b.Writing, b.Row) = (true, 0))); ly += 36;
-        foreach (var (name, at, of, colours, to) in b.Rows())
+        foreach (var (name, at, colours, names, to) in b.Rows())
         {
-            row++; int mine = row; Mark(row); D.Text(D.Bold, name, lx, ly + 3, Tint.Orange); void Set(int i) { (b.Row, b.Writing) = (mine, false); to(i); Changed?.Invoke(); }
+            row++; int mine = row, of = colours?.Length ?? names.Length; Mark(row); D.Text(D.Bold, name, lx, ly + 3, Tint.Orange); void Set(int i) { (b.Row, b.Writing) = (mine, false); to(i); Changed?.Invoke(); }
             if (colours != null)
                 for (int i = 0; i < of; i++)
                 {
-                    int n = i, sx = lx + Left + i * 31; bool over = D.Place(sx, ly - 3, 28, 24, new Option("Choose", $"{name.ToLowerInvariant()} {i + 1}", () => Set(n)));
-                    C.Fill(sx, ly - 3, 28, 24, i == at ? Tint.White : over ? Tint.Orange : 0x0E0E0C); C.Fill(sx + 2, ly - 1, 24, 20, (int)colours[i]); C.Fill(sx + 2, ly - 1, 24, 2, Tint.White, 50);
+                    int n = i, step = Math.Min(31, 251 / of), sx = lx + Left + i * step, sw = step - 3; bool over = D.Place(sx, ly - 3, sw, 24, new Option("Choose", $"{name.ToLowerInvariant()} {i + 1}", () => Set(n)));
+                    C.Fill(sx, ly - 3, sw, 24, i == at ? Tint.White : over ? Tint.Orange : 0x0E0E0C); C.Fill(sx + 2, ly - 1, sw - 4, 20, (int)colours[i]); C.Fill(sx + 2, ly - 1, sw - 4, 2, Tint.White, 50);
                 }
-            else if (of == 2) for (int i = 0; i < 2; i++) { int n = i; D.Button(lx + Left + i * 124, ly - 4, 120, 26, name == "Beard" ? i == 0 ? "None" : "Beard" : s_words[0][i], i == at, "Choose", name.ToLowerInvariant(), () => Set(n), D.Bold); }
+            else if (of == 2) for (int i = 0; i < 2; i++) { int n = i; D.Button(lx + Left + i * 124, ly - 4, 120, 26, names[i], i == at, "Choose", name.ToLowerInvariant(), () => Set(n), D.Bold); }
             else
             {
-                D.Button(lx + Left, ly - 4, 30, 26, "<", false, "Before", name, () => Set((at + of - 1) % of), D.Bold); D.Middle(D.Bold, Looks.Styles(_wants.Woman)[at], lx + Left + 30, ly + 3, 184, Tint.White); D.Button(lx + Left + 214, ly - 4, 30, 26, ">", false, "Next", name, () => Set((at + 1) % of), D.Bold);
+                D.Button(lx + Left, ly - 4, 30, 26, "<", false, "Before", name, () => Set((at + of - 1) % of), D.Bold); D.Middle(D.Bold, names[at], lx + Left + 30, ly + 3, 184, Tint.White); D.Button(lx + Left + 214, ly - 4, 30, 26, ">", false, "Next", name, () => Set((at + 1) % of), D.Bold);
             }
             ly += 33;
         }
