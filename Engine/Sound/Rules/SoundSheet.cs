@@ -209,6 +209,34 @@ namespace Sapien.Sound
             Add(SoundGroup.World, 0.70f, 6f, 60f, 0.05f, 16, 2, "Ghost", "Bear", "Drums", "HandBell", "Pickaxe", "Cheers", "Flag", "SailSnap");
             Add(SoundGroup.World, 0.65f, 5f, 42f, 0.06f, 15, 2, "BirdSong", "Coo", "Duck", "Snort", "RockFall", "DryCreak", "Squeal", "LaughFew", "LaughMan", "Armour");
             Add(SoundGroup.World, 0.60f, 4f, 28f, 0.07f, 13, 2, "Rat", "Sparrow", "ImpChatter", "Cough", "Sigh", "BankCoins", "Chop", "Sweep");
+            // ---- RS Rider: fights, creatures and work (Content/sound/deeds, tools/deeds_sound.py). A foe stands 5 to 14 metres ahead: near enough to be heard whole.
+            foreach (string who in new[] { "Rat", "Imp", "Man", "Brute", "Knight", "Mage", "Bones", "Bear", "Horse", "Dead", "Ghost", "Giant", "Demon", "Dragon", "Hound", "Toll", "Curator", "Lady", "Wind" })
+            {
+                Add(SoundGroup.Voices, 0.70f, 8f, 60f, 0.05f, 64, 3, who + "Talk", who + "Hurt");
+                Add(SoundGroup.Voices, 0.75f, 8f, 60f, 0.03f, 84, 3, who + "Wind", who + "Fall");
+            }
+            Add(SoundGroup.Combat, 0.85f, 8f, 60f, 0.05f, 74, 3, "FoeBite", "FoeBlade", "FoeClub", "FoeBolt", "FoeFire", "FoeGust", "FoeHoof");
+            Add(SoundGroup.Combat, 0.75f, 8f, 50f, 0.05f, 62, 4, "OnFlesh", "OnHide", "OnBone", "OnPlate", "OnStone", "OnGhost", "OnScale", "IceCracks", "ArrowStick");
+            Add(SoundGroup.Combat, 0.70f, 3f, 30f, 0.05f, 58, 3, "SwordSwing", "BowPull", "BowLoose");
+            foreach (string of in new[] { "Air", "Earth", "Fire", "Chaos", "Nature", "Death", "Blood", "Wrath" })
+            {
+                Add(SoundGroup.Combat, 0.65f, 3f, 30f, 0.03f, 57, 2, "Spell" + of + "Cast", "Spell" + of + "Fly");
+                Add(SoundGroup.Combat, 0.85f, 8f, 60f, 0.04f, 66, 3, "Spell" + of + "Hit");
+            }
+            Add(SoundGroup.Combat, 0.85f, 3f, 30f, 0.02f, 88, 2, "GreatCleave", "GreatPin", "GreatDrain", "FinishBlow");
+            Add(SoundGroup.Combat, 0.85f, 3f, 30f, 0.04f, 80, 2, "DodgeBy", "BreakFree", "ShieldRing");
+            // whatever has notes is never detuned
+            Add(SoundGroup.Combat, 0.75f, 3f, 30f, 0f, 78, 2, "SpiritFull", "PrayerOn", "PrayerOff", "PrayerGone", "PrayerSaves", "TeleportGo", "AlchemyTurns", "GiftOfBananas", "MetalMelts");
+            Add(SoundGroup.Combat, 0.75f, 3f, 30f, 0.03f, 70, 2, "EatBite", "DrinkDown");
+            Add(SoundGroup.World, 0.80f, 3f, 30f, 0.05f, 50, 3, "PickRock", "SmithHammer", "BellowsBlow", "AxeChop", "ShaveLong", "ShaveFine", "NeedlePulls", "SnipLeather", "ClayTurns", "PanStirs", "FlintStrikes", "TwigsLaid", "FloatBobs", "ReelTurns", "FishFights", "StirPot", "PestleGrinds",
+                "HerbPicked", "PocketRustles", "FeetPatter", "SpadeDigs", "RakePulls", "EarthStamped", "CropPulled", "BushRustles", "TwigSnaps", "PreyChirps", "HammerNail", "SawStroke", "BeamHauled");
+            Add(SoundGroup.World, 0.70f, 3f, 30f, 0f, 48, 2, "StoneAnswers", "PrayerBowl");
+            Add(SoundGroup.World, 0.90f, 3f, 30f, 0.03f, 60, 2, "OreLoose", "QuenchHiss", "BarPours", "LogSplit", "TreeFalls", "BlowClean", "ArrowsTied", "CraftReady", "PanBurns", "DishDone", "FoodGoesIn", "FireCatches", "LineCast", "FishLands", "PotionCorked", "PurseTaken", "SeedsFall", "CropDropped",
+                "TrapSnaps", "PreyAway", "BoardLaid", "BonesRest");
+            Add(SoundGroup.World, 0.85f, 3f, 30f, 0f, 60, 2, "RunesBound", "PrayerHeard");
+            Add(SoundGroup.World, 1f, 1f, 1f, 0f, 60, 1, "FurnaceRoars", "PanSizzles", "FireCrackles", "PotBubbles", "AltarHums", "WheelTurns");
+            Add(SoundGroup.Interface, 0.75f, 1f, 1f, 0.03f, 68, 4, "CoinsFew", "CoinsSome", "CoinsHeap", "DropsSoft", "DropsHard", "DropsWood", "DropsGlass", "DropsBone", "DropsSeed");
+            Add(SoundGroup.Interface, 0.75f, 1f, 1f, 0f, 72, 3, "PieceDone", "DropsRune", "ScrollOpens", "RiddleSolved", "CasketOpens", "FindTurnsUp", "PetFound", "LogEntry", "ErrandDone", "PageDone", "RankUp", "ContractTaken", "ContractDone", "PointsCome", "RipeNow", "Superior", "EnoughNow", "GotAway", "FellHere");
             return all;
         }
     }

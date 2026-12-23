@@ -17,7 +17,7 @@ from places_kit import *
 HERE = Path(__file__).parent
 OUT = HERE.parent / "Content/sound/places"
 SAPIEN = Path("/mnt/project-files/content/sound")
-FROM = {"city": ["Owl", "Pigeons", "Rooster", "Shutter", "Horse", "Sheep", "Goose", "Pig", "Gust", "Cart", "Choir", "Nave"], "harbour": ["ThunderFar", "SailSnap"], "rooms": ["Bats", "Bones", "OneDrop"]}
+FROM = {"city": ["Owl", "Pigeons", "Rooster", "Shutter", "Horse", "Sheep", "Goose", "Pig", "Gust", "Cart", "Choir", "Nave"], "harbour": ["ThunderFar", "SailSnap", "RainOpen"], "rooms": ["Bats", "Bones", "OneDrop"]}
 MADE, LOOPS = {}, set()
 wanted = [a for a in sys.argv[1:] if a[0] != "-"]
 
