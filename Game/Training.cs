@@ -12,7 +12,7 @@ namespace Rider.Game;
 /// </summary>
 public sealed class Training
 {
-    readonly Play _play; readonly string? _folder; RideLog? _log; double _began, _metres; float _height, _climb, _was; int _block;
+    readonly Play _play; readonly string? _folder; RideLog? _log, _steps; bool _footAside; double _began, _metres, _stepped, _walked; float _height, _rise, _climb, _was; int _block;
     public WorkoutRun? Run { get; private set; } public Records Records { get; } = new();
     public IReadOnlyList<Workout> All => Library.All;
     /// <summary>Lessons a finished workout is worth, as a share of its minutes.</summary>
@@ -33,19 +33,23 @@ public sealed class Training
         foreach (string aside in Directory.GetFiles(folder, "ride.*.journal")) if (RideLog.Recover(aside) is not { } old || Try(() => Write(old))) File.Delete(aside);
         // the last ride ended with a power cut: what the journal has is a ride all the same, and so is what the ledger wrote down of the game
         string? file = null; var lost = RideLog.Recover(Journal); if (lost is { Samples.Count: >= 120 }) { file = Name(lost); if (!Try(() => Write(lost))) Aside(); }
+        foreach (string aside in Directory.GetFiles(folder, "foot.*.journal")) if (RideLog.Recover(aside) is not { } old || Try(() => WriteFoot(old))) File.Delete(aside);
+        string? footFile = null; var lostSteps = RideLog.Recover(FootJournal); if (lostSteps is { Samples.Count: >= Ledger.Least } steps) { footFile = FootName(steps); if (!Try(() => WriteFoot(steps))) FootAside(); }
         Ledger = new(play, folder, new(folder, Records));
         if (Ledger.Cut() is { } half)
         {
             // the crash may have come right after the outing was kept
             if (Ledger.Outings.All.Any(o => o.Start == half.Start)) Ledger.Forget();
-            else { var said = half.Power; half = half with { Power = null }; if (file != null) { Ledger.Outings.All.RemoveAll(o => o.File == file); half = Ledger.With(half, lost!, said?.Known ?? false, said?.Estimated ?? false) with { File = file }; } Ledger.Keep(half); }
+            else { var said = half.Power; half = half with { Power = null, FootFile = footFile ?? "" }; if (footFile != null) half = half with { Foot = Longer(half.Foot, lostSteps!.Sum()) }; if (file != null) { Ledger.Outings.All.RemoveAll(o => o.File == file); half = Ledger.With(half, lost!, said?.Known ?? false, said?.Estimated ?? false) with { File = file }; } Ledger.Keep(half); }
         }
-        File.Delete(Journal);
+        File.Delete(Journal); File.Delete(FootJournal);
     }
+    /// <summary>The account is written once a minute, the journal every ten seconds.</summary>
+    static Went Longer(Went? told, RideSum s) => told != null && told.Seconds >= s.Seconds ? told : new(s.Seconds, s.Metres * Rider.Body.RunModel.Reach, told?.Climbed ?? s.Climbed * Rider.Body.RunModel.Reach, s.Cadence, s.Heart, s.TopHeart);
     /// <summary>What this outing came to so far, and all that were before it.</summary>
     public Ledger Ledger { get; }
     public Outing? Now => Ledger.Now(_log);
-    string Book => Path.Combine(_folder!, "records.json"); string Journal => Path.Combine(_folder!, "ride.journal");
+    string Book => Path.Combine(_folder!, "records.json"); string Journal => Path.Combine(_folder!, "ride.journal"); string FootJournal => Path.Combine(_folder!, "foot.journal");
 
     /// <summary>What the last weeks speak for today: easy after hard, harder when rested.</summary>
     public Workout Today => Library.Today(Records.FormOn(DateTime.Today), 60, Records.Rides.Any(r => r.Day.ToLocalTime().Date == DateTime.Today.AddDays(-1) && r.Load > 70));
@@ -70,10 +74,18 @@ public sealed class Training
         }
         float y = _play.Riding.At.Y; _climb = _play.Routes.Now == RouteRide.Stage.On || _play.Loose ? _play.Routes.Slope * metres : metres > 0 ? Math.Clamp(y - _was, -1, 1) : 0; _was = y;
         Ledger.Step(dt, metres, _log);
+        if (_folder != null && now is { Connected: true, OnFoot: true } && !_play.ByKeys) Steps(dt, metres, now);
         // only what a trainer or a meter measured is a ride for the file: a keyboard has no legs, and on foot nobody counts watts
         if (_folder == null || !now.Connected || now.OnFoot || _play.ByKeys || _play.Bike.Pretend != null && !KeepsPretend) return;
         if (_log == null) { if (!now.Pedalling) return; _log = new(DateTime.UtcNow, now.Ftp, Journal); _began = _play.Time; _metres = 0; }
-        _metres += metres; _height += _climb; _log.Step(dt, _play.Time - _began, now, _play.Speed, _metres, _height, _play.Riding.At.Z, _play.Riding.At.X);
+        _metres += metres; _height += _climb; _log.Step(dt, _play.Time - _began, now, dt > 0 ? metres / dt : 0, _metres, _height, _play.Riding.At.Z, _play.Riding.At.X);
+    }
+
+    /// <summary>A run or a walk, second by second. The city counts a metre on foot several times over, and good shoes and perks add to it; the file has the metres that were really run, and the hills made smaller with them.</summary>
+    void Steps(float dt, float metres, in BikeNow now)
+    {
+        const float Reach = Rider.Body.RunModel.Reach; if (_steps == null) { if (!now.Pedalling) return; _steps = new(DateTime.UtcNow, 0, FootJournal); (_stepped, _walked, _rise) = (_play.Time, 0, 0); }
+        float real = metres / Reach / _play.Hero.Roll; _walked += real; _rise += _climb / Reach; _steps.Step(dt, _play.Time - _stepped, now with { Watts = 0, Ftp = 0 }, dt > 0 ? real / dt : 0, _walked, _rise);
     }
 
     void Finished(WorkoutRun run)
@@ -89,11 +101,34 @@ public sealed class Training
     /// <returns>The file, or null.</returns>
     public string? End()
     {
-        if (_log is not { } log) { Last = Ledger.End(null, null); return null; }
-        _log = null; if (log.Samples.Count < 120) { log.Saved(); Last = Ledger.End(null, null); return null; }
+        var steps = _steps; string? foot = EndFoot(); void Over(string? file) { Last = Ledger.End(_log, file, foot); if (foot != null && !_footAside) Try(steps!.Saved); } // the journal goes last, or a crash in between parts the run from its outing
+        if (_log is not { } log) { Over(null); return null; }
+        if (log.Samples.Count < 120) { _log = null; log.Saved(); Over(null); return null; }
         // a full disk or a guarded folder: the journal stays, and the next start makes the file of it
-        string name = Name(log), to = Path.Combine(_folder!, name); bool written = Try(() => Write(log)); Last = Ledger.End(log, name);
+        string name = Name(log), to = Path.Combine(_folder!, name); bool written = Try(() => Write(log)); Over(name); _log = null;
         if (written && Try(log.Saved)) return to; Try(log.Dispose); if (!written) Aside(); return written ? to : null;
+    }
+    /// <returns>The name of the file, also when the disk refused it: then the next start makes it.</returns>
+    string? EndFoot()
+    {
+        if (_steps is not { } log) return null; _steps = null; if (log.Samples.Count < Ledger.Least) { log.Saved(); return null; }
+        string name = FootName(log); _footAside = !Try(() => WriteFoot(log)); if (_footAside) { Try(log.Dispose); FootAside(); } return name;
+    }
+    /// <summary>Whether there is something in this outing that other programs can read: what was ridden or run for two minutes, not what the keyboard did.</summary>
+    public bool HasFile(Outing o) => Goes(o) ? _log?.Samples.Count >= Ledger.Least || _steps?.Samples.Count >= Ledger.Least : o.File != "" || o.FootFile != "";
+    bool Goes(Outing o) => Ledger.Now(_log)?.Start == o.Start;
+    /// <summary>Puts the files of an outing where the player finds them, to upload them to Strava, Garmin Connect and the like. One that still goes on is written as it stands.</summary>
+    /// <returns>What to say, and the folder for <see cref="RideFiles.Show"/>.</returns>
+    public (string Said, string? Folder) SaveFiles(Outing o, string? to = null)
+    {
+        if (_folder == null) return ("There is no ride to save.", null); List<string> names = [];
+        if (!Goes(o)) names.AddRange(new[] { o.File, o.FootFile }.Where(f => f != ""));
+        else
+        {
+            if (_log is { Samples.Count: >= Ledger.Least } log) { names.Add(Name(log)); if (!Try(() => Whole(Name(log), FitFile.Write(log)))) return ("The disk refused the file of this ride.", null); }
+            if (_steps is { Samples.Count: >= Ledger.Least } steps) { names.Add(FootName(steps)); if (!Try(() => WriteFoot(steps))) return ("The disk refused the file of this run.", null); }
+        }
+        return RideFiles.Save(_folder, names, to);
     }
     /// <summary>The outing that ended last since the start of the program.</summary>
     public Outing? Last { get; private set; }
@@ -107,9 +142,20 @@ public sealed class Training
         var at = log.Start.ToLocalTime(); string name = $"{at:yyyy-MM-dd HH.mm} RS Rider.fit";
         return Records.Rides.Any(r => r.File == name && Math.Abs((r.Day - log.Start).TotalSeconds) >= 60) ? $"{at:yyyy-MM-dd HH.mm.ss} RS Rider.fit" : name;
     }
+    /// <summary>The bike's files are looked for by the end of their name, so these end otherwise.</summary>
+    string FootName(RideLog log)
+    {
+        var at = log.Start.ToLocalTime(); string name = $"{at:yyyy-MM-dd HH.mm} RS Rider on foot.fit", there = Path.Combine(_folder!, name);
+        try { if (!File.Exists(there) || FitFile.Read(File.ReadAllBytes(there)) is not { } other || Math.Abs((other.Start - log.Start).TotalSeconds) < 60) return name; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        return $"{at:yyyy-MM-dd HH.mm.ss} RS Rider on foot.fit";
+    }
+    void WriteFoot(RideLog log) => Whole(FootName(log), FitFile.Write(log, true));
+    void FootAside() => Try(() => File.Move(FootJournal, Path.Combine(_folder!, $"foot.{DateTime.UtcNow:yyyyMMddHHmmssfff}.journal")));
+    /// <summary>All of a file or nothing: half a one would take the place of a sound one.</summary>
+    void Whole(string name, byte[] file) { string to = Path.Combine(_folder!, name); using (var f = File.Create(to + ".part")) { f.Write(file); f.Flush(true); } File.Move(to + ".part", to, true); }
     void Write(RideLog log)
     {
-        string name = Name(log), to = Path.Combine(_folder!, name); Records.Rides.RemoveAll(r => r.File == name); File.WriteAllBytes(to, FitFile.Write(log));
+        string name = Name(log); Records.Rides.RemoveAll(r => r.File == name); Whole(name, FitFile.Write(log));
         foreach (var b in Records.Add(Records.Note(log, name))) _play.Note($"Best {Span(b.Seconds)}: {b.Watts:0} watts", 2);
         Save.Put(Book, JsonSerializer.Serialize(Records));
     }
