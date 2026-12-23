@@ -87,7 +87,7 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, KeyLegs legs, Mode mode)
     {
         Writing = false;
         if (!New) { bool was = Page != Page.Home; if (was) Next(); return was; }
-        if (Page is Page.How or Page.Home) return false; Page--; if (Page == Page.Who) Row = 0; Waiting = false; return true;
+        if (Page is Page.How or Page.Home) return false; Page--; if (Page == Page.Who) (Writing, Row) = (true, 0); Waiting = false; return true;
     }
 
     public Found[] Around => [.. bike.Around.Where(f => bike.Devices.All(d => d.Address != f.Address)).OrderByDescending(f => f.Signal)];
