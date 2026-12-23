@@ -94,6 +94,18 @@ static class Look
                 }
                 continue;
             }
+            if (args.Contains("-trophies"))
+            {
+                // hats and capes in plain clothes and in armour, with the bell and the flag on the bike
+                Things.Of(scene)!.Eye = new(2, 1, 2); for (int k = 0; k < 6; k++) foreach (bool armour in new[] { false, true })
+                {
+                    string what = Outfit.Trophies[k]; int t = armour ? 4 : -1; var on = new Outfit(Style.Melee, t, t, t, -1, Outfit.Carries.Back, k < 3 ? what : null, k < 3 ? null : what);
+                    void Rides() { (bike.Bags, bike.Bell, bike.Flag) = (0, Bicycle.Trophies[0], Bicycle.Trophies[1]); bike.Put(Pose.Yaw(0, default), 1.57f, 0, 2, 2, 2); folk.Wears(on); folk.Rides(Bicycle.Sit(folk.Body, 1.57f, 0.3f, time), default, 0, Quaternion.Identity); }
+                    void Stands() { bike.Hide(); folk.Wears(on); folk.Rides(folk.Body.Still(time), default, 0, Quaternion.Identity); } string name = $"t{k}{(armour ? "a" : "")}";
+                    Take(name + "-ride", new(-1.9f, 1.7f, 1.9f), new(0, 0.95f, 0), Rides); Take(name + "-rideback", new(-1.5f, 1.9f, -2.7f), new(0, 0.95f, 0), Rides); Take(name + "-front", new(0.8f, 1.7f, 2.3f), new(0, 1.0f, 0), Stands); Take(name + "-back", new(-0.8f, 1.7f, -2.5f), new(0, 0.95f, 0), Stands);
+                }
+                continue;
+            }
             if (args.Contains("-bikes"))
             {
                 for (int k = 0; k < 3; k++) { bike.Bags = k; void Bagged() => bike.Put(Pose.Yaw(0, default), 1.1f, 0.3f, k * 2, k * 2, k * 2, null, 0.35f); Take($"bags{k}-side", new(2.1f, 1.0f, -0.9f), new(0, 0.55f, 0), Bagged); Take($"bags{k}-back", new(-1.1f, 1.3f, -1.7f), new(0, 0.55f, 0), Bagged); }

@@ -18,3 +18,4 @@ Everything here is made from numbers by scripts, so it may live in git; nothing 
 - `loot.py`: one model for each id of `Rules/Items.cs` that is not worn. A new item without one shows as a casket (`Game/Spoils.cs`).
 - `look.py`, `peek.py`: pictures without the engine. Magenta there means a face seen from behind.
 - In the engine: `Rider things OUT loot/coins,bike/bag2`, `Rider people OUT -level DIR -bikes | -gear | -bosses -only gate1,hellhound`, and in the real town `Rider film OUT -level DIR -when fight,loot -foe gate1 -rich -plain`.
+- `trophies.py`: what the eight bosses leave to show off with. A new hat or cape needs its shape there and its name in `Outfit.Trophies`, a bell or flag in `Bicycle.Trophies`; `Rider people OUT -level DIR -trophies` shows them.
