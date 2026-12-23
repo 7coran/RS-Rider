@@ -17,7 +17,7 @@ static class FilmMeet
         void Still(string name) { if (only != null && !only.Contains(name)) return; view.Frame(1 / 30f, null); Rides.Save(Path.Combine(dir, name + ".png"), view.Picture()); Console.WriteLine(name); }
         bool grey = play.Level == null, good = true; void Good(string what, bool ok) { good &= ok; Console.WriteLine((ok ? "ok     " : "WRONG  ") + what); }
 
-        void Key(Bike.Press press, int times = 1) { for (int i = 0; i < times; i++) { if (!view.Screen.PressFirst(press)) begin.Press(press); Run(2, false); } }
+        void Key(Bike.Press press, int times = 1) { Run(1, true); for (int i = 0; i < times; i++) { if (!view.Screen.PressFirst(press)) begin.Press(press); for (int k = 0; k < 100 && (k < 2 || view.Screen.Behind); k++) { Thread.Sleep(10); Run(1, true); } } }
         void Over() { begin.Step(); Good("nothing keeps the rider any more", begin is { Open: false, Began: true, New: false }); }
 
         Good("everything starts on one page", begin is { Page: Page.Home, New: true, Writing: false }); view.Frame(0.1f, null); view.Load(); Shot("home-loads"); begin.Ready = true; Run(120, false); Shot("home");
