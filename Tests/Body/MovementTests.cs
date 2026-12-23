@@ -116,10 +116,10 @@ public static class MovementTests
                 while (!u.Done && t < 200)
                 {
                     t += 1 / 30.0; if (u.Part != was) { was = u.Part; at = t; }
-                    b.Rate = u.Part is Part.Jog or Part.Aside ? gentle ? 105 : 155 : u.Part == Part.Sprint ? 220 : 0; b.Aside = u.Part == Part.Aside && t - at > 2 ? .4f * way : 0; b.Lift = u.Part == Part.Sprint ? .5f : .3f; b.Bounce = gentle ? .02f : .08f;
+                    b.Rate = u.Part is Part.Jog or Part.Aside ? gentle ? 105 : 155 : u.Part == Part.Sprint ? gentle ? 135 : 220 : 0; b.Aside = u.Part == Part.Aside && t - at > 2 ? .4f * way : 0; b.Lift = u.Part == Part.Sprint ? .5f : .3f; b.Bounce = gentle ? .02f : .08f;
                     j.See(true, b.Step(t, 1 / 30f), t); u.See(j, Sight.Good, t);
                 }
-                That(u.Done && t < 100, $"setup ended after {t:0} s in {u.Part}"); That(j.Who.Mirrored == mirrored, "the mirror was noticed"); That(j.Who.Ready && j.Who.Chat > 0 && j.Who.Sprint > 0 == !gentle, $"what was measured: {j.Who}");
+                That(u.Done && t < 100, $"setup ended after {t:0} s in {u.Part}"); That(j.Who.Mirrored == mirrored, "the mirror was noticed"); That(j.Who.Ready && j.Who.Chat > 0 && j.Who.Sprint > j.Who.Chat && j.Who.Rate > 0 && j.Who.Lift > 0, $"what was measured: {j.Who}");
             }
     }
     public static void TheWayDependsOnEffortAlone()

@@ -41,7 +41,7 @@ sealed partial class OldScreen
         {
             // how fast the legs go, or on foot how high the knees come and how quick the feet are
             bool knees = foot && n.Legs == Legs.Heavy; float most = knees ? 1 : 130, mine = knees ? now.Knees : now.Cadence, from = knees ? Ride.HighKnees : foot ? Ride.QuickStrides : n.From, to = knees || foot ? most : MathF.Min(n.To, most); int rx = bx + 92, rw = bw - 184; int Rp(float r) => rx + 1 + (int)((rw - 2) * Math.Clamp(r / most, 0, 1));
-            D.Text(D.Bold, knees ? "Knees" : foot ? $"{mine * 2:0} steps" : $"{mine:0} rpm", bx, ly + 1, turn == 0 ? 0x60FF60 : Tint.Yellow); D.Right(D.Bold, knees ? "high" : foot ? $"{from * 2:0} or more" : to >= most ? $"{from:0} or more" : from <= 35 ? $"under {to:0}" : $"{from:0} to {to:0} rpm", bx + bw, ly + 1, Tint.White);
+            D.Text(D.Bold, knees ? "Knees" : foot ? $"{Feet?.Pace ?? mine * 2:0} steps" : $"{mine:0} rpm", bx, ly + 1, turn == 0 ? 0x60FF60 : Tint.Yellow); D.Right(D.Bold, knees ? "high" : foot ? $"{(Feet is { } f ? Rider.Body.Gait.Own.QuickFor(f.Who) : from * 2):0} or more" : to >= most ? $"{from:0} or more" : from <= 35 ? $"under {to:0}" : $"{from:0} to {to:0} rpm", bx + bw, ly + 1, Tint.White);
             C.Fill(rx, ly + 2, rw, 11, 0); C.Fill(rx + 1, ly + 3, rw - 2, 9, 0x23201B); C.Fill(Rp(from), ly + 3, Rp(to) - Rp(from), 9, 0x1C5A20); C.Edge(Rp(from) - 1, ly + 1, Rp(to) - Rp(from) + 2, 13, Tint.White); int r1 = Rp(mine); C.Fill(r1 - 2, ly, 5, 15, 0); C.Fill(r1 - 1, ly + 1, 3, 13, turn == 0 ? 0x60FF60 : Tint.Yellow); ly += 22;
         }
         if (n.Done >= 0) { D.Bar(bx, ly - 3, bw, 8, n.Done, n.Blow ? 0x22A52A : 0xE0A020, 0x23201B); ly += 10; }
