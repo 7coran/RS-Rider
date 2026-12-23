@@ -40,8 +40,8 @@ public sealed class Wants
     [System.Text.Json.Serialization.JsonIgnore] public Guise Who => Guise.Of(Body); [System.Text.Json.Serialization.JsonIgnore] public string Rider => Who.Id;
 }
 
-/// <summary>The tabs of the side panel, thirteen in a row; Logout hides behind the cross beside the minimap.</summary>
-public enum Tab { Combat, Skills, Quests, Inventory, Worn, Prayer, Magic, Company, People, Rider, Logout, Settings, Emotes, Workouts }
+/// <summary>The tabs of the side panel, fourteen in a row; Logout hides behind the cross beside the minimap.</summary>
+public enum Tab { Combat, Skills, Quests, Inventory, Worn, Prayer, Magic, Company, People, Rider, Logout, Settings, Emotes, Workouts, Music }
 public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, Prices, Routes, Bounties, Map, Workout, Times, Trip, Lamp, Trainer, Loot, Options, Next, Statistics, Summary, Try }
 
 /// <summary>
