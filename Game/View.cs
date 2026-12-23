@@ -42,7 +42,7 @@ sealed class View
             _boxes = new(scene, 1100);
         }
         _stage = new(Path.Combine(AppContext.BaseDirectory, "look"));
-        _begin = begin; if (begin != null) (begin.Wants, begin.Hero) = (wants, play.Hero);
+        _begin = begin; if (begin != null) (begin.Wants, begin.Hero, begin.Play) = (wants, play.Hero, play);
         // only the finer light makes a whole picture of fewer pixels
         Fills = _town != null && !play.Plain && (gpu.Rays || File.Exists(play.Light ?? Path.Combine(play.Level!, play.Roads.Name + ".light"))); if (!Fills) Renderer.Drawn = 1;
         _renderer = new(gpu, _scene, inFlight) { Over = new(gpu, _stage, inFlight) };
@@ -124,7 +124,7 @@ sealed class View
         if (g.Doing == Doing.Hunted && g.Chase is { } c) { var at = r.At - ahead * MathF.Min(c.Gap, 30); at.Y = OnRoad(at); Foe("black_knight", 1, at, yaw, (float)p.Time * 12, 5, 0, false); }
         Prey(g.Hunt, dt);
         _route.Frame(_boxes, p);
-        if (p.Goal != null && r.Goal != null && p.Routes.Now == RouteRide.Stage.None && g.Doing == Doing.Riding && !r.GoalBehind) Trail(r);
+        if (p.Goal != null && r.Goal != null && p.Routes.Now == RouteRide.Stage.None && g.Doing == Doing.Riding && !r.GoalBehind || r.Picked && g.Doing == Doing.Riding) Trail(r);
         if (p.Goal != null && (p.Routes.Now == RouteRide.Stage.None || p.Routes.Detour != null) && g.Doing == Doing.Riding && Vector3.Distance(p.Goal.At, r.At) < 120) _dolls.Beacon(_boxes, p.Goal.At, (float)p.Time);
         _boxes.End();
 
@@ -288,7 +288,7 @@ sealed class View
         {
             float step = i == 0 ? 6 + Every + gone : Every; along += forward ? step : -step; float over = forward ? along - road.Length : -along;
             if (over > 0) { if (turned) return; turned = true; road = _play.Roads.All[r.Next.Road]; forward = r.Next.Forward; along = forward ? over : road.Length - over; }
-            if (_play.Riding.GoalFar < 6 + i * Every) return;
+            if (r.Goal != null && !r.Picked && r.GoalFar < 6 + i * Every) return;
             var (at, ahead) = road.Where(along); if (!forward) ahead = -ahead; at += new Vector3(ahead.Z, 0, -ahead.X) * 0.1f; float half = (0.9f - i * 0.05f) / 2, front = OnRoad(at + ahead * half), rear = OnRoad(at - ahead * half); at.Y = (front + rear) / 2 - 0.085f;
             var lies = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.Atan2(ahead.X, ahead.Z)) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, -MathF.Atan((front - rear) / (2 * half)));
             _boxes.Put(Pose.Turned(lies, at), new(0.17f, 0.012f, half * 2), _dolls.Ring);

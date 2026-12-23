@@ -28,7 +28,7 @@ public static class Unlocks
 
     static readonly Dictionary<Skill, (Number[] Numbers, string[] Names)> s_of = new()
     {
-        [Skill.Attack] = ([new(Gift.Spirit, "Spirit for a blow met", 0.34f, 0.002f, 0.004f, "0.0%", "Met blows fill {0} spirit"), new(Gift.Weak, "Against the weak style", 0.2f, 0.001f, 0.002f, "0.0%", "Weak spots hurt {0} more"), new(Gift.Opens, "First strike", 0, 0.001f, 0.002f, "0.0%", "First strike takes {0}")],
+        [Skill.Attack] = ([new(Gift.Spirit, "Spirit for a blow met", 0.34f, 0.002f, 0.004f, "0.0%", "Met blows fill {0} spirit"), new(Gift.Weak, "Against the weak style", 0.2f, 0.001f, 0.002f, "0.0%", "Weak spots hurt {0} more"), new(Gift.Opens, "First strike", 0, 0.001f, 0.002f, "0.0%", "First strike does {0} extra")],
             ["Eyes open", "Good grip", "Footwork", "Elbow room", "Cold steel", "Second guess", "Dirty trick", "Old hand", "No wasted breath"]),
         [Skill.Strength] = ([new(Gift.Great, "Great hit, in seconds of blows", 14, 0.04f, 0.1f, "0.00", "Great hit worth {0} seconds"), new(Gift.Finish, "Finisher opens at", 0.18f, 0.0005f, 0.001f, "0.00%", "Finisher opens at {0}"), new(Gift.Carry, "Strong back", 0, 0.05f, 0.05f, "0.00 kg", "Carries {0} more")],
             ["Porridge", "Jar opener", "Leg day", "Second leg day", "Door carrier", "Thick neck", "Tight sleeves", "Piano mover", "Grunt", "Bigger grunt", "Tree hugger", "Wall leaner", "Ox envy", "Bridge lifter", "Quiet giant", "Gravity's problem"]),
@@ -44,7 +44,7 @@ public static class Unlocks
             ["Clean knees", "Indoor voice", "Candle budget", "Back row", "Front row", "On the list", "Knows a saint", "Owed a favour", "Good acoustics", "Halo, second-hand", "Direct line", "Hold music", "Small miracle", "Backstage pass", "Reserved pew", "First name terms"]),
         [Skill.Slayer] = ([new(Gift.Bounty, "Harder on contract foes", 0, 0.001f, 0.002f, "0.0%", "Contract foes hurt {0} more"), new(Gift.Coins, "Coins from contract foes", 0, 0.01f, 0.02f, "0%", "Contract foes carry {0} more"), new(Gift.Luck, "Rare things from contract foes", 0, 0.01f, 0.01f, "0%", "Contract rares {0} likelier")],
             ["Paperwork", "Business cards", "Rubber gloves", "Invoice pad", "Bigger bag", "Known to the clerk", "Quiet shoes", "No witnesses", "Repeat customer", "Cleaning deposit", "Own parking space", "Expense account", "Notorious", "Feared by geese", "Company horse", "Last thing they see"]),
-        [Skill.Agility] = ([new(Gift.Carry, "Packs better", 0, 0.05f, 0.1f, "0.00 kg", "Bags hold {0} more"), new(Gift.Roll, "Rolls faster", 0, 0.001f, 0.002f, "0.0%", "Rolls {0} faster"), new(Gift.Lead, "Head start (m)", 0, 0.2f, 0.4f, "0.0", "Hunters start {0} metres back"), Find("Lost pannier", 34, " kilometres")],
+        [Skill.Agility] = ([new(Gift.Carry, "Packs better", 0, 0.05f, 0.1f, "0.00 kg", "Bags hold {0} more"), new(Gift.Roll, "Rolls faster", 0, 0.001f, 0.002f, "0.0%", "Rolls {0} faster"), new(Gift.Lead, "Head start (m)", 0, 0.2f, 0.4f, "0.0", "Chasers start {0} metres back"), Find("Lost pannier", 34, " kilometres")],
             ["Tied laces", "Loose hips", "Short cut", "Good line", "Late brakes", "No brakes", "Cat landing", "Downhill lungs", "Wind's nephew"]),
         [Skill.Thieving] = ([new(Gift.Purse, "Fuller pockets", 0, 0.02f, 0.03f, "0%", "Pockets hold {0} more"), Speed("Steals"), Find("Purse", 44)],
             ["Soft shoes", "Innocent face", "Long sleeves", "Third hand", "Local accent", "Fake moustache", "Real moustache", "Inside man", "Plausible denial"]),

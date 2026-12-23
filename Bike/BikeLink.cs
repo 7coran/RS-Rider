@@ -49,7 +49,7 @@ public sealed class BikeLink : IAsyncDisposable
     public BikeSettings Settings { get; }
 
     RiderProfile rider; BikeAsk ask; double askedAt = -1e9, clock, lastPump = double.NaN, pedalledAt = -1e9;
-    bool stopped, scanning, closing, lookedFor; double lookUntil; float keySteer, keyBrake, smooth; BikeNow now; DeviceLine[] lines = []; Found[] found = [];
+    bool afoot, stopped, scanning, closing, lookedFor; double lookUntil; float keySteer, keyBrake, smooth, turning; BikeNow now; DeviceLine[] lines = []; Found[] found = [];
     IPedals? pretend; IBody? body, lean; Thread? thread; volatile bool run; Calibration calibration; string? trouble;
 
     public BikeLink(RiderProfile rider, BikeSettings settings, params IRadio[] radios)
@@ -78,8 +78,14 @@ public sealed class BikeLink : IAsyncDisposable
     /// <summary>Rides without a bike: a script or the keyboard pedals. Null gives the real one back.</summary>
     public IPedals? Pretend { get { lock (gate) return pretend; } set { lock (gate) pretend = value; } }
 
+    /// <summary>Whoever pretends does it for somebody on foot: the game goes on seeing a runner while the keys move them.</summary>
+    public bool Afoot { get { lock (gate) return afoot; } set { lock (gate) afoot = value; } }
+
+    /// <summary>How fast the pedals of the real bike turn, whoever else gives the watts just now: that is how the game notices that somebody has sat down on it. 80 where only the watts are known, 0 without a bike.</summary>
+    public float Turning { get { lock (gate) return turning; } }
+
     /// <summary>Somebody on their feet in place of the bike. Null gives the bike back.</summary>
-    public IBody? Body { get { lock (gate) return body; } set { lock (gate) { if (body == value) return; body = value; smooth = 0; } } }
+    public IBody? Body { get { lock (gate) return body; } set { lock (gate) { body = value; } } }
 
     /// <summary>Watches which way the rider of the bike leans. Only its <see cref="BodyNow.Steer"/> counts; watts and cadence stay the bike's, and nothing here ever waits for it.</summary>
     public IBody? Lean { get { lock (gate) return lean; } set { lock (gate) lean = value; } }
@@ -163,6 +169,7 @@ public sealed class BikeLink : IAsyncDisposable
             var heart = Best(time, 8, Settings.HeartFrom, d => d.Heart, d => (d.Can & Parts.Power) == 0 ? 2 : 1);
 
             float w = 0, c = cadence?.Cadence.Now ?? 0, h = heart?.Heart.Now ?? 0; var estimated = false; var signal = true; var gap = 1f;
+            turning = cadence != null ? c : power is { Watts.Now: > 25 } ? 80 : 0;
             Parts live = 0; BodyNow feet = default;
             if (body != null)
             {
@@ -190,17 +197,17 @@ public sealed class BikeLink : IAsyncDisposable
 
             var pedalling = signal && (w > 8 && c is 0 or > 12 || c > 25);
             if (pedalling) pedalledAt = time;
-            Learner.Step(dt, estimated ? 0 : w, signal);
+            Learner.Step(dt, estimated || pretend != null ? 0 : w, signal); // what a key pushes says nothing about anybody's legs
             if (Learner.Ftp > 0 && !estimated && Learner.Ftp != rider.Ftp && pretend == null) rider = rider with { Ftp = Learner.Ftp };
             var ftp = rider.FtpInUse;
             smooth += (w / ftp - smooth) * (1 - MathF.Exp(-dt / 1.2f)); // settles within three seconds
             if (!signal) smooth = 0;
 
             var legs = new Legs { Signal = signal, Watts = w, Cadence = c, Heart = h, Still = (float)Math.Min(time - pedalledAt, 1e6) };
-            var wish = body != null ? ask with { Ease = true } : ask; // nobody is on the trainer
+            var away = body != null || pretend != null && boss != null; var wish = away ? ask with { Ease = true } : ask; // nobody is on the trainer
             float rolls = body == null && pretend == null && wheel != null ? wheel.WheelSpeed.Now : 0, real = rolls > 0 && cadence != null ? Gears.Real : 0;
-            if (pedalling && body == null) warm += dt;
-            if (boss != null && !boss.Told.Fixed) match.Learn(dt, estimated ? 0 : w, cadence != null ? c : 0, rolls, boss.Told.Slope, rider.Mass);
+            if (pedalling && !away) warm += dt;
+            if (boss != null && !boss.Told.Fixed) match.Learn(dt, estimated || away ? 0 : w, cadence != null ? c : 0, rolls, boss.Told.Slope, rider.Mass);
             if (wish.Aim > 0 && wish.FixedEffort <= 0 && real > 0 && boss != null && boss.Reach.Slope) wish = wish with { Slope = match.Slope(wish.Aim * ftp, wish.AimCadence, real, Settings.WheelMetres, rider.Mass, rider.SteepestFelt), ExtraSlope = 0, Surface = Surface.Paved, Exact = true };
             else match.Rest();
             var lever = levers.Step(dt, real, c > 45 && w > 20); if (lever != 0 && !Gears.On) Pressed(lever > 0 ? Bike.Press.ShiftUp : Bike.Press.ShiftDown);
@@ -225,8 +232,8 @@ public sealed class BikeLink : IAsyncDisposable
             {
                 Connected = signal, Live = live, PowerEstimated = estimated, Watts = w, Cadence = c, Heart = h, Effort = smooth < .005f ? 0 : smooth, Push = w / ftp, Ftp = ftp,
                 Zone = pedalling ? Zones.Of(smooth) : 0, Reserve = guard.Reserve, Steer = steer, Brake = brake, Gear = Gears.On ? Gears.Gear : 0, Pedalling = pedalling, Delay = gap,
-                RealGear = real, WheelSpeed = rolls, Shift = match.Shift, FeltSlope = order.Slope, FixedWatts = order.Fixed ? order.Watts : 0, Easing = calibration.Running ? Easing.Calibrating : body != null && guard.Easing == Easing.GameAsked ? Easing.None : guard.Easing,
-                OnFoot = body != null, Knees = feet.Seen ? RideModel.Clean(feet.Knees, 0, 1) : 0,
+                RealGear = real, WheelSpeed = rolls, Shift = match.Shift, FeltSlope = order.Slope, FixedWatts = order.Fixed ? order.Watts : 0, Easing = calibration.Running ? Easing.Calibrating : away && guard.Easing == Easing.GameAsked ? Easing.None : guard.Easing,
+                OnFoot = body != null || afoot && pretend != null, Knees = feet.Seen ? RideModel.Clean(feet.Knees, 0, 1) : body == null && afoot && c is > 0 and <= 76 ? .75f : 0, // slow and heavy legs are high knees
             };
             List();
         }

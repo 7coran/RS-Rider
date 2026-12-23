@@ -11,7 +11,7 @@ On the bike: turn the pedals once so the trainer wakes up. Its name appears, pre
   Close Zwift and Wahoo's app first, they hold on to the trainer. Try it with a glass of water nearby and get off if anything feels wrong.
 On your feet: two clear metres around you, shoes on, the camera sees you from head to feet. It asks before the camera goes on.
   Its pictures are never stored and never leave this computer.
-On the keyboard: W more, S less, Space sprint, C coast, A and D steer.
+On the keyboard, whenever your legs rest: W more, S less, Space sprint, C coast, A and D steer.
 
 Everywhere: lean, A and D or the arrows steer and choose. Enter does what the sign says. Backspace leaves work or a fight.
   Down turns round, Up changes how you fight, F eats, R lists the routes, J turns jogging on and off.

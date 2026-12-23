@@ -50,7 +50,9 @@ sealed partial class OldScreen
             for (int y = -Round1; y <= Round1; y++) { int half = (int)MathF.Sqrt(Round1 * Round1 + 20 - y * y); for (int x = -half; x <= half; x++) { float wx = me.X + (x * c - y * s) / _zoom, wz = me.Y + (-x * s - y * c) / _zoom; int g = ((int)MathF.Floor(wx) * 73 ^ (int)MathF.Floor(wz) * 151) & 7; C.Dot(mx + x, my + y, wz > P.Roads.WildFrom ? 0x5A4C34 + g * 0x010101 : 0x4F6B2C + g * 0x010201); } }
             foreach (var (a, b, wide, wild) in _roads) { Vector2 p = To(a), q = To(b), mid = (p + q) / 2; if (Vector2.Distance(mid, new(mx, my)) > Round1 + Vector2.Distance(p, q) / 2 + 4) continue; C.Line(p, q, MathF.Max(3, wide * _zoom), wild ? 0x7A6748 : 0x9A8C70, In); }
         }
-        foreach (var spot in P.Roads.Spots)
+        // who only rides sees where the way goes, and nothing that wants something
+        if (P.JustRiding) { Vector2? was = null; foreach (var at in WayOn()) { var p = To(new(at.X, at.Z)); if (was is { } w) C.Line(w, p, 3, 0xFFE060, In); was = p; } }
+        else foreach (var spot in P.Roads.Spots)
         {
             var at = To(new(spot.At.X, spot.At.Z)); int x = (int)at.X, y = (int)at.Y; if (!In(x, y)) continue; bool gives = spot.Kind == "talk" && _gives.Contains(spot.What);
             if (gives) Icon("map_quest", x, y); else if (Sign(spot) is { } sign) Icon(sign, x, y); else if (spot.Kind is "talk" or "foe") { var dot = Art["dot_npc"]; C.Show(dot, x - 2, y - 2); }
@@ -76,6 +78,7 @@ sealed partial class OldScreen
         int cx = mx - 78, cy = 20; C.Disc(cx, cy, 19, 0x0E0E0C); C.Disc(cx, cy, 18, 0x6E6250); if (Art["compass"] is { } rose) C.Turned(rose, cx, cy, 16, rose.W / 2f, rose.H / 2f, s, c, rose.W / 35f, 0x3E3529);
         if (D.Over(cx - 18, cy - 18, 36, 36)) { D.Cover(cx - 18, cy - 18, 36, 36); D.Place(cx - 18, cy - 18, 36, 36, new Option("Turn round", "", r.Around)); }
 
+        if (P.JustRiding) return;
         int ox = mx - 134; var f = G.Fight; int most = H[Skill.Hitpoints];
         if (Orb(ox + 0, 44, Health, most, 0xA01414, "orb_heart", "Hitpoints", null)) { }
         Orb(ox - 2, 78, (int)MathF.Ceiling(H.PrayerLeft), H[Skill.Prayer], 0x1E8A9E, "orb_prayer", H.Praying.Count > 0 ? "Deactivate" : "Prayer", () => { if (H.Praying.Count > 0) foreach (string p in H.Praying.ToArray()) P.Pray(p); else Open(Tab.Prayer); }, H.Praying.Count > 0 ? "prayers" : "");
@@ -88,9 +91,36 @@ sealed partial class OldScreen
         bool cross = D.Over(W - 22, 2, 20, 20); D.Raised(W - 22, 2, 20, 20, cross); for (int i = 0; i < 9; i++) for (int k = 0; k < 2; k++) { C.Dot(W - 17 + i + k, 7 + i, 0xE8D8B0); C.Dot(W - 17 + i + k, 15 - i, 0xE8D8B0); }
         if (cross) { D.Cover(W - 22, 2, 20, 20); D.Place(W - 22, 2, 20, 20, new Option("Logout", "", () => Toggle(Tab.Logout))); D.Tip("Logout"); }
         Buffs(G.Depth > 0 ? 212 : 176);
+        if (First is { Began: true, Open: false } begun) Movers(begun, W - 224, 172); if (D.Button(W - 160, 172, 72, 26, "Just ride", false, "Switch", "to just riding", P.Change, D.Small)) D.Tip("Only the ride: no quests, nobody\nwho starts anything (G)");
         if (_xp) Drops(ox - 6);
         if (G.Depth > 0) { C.Show(Art["skull"], W - 62, 172); D.Middle(D.Plain, $"Level: {G.Depth}", W - 90, 190, 74, Tint.Yellow); }
     }
+    /// <summary>Bike or feet: the one that moves the rider is lit, and a click takes the other. Under it, for as long as the keys do the moving, what that costs.</summary>
+    void Movers(Begin b, int x, int y)
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            var mode = (Mode)i; int bx = x + i * 30; bool bike = mode == Mode.Bike, on = b.At == mode, can = bike ? b.HasBike : b.HasFoot, over = D.Over(bx, y, 30, 26);
+            D.Raised(bx, y, 30, 26, over); if (on) { C.Fill(bx + 2, y + 2, 26, 22, 0x8A1E10, 170); C.Edge(bx, y, 30, 26, Tint.Yellow); } Mover(mode, bx + 5, y + 4, !can ? 0x9A8E78 : on ? Tint.White : 0xE8D8B0); if (!over) continue;
+            D.Cover(bx, y, 30, 26); if (bike && on && !can) D.Place(bx, y, 30, 26, new Option("Set up", "bike", () => AllOptions(0))); else if (!on && b.HasFoot) D.Place(bx, y, 30, 26, new Option("Go by", bike ? "bike" : "foot", () => b.To(mode)));
+            D.Tip(bike ? can ? "By bike" : "No trainer is awake yet.\nTurn the pedals, or click to set it up" : can ? "On foot, before the camera (J)" : "No camera part here");
+        }
+        if (!P.ByKeys || P.JustRiding) return; string pace = $"Keyboard: {P.Quick * 100:0}% pace"; int w = D.Small.Wide(pace) + 10; x = W - 146 - w; Box(x, y + 28, w, 17); D.Text(D.Small, pace, x + 5, y + 32, Tint.Orange);
+        if (D.Over(x, y + 28, w, 17)) { D.Cover(x, y + 28, w, 17); D.Tip("Pedal or jog, and you're at full pace at once.\nEvery level makes the keys quicker too"); }
+    }
+
+    /// <summary>A bike or somebody running, in thin strokes of 19 by 18 with a shadow.</summary>
+    void Mover(Mode mode, int x, int y, int ink)
+    {
+        for (int pass = 1; pass >= 0; pass--)
+        {
+            int c = pass == 1 ? 0x0E0E0C : ink; void L(float ax, float ay, float bx, float by, float thick = 1.3f) => C.Line(new(x + ax + pass, y + ay + pass), new(x + bx + pass, y + by + pass), thick, c);
+            void Wheel(float mx, float my, float r) { for (int i = 0; i < 12; i++) { var (s, k) = MathF.SinCos(i * MathF.Tau / 12); var (s2, k2) = MathF.SinCos((i + 1) * MathF.Tau / 12); L(mx + k * r, my + s * r, mx + k2 * r, my + s2 * r); } }
+            if (mode == Mode.Bike) { Wheel(4, 12, 3.6f); Wheel(14.5f, 12, 3.6f); L(4, 12, 7, 6); L(7, 6, 12.5f, 6); L(12.5f, 6, 9, 12); L(9, 12, 4, 12); L(9, 12, 6.4f, 4.2f); L(14.5f, 12, 12.2f, 3.6f); L(12.2f, 3.6f, 14.6f, 3.6f); L(4.8f, 4, 8.2f, 4); }
+            else { C.Disc(x + 11 + pass, y + 2 + pass, 2.3f, c); L(10, 5, 8.5f, 10.5f, 2.6f); L(9.8f, 6, 13, 8.5f, 1.5f); L(13, 8.5f, 15.5f, 7, 1.5f); L(9.5f, 6, 5.5f, 6.5f, 1.5f); L(5.5f, 6.5f, 4, 9.5f, 1.5f); L(8.5f, 10.5f, 12.5f, 12, 1.7f); L(12.5f, 12, 12, 16.5f, 1.7f); L(8.5f, 10.5f, 7, 14, 1.7f); L(7, 14, 3, 14.5f, 1.7f); }
+        }
+    }
+
     /// <summary>What helps right now, each with the time it has left.</summary>
     void Buffs(int y)
     {

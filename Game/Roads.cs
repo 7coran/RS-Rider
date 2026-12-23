@@ -194,7 +194,35 @@ public sealed class Riding
     public float Yaw => _yaw;
     /// <summary>The way that will be taken at the junction ahead.</summary>
     public Turn Next; public float ToNext;
-    int _wish;
+    Turn? _picked; int _side, _spent; float _pace, _sway;
+    /// <summary>Metres before a junction from which on it can be chosen, some six seconds of riding: enough to read the signs, lean and see what it did.</summary>
+    public float Within { get; private set; } = 45; const float Ahead1 = 6;
+    /// <summary>A hand has chosen the way at the junction ahead.</summary>
+    public bool Picked => _picked != null;
+    /// <summary>-1 or 1 for a moment when a hand asked for a road on a side that has none.</summary>
+    public int NoRoad { get; private set; }
+    /// <summary>A lean this far over chooses, and one this small is none any more. Bodies before a camera come in gently, and what they show has already been thought over.</summary>
+    const float Leant = 0.27f, Upright = 0.14f, Again = 1.3f;
+    static bool Same(Turn a, Turn b) => a.Road == b.Road && a.Forward == b.Forward;
+    /// <summary>One lean is one sign further to that side, and held it goes on to the next: what is lit is what will be ridden. It counts from the moment the junction is near, also when it began before.</summary>
+    void Choose(Turn[] ways, Turn led, float steer, float dt, bool busy)
+    {
+        int side = MathF.Abs(steer) > (_side == 0 ? Leant : Upright) ? Math.Sign(steer) : 0; bool fresh = side != _side; _side = side; if (side == 0 || side != _spent) _spent = 0; if (fresh) NoRoad = 0;
+        // what it did elsewhere says nothing about roads, not even while it comes back
+        if (busy) { (_spent, _held, NoRoad) = (side, 0, 0); return; }
+        // slowing down makes the stretch shorter; a road chosen before stays chosen
+        if (ToNext > Within) { _held = 0; return; }
+        if (side == 0) { _held = 0; return; }
+        if (_spent != 0) return;
+        // on a route everybody swerves, so there it takes a moment longer to leave it
+        bool first = _picked == null, route = first && Planned != null; if (route && side == Lure) { _held = 0; return; }
+        if (fresh) _held = 0; float was = _held; _held += dt; if (route ? _held < Held : was > 0 && _held < Again) return; if (was > 0) _held = 1e-3f;
+        int at = Array.FindIndex(ways, w => Same(w, _picked ?? led)), to = at + side;
+        if (to < 0 || to >= ways.Length || ways.Length == 1) { if (first) NoRoad = side; if (first && Planned == null && ways.Length > 1) _picked = ways[at]; return; }
+        (_picked, NoRoad) = (ways[to], 0);
+    }
+    /// <summary>The same with a click on its sign.</summary>
+    public void Pick(Turn way) { if (Ways().Any(w => Same(w, way))) _picked = way; }
     /// <summary>Metres by road to where the rider wants to go (<see cref="Roads.Far"/>), or null. Junctions then take the short way unless a hand says otherwise.</summary>
     public float[]? Goal { get => _goal; set => (_goal, _stop, _led) = (value, null, null); }
     float[]? _goal; Vector3? _led; (int Road, float Along)? _stop;
@@ -204,17 +232,19 @@ public sealed class Riding
     public float GoalFar => _stop is { } s && s.Road == Road && (Forward ? s.Along - Along : Along - s.Along) is >= 0 and var d ? d : Goal![Node] + (Forward ? _roads.All[Road].Length - Along : Along);
     /// <summary>The turn a route takes next, or null. It stands unless a hand is held to one side for a while just before the junction, so that swerving along the way never leaves it.</summary>
     public Turn? Planned;
+    /// <summary>Which way to take when nobody leads and no hand is at the bars, instead of the straightest.</summary>
+    public Turn? Drift;
     /// <summary>A hand took another way than the one that leads to the goal. Whoever wants to know puts it back.</summary>
     public bool Strayed;
-    /// <summary>Metres before a junction in which a hand is listened to on a route, and how many of them it has to be held for.</summary>
-    public const float Choosing = 18, Held = 12;
+    /// <summary>Metres before a junction in which a hand is listened to on a route, at the least, and the seconds it has to be held for.</summary>
+    public const float Choosing = 18, Choosing1 = 30, Held = 0.9f;
     float _held;
     /// <summary>Metres to the right of the middle where the bike rides by itself, if there is room.</summary>
     public const float Mine = 1.1f;
     /// <summary>-1 or 1 when something worth steering for lies on that side just ahead: a hand that way is after it, and doesn't mean to leave the route.</summary>
     public int Lure;
     /// <summary>How far a hand has gone in leaving the route, 0 to 1.</summary>
-    public float Leaving => Planned == null ? 0 : MathF.Min(1, _held / Held);
+    public float Leaving => Planned == null || _picked != null ? 0 : MathF.Min(1, _held / Held);
     public int Node => Forward ? _roads.All[Road].To : _roads.All[Road].From;
     /// <summary>What stands on the sign of a way: where it comes out, or behind a plain fork the nearest place that has a name.</summary>
     public string Sign(Turn t) => _signs.TryGetValue((t.Road, t.Forward), out var known) ? known : _signs[(t.Road, t.Forward)] = Read(t);
@@ -264,36 +294,43 @@ public sealed class Riding
         all.Sort((a, b) => a.Angle.CompareTo(b.Angle));
         return all.Count > 0 ? [.. all] : [new(Road, !Forward, 180)];
     }
+    /// <summary>There is something to choose at the junction ahead.</summary>
+    public bool Forks { get { int n = Node, k = 0; foreach (var r in _roads.All) k += (r.From == n ? 1 : 0) + (r.To == n ? 1 : 0); return k > 2; } }
     /// <summary>Degrees to the right.</summary>
     static float Angle(Vector3 a, Vector3 b) => MathF.Atan2(a.Z * b.X - a.X * b.Z, a.X * b.X + a.Z * b.Z) * 180 / MathF.PI;
 
     /// <summary>Somewhere else at once, at a junction.</summary>
-    public void Put(int node) { Road = Array.FindIndex(_roads.All, r => r.From == node || r.To == node); Forward = _roads.All[Road].From == node; Along = Forward ? 0 : _roads.All[Road].Length; (Across, _wish, _held, _first) = (0, 0, 0, true); Move(0, 0, 0.05f); }
-    public void Around() { Forward = !Forward; Across = -Across; _wish = 0; }
+    public void Put(int node) { Road = Array.FindIndex(_roads.All, r => r.From == node || r.To == node); Forward = _roads.All[Road].From == node; Along = Forward ? 0 : _roads.All[Road].Length; (Across, _picked, _held, _spent, _first) = (0, null, 0, _side, true); Move(0, 0, 0.05f); }
+    /// <summary>On a road, some metres from where one enters it.</summary>
+    public void Put(int road, bool forward, float along) { (Road, Forward) = (road, forward); Along = forward ? along : _roads.All[road].Length - along; (Across, _picked, _held, _spent, _first) = (0, null, 0, _side, true); Move(0, 0, 0.05f); }
+    public void Around() { Forward = !Forward; Across = -Across; _sway = -_sway; (_picked, _held, _spent) = (null, 0, _side); }
 
-    /// <param name="steer">-1 to 1.</param>
-    public void Move(float metres, float steer, float dt)
+    /// <param name="steer">-1 to 1.</param><param name="busy">What the hand does while it answers a question, goes through a window or gets out of the way of a blow: it chooses no road then.</param>
+    public void Move(float metres, float steer, float dt, float? busy = null)
     {
         var ways = Ways();
         var road = _roads.All[Road];
         ToNext = Forward ? road.Length - Along : Along;
-        if (ToNext > (Planned == null ? 45 : Choosing)) (_wish, _held) = (0, 0);
-        else if (MathF.Abs(steer) > 0.5f && (Planned == null || Math.Sign(steer) != Lure)) { if ((_held += metres) >= (Planned == null ? 0 : Held)) _wish = Math.Sign(steer); }
-        else _held = 0;
+        _pace += (metres / MathF.Max(dt, 1e-3f) - _pace) * MathF.Min(1, dt * 3); Within = Planned == null ? Math.Clamp(_pace * Ahead1, 45, 85) : Math.Clamp(_pace * 3.2f, Choosing, Choosing1);
         // straight on or towards the goal, unless a hand says otherwise
-        Next = _wish < 0 ? ways[0] : _wish > 0 ? ways[^1] : Planned is { } plan && Array.FindIndex(ways, w => w.Road == plan.Road && w.Forward == plan.Forward) is >= 0 and var there ? ways[there] : Goal != null ? ways.MinBy(Left) : ways.MinBy(w => MathF.Abs(w.Angle));
+        var led = Planned is { } plan && Array.FindIndex(ways, w => Same(w, plan)) is >= 0 and var there ? ways[there] : Goal != null ? ways.MinBy(Left) : Drift is { } free && Array.FindIndex(ways, w => Same(w, free)) is >= 0 and var on ? ways[on] : ways.MinBy(w => MathF.Abs(w.Angle));
+        if (_picked is { } old && !ways.Any(w => Same(w, old))) _picked = null;
+        Choose(ways, led, busy ?? steer, dt, busy != null); Next = _picked ?? led;
         Along += Forward ? metres : -metres;
         float over = Forward ? Along - road.Length : -Along;
         if (over >= 0)
         {
-            if (_wish != 0 && Goal != null && Planned == null && Next != ways.MinBy(Left)) Strayed = true;
+            if (_picked != null && Goal != null && Planned == null && !Same(Next, ways.MinBy(Left))) Strayed = true;
             (Road, Forward) = (Next.Road, Next.Forward);
             road = _roads.All[Road];
             Along = Forward ? over : road.Length - over;
-            _wish = 0;
+            // a hand still held over from this corner doesn't mean the next one too
+            (_picked, _held, _spent, NoRoad) = (null, 0, _side, 0);
         }
         var (left, right) = road.Room(Along); if (!Forward) (left, right) = (right, left);
-        Across = Math.Clamp(Across + steer * 3.2f * dt * MathF.Min(1, metres / MathF.Max(dt, 1e-3f) / 2), -left, right);
+        // a key is all or nothing, a bike isn't: it comes over softly and stops softly
+        _sway += (steer * 3.4f * MathF.Min(1, metres / MathF.Max(dt, 1e-3f) / 2) - _sway) * MathF.Min(1, dt * 8);
+        Across = Math.Clamp(Across + _sway * dt, -left, right);
         if (MathF.Abs(steer) < 0.1f) Across += (MathF.Min(Mine, right) - Across) * dt * 0.25f;
         var (at, ahead) = road.Where(Along); if (!Forward) ahead = -ahead;
         float yaw = MathF.Atan2(ahead.X, ahead.Z), turn = _first ? 0 : MathF.IEEERemainder(yaw - _yaw, 2 * MathF.PI);

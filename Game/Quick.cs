@@ -1,0 +1,14 @@
+using Rider.Rules;
+
+namespace Rider.Game;
+
+/// <summary>Something good to do right now, for the first page and the windows that offer the same: one press, and the rider is on the way to it.</summary>
+/// <param name="Line">What it is or gives, and roughly how long it takes; one plain line of at most 48 letters.</param>
+/// <param name="Icon">A picture of Content/look/osrs.</param>
+public sealed record Quick(string Name, string Line, string Icon, Action Go)
+{
+    /// <summary>A little more about it, for whoever has room: what it brings, in a sentence or two.</summary>
+    public string More { get; init; } = "";
+    /// <summary>The stops it rides to, or none when they are chosen as it begins.</summary>
+    public Stop[] Stops { get; init; } = [];
+}

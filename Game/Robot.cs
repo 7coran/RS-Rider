@@ -11,6 +11,8 @@ public sealed class KeyLegs : IPedals
     /// <summary>What they do when no key is held (<see cref="Play.Unmoved"/>). A key takes over for a few seconds.</summary>
     public float Alone;
     float _now, _turn, _held;
+    /// <summary>Takes over from real legs in the middle of a ride, at the pace they had.</summary>
+    public void Take(float effort, float cadence) { Effort = _now = effort < 0.1f ? 0 : MathF.Min(effort, 1); (_turn, _held) = (cadence, 0); }
     public void Step(float dt, float ftp, out float watts, out float cadence, out float heart)
     {
         if (More) Effort = MathF.Min(1.3f, MathF.Max(Effort, 0.4f) + 0.35f * dt);
