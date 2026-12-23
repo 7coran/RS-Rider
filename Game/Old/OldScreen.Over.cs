@@ -118,8 +118,8 @@ sealed partial class OldScreen
         // how hard, against how hard it needs to be. Always there while somebody rides, larger when something is asked
         bool begun = now.Effort > 0.02f || now.Cadence > 0 || P.Need.Must; if (begun && !P.Menu.Shown) top = PushBar(mid, top); _low = top + 6;
 
-        var ways = r.Ways(); if (f == null && G.Doing is Doing.Riding or Doing.Hunted && ways.Length > 1 && r.ToNext < 45 && Pane == Pane.None) Ways(mid, top + 4, ways);
-        if (r.Leaving > 0.35f) D.Middle(D.Bold, "Keep holding to turn off. The route waits", mid - 200, 232, 400, Tint.Yellow);
+        var ways = r.Ways(); if (f == null && G.Doing is Doing.Riding or Doing.Hunted && ways.Length > 1 && r.ToNext < MathF.Max(r.Within, 45) && Pane == Pane.None) { Ways(mid, top + 4, ways); top += 40; }
+        if (P.Steers is { Length: > 0 } steers) { Told2(mid, top + 4, steers); top += 26; }
 
         // what is called out in a fight, and other big words
         int wy = Math.Max(112, top + 6);
@@ -195,7 +195,8 @@ sealed partial class OldScreen
         int n = Math.Min(4, ways.Length); int[] wide = new int[n]; int all = 0; for (int i = 0; i < n; i++) { wide[i] = Math.Max(54, D.Plain.Wide(P.Riding.Sign(ways[i])) + 14); all += wide[i] + 4; }
         int x = mid - all / 2; for (int i = 0; i < n; i++)
         {
-            var w = ways[i]; bool next = (w.Road, w.Forward) == (P.Riding.Next.Road, P.Riding.Next.Forward); Box(x, y, wide[i], 32); if (next) C.Edge(x, y, wide[i], 32, Tint.Yellow); D.Middle(D.Small, i == 0 ? "< Left" : i == ways.Length - 1 ? "Right >" : "Ahead", x, y + 4, wide[i], Tint.Orange); D.Middle(D.Plain, P.Riding.Sign(w), x, y + 16, wide[i], next ? Tint.Yellow : Tint.White); x += wide[i] + 4;
+            var w = ways[i]; bool next = (w.Road, w.Forward) == (P.Riding.Next.Road, P.Riding.Next.Forward); bool over = D.Over(x, y, wide[i], 32); Box(x, y, wide[i], 32); if (next) { if (P.Riding.Picked) C.Fill(x + 2, y + 2, wide[i] - 4, 28, 0x8A6A10, 150); C.Edge(x, y, wide[i], 32, Tint.Yellow); } else if (over) C.Edge(x, y, wide[i], 32, 0xC8B890);
+            D.Cover(x, y, wide[i], 32); D.Place(x, y, wide[i], 32, new Option("Take", P.Riding.Sign(w), () => P.Riding.Pick(w))); D.Middle(D.Small, w.Angle < -130 ? "< Sharp left" : w.Angle < -28 ? "< Left" : w.Angle > 130 ? "Sharp right >" : w.Angle > 28 ? "Right >" : "Ahead", x, y + 4, wide[i], Tint.Orange); D.Middle(D.Plain, P.Riding.Sign(w), x, y + 16, wide[i], next ? Tint.Yellow : Tint.White); x += wide[i] + 4;
         }
     }
 }
