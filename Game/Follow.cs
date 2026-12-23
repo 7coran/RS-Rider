@@ -44,7 +44,10 @@ sealed class Follow(Play play, Ground land, bool town, Old.Wants wants)
         // the plan knows no lag, so what the spring here is late by is read further on; it only has to soften plans that changed
         float want = Planned(on + pace * Turning), off = Between(_yaw, want), most = MathF.Max(1.5f, MathF.Abs(off)); float was = _yaw, more = MathF.Min(most, MathF.Abs(_yawPace) + 8 * dt); Settle(ref _yaw, ref _yawPace, _yaw + off, Turning);
         if (!_cut && MathF.Abs(_yawPace) > more) { _yawPace = Math.Clamp(_yawPace, -more, more); _yaw = was + _yawPace * dt; }
-        Settle(ref _lead, ref _leadPace, Math.Clamp(Between(want, Chord(on + 4 + pace * 0.3f)) * 0.3f, -0.12f, 0.12f), 0.35f);
+        // into the bend, and a little towards the road that a hand has chosen, long before it is there
+        float lead = Math.Clamp(Between(want, Chord(on + 4 + pace * 0.3f)) * 0.3f, -0.12f, 0.12f);
+        if (r.Picked) { var road = play.Roads.All[r.Next.Road]; var there = road.Where(r.Next.Forward ? MathF.Min(6, road.Length) : MathF.Max(0, road.Length - 6)).At - r.At; if (there.X * there.X + there.Z * there.Z > 4) lead = Math.Clamp(Between(want, MathF.Atan2(there.X, there.Z)) * 0.5f, -0.2f, 0.2f); }
+        Settle(ref _lead, ref _leadPace, lead, 0.35f);
         float side = Math.Clamp(_side, 0, 1); side = side * side * (3 - 2 * side); float straight = _yaw + side * Between(_yaw, Work(r));
         float usual = g.Fight != null ? 6 : g.Doing == Doing.Hunted ? 6.6f : 5.5f + sway * (Math.Clamp(_slow, 0, 13) * 0.15f - 0.8f) + _pull; usual = (usual + Math.Clamp(surge * 0.3f, -0.5f, 0.9f) + Math.Clamp(_slope, -0.12f, 0.15f) * 4) * _from.X / Eyes[0].X;
         Round(r, straight, usual, speed, works); Settle(ref _round, ref _roundPace, _roundTo, 0.7f); float heading = straight + _round; var way = Way(heading);

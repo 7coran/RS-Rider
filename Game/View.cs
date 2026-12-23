@@ -226,8 +226,8 @@ sealed class View
             folk.Rides(Fighting(stands, false), at, yaw, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -lean * 0.45f));
             return;
         }
-        // the road a second ahead is where the eyes go
-        bool works = p.Game.Work != null; var (_, soon) = Along(r, 4 + p.Speed * Play.Pace * 0.8f); float looks = works ? 0 : MathF.IEEERemainder(MathF.Atan2(soon.X, soon.Z) - yaw, MathF.Tau);
+        // the road a second ahead is where the eyes go, or the one that was chosen
+        bool works = p.Game.Work != null; float far = 4 + p.Speed * Play.Pace * 0.8f; if (r.Picked) far = Math.Clamp(r.ToNext + 4, far, 30); var (_, soon) = Along(r, far); float looks = works ? 0 : MathF.IEEERemainder(MathF.Atan2(soon.X, soon.Z) - yaw, MathF.Tau);
         var now = new Saddle.Ridden(p.Turned, p.Now.Effort, works ? 0 : p.Speed, lean, works ? 0 : r.Bend, looks, r.Slope + p.Routes.Hill, Track.Under(p.Roads, r.At) == global::Rider.Bike.Surface.Dirt ? 1 : 0.5f);
         var (high, low) = _saddle.Wheels(_land, r.At, ahead, now, dt); _saddle.Step(now, dt); (at, var tilt) = _saddle.Stands(at, high, low);
         _bike!.Put(Pose.Turned(Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw) * tilt, at), _saddle.Turn, p.Wheel, p.Hero, null, _saddle.Seat.Steer);

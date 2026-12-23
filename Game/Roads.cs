@@ -318,7 +318,12 @@ public sealed class Riding
     public void Put(int road, bool forward, float along) { (Road, Forward) = (road, forward); Along = forward ? along : _roads.All[road].Length - along; (Across, _picked, _held, _spent, _first, _came) = (0, null, 0, _side, true, null); Move(0, 0, 0.05f); }
     /// <summary>Turned round just behind a corner that was missed: there is no time to choose at it once more, so it is taken towards the goal.</summary>
     bool _back;
-    public void Around() { _came = null; Forward = !Forward; _back = (Forward ? _roads.All[Road].Length - Along : Along) < 20; Across = -Across; _sway = -_sway; (_picked, _held, _spent) = (null, 0, _side); }
+    /// <summary>How far the bike is turned round on the spot already, -1 to 1, to the side of the sign. It only shows: <see cref="Around"/> does it.</summary>
+    public float Rounds { set => _line.Rounds = value; }
+    /// <summary>Back the way one came, in a bow over to the other side of the road.</summary>
+    public void Around() { _came = null; Forward = !Forward; _back = (Forward ? _roads.All[Road].Length - Along : Along) < 20; (_picked, _held, _spent) = (null, 0, _side); }
+
+    Turn Led(Turn[] ways) => Planned is { } plan && Array.FindIndex(ways, w => Same(w, plan)) is >= 0 and var there ? ways[there] : Best is { } best && (!Own || _back) ? best : Drift is { } free && Array.FindIndex(ways, w => Same(w, free)) is >= 0 and var on ? ways[on] : ways.MinBy(w => MathF.Abs(w.Angle));
 
     /// <param name="steer">-1 to 1.</param><param name="busy">What the hand does while it answers a question, goes through a window or gets out of the way of a blow: it chooses no road then.</param>
     public void Move(float metres, float steer, float dt, float? busy = null)
@@ -329,7 +334,7 @@ public sealed class Riding
         _pace += (metres / MathF.Max(dt, 1e-3f) - _pace) * (1 - MathF.Exp(-dt * 3)); Within = Planned == null ? Math.Clamp(_pace * Ahead1, 45, 85) : Math.Clamp(_pace * 3.2f, Choosing, Choosing1);
         Best = Goal == null || Planned != null ? null : ways.MinBy(Left);
         // straight on or towards the goal, unless a hand says otherwise
-        var led = Planned is { } plan && Array.FindIndex(ways, w => Same(w, plan)) is >= 0 and var there ? ways[there] : Best is { } best && (!Own || _back) ? best : Drift is { } free && Array.FindIndex(ways, w => Same(w, free)) is >= 0 and var on ? ways[on] : ways.MinBy(w => MathF.Abs(w.Angle));
+        var led = Led(ways);
         if (_picked is { } old && !ways.Any(w => Same(w, old))) _picked = null;
         Choose(ways, led, busy ?? steer, dt, busy != null); Next = _picked ?? led;
         Along += Forward ? metres : -metres;
@@ -342,7 +347,7 @@ public sealed class Riding
             road = _roads.All[Road];
             Along = Forward ? over : road.Length - over;
             // a hand still held over from this corner doesn't mean the next one too
-            (_picked, _held, _spent, NoRoad, _back) = (null, 0, _side, 0, false);
+            (_picked, _held, _spent, NoRoad, _back) = (null, 0, _side, 0, false); var on = Ways(); Best = Goal == null || Planned != null ? null : on.MinBy(Left); Next = Led(on);
         }
         var (left, right) = road.Room(Along); if (!Forward) (left, right) = (right, left);
         // a key is all or nothing, a bike isn't: it comes over softly and stops softly
@@ -350,7 +355,7 @@ public sealed class Riding
         Across = Math.Clamp(Across + _sway * dt, -left, right);
         if (MathF.Abs(steer) < 0.1f) Across += (MathF.Min(Mine, right) - Across) * dt * 0.25f;
         if (_first || metres == 0 && dt > 0.04f) _line.Forget();
-        _line.Step(new(Road, Forward), new(Next.Road, Next.Forward), Forward ? Along : road.Length - Along, Across, metres, dt);
+        _line.Step(new(Road, Forward), new(Next.Road, Next.Forward), Forward ? Along : road.Length - Along, Across, steer, metres, dt);
         // it follows a little late, so it looks as much ahead
         if (_first) (Slope, _slopes) = (Rise(0), 0); else Course.Settle(ref Slope, ref _slopes, Rise(dt > 1e-5f ? metres / dt * 0.3f : 0), 0.3f, dt); _first = false;
         (At, _yaw, Lean) = (_line.At, _line.Yaw, _line.Lean); Ahead = new(MathF.Sin(_yaw), 0, MathF.Cos(_yaw));
