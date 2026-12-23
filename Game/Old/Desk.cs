@@ -46,7 +46,7 @@ public sealed class Desk
     /// <summary>Steps that no picture has taken yet: on a slow computer several can come between two.</summary>
     public bool Behind => _steps.Count > 0 || _take;
     public void Take() => _take = true;
-    public void Forget() { _walker = new(-1); }
+    public void Forget() { _walker = new(-1); _cells.Clear(); }
     /// <summary>Whoever walks goes on from here.</summary>
     public void Stand(int x, int y) => _walker = new(x, y);
     /// <summary>Whoever starts to walk starts here, at the place painted next.</summary>
@@ -61,7 +61,9 @@ public sealed class Desk
             if (_cells.Count > 0)
             {
                 Vector2 Mid((int X, int Y, int W, int H) c) => new(c.X + c.W / 2, c.Y + c.H / 2);
-                int at = _cells.FindIndex(c => _walker.X >= c.X && _walker.X < c.X + c.W && _walker.Y >= c.Y && _walker.Y < c.Y + c.H); if (at < 0) at = Math.Min(_first, _cells.Count - 1);
+                int at = _cells.FindIndex(c => _walker.X >= c.X && _walker.X < c.X + c.W && _walker.Y >= c.Y && _walker.Y < c.Y + c.H);
+                // nobody walks yet; or the page has moved a little, and the walker goes along with it
+                if (at < 0) at = _walker.X < 0 ? Math.Min(_first, _cells.Count - 1) : Enumerable.Range(0, _cells.Count).MinBy(i => Vector2.DistanceSquared(Mid(_cells[i]), _walker));
                 foreach (var s in _steps)
                 {
                     if (s.X != 0) at = (at + s.X + _cells.Count) % _cells.Count;
@@ -69,9 +71,11 @@ public sealed class Desk
                 }
                 _walker = Mid(_cells[at]);
             }
-            (X, Y) = ((int)_walker.X, (int)_walker.Y); Hand.Pressed = Hand.Released = _take; Hand.Down = Hand.Right = false;
+            (X, Y) = ((int)_walker.X, (int)_walker.Y); Hand.Pressed = Hand.Released = _take && _cells.Count > 0; Hand.Down = Hand.Right = false;
         }
-        _steps.Clear(); (_take, _first) = (false, 0); _cells.Clear(); _now.Clear();
+        // a page that wasn't painted yet has no places: what was pressed waits for them
+        if (!Walks || _cells.Count > 0) { _steps.Clear(); _take = false; }
+        _first = 0; _cells.Clear(); _now.Clear();
         if (_menu != null)
         {
             // it goes when the mouse goes
