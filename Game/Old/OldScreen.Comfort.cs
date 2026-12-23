@@ -20,7 +20,7 @@ sealed partial class OldScreen
     /// <summary>The coach's words, in a box of their own under the push bar; what cannot wait is larger. Says where it ends.</summary>
     int CoachSays(int mid, int y)
     {
-        if (!_wants.CoachWrites || Coach?.Shown is not var (says, urgent) || P.Menu.Shown) return y; int big = urgent ? 2 : 1, w = D.Bold.Wide(says) * big + 24, h = urgent ? 36 : 22;
+        if (!_wants.CoachWrites && Coach?.Voiceless != true || Coach?.Shown is not var (says, urgent) || P.Menu.Shown) return y; int big = urgent ? 2 : 1, w = D.Bold.Wide(says) * big + 24, h = urgent ? 36 : 22;
         Box(mid - w / 2, y + 4, w, h); D.Middle(D.Bold, says, mid - w / 2, y + 9, w, urgent ? Tint.Yellow : Tint.White, true, big); return y + h + 4;
     }
 }

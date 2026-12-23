@@ -61,6 +61,8 @@ public sealed class Coach
     /// <summary>The words of a file and about how many seconds they take.</summary>
     public (string Says, float Long) Told(string file) => _files.TryGetValue(file, out var t) ? (t.Says, t.Long) : ("", 0);
     /// <summary>What is being said, for a second longer than it is heard, and whether it cannot wait. Nothing otherwise.</summary>
+    /// <summary>Nobody has recorded the lines: then they are written, whatever the rider set.</summary>
+    public bool Voiceless { get; } = Directory.GetFiles(Path.Combine(Start.Content, "sound"), "CoachHard1.*", SearchOption.AllDirectories).Length == 0;
     public (string Says, bool Urgent)? Shown => _how != Talks.Off && _t < _until + 0.7 && _says != "" ? (_says, _urgent) : null;
     string _says = ""; bool _urgent;
 

@@ -10,7 +10,7 @@ static class FilmOptions
         string dir = args[1]; Directory.CreateDirectory(dir); var legs = new SimRider("0.6 at 0"); var radio = new SimRadio(new SimTrainer(SimKind.Kickr, "sim:1", legs) { Rolls = 75, Ratio = 2.27f });
         using var gpu = new Sapien.Engine.Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0); var play = Start.Game([.. args, "-ftp", "200"], null, null, null, null, radio);
         var begin = new Begin(play.Bike, null, new KeyLegs(), Mode.Bike); begin.Show(); var wants = Old.Asked.Wants(args); var view = new View(gpu, play, 0, null, begin, wants); var screen = view.Screen; screen.Reports = () => "RS Rider report.zip"; double t = 0; var wrong = new List<string>();
-        void Wait(int frames) { for (int i = 0; i < frames; i++) { t += 0.05; radio.Step(t); play.Bike.Pump(t); begin.Step(0.05f); view.Frame(0.05f, null); } }
+        void Wait(int frames) { for (int i = 0; i < frames; i++) { t += 0.05; radio.Step(t); play.Bike.Pump(t); begin.Step(0.05f); if (frames <= 40 || i % 10 == 0 || i > frames - 6) view.Frame(0.05f, null); } }
         void Picture(string name) { Wait(3); Rides.Save(Path.Combine(dir, name + ".png"), view.Picture()); Console.WriteLine(name); }
         void Press(params Bike.Press[] all) { foreach (var p in all) { if (!screen.PressFirst(p)) wrong.Add($"{p} went to the first page"); Wait(2); } }
         void Must(bool so, string what) { if (!so) wrong.Add(what); }
