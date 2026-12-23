@@ -27,7 +27,7 @@ public sealed class BlueRadio : IRadio
         {
             try
             {
-                var services = a.Advertisement.ServiceUuids; var ours = false;
+                var services = a.Advertisement.ServiceUuids; var ours = Tongues.AllTongues.Named(a.Advertisement.LocalName);
                 foreach (var s in services) if (Array.IndexOf(Ids.Wanted, s) >= 0) ours = true;
                 // the name comes in an answer of its own, without services: only of interest for what already showed one of ours
                 if (ours) wanted[a.BluetoothAddress] = true; else if (!wanted.ContainsKey(a.BluetoothAddress)) return;
