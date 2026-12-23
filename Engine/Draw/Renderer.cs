@@ -910,8 +910,9 @@ sealed unsafe class Renderer
         Finish();
         _g.Fresh[name] = code;
         if (name == "resolve.comp") for (int i = 0; i < _resolve.Length; i++) _resolve[i] = Compute(name, (uint)i | _kinds);
-        else if (Fine?.Has(name[..^5]) == true) Fine.Load(name[..^5]);
+        else if (Fine != null && (Fine.Has(name[..^5]) || Fine.Has(name[..^5] + " ahead"))) Fine.Load(name[..^5]);
         else if (_steps.ContainsKey(name[..^5])) _steps[name[..^5]] = Compute(name, 0);
+        else throw new ArgumentException($"No step is called {name}");
     }
 
     /// <summary>Sends one frame off, and returns the timing of the frame that had to be finished first, if there was one.</summary>

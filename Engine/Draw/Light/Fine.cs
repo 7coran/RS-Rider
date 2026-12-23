@@ -200,7 +200,7 @@ sealed unsafe class Fine
 
     public bool Has(string step) => _steps.ContainsKey(step);
 
-    public void Load(string name) { Load(name, name, _kinds); if ((name is "surface" or "light") && _sendsRays) Load(name, name + " with rays", _kinds | 1024); if ((name is "light" or "fog") && HasAhead) Load(name, name + " ahead", _kinds | 2048); }
+    public void Load(string name) { if (_steps.ContainsKey(name)) Load(name, name, _kinds); if ((name is "surface" or "light") && _sendsRays) Load(name, name + " with rays", _kinds | 1024); if ((name is "light" or "fog") && HasAhead) Load(name, name + " ahead", _kinds | 2048); }
 
     void Load(string name, string step, uint kinds)
     {
@@ -438,7 +438,7 @@ sealed unsafe class Fine
         Stamp();
         if ((options & Fog) != 0) { Run(ahead ? "fog ahead" : "fog", 0, (FogX + 7) / 8, (FogY + 7) / 8, slower); Run(ahead ? "fog ahead" : "fog", 1, (FogX + 7) / 8, (FogY + 7) / 8); }
         Stamp();
-        Run(ahead ? "light ahead" : _f.SureSun != 0 || Flashes ? "light with rays" : "light", 0, W8, H8);
+        Run(ahead ? "light ahead" : _f.SureSun != 0 || Flashes ? "light with rays" : "light", 0, (W + 15) / 16, (H + 15) / 16);
         if ((options & Fog) != 0 && many.Handle != 0)
         {
             _vk.CmdBindPipeline(c, PipelineBindPoint.Compute, _steps["smoke"]);

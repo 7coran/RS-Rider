@@ -5,7 +5,7 @@
 #include "corners.glsl"
 #include "looks/light.glsl"
 // Puts all light together for each pixel: sun, lamps, bounced light, mirrors, windows and the air in between.
-layout(local_size_x = 8, local_size_y = 8) in;
+layout(local_size_x = 16, local_size_y = 16) in;
 layout(set = 0, binding = 11, rgba16f) uniform writeonly image2D light;
 
 // the sun's edge of shadow, softer the farther away the thing that throws it (Fernando 2005)
@@ -88,9 +88,87 @@ vec3 GlowOf(uint id, vec2 uvp)
     return glow * textureGrad(maps[nonuniformEXT(PictureOf(m.glowMap))], u, uvs * wx - u, uvs * wy - u).rgb;
 }
 
+// ---- calm places: four pixels in a square that show one flat thing ask the sun and the light worked out ahead once, a different one of them in every frame. What is asked is lined up first,
+// so that the card's lanes work side by side and none waits for its neighbours (after Hable's shading of visibility buffers in lists)
+const uint NOTHING = 0, CALM = 1, ROUGH_ = 2;
+shared vec4 seenAt[256]; shared uint asked, listed_[256], state[256], sunOf[256]; shared uvec4 aheadOf[256]; shared uvec2 aheadToo[256];
+uint Spot(uvec2 at) { return at.y * 16 + at.x; }
+void List(uint which) { listed_[atomicAdd(asked, 1)] = which; }
+
+// whether and how much the sun reaches a pixel; one place asks the sun's map for all of them: written out for each, the program would be four times as long
+float SunAt(ivec2 p, bool forFour)
+{
+    vec4 matter = texelFetch(sheet[S_MATTER], p, 0), facing = texelFetch(sheet[S_FACING], p, 0); uint kind = uint(matter.z * 255 + 0.5);
+    vec3 n = UnOcta(facing.xy), face = UnOcta(facing.zw), at = g.now.eye + PixelRay((vec2(p) + 0.5) / vec2(f.size)) * FarAt(p);
+    bool own = (KINDS & 128) != 0 && matter.w > 0.5 && kind < TOWN, land = (KINDS & 64) != 0 && kind == K_GROUND; float nl = dot(n, f.sun), turned = land ? nl : dot(face, f.sun);
+    bool faces = (nl > 0 || forFour) && turned > 0, leaf = (KINDS & 16) != 0 && kind == LEAVES && nl < 0;       // the four may have bumps that face away each by itself
+    // whether the sun reaches the player is asked over their head
+    return faces || leaf ? SunLight(own ? g.now.eye + vec3(0, 0.6, 0) : at, n, leaf && dot(face, f.sun) <= 0 ? -face : land ? n : face, p) : 0;
+}
+
+void Ask(ivec2 corner, uint me)
+{
+    ivec2 p = corner + ivec2(me & 15, me >> 4);
+    // what each pixel shows
+    if (me == 0) asked = 0;
+    bool there = all(lessThan(p, ivec2(f.size))) && texelFetch(hardIds, p, 0).x != NONE;
+    if (there)
+    {
+        vec4 matter = texelFetch(sheet[S_MATTER], p, 0); vec2 facing = texelFetch(sheet[S_FACING], p, 0).zw; uint kind = uint(matter.z * 255 + 0.5);
+        there = kind != M_BARE && kind != M_FLAME && kind != M_GLASS;
+        // leaves and what hangs before the eye are never calm
+        seenAt[me] = vec4(FarAt(p), facing, there ? (kind == K_FOLIAGE || kind >= TOWN || (KINDS & 128) != 0 && matter.w > 0.5 ? -1 : float(kind)) : -2);
+    }
+    else seenAt[me] = vec4(0, 0, 0, -2);
+    barrier();
+    uvec2 at = uvec2(me & 15, me >> 4), first = at & ~1u, turn = uvec2(g.frame & 1, (g.frame >> 1 ^ g.frame) & 1); uint lead = Spot(first + turn);
+    vec4 a = seenAt[Spot(first)], b_ = seenAt[Spot(first + uvec2(1, 0))], c = seenAt[Spot(first + uvec2(0, 1))], d = seenAt[Spot(first + 1)];
+    // one flat thing: it faces one way, and one over the distance runs straight across it
+    vec4 near = 1 / max(vec4(a.x, b_.x, c.x, d.x), 1e-6);
+    bool calm = a.w >= 0 && a.w == b_.w && a.w == c.w && a.w == d.w && max(max(distance(a.yz, b_.yz), distance(a.yz, c.yz)), distance(a.yz, d.yz)) < 0.02
+        && abs(near.x + near.w - near.y - near.z) < 0.002 * near.x && max(max(abs(near.x - near.y), abs(near.x - near.z)), abs(near.x - near.w)) < 0.03 * near.x;
+    state[me] = seenAt[me].w == -2 ? NOTHING : calm ? CALM : ROUGH_;
+    if (state[me] == ROUGH_ || calm && me == lead) List(me);
+    for (uint round_ = 0; round_ < 2; round_++)
+    {
+        barrier();
+        if (me < asked)
+        {
+            uint which = listed_[me]; ivec2 q = corner + ivec2(which & 15, which >> 4);
+            sunOf[which] = floatBitsToUint(SunAt(q, state[which] == CALM));
+            if (AHEAD && round_ == 0)
+            {
+                AheadAt(g.now.eye + PixelRay((vec2(q) + 0.5) / vec2(f.size)) * FarAt(q), UnOcta(texelFetch(sheet[S_FACING], q, 0).zw));
+                aheadOf[which] = uvec4(packHalf2x16(aheadAll.rg), packHalf2x16(vec2(aheadAll.b, aheadR.x)), packHalf2x16(aheadR.yz), packHalf2x16(aheadG.xy)); aheadToo[which] = uvec2(packHalf2x16(vec2(aheadG.z, aheadB.x)), packHalf2x16(aheadB.yz));
+            }
+        }
+        barrier();
+        if (round_ == 1) break;
+        if (me == 0) asked = 0;
+        barrier();
+        // at the edge of a shadow each of the four asks for itself: where the one that asked is half lit, or the next four over in any direction see another sun (thin shadows slip between two that ask)
+        if (state[me] == CALM && me != lead)
+        {
+            uint sun = sunOf[lead]; bool edge = sun != 0 && sun != floatBitsToUint(1.0);
+            for (int k = 0; k < 9 && !edge; k++)
+            {
+                ivec2 to = ivec2(first) + ivec2(k % 3 - 1, k / 3 - 1) * 2; if (k == 4 || any(lessThan(to, ivec2(0))) || any(greaterThan(to, ivec2(14)))) continue;
+                uint other = Spot(uvec2(to) + turn); edge = state[other] == CALM && sunOf[other] != sun;       // whoever asked first stays calm, so nobody writes here meanwhile
+            }
+            if (edge) { state[me] = ROUGH_; List(me); } else sunOf[me] = sun;
+        }
+    }
+    if (AHEAD)
+    {
+        uint from = calm ? lead : me; uvec4 k = aheadOf[from]; uvec2 l = aheadToo[from]; vec2 q[6] = vec2[6](unpackHalf2x16(k.x), unpackHalf2x16(k.y), unpackHalf2x16(k.z), unpackHalf2x16(k.w), unpackHalf2x16(l.x), unpackHalf2x16(l.y));
+        aheadAll = vec3(q[0], q[1].x); aheadR = vec3(q[1].y, q[2]); aheadG = vec3(q[3], q[4].x); aheadB = vec3(q[4].y, q[5]);
+    }
+}
+
 void main()
 {
-    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy); uint me = gl_LocalInvocationIndex;
+    Ask(p - ivec2(me & 15, me >> 4), me); float sunHere = uintBitsToFloat(sunOf[me]);
     if (any(greaterThanEqual(p, ivec2(f.size)))) return;
     vec2 uvp = (vec2(p) + 0.5) / vec2(f.size);
     vec3 ray = PixelRay(uvp), way = normalize(ray), v = -way, colour; float shot = 0;       // how much of this light is of lamps that come and go
@@ -124,7 +202,7 @@ void main()
             open = min(open, corner);
             float under = (g.options & OPT_BODIES) != 0 && !own ? 1 - FromHalf(sheet[S_UNDER], p) : 1;      // what bodies keep off
             if (Styled() || AHEAD) under *= under;       // painters plant things more firmly than the sun does
-            vec4 y = vec4(0); vec2 c = vec2(0); vec4 m = vec4(0); if (AHEAD) AheadAt(at, face); else Together(p, z, face, y, c, m);
+            vec4 y = vec4(0); vec2 c = vec2(0); vec4 m = vec4(0); if (!AHEAD) Together(p, z, face, y, c, m);
             // the light on this facing, from the light on the flat triangle and the side it mostly comes from
             vec3 lean = y.xyz - face * dot(face, y.xyz);
             float l = clamp(y.w + 8.0 / 3 * dot(lean, n), y.w * 0.15, y.w * 2.2);
@@ -167,13 +245,10 @@ void main()
                 float wrap = kind == K_FOLIAGE ? clamp(-nl, 0, 1) * 0.6 + 0.25 * pow(max(dot(way, f.sun), 0), 4) : clamp((nl + 0.4) / 1.96, 0, 1) - max(nl, 0) * 0.5;
                 if (wrap > 0) colour += f.sunColour * Between(at) * thin * wrap * SunLight(at + f.sun * (kind == K_FOLIAGE ? 0.05 : 0.02), f.sun, f.sun, p);
             }
-            // one place asks the sun's map for all of them: written out for each, the program would be four times as long
             // The land has large triangles: under a low sun each would go dark by itself, in its own shadow. So it throws none (Stream.cs) and is lit as the rounded hill it stands for.
             bool land = (KINDS & 64) != 0 && kind == K_GROUND; float turned = land ? nl : dot(face, f.sun);
             bool faces = nl > 0 && turned > 0, leaf = (KINDS & 16) != 0 && kind == LEAVES && nl < 0;
-            float sun = 0;
-            // whether the sun reaches the player is asked over their head
-            if (faces || leaf) sun = SunLight(own ? g.now.eye + vec3(0, 0.6, 0) : at, n, leaf && dot(face, f.sun) <= 0 ? -face : land ? n : face, p);
+            float sun = faces || leaf ? sunHere : 0;
             if (faces)
             {
                 float lit = own && sun > 0 ? sun * OwnSun(OwnTrue(f.now, ray * z), face, Even(p, g.frame)) : sun;
