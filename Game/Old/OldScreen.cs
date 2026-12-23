@@ -8,7 +8,8 @@ namespace Rider.Game.Old;
 /// <summary>What the rider set in the settings tab. Kept with the person, not with the character.</summary>
 public sealed class Wants
 {
-    public float Volume { get; set; } = 1; /// <summary>How hard the whole game is.</summary>
+    public float Volume { get; set; } = 1; /// <summary>And of that, how much each kind of sound gets.</summary>
+    public float CityLoud { get; set; } = 1; public float BikeLoud { get; set; } = 1; public float DeedsLoud { get; set; } = 1; public float WarnLoud { get; set; } = 1; /// <summary>How hard the whole game is.</summary>
     public Difficulty Level { get; set; } = Difficulty.Elite; public bool EatsAlone { get; set; } = true; public bool BanksAlone { get; set; } = true; public bool Sorts { get; set; } = true; /// <summary>The world shows through the chatbox and through the side panel.</summary>
     public bool SeeChat { get; set; } = true; public bool SeePanel { get; set; } = true;
     /// <summary>How large the interface is: 0 small, 1 as meant, 2 large.</summary>
@@ -26,7 +27,7 @@ public sealed class Wants
 
 /// <summary>The tabs of the side panel, thirteen in a row; Logout hides behind the cross beside the minimap.</summary>
 public enum Tab { Combat, Skills, Quests, Inventory, Worn, Prayer, Magic, Company, People, Rider, Logout, Settings, Emotes, Workouts }
-public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, Prices, Routes, Bounties, Map, Workout, Times, Trip, Lamp, Trainer, Loot }
+public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, Prices, Routes, Bounties, Map, Workout, Times, Trip, Lamp, Trainer, Loot, Options }
 
 /// <summary>
 /// The whole interface over the ride, built and working as Old School RuneScape's today, in its "Resizable, modern" shape: one row of tabs at the bottom right with
@@ -85,8 +86,10 @@ sealed partial class OldScreen
             case Bike.Press.Up: D.Step(0, -1); break;
             case Bike.Press.Down or Bike.Press.UTurn: D.Step(0, 1); break;
             case Bike.Press.Ok: D.Take(); break;
+            case Bike.Press.Map when Pane == Pane.Options: _all = (_all + 1) % s_all.Length; D.Forget(); break;
+            case Bike.Press.Map when OverFirst: break;
             case Bike.Press.Map: Pane = Pane.None; Open(s_row[(Array.IndexOf(s_row, Tab) + 1) % s_row.Length]); break;
-            case Bike.Press.Back: if (Pane == Pane.None) return false; Pane = Pane.None; D.Forget(); break;
+            case Bike.Press.Back: if (Pane == Pane.None) return false; Shut(); break;
             default: return false;
         }
         _painted = -1; return true;
@@ -94,7 +97,7 @@ sealed partial class OldScreen
     /// <summary>One window straight away, for a picture of it.</summary>
     public void Show(Pane pane, string? which)
     {
-        _scroll = 0; if (pane == Pane.Routes) P.Menu.Open(); if (pane == Pane.Guide && which != null) _skill = Enum.Parse<Skill>(which, true); if (pane == Pane.Journal) _quest = which ?? G.Journal.Running.Select(r => r.Item1.Id).FirstOrDefault(""); if (pane == Pane.Diary) _chapter = which ?? G.Diaries!.All[0].Id; if (pane == Pane.Shop && which != null) _shopTab = int.Parse(which); if (pane == Pane.Workout) _workout = 6; if (pane == Pane.Loot && which != null) _foe = which; if (pane == Pane.Lamp) _lamp = Math.Max(0, Array.FindIndex(H.Lamps, n => n > 0));
+        _scroll = 0; if (pane == Pane.Routes) P.Menu.Open(); if (pane == Pane.Guide && which != null) _skill = Enum.Parse<Skill>(which, true); if (pane == Pane.Journal) _quest = which ?? G.Journal.Running.Select(r => r.Item1.Id).FirstOrDefault(""); if (pane == Pane.Diary) _chapter = which ?? G.Diaries!.All[0].Id; if (pane == Pane.Shop && which != null) _shopTab = int.Parse(which); if (pane == Pane.Workout) _workout = 6; if (pane == Pane.Loot && which != null) _foe = which; if (pane == Pane.Options) _all = int.Parse(which ?? "0"); if (pane == Pane.Lamp) _lamp = Math.Max(0, Array.FindIndex(H.Lamps, n => n > 0));
         (Pane, _posed) = (pane, true);
     }
     bool _posed;
@@ -107,16 +110,16 @@ sealed partial class OldScreen
     /// <returns>False when there was nothing left to shut.</returns>
     public bool Escape()
     {
-        if (D.MenuOpen) D.Dismiss(); else if (_spell != null) _spell = null; else if (P.Menu.Shown) P.Menu.Close(); else if (Pane != Pane.None) Pane = Pane.None; else if (P.Sheet) P.Sheet = false; else if (Tab != Tab.Inventory && !_away) Open(Tab.Inventory); else return false;
+        if (D.MenuOpen) D.Dismiss(); else if (_spell != null) _spell = null; else if (P.Menu.Shown) P.Menu.Close(); else if (Pane != Pane.None) Shut(); else if (P.Sheet) P.Sheet = false; else if (Tab != Tab.Inventory && !_away) Open(Tab.Inventory); else return false;
         return true;
     }
 
     public void Frame(in Eye eye, float dt, in Hand hand)
     {
-        Resize(); _eye = eye; _clock += dt; _hand = _hand.With(hand); bool first = First is { Open: true }; if (!first) { Learn(dt); Meet(dt); }
+        Resize(); if (hand.At != _hand.At) _walksFirst = false; _eye = eye; _clock += dt; _hand = _hand.With(hand); bool first = First is { Open: true }; if (!first) { Learn(dt); Meet(dt); }
         bool now = _hand.Pressed || _hand.Released || _hand.Right || _hand.Wheel != 0 || _hand.Down;
         if (_glass.Busy || _painted >= 0 && _clock - _painted < 1 / 50.0 && !now) return;
-        _painted = _clock; if (first) FirstPage(First!); else Paint(); _hand = new() { At = _hand.At, Down = _hand.Down }; _glass.Changed();
+        _painted = _clock; if (OverFirst) PaintOverFirst(); else if (first) FirstPage(First!); else Paint(); _hand = new() { At = _hand.At, Down = _hand.Down }; _glass.Changed();
     }
 
     void Paint()

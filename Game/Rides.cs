@@ -207,7 +207,7 @@ static class Rides
         using var noise = new Noise(play, Path.Combine(Start.Content, "sound")); if (!args.Contains("-silent")) noise.Open();
         void Remember() => (person with { Wants = wants, Kilograms = play.Bike.Rider.Kilograms, Ftp = play.Bike.Rider.Ftp, Mode = begin.At, Bike = play.Bike.Settings }).Save(self);
         void Leave() { play.Training.End(); play.Keep(); Remember(); foot.StopLean(); begin.Show(); }
-        bool asked = wants.Whole; void Want() { noise.Volume(wants.Volume); if (wants.Whole != asked) window.Full = asked = wants.Whole; (play.Game.Grade, play.Game.EatsAlone, play.BanksAlone) = (Grade.Of(wants.Level), wants.EatsAlone, wants.BanksAlone); }
+        bool asked = wants.Whole; void Want() { noise.Volume(wants); if (wants.Whole != asked) window.Full = asked = wants.Whole; (play.Game.Grade, play.Game.EatsAlone, play.BanksAlone) = (Grade.Of(wants.Level), wants.EatsAlone, wants.BanksAlone); }
         Want(); screen.Changed = () => { Want(); Remember(); }; screen.Leaves = Leave; screen.Reports = () => Report.Save(play.Bike); (screen.Leans, screen.Lean) = (() => foot.Leans, foot.ToggleLean);
         var clock = Stopwatch.StartNew(); double was = 0, told = 0; int drawn = 0;
         var fit = new Fit(wants, $"{gpu.Name} {Renderer.Width}x{Renderer.Height}", Start.Option(args, "-drawn") != null || Nvidia.Dlss);
@@ -224,7 +224,7 @@ static class Rides
             if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_L)) foot.ToggleLean();
             bool asks = foot.Asks;
             if (asks && Hit(SDL_Scancode.SDL_SCANCODE_RETURN)) foot.Yes(false); else if (foot.Now == OnFoot.Page.Ask && Hit(SDL_Scancode.SDL_SCANCODE_M)) foot.Yes(true);
-            if (Hit(SDL_Scancode.SDL_SCANCODE_ESCAPE)) { if (foot.Now != OnFoot.Page.None) foot.Leave(); else if (begin.Open) break; else if (!screen.Escape()) Leave(); }
+            if (Hit(SDL_Scancode.SDL_SCANCODE_ESCAPE)) { if (foot.Now != OnFoot.Page.None) foot.Leave(); else if (begin.Open) { if (!screen.ShutFirst()) break; } else if (!screen.Escape()) Leave(); }
             if (!begin.Open) foreach (var (key, tab) in s_tabs) if (Hit(key)) screen.Toggle(tab);
             view.Hand = view.Hand.With(new() { At = window.Point, Down = window.Fire, Pressed = window.FirePressed, Released = window.FireReleased, Right = window.AimPressed, Wheel = window.Wheel, Typed = window.Typed, Erase = window.Back }); window.Wheel = 0;
             (legs.More, legs.Less, legs.Sprint, legs.Coast) = (Down(SDL_Scancode.SDL_SCANCODE_W), Down(SDL_Scancode.SDL_SCANCODE_S), Down(SDL_Scancode.SDL_SCANCODE_SPACE), Down(SDL_Scancode.SDL_SCANCODE_C));
@@ -233,8 +233,9 @@ static class Rides
             play.Bike.Steer(right - left, Down(SDL_Scancode.SDL_SCANCODE_B) ? 1 : 0);
             if (begin.Open)
             {
-                if (Hit(SDL_Scancode.SDL_SCANCODE_LEFT) || Hit(SDL_Scancode.SDL_SCANCODE_A)) begin.Press(Press.Left); if (Hit(SDL_Scancode.SDL_SCANCODE_RIGHT) || Hit(SDL_Scancode.SDL_SCANCODE_D)) begin.Press(Press.Right);
-                foreach (var (key, press) in Keys) if (Hit(key)) begin.Press(press); while (play.Bike.TryPress(out var clicked)) begin.Press(clicked);
+                void Front(Press press) { if (!screen.PressFirst(press)) begin.Press(press); }
+                if (Hit(SDL_Scancode.SDL_SCANCODE_LEFT) || Hit(SDL_Scancode.SDL_SCANCODE_A)) Front(Press.Left); if (Hit(SDL_Scancode.SDL_SCANCODE_RIGHT) || Hit(SDL_Scancode.SDL_SCANCODE_D)) Front(Press.Right);
+                foreach (var (key, press) in Keys) if (Hit(key)) Front(press); while (play.Bike.TryPress(out var clicked)) Front(clicked);
             }
             else if (play.Choices.Length > 0 && s_numbers.Take(play.Choices.Length).ToList().FindIndex(Hit) is >= 0 and var chosen) play.Choose(chosen);
             else if (!asks) foreach (var (key, press) in Keys) if (Hit(key)) play.Bike.Press(press);

@@ -1,6 +1,6 @@
 RS Rider
 
-Double-click "RS Rider". It fills the screen; the wrench (F10) puts it in a window. Esc closes what is open, then goes to the first page, and from there out of the game.
+Double-click "RS Rider". It fills the screen; the wrench (F10), All options, Picture puts it in a window. Esc closes what is open, then goes to the first page, and from there out of the game.
 
 On the bike: turn the pedals once so the trainer wakes up. Its name appears, press Enter to say it is yours.
   Close Zwift and Wahoo's app first, they hold on to the trainer. Try it with a glass of water nearby and get off if anything feels wrong.
@@ -19,7 +19,7 @@ The first start looks for a few seconds at how fast your graphics card is. A slo
 If it is still slow: a smaller screen resolution in Windows helps most, then a newer graphics driver.
 It needs Windows 10 or 11, a graphics card from about 2016 or newer with its newest driver, and about 4 GB of free memory.
 
-If something goes wrong: "Save a report", at the bottom left of the first page or in the settings (the wrench, F10), puts one file on your desktop.
+If something goes wrong: "Save a report", at the bottom left of the first page or under the wrench (F10), All options, Help, puts one file on your desktop.
   Send it back with a word on what you saw. It holds what the game did, what your trainer said and what computer this is, not your name.
   After a crash the file is there by itself.
 
