@@ -8,7 +8,7 @@ namespace Rider.Game;
 /// -do rat: rides to the nearest spot of that name and begins there (a job, a foe, a talk); -skip 20: that many seconds pass unheard first, -skip there: until it begins; -effort 0.8; -still: nobody pedals;
 /// -tracks DIR: the folder with the music, and which piece begins where is told; -route ID: a named route or a race is begun;
 /// -foe ID (ID! is the superior one) or -job ID: begins it at once, wherever that is, with -level 50 and -style melee|ranged|magic; -lasts 9: the first big blow comes after 5 s and the foe falls after 9, or a piece is done then; -skip counts from its beginning;
-/// -by palace,church: rides there, one after the other; -foot; -say LINE@3,LINE@9: lines of the folder speech at these seconds; -coach LINE@5; -hour night: the places at that hour; -music, -world-sound, -bike, -deeds 0.5: loudness of each kind.
+/// -by palace,church: rides there, one after the other; -foot; -say LINE@3,LINE@9: lines of the folder speech at these seconds; -coach LINE@5, or LINE!@5 when it cannot wait; -coached Key or All: the coach as in the game; -hour night: the places at that hour; -music, -world-sound, -bike, -deeds 0.5: loudness of each kind.
 /// </summary>
 static class Listen
 {
@@ -19,6 +19,7 @@ static class Listen
         var feet = args.Contains("-foot") ? new RobotFeet(play.Bike) : null; if (args.Contains("-just")) play.JustRide();
         var wants = new Old.Wants(); wants.MusicLoud = Start.Number(args, "-music", wants.MusicLoud); wants.CityLoud = Start.Number(args, "-world-sound", 1); wants.BikeLoud = Start.Number(args, "-bike", 1); wants.DeedsLoud = Start.Number(args, "-deeds", 1);
         double heard = -1; var began = new List<string>(); using var noise = new Noise(play, Path.Combine(Start.Content, "sound"), Start.Option(args, "-tracks")) { Started = s => { if (heard >= 0) began.Add($"{heard,7:0.00} {s}"); } }; noise.OpenForFile(); noise.Volume(wants); if (Start.Option(args, "-hour") is { } hour) noise.At = Enum.Parse<Hour>(hour, true); Thread.Sleep(1500);        // everything is read by then
+        var coach = new Coach(Start.Content) { How = Enum.Parse<Talks>(Start.Option(args, "-coached") ?? "Off", true), Say = (line, urgent) => { if (heard >= 0) began.Add($"{heard,7:0.00} coach: {line}{(noise.Say(line, Talk.Coach, urgent) ? "" : ", not heard")}"); }, Quest = () => noise.SpeakingAs(Talk.Quest) || play.Said != null, Busy = () => noise.SpeakingAs(Talk.Coach) };
         var by = new Queue<string>((Start.Option(args, "-by") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries));
         void Lead()
         {
@@ -27,7 +28,7 @@ static class Listen
         }
         string? foe = Start.Option(args, "-foe"), job = Start.Option(args, "-job"); bool staged = foe != null || job != null; float lasts = Start.Number(args, "-lasts", 0);
         var robot = args.Contains("-route") ? new RouteRobot(play, legs, new("listen", 200, 75, 0.74f, 1, false), 4) : null;
-        void Step() { Lead(); legs.Effort = play.Now.Effort < 0 ? 0 : effort; if (staged) Staged.Obey(play, legs, effort); robot?.Step(); play.Bike.Pump(play.Time); feet?.Step(play.Time, legs, 0); play.Step(dt); noise.Frame(play.Riding.At + System.Numerics.Vector3.UnitY * 1.7f, play.Riding.Ahead, dt, false); }
+        void Step() { Lead(); legs.Effort = play.Now.Effort < 0 ? 0 : effort; if (staged) Staged.Obey(play, legs, effort); robot?.Step(); play.Bike.Pump(play.Time); feet?.Step(play.Time, legs, 0); play.Step(dt); coach.Step(play, dt); noise.Frame(play.Riding.At + System.Numerics.Vector3.UnitY * 1.7f, play.Riding.Ahead, dt, false); }
         if (Start.Option(args, "-do") is { } what)
         {
             var spot = play.Roads.Spots.Where(s => s.What == what || s.Id == what).MinBy(s => System.Numerics.Vector3.Distance(s.At, play.Riding.At)); if (spot == null) { Console.WriteLine($"no spot \"{what}\""); return 1; } play.Do(spot);
@@ -51,7 +52,7 @@ static class Listen
         using var file = new WaveFile(to); var piece = new float[Mixer.Rate / 60 * 2]; double most = Start.Number(args, "-seconds", 30); Jukebox.Track? plays = null;
         for (heard = 0; heard < most; heard += dt)
         {
-            while (lines.Count > 0 && lines[0].At <= heard) { Console.WriteLine($"{heard:0.0} {lines[0].Name}: {(noise.Say(lines[0].Name, lines[0].Who) ? "said" : "not said")}"); lines.RemoveAt(0); }
+            while (lines.Count > 0 && lines[0].At <= heard) { Console.WriteLine($"{heard:0.0} {lines[0].Name}: {(noise.Say(lines[0].Name.TrimEnd('!'), lines[0].Who, lines[0].Name.EndsWith('!')) ? "said" : "not said")}"); lines.RemoveAt(0); }
             if (lasts > 0 && play.Game.Fight is { } fight) { fight.Health = MathF.Max(fight.Health, fight.MaxHealth * 0.6f); fight.FoeHealth = heard < lasts ? MathF.Max(fight.FoeHealth, fight.Foe.Health * 0.4f) : 0; }
             if (lasts > 0 && play.Game.Work is { } work) { if (heard < lasts) work.Done = MathF.Min(work.Done, 0.9f); else if (heard < lasts + dt) work.Done = 1; }
             Step(); noise.Render(piece); file.Add(piece);

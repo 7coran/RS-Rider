@@ -11,7 +11,7 @@ namespace Rider.Game;
 /// <summary>The two ways to see the game: in a window, and as pictures of a scripted ride without one.</summary>
 static class Rides
 {
-    /// <summary>`Rider film OUT -moments 20,95 [-minutes N]`: the robot rides, and the named seconds become pictures. "-when fight,work,talk,junction,win" takes the first moment of each kind.</summary>
+    /// <summary>`Rider film OUT -moments 20,95 [-minutes N]`: the robot rides, and the named seconds become pictures. "-when fight,work,talk,junction,win" takes the first moment of each kind. "-coached Key" or "All" writes what the coach says.</summary>
     public static int Film(string[] args)
     {
         string dir = args.Length > 1 ? args[1] : "out"; Directory.CreateDirectory(dir);
@@ -24,16 +24,17 @@ static class Rides
         if (args.Contains("-rich")) Rich(play.Hero);
         // -looks hat_cone,cape_towel,bell_duck: with these on
         foreach (var look in (Start.Option(args, "-looks") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)) play.Hero.Shown[look[..look.IndexOf('_')]] = look;
-        var begin = args.Contains("-begin") ? new Begin(play.Bike, null, legs, Mode.Bike) : null; var view = new View(gpu, play, 0, null, begin, new() { Size = int.Parse(Start.Option(args, "-ui") ?? "1") });
+        var begin = args.Contains("-begin") ? new Begin(play.Bike, null, legs, Mode.Bike) : null; var wants = Old.Asked.Wants(args); wants.CoachWrites = true; var view = new View(gpu, play, 0, null, begin, wants);
         // -tracks DIR: with the music in that folder, unheard, for a picture of its tab
         using var noise = Start.Option(args, "-tracks") is { } tracks ? new Noise(play, Path.Combine(Start.Content, "sound"), tracks) : null; if (noise != null) { noise.OpenSilent(); view.Screen.Music = noise.Music; }
+        var coach = view.Screen.Coach = new Coach(Start.Content) { How = Enum.Parse<Talks>(Start.Option(args, "-coached") ?? "Off", true) };
         var moments = (Start.Option(args, "-moments") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(double.Parse).ToList();
         var when = (Start.Option(args, "-when") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).ToList();
         double most = 60 * (double.TryParse(Start.Option(args, "-minutes"), out double m) ? m : 30);
         const float dt = 1 / 60f;
         for (int n = 0; play.Time < most && moments.Count + when.Count > 0; n++)
         {
-            play.Bike.Pump(play.Time); robot.Stays = args.Contains("-job"); robot.Step(); play.Step(dt); noise?.Frame(play.Riding.At, play.Riding.Ahead, dt, false);
+            play.Bike.Pump(play.Time); robot.Stays = args.Contains("-job"); robot.Step(); play.Step(dt); coach.Step(play, dt); noise?.Frame(play.Riding.At, play.Riding.Ahead, dt, false);
             if (when.Contains("workout") && play.Time > 5 && play.Training.Run == null) play.Training.Begin(play.Training.All[6]); if (play.Time > 12 && play.Training.Run is { Index: 0 } warm) warm.Skip();
             if (when.Contains("chest") && play.Time > 12 && play.ChestAt < 0) play.ChestAt = play.Time;
             // straight into a fight or a piece of work, for a picture of it: -foe gate1 (with ! the superior kind), -job mine2
@@ -44,7 +45,7 @@ static class Rides
             string[] part = name.Split('-'); if (part[0] == "tab") view.Screen.Open(Enum.Parse<Old.Tab>(part[1], true)); if (part[0] == "pane") view.Screen.Show(Enum.Parse<Old.Pane>(part[1], true), part.ElementAtOrDefault(2)); play.Sheet = part[0] == "walk" || name == "pane-next";
             if (part.ElementAtOrDefault(part[0] == "pane" ? 3 : 2)?.Split('x') is { Length: 2 } p2) { var spot = new Vector2(int.Parse(p2[0]) / (Renderer.Width * 540f / Renderer.Height), int.Parse(p2[1]) / 540f); view.Hand = new() { At = spot, Right = args.Contains("-right"), Pressed = args.Contains("-click") }; }
             view.Cut();
-            for (int i = 0; i < 40; i++) { play.Bike.Pump(play.Time); robot.Step(); play.Step(dt); if (name == "caught") view.Frame(dt, null); else if (i > 36 || i % 8 == 0 && play.Level == null) view.Frame(i > 36 ? 0.3f : 8 * dt, null); }
+            for (int i = 0; i < 40; i++) { play.Bike.Pump(play.Time); robot.Step(); play.Step(dt); coach.Step(play, dt); if (name == "caught") view.Frame(dt, null); else if (i > 36 || i % 8 == 0 && play.Level == null) view.Frame(i > 36 ? 0.3f : 8 * dt, null); }
             var clock = Stopwatch.StartNew(); view.Load(); double loaded = clock.Elapsed.TotalSeconds; for (int i = 0; i < view.Settles; i++) view.Frame(1e-4f, null);
             if (play.Level != null) Console.WriteLine($"  there after {loaded:0} s, at rest after {clock.Elapsed.TotalSeconds - loaded:0} s more");
             Save(Path.Combine(dir, name + ".png"), view.Picture());
@@ -167,7 +168,7 @@ static class Rides
     static int FilmLean(string dir, string[] args)
     {
         using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0); var legs = new KeyLegs(); File.Delete(Path.Combine(dir, "jog.json"));
-        var play = Start.Game(args, legs, null); using var foot = new OnFoot(play.Bike, Path.Combine(dir, "jog.json")); var view = new View(gpu, play, 0, foot, null, new() { Size = int.Parse(Start.Option(args, "-ui") ?? "1") }); view.Screen.Leans = () => foot.Leans; view.Screen.Lean = foot.ToggleLean; using var note = Start.Option(args, "-note") is { } to ? new FootNote(to, foot, play.Bike) : null;
+        var play = Start.Game(args, legs, null); using var foot = new OnFoot(play.Bike, Path.Combine(dir, "jog.json")); var view = new View(gpu, play, 0, foot, null, Old.Asked.Wants(args)); view.Screen.Leans = () => foot.Leans; view.Screen.Lean = foot.ToggleLean; using var note = Start.Option(args, "-note") is { } to ? new FootNote(to, foot, play.Bike) : null;
         var body = new Rider.Body.Sim.MadeUpRider(3, new(0.25f, 1.3f, 2.2f)); double t = 0; const float dt = 1 / 30f; bool Is(Rider.Body.LeanPart p) => foot.Leaner.Try?.Part == p && foot.Leaner.Try.Progress > 0.5f;
         var shots = new Queue<(string Name, Func<bool> When)>([("settings", () => t > 1), ("ask", () => foot.Now == OnFoot.Page.LeanAsk), ("left", () => Is(Rider.Body.LeanPart.Left)), ("right", () => Is(Rider.Body.LeanPart.Right)), ("turn", () => play.Now.Steer > 0.5f), ("lost", () => t > 60 && foot.Advice.Contains("can't see"))]); if (args.Contains("-unclear")) shots = new([("ask", () => foot.Now == OnFoot.Page.LeanAsk), ("unclear", () => foot.Leaner.Try is { Unclear: true })]); legs.More = true; bool lefts = args.Contains("-unclear"); if (lefts) foot.ToggleLean();
         while (shots.Count > 0 && t < 120)
@@ -185,7 +186,7 @@ static class Rides
     static int FilmFeet(string dir, string[] args)
     {
         using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0);
-        var play = Start.Game(args, null, null); using var foot = new OnFoot(play.Bike, Path.Combine(dir, "jog.json")); foot.Jogger.Who = new(); var view = new View(gpu, play, 0, foot, null, new() { Size = int.Parse(Start.Option(args, "-ui") ?? "1") }); bool close = args.Contains("-close"); var body = close ? new Rider.Body.Sim.MadeUp { Middle = new(320, 480), PixelsAMetre = 420, Feet = .1f, Knees = .1f, Hips = .1f } : new() { Middle = new(320, 215), PixelsAMetre = 190 }; using var note = Start.Option(args, "-note") is { } to ? new FootNote(to, foot, play.Bike) : null;
+        var play = Start.Game(args, null, null); using var foot = new OnFoot(play.Bike, Path.Combine(dir, "jog.json")); foot.Jogger.Who = new(); var view = new View(gpu, play, 0, foot, null, Old.Asked.Wants(args)); bool close = args.Contains("-close"); var body = close ? new Rider.Body.Sim.MadeUp { Middle = new(320, 480), PixelsAMetre = 420, Feet = .1f, Knees = .1f, Hips = .1f } : new() { Middle = new(320, 215), PixelsAMetre = 190 }; using var note = Start.Option(args, "-note") is { } to ? new FootNote(to, foot, play.Bike) : null;
         double t = 0; const float dt = 1 / 30f; var shots = new Queue<(string Name, Func<bool> When)>([("ask", () => t > 1), ("place", () => foot.Jogger.Setup is { Part: Rider.Body.Part.Place, Progress: var p } && (close ? p > 0.5f : t > 3)), ("stand", () => foot.Jogger.Setup is { Part: Rider.Body.Part.Stand, Progress: > 0.5f }), ("jog", () => foot.Jogger.Setup is { Part: Rider.Body.Part.Jog, Progress: > 0.6f }), ("aside", () => foot.Jogger.Setup is { Part: Rider.Body.Part.Aside } && body.Aside > 0.1f), ("sprint", () => foot.Jogger.Setup is { Part: Rider.Body.Part.Sprint, Progress: > 0.5f }), ("run", () => foot.Now == OnFoot.Page.None && play.Speed > (args.Contains("-walk") ? 2 : 5)), ("lost", () => !play.Now.Connected && t > 70)]);
         foot.Toggle();
         while (shots.Count > 0 && t < 200)
@@ -213,7 +214,7 @@ static class Rides
     static bool Is(string what, Play p) => what switch
     {
         "ride" => p.Time > 6, "done" => p.Finished != null, "chest" => p.Time - p.ChestAt is > 1.5 and < 4, "level" => p.Grown != null && p.Said == null && p.Offer == null, "talk" => p.Said != null, "choice" => p.Choices.Length > 0, "junction" => p.Riding.ToNext < 20 && p.Game.Doing == Doing.Riding && p.Speed > 5, "offer" => p.Offer != null && p.Said == null,
-        "blow" => p.Game.Fight is { } b && Fight.Test(b.Next) != null && b.Until is > 0 and < 2.6f, "style" => p.Game.Fight is { Until: > 5, Time: > 6 },         "fight" => p.Game.Fight is { Until: > 0.9f and < 1.7f }, "work" => p.Game.Work is { Time: > 25 }, "smith" => p.Game.Work is { Job.Skill: Skill.Smithing, Time: > 10 }, "walk" or "first" => p.Time > 10, _ when what.StartsWith("tab-") || what.StartsWith("pane-") => p.Time > 10 && p.Said == null && p.Game.Doing == Doing.Riding, "workout" => p.Training.Run is { Index: > 0 },
+        "told" => p.Need.Blow && p.Game.Fight is { Next: Blow.Ease }, "blow" => p.Game.Fight is { } b && Fight.Test(b.Next) != null && b.Until is > 0 and < 2.6f, "style" => p.Game.Fight is { Until: > 5, Time: > 6 },         "fight" => p.Game.Fight is { Until: > 0.9f and < 1.7f }, "work" => p.Game.Work is { Time: > 25 }, "smith" => p.Game.Work is { Job.Skill: Skill.Smithing, Time: > 10 }, "walk" or "first" => p.Time > 10, _ when what.StartsWith("tab-") || what.StartsWith("pane-") => p.Time > 10 && p.Said == null && p.Game.Doing == Doing.Riding, "workout" => p.Training.Run is { Index: > 0 },
         "hunt" => p.Game.Hunt is { Phase: Stalk.Shadow, Gap: < 7 } && p.Riding.ToNext > 22, "caught" => p.Game.Hunt is { Phase: Stalk.Sprint, Gap: < 0.8f }, "loot" => p.Fallen.Count > 0 && p.Time - p.FellAt is > 0.4 and < 0.7, "wild" => p.Game.Depth > 5, "gear" => p.Hero.Worn[0, (int)Slot.Helm] != null && p.Speed > 5 || p.Hero.Worn[0, (int)Slot.Body] != null && p.Speed > 5, _ => throw new ArgumentException("No such moment: " + what),
     };
 
@@ -250,11 +251,13 @@ static class Rides
         var wants = person.Wants; var begin = new Begin(play.Bike, foot, legs, person.Mode) { Play = play, Grey = play.Level == null, Wants = wants, Hero = play.Hero }; begin.Show(); if (!File.Exists(save)) begin.Meet(wants.HalfName, wants.HalfPage);
         var view = new View(gpu, play, 1, foot, begin, wants); var screen = view.Screen; play.Bike.Start();
         using var noise = new Noise(play, Path.Combine(Start.Content, "sound")); if (!args.Contains("-silent")) noise.Open(); (view.Screen.Slams, view.Screen.Music) = (noise.Slam, noise.Music);
+        // the coach gives way to whoever tells a quest, and is silent while nobody rides
+        var coach = screen.Coach = new Coach(Start.Content) { Say = (line, urgent) => noise.Say(line, Talk.Coach, urgent), Quest = () => noise.SpeakingAs(Talk.Quest) || play.Said != null, Busy = () => noise.SpeakingAs(Talk.Coach) };
         void Remember() => (person with { Wants = wants, Kilograms = play.Bike.Rider.Kilograms, Ftp = play.Bike.Rider.Ftp, Mode = begin.At, Bike = play.Bike.Settings }).Save(self);
         if (wants.JustRide) play.JustRide(); play.Doors = () => { wants.JustRide = play.JustRiding; Remember(); };
         void Leave() { if (!screen.Sums()) Finish(); }
         void Finish() { screen.Pane = Old.Pane.None; play.Sheet = play.Reading = false; play.Training.End(); play.Anew(); play.Keep(); Remember(); foot.StopLean(); foot.Leave(); begin.Show(); Extras.Each("the end of a ride", p => p.Rode()); }
-        bool asked = wants.Whole; void Want() { noise.Volume(wants); if (wants.Whole != asked) window.Full = asked = wants.Whole; (play.Game.Grade, play.Game.EatsAlone, play.BanksAlone) = (Grade.Of(wants.Level), wants.EatsAlone, wants.BanksAlone); (play.SteerBike, play.SteerFoot, play.SteerKeys) = (wants.SteerBike, wants.SteerFoot, wants.SteerKeys); play.Travel(wants.AutoTravel, false); }
+        bool asked = wants.Whole; void Want() { noise.Volume(wants); if (coach.How != wants.Coach && (coach.How = wants.Coach) == Talks.Off) noise.Quiet(Talk.Coach); if (wants.Whole != asked) window.Full = asked = wants.Whole; (play.Game.Grade, play.Game.EatsAlone, play.BanksAlone) = (Grade.Of(wants.Level), wants.EatsAlone, wants.BanksAlone); (play.SteerBike, play.SteerFoot, play.SteerKeys) = (wants.SteerBike, wants.SteerFoot, wants.SteerKeys); play.Travel(wants.AutoTravel, false); }
         play.Guided = false; play.Travelled = () => { wants.AutoTravel = play.Travels; Remember(); }; Want(); screen.Changed = () => { Want(); Remember(); }; (screen.Leaves, screen.Finished) = (Leave, Finish); screen.Reports = () => Report.Save(play.Bike); screen.Tested = text => Report.Keep(text); (screen.Leans, screen.Lean) = (() => foot.Leans, foot.ToggleLean);
         begin.Swapped = to => { play.Swap(to); Remember(); };
         var session = new Session { Args = args, Home = home, Play = play, View = view, Foot = foot, Begin = begin, Wants = wants, Noise = noise, Remember = Remember, Down = k => window.Down.Contains(k) }; Extras.Each("the start", p => p.Open(session));
@@ -295,7 +298,7 @@ static class Rides
             else if (play.Choices.Length > 0 && s_numbers.Take(play.Choices.Length).ToList().FindIndex(Hit) is >= 0 and var chosen) play.Choose(chosen);
             else if (!asks) foreach (var (key, press) in Keys) if (Hit(key)) play.Bike.Press(press);
             double now = clock.Elapsed.TotalSeconds, before = was; float dt = (float)Math.Min(now - was, 0.1); was = now;
-            foot.Step(dt); bool opened = begin.Open; begin.Step(dt); if (opened && !begin.Open) { (wants.HalfName, wants.HalfPage) = ("", default); Remember(); } begin.Ride(!play.Testing && (legs.More || legs.Sprint || sent)); sent = false; if (!begin.Open) play.Step(dt); var wish = play.Wish; var drew = view.Frame(dt, window); sent = play.Wish != null && play.Wish != wish; if (begin.Ready) { fit.Frame(drew?.Gpu ?? 0, dt); if (fit.Told is { } word) { Remember(); if (!begin.Open) play.Put(word); } } Report.Frame(dt, play, !begin.Open); noise.Frame(view.Ear, view.Looks, dt, begin.Open || play.Testing); note?.Frame((float)(now - before)); Extras.Each("a frame", p => p.Frame(dt));
+            foot.Step(dt); bool opened = begin.Open; begin.Step(dt); if (opened && !begin.Open) { (wants.HalfName, wants.HalfPage) = ("", default); Remember(); } begin.Ride(!play.Testing && (legs.More || legs.Sprint || sent)); sent = false; if (!begin.Open) { play.Step(dt); if (foot.Now == OnFoot.Page.None) coach.Step(play, dt); } var wish = play.Wish; var drew = view.Frame(dt, window); sent = play.Wish != null && play.Wish != wish; if (begin.Ready) { fit.Frame(drew?.Gpu ?? 0, dt); if (fit.Told is { } word) { Remember(); if (!begin.Open) play.Put(word); } } Report.Frame(dt, play, !begin.Open); noise.Frame(view.Ear, view.Looks, dt, begin.Open || play.Testing); note?.Frame((float)(now - before)); Extras.Each("a frame", p => p.Frame(dt));
         }
         view.Finish();
         // whoever never got through the first pages is still new next time, and goes on where they were

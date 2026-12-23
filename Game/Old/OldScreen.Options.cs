@@ -15,7 +15,7 @@ sealed partial class OldScreen
     static readonly (string Name, string Icon, string About)[] s_all =
     [
         ("Bike", "icon_bike", "Your trainer, your other devices, and how hills feel."), ("On foot", "icon_foot", "Your camera, and how your steps are taken."), ("Game", "orb_sword", "How hard it is, and what happens by itself."), ("Picture", "orb_globe", "How large and how fine everything is drawn."),
-        ("Sound", "sound_on", "How loud each kind of sound is."), ("Help", "tab_quests", "All keys, and a report for whoever gave you the game."),
+        ("Sound", "sound_on", "How loud each kind of sound is."), ("Comfort", "tab_rider", "Colours, contrast and a voice that tells you what to do."), ("Help", "tab_quests", "All keys, and a report for whoever gave you the game."),
     ];
     int _all; bool _fromAll, _walksFirst; string? _why; int _ay;
 
@@ -45,7 +45,7 @@ sealed partial class OldScreen
         Sheet2(x, y, "Options");
         for (int i = 0; i < s_all.Length; i++)
         {
-            int n = i, by = y + 56 + i * 56; Knob(x + 14, by, 168, 50, i == _all); C.Mid(Art[s_all[i].Icon], x + 18, by, 40, 50); D.Text(D.Bold, s_all[i].Name, x + 64, by + 11, i == _all ? Tint.White : Tint.Orange, true, 2);
+            int n = i, by = y + 54 + i * 54; Knob(x + 14, by, 168, 50, i == _all); C.Mid(Art[s_all[i].Icon], x + 18, by, 40, 50); D.Text(D.Bold, s_all[i].Name, x + 64, by + 11, i == _all ? Tint.White : Tint.Orange, true, 2);
             D.Place(x + 14, by, 168, 50, new Option("Open", s_all[i].Name, () => { _all = n; }));
         }
         D.Raised(x + 14, y + AllH - 64, 168, 50, D.Over(x + 14, y + AllH - 64, 168, 50)); D.Middle(D.Bold, "Try it out", x + 14, y + AllH - 53, 168, Tint.Yellow, true, 2); D.Place(x + 14, y + AllH - 64, 168, 50, new Option("Try", "how it all feels", () => TryOut(_all switch { 0 => Bench.With.Bike, 1 => Bench.With.Feet, _ => null })));

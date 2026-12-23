@@ -72,7 +72,7 @@ sealed partial class OldScreen
         ((D, _glass), C, _lines) = (other, other.Desk.C, Lines); _glass.Shown = true; _painted = -1;
     }
 
-    public Tab Tab = Tab.Inventory; public Pane Pane; Hand _hand; double _clock, _painted = -1; Eye _eye;
+    public Tab Tab = Tab.Inventory; public Pane Pane; Hand _hand; double _clock, _painted = -1; int _changes; Eye _eye;
     /// <summary>Where the foe of a fight stands and how tall they are, told by whoever draws them.</summary>
     public (Vector3 At, float Tall)? Foe;
 
@@ -135,6 +135,7 @@ sealed partial class OldScreen
 
     public void Frame(in Eye eye, float dt, in Hand hand)
     {
+        Eyes.Set(_wants.Sight, _wants.Contrast); if (_changes != Eyes.Changes) (_changes, _painted) = (Eyes.Changes, -1);
         Resize(); if (hand.At != _hand.At) _walksFirst = false; _eye = eye; _clock += dt; _hand = _hand.With(hand); bool first = First is { Open: true }; if (first) First!.Covered = OverFirst; else { Learn(dt); Meet(dt); } StepTest(dt);
         bool now = _hand.Pressed || _hand.Released || _hand.Right || _hand.Wheel != 0 || _hand.Down;
         if (_glass.Busy || _painted >= 0 && _clock - _painted < 1 / 50.0 && !now) return;
