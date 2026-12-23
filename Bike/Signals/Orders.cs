@@ -45,6 +45,9 @@ public static class Machine
         if (!r.Good) return new() { Slope = true, Power = true }; // no word on it: try, the answers will tell
         return new() { Level = (can & 1 << 2) != 0, Power = (can & 1 << 3) != 0, Slope = (can & 1 << 13) != 0, SpinDown = (can & 1 << 15) != 0 };
     }
+    /// <summary>What a scan hears about the kind of machine: a treadmill, cross trainer, climber or rower that does not also call itself a bike is none. Whoever says it wrongly or not at all gets the benefit of the doubt.</summary>
+    /// <param name="call">The fitness machine's service data after its name: a byte whether it is free, then a bit for each kind.</param>
+    public static bool MayBeBike(ReadOnlySpan<byte> call) => call.Length < 3 || (call[1] & 0x1F) == 0 || (call[1] & 0x20) != 0;
     public static void PowerLimits(ReadOnlySpan<byte> d, ref Reach reach)
     {
         var r = new Reading(d); float lo = r.S16(), hi = r.S16();
@@ -53,7 +56,8 @@ public static class Machine
     public static void LevelLimits(ReadOnlySpan<byte> d, ref Reach reach)
     {
         var r = new Reading(d); float lo = r.S16() / 10f, hi = r.S16() / 10f;
-        if (r.Good && hi > lo && hi > 1 && lo < 20) { reach.LeastLevel = Math.Max(0, lo); reach.MostLevel = Math.Min(hi, 25.5f); }
+        // many machines count whole levels here, so eight of them come as 0.8, and are told the same way
+        if (r.Good && hi > lo && hi > 0 && lo < 20) { reach.LeastLevel = Math.Max(0, lo); reach.MostLevel = Math.Min(hi, 25.5f); }
     }
 }
 
