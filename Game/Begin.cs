@@ -20,6 +20,8 @@ public sealed record Person
 }
 
 public enum Mode : byte { Bike, Foot, Keys }
+/// <summary>Whoever is new goes through the first four; everybody else starts at Home, where all of it fits on one page.</summary>
+public enum Page : byte { Who, How, Legs, Plays, Home }
 
 /// <summary>
 /// The first page: how somebody wants to ride today, whether their bike is there, and what they weigh. The city is loaded behind it. The rider doesn't move
@@ -35,6 +37,51 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, IPedals legs, Mode mode)
     public bool Ready; public bool Waiting { get; private set; } public bool Began { get; private set; }
     int _trainer;
 
+    /// <summary>Which page is open, and whether this is somebody's first start.</summary>
+    public Page Page { get; private set; } = Page.Home; public bool New { get; private set; }
+    public Old.Wants Wants = new(); public Rules.Hero Hero = new();
+    /// <summary>The name is being typed: letters are letters then.</summary>
+    public bool Writing; public int Row;
+    public void Meet(string name = "", Page page = Page.Who) { (New, Page, Writing) = (true, page, page == Page.Who); Hero.Name = name; }
+    /// <summary>Back to the mirror, from the page everybody knows.</summary>
+    public void Mirror() { Page = Page.Who; Row = 1; }
+    const int LongestName = 12;
+    public void Type(string? typed, bool erase)
+    {
+        if (!Writing) return; if (erase && Hero.Name.Length > 0) Hero.Name = Hero.Name[..^1];
+        foreach (char c in typed ?? "") if (Hero.Name.Length < LongestName && (char.IsAsciiLetterOrDigit(c) || c is ' ' or '-' or '_' && Hero.Name != "")) Hero.Name += c;
+    }
+
+    /// <summary>What can be chosen about somebody's look, row by row: what it is called, which of how many, and what choosing does.</summary>
+    public IEnumerable<(string Name, int At, int Of, uint[]? Colours, Action<int> To)> Rows()
+    {
+        var look = Wants.Look; yield return ("Body", Wants.Woman ? 1 : 0, 2, null, i => Wants.Woman = i == 1);
+        yield return ("Hair", Math.Min(look.Hair, Dresser.Hairs(Wants.Rider) - 1), Dresser.Hairs(Wants.Rider), null, i => Wants.Look = Wants.Look with { Hair = i });
+        for (int k = 0; k < Looks.Hues.Length; k++) { int kind = k; yield return (s_kinds[k], look[k], Looks.Hues[k].Colours.Length, Looks.Hues[k].Colours, i => Wants.Look = Wants.Look.With(kind, i)); }
+        if (!Wants.Woman && Dresser.Bearded(Wants.Rider)) yield return ("Beard", look.Beard ? 1 : 0, 2, null, i => Wants.Look = Wants.Look with { Beard = i == 1 });
+    }
+    static readonly string[] s_kinds = ["Hair colour", "Skin", "Jersey", "Shorts"];
+    public void Surprise() { Wants.Woman = Random.Shared.Next(2) == 1; Wants.Look = Looks.Any(Random.Shared, Wants.Woman); }
+
+    /// <summary>One page on, or into the game from the last.</summary>
+    public void Next()
+    {
+        switch (Page)
+        {
+            case Page.Who: Writing = false; Hero.Name = Hero.Name.Trim() is { Length: > 0 } name ? name : "Rider"; Page = New ? Page.How : Page.Home; break;
+            case Page.How: if (At == Mode.Bike && !HasBike) { if (Offered is { } f) { bike.Pair(f); _trainer = 0; } } else Page = Page.Legs; break;
+            case Page.Legs: Page = Page.Plays; break;
+            default: if (Page == Page.Home && At == Mode.Bike && !HasBike) { if (Offered is { } g) { bike.Pair(g); _trainer = 0; } break; } Waiting = true; break;
+        }
+    }
+    /// <summary>One page back; false on the first one, where there is nothing behind.</summary>
+    public bool Back()
+    {
+        if (Writing && Hero.Name != "") { Writing = false; return true; }
+        if (!New) { bool was = Page != Page.Home; if (was) Next(); return was; }
+        if (Page is Page.Who or Page.Home) return false; Page--; Waiting = false; return true;
+    }
+
     public Found[] Around => [.. bike.Around.Where(f => bike.Devices.All(d => d.Address != f.Address)).OrderByDescending(f => f.Signal)];
     public Found? Offered => bike.Suggestion ?? (Around is { Length: > 0 } all && !bike.Devices.Any(d => d.Stage == DeviceStage.Ready) ? all[_trainer % all.Length] : null);
     public DeviceLine[] Paired => [.. bike.Devices.OrderByDescending(d => (d.Can & Parts.Slope) != 0).ThenByDescending(d => (d.Can & (Parts.Power | Parts.Cadence | Parts.Speed)) != 0)];
@@ -48,24 +95,32 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, IPedals legs, Mode mode)
     public void Choose(Mode mode) { if (mode == At) return; At = mode; Waiting = false; bike.Look(At == Mode.Bike); }
     public void Press(Press press)
     {
+        if (Page == Page.Who)
+        {
+            var rows = Rows().ToArray(); Row = Math.Clamp(Row, 0, rows.Length); int by = press is Bike.Press.Left ? -1 : press is Bike.Press.Right ? 1 : 0;
+            if (press == Bike.Press.Ok) Next(); else if (press is Bike.Press.Up) Row = Math.Max(0, Row - 1); else if (press is Bike.Press.Down or Bike.Press.UTurn) Row = Math.Min(rows.Length, Row + 1);
+            else if (by != 0 && Row > 0 && rows[Row - 1] is var r) r.To((r.At + by + r.Of) % r.Of); else if (press == Bike.Press.Back) Back();
+            Writing = Row == 0 && press != Bike.Press.Ok; return;
+        }
+        if (New && press == Bike.Press.Back) { Back(); return; }
+        if (Page == Page.Legs && press is Bike.Press.Left or Bike.Press.Right) { Wants.Level = (Rules.Difficulty)Math.Clamp((int)Wants.Level + (press == Bike.Press.Left ? -1 : 1), 0, 3); return; }
+        if (Page is Page.Legs or Page.Plays && press is Bike.Press.Left or Bike.Press.Right) return;
         switch (press)
         {
             case Bike.Press.Left or Bike.Press.Right: At = (Mode)(((int)At + (press == Bike.Press.Left ? 2 : 1)) % 3); Waiting = false; bike.Look(At == Mode.Bike); break;
             case Bike.Press.Up: bike.Rider = bike.Rider with { Kilograms = MathF.Min(200, MathF.Round(Kilograms) + 1) }; break;
             case Bike.Press.Down or Bike.Press.UTurn: bike.Rider = bike.Rider with { Kilograms = MathF.Max(30, MathF.Round(Kilograms) - 1) }; break;
             case Bike.Press.Map: _trainer++; break;
-            case Bike.Press.Ok:
-                if (At == Mode.Bike && !HasBike) { if (Offered is { } f) { bike.Pair(f); _trainer = 0; } break; }
-                Waiting = true; break;
+            case Bike.Press.Ok: Next(); break;
         }
     }
 
     public void Step()
     {
         // whoever sits on the bike already need not get off to press a key
-        if (Open && At == Mode.Bike && HasBike && Ready && bike.Now.Cadence > 40) Waiting = true;
+        if (Open && Page is Page.Home or Page.Plays && At == Mode.Bike && HasBike && Ready && bike.Now.Cadence > 40) Waiting = true;
         if (!Open || !Waiting || !Ready) return;
-        (Open, Waiting, Began) = (false, false, true); bike.Look(false);
+        (Open, Waiting, Began, New, Page) = (false, false, true, false, Page.Home); bike.Look(false);
         bike.Pretend = At == Mode.Keys ? legs : null;
         if (At != Mode.Bike) foot?.StopLean();
         if (At == Mode.Foot && foot is { On: false }) foot.Toggle(); else if (At != Mode.Foot && foot is { On: true }) foot.Leave();

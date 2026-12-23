@@ -20,7 +20,9 @@ public sealed class Wants
     /// <summary>How much of the picture's width a slow card draws, found out once for each card and screen (<see cref="Fit"/>).</summary>
     public float Share { get; set; } = 1; public string FitFor { get; set; } = "";
     /// <summary>The player's body: a woman's, or else a man's.</summary>
-    public bool Woman { get; set; }
+    public bool Woman { get; set; } public Looks Look { get; set; } = new();
+    /// <summary>How far somebody got with the first pages who then closed the game.</summary>
+    public string HalfName { get; set; } = ""; public Page HalfPage { get; set; }
     public string Rider => Woman ? "rider_f" : "rider_m";
 }
 
@@ -116,7 +118,7 @@ sealed partial class OldScreen
         Resize(); _eye = eye; _clock += dt; _hand = _hand.With(hand); bool first = First is { Open: true }; if (!first) { Learn(dt); Meet(dt); }
         bool now = _hand.Pressed || _hand.Released || _hand.Right || _hand.Wheel != 0 || _hand.Down;
         if (_glass.Busy || _painted >= 0 && _clock - _painted < 1 / 50.0 && !now) return;
-        _painted = _clock; if (first) FirstPage(First!); else Paint(); _hand = new() { At = _hand.At, Down = _hand.Down }; _glass.Changed();
+        _painted = _clock; if (first) FirstPage(First!, dt); else Paint(); _hand = new() { At = _hand.At, Down = _hand.Down }; _glass.Changed();
     }
 
     void Paint()

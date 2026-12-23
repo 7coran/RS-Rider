@@ -90,10 +90,10 @@ sealed class Folk
     public Bosses.Moment? Fights;
     Puppet Puppet(string model) => _puppets.TryGetValue(model, out var p) ? p : _puppets[model] = new(_people, _packs, "creatures/" + model);
     /// <summary>The rider's own body, apart from everybody else's: what they wear changes while playing.</summary>
-    readonly Dictionary<string, Puppet> _mine = []; Outfit _worn = Outfit.Plain; string? _wornBy;
+    readonly Dictionary<string, Puppet> _mine = []; Outfit _worn = Outfit.Plain; Looks _look = new(); string? _wornBy;
     public Puppet Body => _mine.TryGetValue(Rider, out var own) ? own : _puppets[Rider];
     /// <summary>The rider in these clothes from now on. Costs nothing while they stay the same.</summary>
-    public void Wears(in Outfit what) { if ((what == _worn && _wornBy == Rider) || !_mine.TryGetValue(Rider, out var own)) return; (_worn, _wornBy) = (what, Rider); own.Wear(_dresser.Wearing(Rider, what.Pieces())); }
+    public void Wears(in Outfit what, Looks? asked = null) { var look = asked ?? _look; if ((what == _worn && _wornBy == Rider && look == _look) || !_mine.TryGetValue(Rider, out var own)) return; (_worn, _wornBy, _look) = (what, Rider, look); own.Wear(_dresser.Wearing(Rider, look, what.Pieces(look))); }
 
     /// <summary>Whoever a spot is about: the nearest of that name, or nobody.</summary>
     public Person? Of(Spot spot)

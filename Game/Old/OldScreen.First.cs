@@ -7,14 +7,30 @@ sealed partial class OldScreen
     public Begin? First; float _dim = 1; readonly byte[][] _fires = [new byte[FireW * FireH], new byte[FireW * FireH]]; uint _spark = 7; bool _lit; const int FireW = 96, FireH = 200;
     static readonly (string Name, string Icon, string About)[] s_modes = [("Bike", "slot_wheels", "A smart trainer over Bluetooth, the network or an ANT+ stick."), ("On foot", "foot", "Run on the spot in front of a camera. Its picture stays on this computer and is never stored."), ("Keyboard", "keys", "To look around: W is more, S less, Space a sprint, A and D steer.")];
 
-    void FirstPage(Begin b)
+    void FirstPage(Begin b, float dt)
     {
-        D.Walks = false; D.Begin(_hand, _clock); _dim += ((b.Ready ? 0.5f : 1) - _dim) * 0.04f; C.Fill(0, 0, W, Tall, 0x0A0704, (int)(_dim * 255));
-        if (!_lit) { _lit = true; for (int i = 0; i < 160; i++) foreach (var f in _fires) Burn(f, W, 0); }
-        Burn(_fires[0], 40, Tall - 150 - FireH + 8); Burn(_fires[1], W - 40 - FireW, Tall - 150 - FireH + 8); foreach (int bx in new[] { 40, W - 40 - FireW }) Bowl(bx, Tall - 150);
+        // the rider themself stands behind the page where their look is chosen
+        bool mirror = b.Page == Page.Who; D.Walks = false; D.Begin(_hand, _clock); _dim += ((!b.Ready ? 1 : mirror ? 0 : 0.5f) - _dim) * MathF.Min(1, dt * 2.4f); C.Fill(0, 0, W, Tall, 0x0A0704, (int)(_dim * 255));
+        if (!mirror)
+        {
+            if (!_lit) { _lit = true; for (int i = 0; i < 160; i++) foreach (var f in _fires) Burn(f, W, 0); }
+            Burn(_fires[0], 40, Tall - 150 - FireH + 8); Burn(_fires[1], W - 40 - FireW, Tall - 150 - FireH + 8); foreach (int bx in new[] { 40, W - 40 - FireW }) Bowl(bx, Tall - 150);
+        }
         Logo("RS Rider", W / 2, 22); D.Middle(D.Plain, "Varrock only exists while you pedal. Its people have started to notice.", 0, 142, W, Tint.Yellow);
 
-        int w = 400, h = 300, x = (W - w) / 2, y = 176; D.Framed(x, y, w, h); D.Middle(D.Bold, "Welcome to RS Rider", x, y + 16, w, Tint.Yellow);
+        switch (b.Page) { case Page.Who: WhoPage(b); break; case Page.How: HowPage(b); break; case Page.Legs: LegsPage(b); break; case Page.Plays: PlaysPage(b); break; default: HomePage(b); break; }
+        if (b.Grey) D.Middle(D.Plain, "The real Varrock is not on this computer. Grey shapes stand in for it.", 0, Tall - 64, W, Tint.Orange);
+        D.Middle(D.Small, "A private fan game for one rider. RuneScape and its names belong to Jagex.", 0, Tall - 18, W, 0x9A8A70);
+        if (Reports != null) { D.Button(W - 172, Tall - 36, 120, 22, "Save a report", false, "Save", "a report to send when something is wrong", SaveReport, D.Small); if (_reported != null) D.Middle(D.Small, _reported, 0, Tall - 34, W, Tint.Yellow); }
+        // the sound, where it always was
+        C.Mid(Art[_wants.Volume > 0 ? "sound_on" : "sound_off"], W - 40, Tall - 40, 30, 30); D.Place(W - 40, Tall - 40, 30, 30, new Option(_wants.Volume > 0 ? "Mute" : "Unmute", "Sound", () => { _wants.Volume = _wants.Volume > 0 ? 0 : 1; Changed?.Invoke(); }));
+        D.End(); if (D.Clicked) _painted = -1;
+    }
+
+    /// <summary>The one page of everybody who has been here before.</summary>
+    void HomePage(Begin b)
+    {
+        int w = 400, h = 300, x = (W - w) / 2, y = 176; D.Framed(x, y, w, h); D.Middle(D.Bold, $"Welcome back, {H.Name}", x, y + 16, w, Tint.Yellow); D.Button(x + w + 12, y, 110, 26, "Your look", false, "Change", "how you look", b.Mirror);
         for (int i = 0; i < 3; i++) { int n = i, bx = x + 20 + i * 122; bool on = i == (int)b.At, over = D.Place(bx, y + 38, 116, 36, new Option("Play", s_modes[i].Name, () => b.Choose((Mode)n))); D.Raised(bx, y + 38, 116, 36, over); if (on) C.Fill(bx + 2, y + 40, 112, 32, 0x8A1E10, 150); D.Middle(D.Bold, s_modes[i].Name, bx, y + 50, 116, on ? Tint.White : Tint.Orange); }
         D.Wrapped(D.Plain, s_modes[(int)b.At].About, x + 24, y + 84, w - 48, Tint.White, true, true);
 
@@ -30,12 +46,6 @@ sealed partial class OldScreen
         bool wait = b.Waiting || pair && offered == null;
         if (wait) { string dots = new('.', (int)(_clock * 2) % 4); D.Middle(D.Bold, b.Waiting || !b.Ready ? "Putting Varrock back where it was" + dots : "Or choose another way to ride", x, y + h - 30, w, Tint.Yellow); }
         else D.Button(x + 120, y + h - 40, 160, 28, pair ? "That's my bike" : "Click here to play", false, "Play", "", () => b.Press(Bike.Press.Ok), D.Bold);
-        if (b.Grey) D.Middle(D.Plain, "The real Varrock is not on this computer. Grey shapes stand in for it.", 0, y + h + 14, W, Tint.Orange);
-        D.Middle(D.Small, "A private fan game for one rider. RuneScape and its names belong to Jagex.", 0, Tall - 18, W, 0x9A8A70);
-        if (Reports != null) { D.Button(24, Tall - 34, 120, 22, "Save a report", false, "Save", "a report to send when something is wrong", SaveReport, D.Small); if (_reported != null) D.Text(D.Small, _reported, 152, Tall - 28, Tint.Yellow); }
-        // the sound, where it always was
-        C.Mid(Art[_wants.Volume > 0 ? "sound_on" : "sound_off"], W - 40, Tall - 40, 30, 30); D.Place(W - 40, Tall - 40, 30, 30, new Option(_wants.Volume > 0 ? "Mute" : "Unmute", "Sound", () => { _wants.Volume = _wants.Volume > 0 ? 0 : 1; Changed?.Invoke(); }));
-        D.End(); if (D.Clicked) _painted = -1;
     }
 
     /// <summary>The name in letters of gold three times their size, lit from above and with a dark edge.</summary>
