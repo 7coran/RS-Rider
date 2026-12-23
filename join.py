@@ -46,6 +46,7 @@ def unpack(name, to):
 to = sys.argv[1]
 os.makedirs(to, exist_ok=True)
 unpack("packs.tar.zst", to)
+unpack("packs-2.tar.zst", to)       # characters with more movements, over the first ones
 light = Pieces("gielinor.light")
 with open(os.path.join(to, "gielinor.light"), "wb") as f:
     while part := light.read():

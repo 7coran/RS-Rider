@@ -9,12 +9,13 @@
 - Items: `sSQ_C_L` scenery by 64 m square SQ, piece C (16 m, 0 to 15) and floor L; `tSQ_C_L` its leaves and twigs with cut-out edges; `gSQ_0` ground, which also carries all collision (`COL_mesh_earth` the ground, `COL_mesh_stone` boxes of walls,
   trunks and furniture up to 2.2 m, open wherever a road runs); `wSQ` water. Scenery and water collide with nothing. Upper floors have no collision.
 - `places` in the level: 270 of kind `person` (`data`: who, model `creatures/rs_NAME`, size; `yaw`), one of kind `road` per road node.
-- `creatures/rs_NAME`: 75 characters, 30 more variants `rs_NAME_001`. Clips at 30 a second, 2,690 in all. 37 to 59 bones, one first bone. Made for `Animal(packs, name)` and `ShowAnimal`.
+- `creatures/rs_NAME`: 75 characters, 30 more variants `rs_NAME_001`. Clips at 30 a second, 2,919 in all. 37 to 59 bones, one first bone. Made for `Animal(packs, name)` and `ShowAnimal`.
   `clips.json` lists every model's clips: seconds, loop, metres a loop covers, and the maker's name for it. Ask with `beast.Find(name)`; -1 means it has none.
   Everybody has `stand` (as placed in the level). Nearly all people: walk, run, attack, attack_2, hit, death, sit (on a chair), eat, stab, slash, parry, cast, ready, and gestures
   (angry, beckon, bow, cheer, clap, cry, dance, jump_for_joy, laugh, no, panic, shrug, think, wave, yawn, yes). Fighters also fight_ready, fight_walk, fight_run; creatures often appear, vanish, fidget.
-- Missing: Guard, Guard_001 and Guard_002 have no run and no gestures; Shilop and Wilough no run; Hofuthand, Farid Morrisane and Sergeant-at-Arms only stand (the maker's general clips tear these eight apart: 240 clips
-  left out, found by broken.py). Rats, unicorns and the stray dog have no death, the dog no attack; ghost, duck, chicken and hill giant no run. Nobody rides, speaks with the mouth or carries loot.
+- 2026-12-23: `packs-2.tar.zst` replaces 13 characters with ones that have more clips (join.py lays it over the first ones), 2,919 clips in all. Rats, unicorns and the stray dog fall dead (`death`), the dog bites and runs; the guards, Shilop, Wilough, Hofuthand,
+  Farid Morrisane and Sergeant-at-Arms have the general clips, carried over from others with the same skeleton (Farid has no `run`). `src` has the GLBs from before.
+- Missing: ghost, duck, chicken and hill giant have no run. Nobody speaks with the mouth.
 - Bodies differ from the maker's by about 3 mm (people) up to about 4 cm on average (rats, bear) when they move, because the maker's loose bones slide and ours only turn.
 - Every triangle is there: 2.9 GB of shapes in full detail, 2.3 GB for everything seen from the square. The engine's 1.5 GB budget makes it coarser with distance.
 - Pieces that the source holds inside out (mirrored copies) are drawn from both sides. The doors of the north and east gates are left out, because roads go through.
