@@ -147,7 +147,7 @@ public sealed partial class Play
             if (Sheet && Game.Doing is Doing.Riding or Doing.Working && Page?.Invoke(press) == true) continue;
             switch (press)
             {
-                case Press.Ok: if (Game.Doing is Doing.Fighting) _ok = true; else if (Said != null) _saidFor = 0; else if (Finished != null) Finished = null; else if (Offer != null) { if (Time - _hushed > 0.8) Use(); } else if (Grown != null) Read(); else if (Tour.Held) Tour.GoOn(); break;
+                case Press.Ok: if (Game.Doing is Doing.Fighting) _ok = true; else if (Said != null) Skip(); else if (Finished != null) Finished = null; else if (Offer != null) { if (Time - _hushed > 0.8) Use(); } else if (Grown != null) Read(); else if (Tour.Held) Tour.GoOn(); break;
                 case Press.Back: if (Sheet) Sheet = false; else if (Said != null) { _lines.Clear(); Said = null; Choices = _after; _after = []; _chooseFor = 10; } else if (Game.Doing is Doing.Working or Doing.Fighting or Doing.Hunting) { _left = Here; Game.Leave(); } else if (Game.Doing == Doing.Riding) { if (Routes.Now != RouteRide.Stage.None) Menu.Open(); else { Sheet = true; Opens?.Invoke("next"); } } break;
                 case Press.Action3: Menu.Open(); break;
                 case Press.UTurn or Press.Down: if (Game.Doing != Doing.Working) { Riding.Around(); if (Riding.Goal != null && Riding.GoalBehind) Tour.Hold(); } break;
@@ -159,7 +159,12 @@ public sealed partial class Play
     }
     public static string StyleHow(Style s) => s switch { Style.Melee => "push hard", Style.Ranged => "spin fast", _ => "hold steady" };
 
-    double _hushed = -9;
+    double _hushed = -9; float _breath;
+    /// <summary>Whether the line on the screen is being said aloud, told by <see cref="Speech"/>.</summary>
+    public Aloud Voice;
+    /// <summary>The line after this one, to be read ahead.</summary>
+    public Line? Coming => _lines.TryPeek(out var next) ? next : null;
+    void Skip() { Voice = Aloud.Unheard; _saidFor = 0; }
     void Talk(float dt)
     {
         if (Choices.Length > 0)
@@ -170,8 +175,9 @@ public sealed partial class Play
             return;
         }
         _saidFor -= dt;
-        if (Said != null && _saidFor > 0) return;
-        if (_lines.TryDequeue(out var line)) { Said = line; Put(line.Says, Channel.Private, line.Who); _saidFor = 1.4f + 0.33f * line.Says.Split(' ').Length; _spokeAt = Time; return; }
+        // a voice says when it is done, but never holds anybody up for good
+        if (Said != null && Voice switch { Aloud.Speaking => _saidFor > -15, Aloud.Finished => (_breath += dt) < 0.35f, _ => _saidFor > 0 }) return;
+        if (_lines.TryDequeue(out var line)) { Said = line; Voice = Aloud.Unheard; _breath = 0; Put(line.Says, Channel.Private, line.Who); _saidFor = 1.4f + 0.33f * line.Says.Split(' ').Length; _spokeAt = Time; return; }
         // one press too many at the end of a talk doesn't begin the work beside it
         if (Said != null) _hushed = Time; Said = null;
         if (_after.Length > 0) { Choices = _after; _after = []; _chooseFor = 10; }

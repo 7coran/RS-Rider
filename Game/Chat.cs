@@ -5,6 +5,8 @@ namespace Rider.Game;
 
 /// <summary>Which tab of the chatbox a line belongs to.</summary>
 public enum Channel : byte { Game, Public, Private, Route, Clan, Trade }
+/// <summary>Not said aloud (or cut off), being said, or said to its end.</summary>
+public enum Aloud : byte { Unheard, Speaking, Finished }
 /// <param name="Who">Whoever says it, or nothing for the game itself.</param><param name="Colour">0xRRGGBB, or -1 for the channel's own.</param>
 public sealed record Told1(Channel In, string Who, string Text, int Colour, double At);
 /// <summary>Something for the chatbox to stop for: a level, told until somebody clicks it away or it has been read.</summary>
@@ -103,7 +105,7 @@ public sealed partial class Play
     public void Lead(Vector3 to) { int node = Roads.Nearest(to); Lead(new Spot("flag", "place", "", Roads.At[node], 0, Roads.Signs[node])); }
     /// <summary>The offer, a line or a level: whatever a click or Enter on it means.</summary>
     public void Go() { if (Offer != null) Use(); }
-    public void Next() { if (Said != null) _saidFor = 0; else if (Grown != null) Read(); }
+    public void Next() { if (Said != null) Skip(); else if (Grown != null) Read(); }
     public void Choose(int i) { if (i >= 0 && i < Choices.Length) Pick(i); }
     public void Special() { if (Game.Fight?.Spirit >= 1) _special = true; }
 }

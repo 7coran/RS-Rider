@@ -26,12 +26,12 @@ readonly record struct Under(float Music, float Beds, float Ride)
 /// </summary>
 sealed class Noise : IDisposable
 {
-    readonly Play _play; readonly SoundEngine _sound; readonly Vector3? _church; readonly RideNoise _ride = new(); float _until, _work, _warned; bool _sheet; int _coins; double _bell = 600; Offer _offer; Blow _blow;
+    readonly Play _play; readonly SoundEngine _sound; readonly Vector3? _church; readonly RideNoise _ride = new(); readonly Speech _speech; float _until, _work, _warned; bool _sheet; int _coins; double _bell = 600; Offer _offer; Blow _blow;
     enum Offer : byte { None, Something }
 
     public Noise(Play play, string content)
     {
-        _play = play; _sound = new(content); _coins = play.Hero.Has("coins"); play.Heard = Hear;
+        _play = play; _speech = new(play, this); _sound = new(content); _coins = play.Hero.Has("coins"); play.Heard = Hear;
         int church = Array.IndexOf(play.Roads.Nodes, "church"); if (church >= 0) _church = play.Roads.At[church] + Vector3.UnitY * 18;
         _sound.Load(["ChainRun", "FreeWheel", "TyresRoll", "AirTown", "AirPeople", "AirGarden", "AirHigh", "Forge", "Market", "River", "LevelUp", "LevelBig", "QuestDone", "SealWon", "RareFound", "Coin", "Gain", "WarnEase", "WarnPush", "WarnLeft", "WarnRight", "BikeBell",
             "HitBlade", "HitFlesh", "HitBone", "HitStone", "Swing", "Struck", "Stab", "SpellShot", "SpellHit", "SpellCast", "Heal", "ArrowHit", "BowTake", "StepCobble", "StepGrass", "StepGravel", "LandMud", "BreakStone", "BreakWood", "Anvil", "Mallet", "Sawing", "Cheer", "Blades", "BellParish", "Open", "Close", "Pick", "Place", "Refused", "Wear", "Upgrade", "Found", "Rare", "Tick"]);
@@ -119,6 +119,7 @@ sealed class Noise : IDisposable
         bool wild = p.Roads.Wild(at); float alive = p.Now.Cadence > 1 || p.Speed > 0.5f || g.Doing != Doing.Riding ? 1 : 0.25f;
         Bed(wild ? "AirHigh" : "AirTown", (wild ? 0.5f : 0.4f) * (hushed ? 0.5f : 1)); if (!wild) Bed("AirPeople", 0.4f * alive * (hushed ? 0.4f : 1));
         if (hushed) return;
+        (_speech.Her, _speech.Off) = (_wants.Who.Woman, _wants.VoiceLoud <= 0 || _wants.Volume <= 0); _speech.Frame();
         _ride.Frame(_sound, p, _wants.BikeLoud * _under.Ride, dt, wild);
 
         _until -= dt; _work -= dt;
