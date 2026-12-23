@@ -141,7 +141,7 @@ class Tree(Shape):
     def __init__(self, tier): super().__init__(); self.tier = tier; self.leaf = crown(tier, trunk(self, tier, False))
     def save(self, file, **how):
         M = Model('engine'); parts = self.made(**how)
-        for p in parts: p['material'] = paint.material(M, p.pop('mat'))
+        for p in parts: p.pop('of'); p['material'] = paint.material(M, p.pop('mat'))
         more = dict(glow=(.02, .10, .14)) if self.tier == 5 else dict(glow=(.10, .0, .03)) if self.tier == 7 else {}
         parts.append(dict(self.leaf, material=M.material(f'leaf{self.tier}', 'foliage', (1, 1, 1), .85, colour_map=leaves(self.tier), both_sides=True, cut_out=True, **more)))
         M.place(M.mesh(parts), name=os.path.basename(file)[:-4]); os.makedirs(os.path.dirname(file), exist_ok=True); M.save(file); return sum(len(p['tris']) for p in parts)
@@ -423,7 +423,7 @@ def one(a):
 if __name__ == '__main__':
     from multiprocessing import Pool
     to = sys.argv[1]; only = sys.argv[2].split(',') if len(sys.argv) > 2 else None
-    for m in ('metal', 'leather', 'wood', 'rope', 'cloth', 'stone', 'rings', 'bark', 'plain'): paint.pictures(m)
+    for m in ('metal', 'leather', 'wood', 'rope', 'cloth', 'stone', 'rings', 'bark', 'plain', 'rubber'): paint.pictures(m)
     for t in range(8): leaves(t)
     todo = [(n, u, to) for n in ALL for u in ((False, True, 'full') if n == 'chest' else (False, True))] + [(f'signpost{i}', False, to) for i in (2, 3, 4)]; todo = [t for t in todo if not only or t[0] in only]
     with Pool(4) as p:

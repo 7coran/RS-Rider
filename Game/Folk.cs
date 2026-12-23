@@ -59,10 +59,10 @@ sealed class Folk
             _all[i] = new() { Who = d.GetProperty("who").GetString()!, Model = model, At = v, Home = v, Yaw = p.GetProperty("yaw").GetSingle(), Faces = p.GetProperty("yaw").GetSingle(), Size = size, Tall = _models[i].Beast!.Middle * 2 * size, Number = Moving + i };
         }
         _dresser = new(_people, scene); bool own = Dresser.Has(rider);
-        if (own) foreach (string body in s_bodies.Where(Dresser.Has)) _puppets[body] = new(_dresser.Wearing(body, s_plain));
+        if (own) foreach (string body in s_bodies.Where(Dresser.Has)) { _puppets[body] = new(_dresser.Wearing(body, Outfit.Plain.Pieces())); _mine[body] = new(_puppets[body].Model); foreach (string piece in Outfit.All) _dresser.Ready(body, piece); }
         foreach (string model in s_foes.Values.Select(f => f.Model).Append(own ? "rs_man" : rider).Distinct())
             if ((_beasts[model] = _people.Animal(packs, "creatures/" + model)).Beast!.Find("walk") < 0) Puppet(model);
-        if (!own) Puppet(rider); else _dresser.Room(80);
+        if (!own) Puppet(rider); else _dresser.Room();
         foreach (string m in Racer.All.Select(r => r.Model).Distinct()) if (!_puppets.ContainsKey(m)) { if (File.Exists(Path.Combine(packs, "creatures", m + ".pack"))) Puppet(m); else _puppets[m] = Puppet(rider); }
         _people.Ready(scene.Material(Scene.Plain, Scene.Srgb(0.12f, 0.12f, 0.13f), Scene.None, Scene.None, 0.3f, Scene.None));
         for (int i = 0; i < _all.Length; i++) { var a = _all[i]; _people.Dress(a.Number, _models[i], a.Size); a.At.Y = MathF.Abs(ground.Height(a.At.X, a.At.Z) - a.At.Y) < 0.6f ? ground.Height(a.At.X, a.At.Z) : a.At.Y; }
@@ -74,11 +74,13 @@ sealed class Folk
     }
 
     static readonly string[] s_bodies = ["rider_m", "rider_f"];
-    /// <summary>What a rider has on who owns nothing yet.</summary>
-    static readonly (string, int)[] s_plain = [("hair", 0), ("top", 0), ("legs", 0), ("hands", 0), ("shoes", 0)];
     readonly Dresser _dresser;
     Puppet Puppet(string model) => _puppets.TryGetValue(model, out var p) ? p : _puppets[model] = new(_people, _packs, "creatures/" + model);
-    public Puppet Body => _puppets[Rider];
+    /// <summary>The rider's own body, apart from everybody else's: what they wear changes while playing.</summary>
+    readonly Dictionary<string, Puppet> _mine = []; Outfit _worn = Outfit.Plain; string? _wornBy;
+    public Puppet Body => _mine.TryGetValue(Rider, out var own) ? own : _puppets[Rider];
+    /// <summary>The rider in these clothes from now on. Costs nothing while they stay the same.</summary>
+    public void Wears(in Outfit what) { if ((what == _worn && _wornBy == Rider) || !_mine.TryGetValue(Rider, out var own)) return; (_worn, _wornBy) = (what, Rider); own.Wear(_dresser.Wearing(Rider, what.Pieces())); }
 
     /// <summary>Whoever a spot is about: the nearest of that name, or nobody.</summary>
     public Person? Of(Spot spot)

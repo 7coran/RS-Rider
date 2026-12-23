@@ -12,15 +12,15 @@ namespace Rider.Game;
 /// </summary>
 sealed class Things
 {
-    /// <summary>One shape of one material, from the finest level on, with the share of the screen's height down to which each is drawn. Metal: 1 and 2 are a tier's two metals, 0 is its own.</summary>
-    internal sealed record Part(Sapien.Engine.Pose At, uint Material, int Metal, Shape[] Shapes, float[] Cuts, Vector3 Middle, float Size);
+    /// <summary>One shape of one material, from the finest level on, with the share of the screen's height down to which each is drawn. Tone: see <see cref="Tones"/>, 0 is its own.</summary>
+    internal sealed record Part(Sapien.Engine.Pose At, uint Material, int Tone, Shape[] Shapes, float[] Cuts, Vector3 Middle, float Size);
     public sealed class Made { internal Part[] Parts = []; public Vector3 Lo, Hi; }
 
-    readonly Scene _scene; readonly string _packs; readonly Dictionary<string, Made> _made = []; readonly uint[,] _metal = new uint[8, 2];
+    readonly Scene _scene; readonly string _packs; readonly Dictionary<string, Made> _made = []; public readonly Tones Tones;
     /// <summary>Where the picture is taken from, and how much one sees at a metre's distance from its bottom to its top.</summary>
     public Vector3 Eye; public float Tall = 1.1f;
 
-    Things(Scene scene, string packs) => (_scene, _packs) = (scene, packs);
+    Things(Scene scene, string packs) => (_scene, _packs, Tones) = (scene, packs, new(scene, packs));
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Scene, Things> s_all = [];
     /// <summary>The one store of a scene; null where the models are missing, and then the caller draws something plain.</summary>
     public static Things? Of(Scene scene)
@@ -28,14 +28,10 @@ sealed class Things
         if (s_all.TryGetValue(scene, out var t)) return t; string packs = Path.Combine(AppContext.BaseDirectory, "Content", "models");
         if (!File.Exists(Path.Combine(packs, "bike", "tiers.pack"))) return null;
         t = new(scene, packs); s_all.Add(scene, t);
-        using var pack = Pack.Open($"{packs}/bike/tiers.pack", out _); foreach (var m in new Model(pack!).About.Materials) { var n = m.Name.Split('_'); t._metal[(int)Enum.Parse<Tier>(n[0], true), n.Length - 1] = scene.Coloured(scene.MadeMaterial(m, packs)); }
         return t;
     }
-    /// <summary>The metals of all tiers, from the lowest on.</summary>
-    enum Tier { Bronze, Iron, Steel, Mithril, Adamant, Rune, Dragon, Hellforged }
-
     /// <param name="trim">0 the metal itself, 1 what trims it.</param>
-    public uint Metal(int tier, int trim) => _metal[tier & 7, trim];
+    public uint Metal(int tier, int trim) => Tones[1 + trim, tier];
 
     public bool Has(string name) => File.Exists($"{_packs}/{name}.pack");
     /// <summary>A model by its name, read once. Has to be asked for before the first picture.</summary>
@@ -50,7 +46,7 @@ sealed class Things
             for (int i = 0; i < part.Places; i++)
             {
                 var r = places[first + i]; var at = new Sapien.Engine.Pose(new(r.X.X, r.Y.X, r.Z.X), new(r.X.Y, r.Y.Y, r.Z.Y), new(r.X.Z, r.Y.Z, r.Z.Z), new(r.X.W, r.Y.W, r.Z.W)); float size = (hi - lo).Length() * at.Widest; var c = Scene.Ladder(part, default, size, at.Widest);
-                parts.Add(new(at, materials[part.Material], about.Materials[part.Material].Name switch { "tier" => 1, "tier_trim" => 2, _ => 0 }, shapes, [c.Cuts.X, c.Cuts.Y, c.Cuts.Z, c.Cuts.W, c.More.X, c.More.Y, c.More.Z, c.More.W], at.Move((lo + hi) / 2), size));
+                parts.Add(new(at, materials[part.Material], Tones.Of(about.Materials[part.Material].Name), shapes, [c.Cuts.X, c.Cuts.Y, c.Cuts.Z, c.Cuts.W, c.More.X, c.More.Y, c.More.Z, c.More.W], at.Move((lo + hi) / 2), size));
             }
             first += part.Places;
         }
@@ -81,7 +77,7 @@ sealed class Things
                 while (level < p.Shapes.Length && share < p.Cuts[level]) level++;
                 if (level == p.Shapes.Length) continue;
                 int i = _first + used++; var shape = p.Shapes[level]; var pose = at.Then(p.At); var rows = Scene.Rows(pose);
-                objects[i] = new() { X = rows.X, Y = rows.Y, Z = rows.Z, Clusters = shape.Clusters, ClusterCount = shape.ClusterCount, Triangles = shape.Triangles, TriangleCount = shape.TriangleCount, Material = all ?? (p.Metal > 0 ? _of._metal[tier & 7, p.Metal - 1] : p.Material), Bones = Scene.None, Body = Scene.None, Flags = all == null && Scene.MayHaveHoles(_scene.Materials[(int)p.Material]) ? Scene.Holes : 0 };
+                objects[i] = new() { X = rows.X, Y = rows.Y, Z = rows.Z, Clusters = shape.Clusters, ClusterCount = shape.ClusterCount, Triangles = shape.Triangles, TriangleCount = shape.TriangleCount, Material = all ?? (p.Tone > 0 ? _of.Tones[p.Tone, tier] : p.Material), Bones = Scene.None, Body = Scene.None, Flags = all == null && Scene.MayHaveHoles(_scene.Materials[(int)p.Material]) ? Scene.Holes : 0 };
                 bounds[i] = new() { Sphere = new(pose.Move(shape.Centre), shape.Radius * pose.Widest), Group = Scene.None, Levels = 1 };
             }
             for (int i = used; i < _shown; i++) bounds[_first + i].Sphere = new(0, 0, 0, -1e9f);

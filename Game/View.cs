@@ -18,7 +18,7 @@ sealed class View
     public Old.OldScreen Screen => _screen; public Old.Hand Hand;
     /// <summary>Where the eye can be, metres behind the rider and up, the usual one first. tools/net/roads.py picks among the same ones for every place of the road.</summary>
     public static readonly Vector2[] Eyes = [new(5.5f, 3), new(5.5f, 2.3f), new(4.2f, 2.4f), new(5.5f, 4.4f), new(3.4f, 2.9f), new(3, 2.1f)]; Vector2 _from = Eyes[0];
-    readonly Scene _scene; readonly Things? _things; readonly Workplace? _workplace; float _rise; Eye _eye;
+    readonly Scene _scene; readonly Things? _things; readonly Blows? _blows; readonly Workplace? _workplace; float _rise; Eye _eye;
 
     public View(Gpu gpu, Play play, int inFlight, OnFoot? foot = null, Begin? begin = null, Old.Wants? wants = null)
     {
@@ -28,7 +28,7 @@ sealed class View
             var scene = _scene = Scene.Empty(Path.Combine(level, "packs"));
             scene.Close();
             _dolls = new(scene); _land = _town = new(scene, level, play.Roads.Name, play.Roads);
-            var moved = new Moved(scene); _bike = new(scene); _things = Things.Of(scene); _workplace = new(scene, _land); _workplace.Open(); _route = new(scene, _dolls, _land, moved, _town.Folk); _boxes = new(scene, 1100);
+            var moved = new Moved(scene); _bike = new(scene); _things = Things.Of(scene); _workplace = new(scene, _land); _workplace.Open(); _blows = new(scene); _route = new(scene, _dolls, _land, moved, _town.Folk); _boxes = new(scene, 1100);
             _town.Open(gpu, scene);
         }
         else
@@ -192,18 +192,21 @@ sealed class View
         float On(Vector3 at) { float h = _land.Height(at.X, at.Z); return MathF.Abs(h - r.At.Y) < 0.8f ? h : r.At.Y; }
         float front = On(r.At + ahead * 0.55f), back = On(r.At - ahead * 0.4f), rise = (front - back) / 0.95f; _rise = _first ? rise : _rise + (rise - _rise) * MathF.Min(1, dt * 8);
         var at = r.At with { Y = back + (front - back) * 0.42f }; var folk = _town!.Folk; float lean = p.Game.Work == null ? r.Lean : 0;
+        // the weapon is in hand from when the foe is near, and what it does goes on while the legs do theirs
+        var fight = p.Game.Fight; _blows!.Frame(fight, p.Hero, at + ahead * 0.65f + Vector3.UnitY * 1.35f, _foeAt + Vector3.UnitY * 0.6f * Folk.Tall(fight?.Foe.Id ?? _foe ?? ""), p.FoeAt < 9, dt); folk.Wears(Outfit.Of(p.Hero, _blows.How));
+        Puppet.Pose Fighting(Puppet.Pose pose, bool holds) => folk.Body.Named ? folk.Body.Fights(pose, _blows.Style, _blows.At, _blows.Back, _blows.Up, holds, (float)p.Time) : pose;
         if (p.Now.OnFoot)
         {
-            _bike!.Hide(); if (p.Game.Work == null && (p.Speed > 0.2f || folk.Body.Named && p.Now.Cadence <= 0) && folk.Runs(at, yaw, p.Speed)) return;
+            _bike!.Hide(); if (p.Game.Work == null && _blows.Up <= 0 && (p.Speed > 0.2f || folk.Body.Named && p.Now.Cadence <= 0) && folk.Runs(at, yaw, p.Speed)) return;
             float stride = p.Now.Cadence > 0 ? 0.35f + p.Now.Knees * 0.65f : 0;
-            folk.Rides(folk.Body.Walk(p.Turned, stride, (float)p.Time), at, yaw, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, lean * 0.5f));
+            folk.Rides(Fighting(folk.Body.Walk(p.Turned, stride, (float)p.Time), false), at, yaw, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, lean * 0.5f));
             return;
         }
         var tilt = Quaternion.CreateFromAxisAngle(Vector3.UnitX, -MathF.Atan(_rise)) * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -lean);
         var facing = Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw) * tilt; Vector3 A(Vector3 v) => Vector3.Transform(v, facing);
         _bike!.Put(new(A(Vector3.UnitX), A(Vector3.UnitY), A(Vector3.UnitZ), at), p.Turned, p.Wheel, p.Hero);
         float push = Math.Clamp(p.Now.Effort - 0.4f, 0, 1);
-        folk.Rides(Bicycle.Sit(folk.Body, p.Turned, push, (float)p.Time, p.Now.Effort > 1.5f), at, yaw, tilt);
+        folk.Rides(Fighting(Bicycle.Sit(folk.Body, p.Turned, push, (float)p.Time, p.Now.Effort > 1.5f), true), at, yaw, tilt);
     }
     /// <summary>Small gold strokes on the road, the way to the goal: some paths are hard to tell from the grass beside them.</summary>
     void Trail(Riding r)

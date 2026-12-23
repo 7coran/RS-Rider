@@ -12,7 +12,7 @@ namespace Rider.Game;
 sealed class Dresser(People people, Scene scene)
 {
     public static readonly string[] Slots = ["hair", "helm", "top", "legs", "hands", "shoes", "cape", "weapon", "back"];
-    sealed record Part(Shape Shape, uint Material, int Metal, uint Levels);
+    sealed record Part(Shape Shape, uint Material, int Tone, uint Levels);
     readonly string _packs = Path.Combine(AppContext.BaseDirectory, "Content", "models"); readonly Dictionary<string, PersonModel> _bodies = [], _worn = []; readonly Dictionary<string, Part[]?> _pieces = []; readonly Dictionary<(uint, uint), uint> _tinted = [];
 
     public static bool Has(string body) => File.Exists(Path.Combine(AppContext.BaseDirectory, "Content", "models", "people", body + ".pack"));
@@ -34,7 +34,7 @@ sealed class Dresser(People people, Scene scene)
             for (int l = 0; l < note.Errors.Length; l++)
             {
                 uint seen = 0; for (int s = 0; s < on.Steps; s++) if (People.Nearest(note.Errors, on.Errors[s]) == l) seen |= 1u << s;
-                if (seen != 0 && model.Step(note.Errors.Length - 1 - l)[k] is { Cuts.Length: > 0 } level) all.Add(new(scene.Hung(level, null, to), level.Colour.Length > 0 ? scene.Coloured(materials[note.Material]) : materials[note.Material], model.About.Materials[note.Material].Name switch { "tier" => 1, "tier_trim" => 2, _ => 0 }, seen));
+                if (seen != 0 && model.Step(note.Errors.Length - 1 - l)[k] is { Cuts.Length: > 0 } level) all.Add(new(scene.Hung(level, null, to), level.Colour.Length > 0 ? scene.Coloured(materials[note.Material]) : materials[note.Material], Tones.Of(model.About.Materials[note.Material].Name), seen));
             }
         }
         return _pieces[key] = [.. all];
@@ -42,14 +42,20 @@ sealed class Dresser(People people, Scene scene)
     /// <summary>Reads a piece ahead of time: after the first picture nothing more can be read.</summary>
     public bool Ready(string body, string piece) => Piece(body, piece) != null;
 
-    /// <summary>Somebody in these pieces, each with the metal of its tier.</summary>
+    /// <summary>Somebody in these pieces, each in the colours of its tier.</summary>
     public PersonModel Wearing(string body, params (string Piece, int Tier)[] what)
     {
         string key = body + string.Concat(what.Select(w => "|" + w.Piece + w.Tier)); if (_worn.TryGetValue(key, out var made)) return made;
         var b = Body(body); made = new() { Made = b.Made, Far = b.Far, FirstFrame = b.FirstFrame, Detail = b.Detail, Errors = b.Errors, InHand = b.InHand, Steps = b.Steps };
-        foreach (var (piece, tier) in what.Prepend((body, 0))) foreach (var p in Piece(body, piece) ?? []) made.Parts.Add((p.Shape, p.Metal > 0 ? Things.Of(scene)!.Metal(tier, p.Metal - 1) : p.Material, p.Levels));
+        foreach (var (piece, tier) in what.Prepend((body, 0))) foreach (var p in Piece(body, piece) ?? []) made.Parts.Add((p.Shape, p.Tone > 0 ? Things.Of(scene)!.Tones[p.Tone, tier] : p.Material, p.Levels));
         return _worn[key] = made;
     }
-    /// <summary>Room for the fullest dress there can be; before <see cref="People.Ready"/>.</summary>
-    public void Room(int parts) { if (_bodies.Count == 0) return; var most = new PersonModel { Made = _bodies.Values.First().Made }; for (int i = 0; i < parts; i++) most.Parts.Add(default); people.Models.Add(most); }
+    /// <summary>Room for the fullest dress there can be out of all that was read; before <see cref="People.Ready"/>.</summary>
+    public void Room()
+    {
+        if (_bodies.Count == 0) return; int parts = 0;
+        // the body, and of each kind of piece the one with the most parts: that is never too little
+        foreach (string body in _bodies.Keys) parts = Math.Max(parts, _pieces.Where(p => p.Value != null && p.Key.StartsWith(body + "|")).GroupBy(p => p.Key.Split('|')[1].Split('_')[0].TrimEnd('1', '2', '3') switch { "plate" or "hide" or "robe" => "body", "helm" or "hood" or "hat" or "hair" => "head", "sword" or "bow" or "staff" => "weapon", var own => own }).Sum(g => g.Max(p => p.Value!.Length)));
+        var most = new PersonModel { Made = _bodies.Values.First().Made }; for (int i = 0; i < parts; i++) most.Parts.Add(default); people.Models.Add(most);
+    }
 }
