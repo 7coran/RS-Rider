@@ -141,7 +141,7 @@ sealed class View
         if (Beside is { } by) { var across = new Vector3(MathF.Cos(yaw), 0, -MathF.Sin(yaw)); _at = r.At + across * by.X + Vector3.UnitY * by.Y + ahead * by.Z; _look = r.At + Vector3.UnitY * 0.8f; (up, wide) = (Vector3.UnitY, 58); }
         if (Watch is { } w) (_at, _look, up, wide) = (w.Eye, w.Look, Vector3.UnitY, 58);
         if (_things != null) _things.Eye = _at; _placed?.Frame(); var camera = _eye = Renderer.Camera(_at, _look - _at, wide + (_swollen = (_swollen + Swells) % 8), 0.15f, (float)p.Time, up); camera.Fx *= Closer; camera.Fy *= Closer; _eye = camera;
-        _hours.Rains = Wet ?? (p.Routes.Now == RouteRide.Stage.None ? Showers(p.Time) : p.Routes.Track!.Now(p.Routes.Metres).What == Luck.Rain); _hours.Frame(At ?? (p.Routes.Now == RouteRide.Stage.None ? Clock(p.Time) : p.Routes.Track!.Route.HourAt(p.Routes.Metres / p.Routes.Track.Length)), r.At, ahead, dt, _cut); _cut = false;
+        _hours.Rains = Wet ?? Daytime.Rains(p); _hours.Frame(At ?? Daytime.Now(p), r.At, ahead, dt, _cut); _cut = false;
         _way.Effects = _town != null && _hours.Wetness > 0.05f; if (_way.Effects) Rainfall.Fall(_renderer, _at, _look - _at, (float)p.Time, _hours.Wetness, _hours.Gleam, _town!.Top);
         if (Try is { } parts) { bool fine = parts > 0 && _renderer.Fine != null; (_way.Fine, _way.Interface) = (fine, !Bare); if (fine) { _way.Parts = parts; if (Mood != null) _renderer.Fine!.Mood = _renderer.Fine.Mood.With(Mood); } }
         _renderer.MustSee = _town != null ? ((_poses ? _stand.At : r.At) + Vector3.UnitY * 1.2f, 1f) : default;
@@ -170,10 +170,6 @@ sealed class View
         }
         return best;
     }
-    /// <summary>The hour when nobody rides a route: forty minutes make a day, most of it bright.</summary>
-    /// <summary>In free riding it rains for four minutes now and then, never at the same hour twice in a row.</summary>
-    static bool Showers(double seconds) => (seconds / 60 % 53) is > 16 and < 20;
-    static Hour Clock(double seconds) => (seconds / 60 % 40) switch { < 22 => Hour.Day, < 27 => Hour.Dusk, < 35 => Hour.Night, _ => Hour.Dawn };
     /// <summary>What those who stand about do: they speak with their hands, wave now and then, and hold still while nobody pedals. The last is what the story is about.</summary>
     void People(float dt)
     {

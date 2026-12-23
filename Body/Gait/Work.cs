@@ -46,6 +46,9 @@ public sealed record JogProfile
     public bool Mirrored { get; init; }
     /// <summary>The name of the camera that the player chose, empty for the first one.</summary>
     public string Camera { get; init; } = "";
+    /// <summary>What the player set, for walking and jogging alike.</summary>
+    public Feel Feel { get => feel; init => feel = (value ?? new()).Clean(); }
+    readonly Feel feel = new();
     /// <summary>The player has been through the setup and said yes to the camera.</summary>
     public bool Ready { get; init; }
 
@@ -71,20 +74,21 @@ public sealed record JogProfile
 
 /// <summary>
 /// Quick feet and high knees as the game counts them. The game has one mark for each, right for somebody who jogs; a walker's feet never get there, however hard they try. So the mark is
-/// clearly quicker, or clearly higher, than this player's own easy pace, and never more than the game's. Walking leaves less room above the easy pace than jogging does, so there a smaller step counts. Up to the easy pace nothing is changed, and for nobody it gets harder.
+/// clearly quicker, or clearly higher, than this player's own easy pace, and never more than the game's. Walking leaves less room above the easy pace than jogging does, so there a smaller step counts. Up to the easy pace nothing is changed, and it gets harder only for who sets it so.
 /// </summary>
 public static class Own
 {
     /// <summary>The game's marks (Ride.QuickStrides and Ride.HighKnees): steps a minute, and lift.</summary>
     public const float Quick = 170, High = .55f;
     /// <summary>The steps a minute that count as quick feet for this player, and the lift that counts as high knees.</summary>
-    public static float QuickFor(JogProfile who) => Known(who.Rate) ? Math.Clamp(who.Rate * (who.Gentle ? 1.09f : 1.13f), 88, Quick) : Quick;
-    public static float HighFor(JogProfile who) => Known(who.Lift) ? who.Gentle ? Math.Clamp(Math.Max(who.Lift * 1.25f, who.Lift + .05f), .14f, High) : Math.Clamp(Math.Max(who.Lift * 1.4f, who.Lift + .1f), .18f, High) : High;
+    public static float QuickFor(JogProfile who) => Known(who.Rate) ? Math.Clamp(who.Rate * (1 + (who.Gentle ? .09f : .13f) * Far(who.Feel.Quick)), 88, who.Feel.Quick == 2 ? Quick * 1.1f : Quick) : Quick;
+    public static float HighFor(JogProfile who) { var most = who.Feel.High == 2 ? High * 1.2f : High; return Known(who.Lift) ? who.Gentle ? Math.Clamp(who.Lift + Math.Max(who.Lift * .25f, .05f) * Far(who.Feel.High), .14f, most) : Math.Clamp(who.Lift + Math.Max(who.Lift * .4f, .1f) * Far(who.Feel.High), .18f, most) : High; }
+    static float Far(int set) => set switch { 0 => .6f, 2 => 1.6f, _ => 1 };
     public static float Steps(float rate, JogProfile who) => Bend(rate, who.Rate * 1.03f, QuickFor(who), Quick, 320);
     public static float Knees(float lift, JogProfile who) => Bend(lift, who.Lift, HighFor(who), High, 1);
     static bool Known(float v) => v > 0 && float.IsFinite(v);
     // the easy pace stays what it is, the player's mark becomes the game's, and what is beyond goes on to the same most
-    static float Bend(float v, float easy, float own, float mark, float most) => own >= mark || v <= easy ? v : v < own ? easy + (v - easy) / (own - easy) * (mark - easy) : Math.Min(most, mark + (v - own) / (most - own) * (most - mark));
+    static float Bend(float v, float easy, float own, float mark, float most) => own == mark || easy >= mark || v <= easy ? v : v < own ? easy + (v - easy) / (own - easy) * (mark - easy) : Math.Min(most, mark + (v - own) / (most - own) * (most - mark));
 }
 
 /// <summary>Turns work into effort, so that the same number is equally hard for everybody, on the spot and on a bike.</summary>
@@ -96,7 +100,7 @@ public static class Effort
     /// </summary>
     public static float Of(float work, JogProfile who)
     {
-        float chat = who.ChatInUse, sprint = who.SprintInUse;
+        work *= who.Feel.Worth; float chat = who.ChatInUse, sprint = who.SprintInUse;
         if (!(work > 0)) return 0;
         if (work <= chat) return AtChat * work / chat;
         var bend = Math.Clamp(MathF.Log(AtSprint / AtChat) / MathF.Log(sprint / chat), 1, 3);
@@ -114,6 +118,7 @@ public sealed class Fitness(JogProfile who)
     float longMean, longFor, easyPulse, easyFor, moved;
     /// <summary>For one sitting: no more than this share in all.</summary>
     const float Most = .06f;
+    public void Feel(Feel f) => Who = Who with { Feel = f };
     public void Set(JogProfile p) { Who = p; longMean = longFor = easyPulse = easyFor = moved = 0; }
 
     /// <returns>True when the profile has changed and should be kept.</returns>
