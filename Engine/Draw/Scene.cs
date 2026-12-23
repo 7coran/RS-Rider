@@ -56,6 +56,15 @@ sealed partial class Scene
     public readonly List<Cluster> ClusterList = [];
     public readonly List<uint> ClusterVertices = [], LocalTriangles = [], Triangles = [];
     public readonly List<Bounds> BoundsList = [];
+    int _corners;
+    /// <summary>How many corners the shapes here have, also after <see cref="Loaded"/>.</summary>
+    public int Corners => Math.Max(_corners, Vertices.Count);
+    /// <summary>The renderer stands and every shape and movement lies on the card: the half gigabyte they take here goes back. No shape can be added after this.</summary>
+    public void Loaded()
+    {
+        _corners = Vertices.Count; Give(Vertices); Give(Skins); Give(Colours); Give(ClusterVertices); Give(LocalTriangles); Give(Triangles); if (People != null) Give(People.Frames);
+        static void Give<T>(List<T> list) { list.Clear(); list.TrimExcess(); }
+    }
     public readonly List<Placed> Objects = [];
     public readonly List<Group> Groups = [];
     public readonly List<Material> Materials = [];

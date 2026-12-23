@@ -1272,7 +1272,7 @@ sealed unsafe class Renderer
         });
         var pixels = new byte[Width * Height * 4];
         Marshal.Copy(to.Mapped, pixels, 0, pixels.Length);
-        _vk.DestroyBuffer(_g.Device, to.Buffer, null);
+        _g.Free(to);
         return pixels;
     }
 }

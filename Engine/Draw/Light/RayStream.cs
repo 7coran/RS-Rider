@@ -186,7 +186,7 @@ sealed unsafe class RayStream
         g.Geometry.Triangles = new()
         {
             SType = StructureType.AccelerationStructureGeometryTrianglesDataKhr, VertexFormat = Format.R32G32B32Sfloat, VertexData = new() { DeviceAddress = _vertices }, VertexStride = (ulong)sizeof(Vertex),
-            MaxVertex = (uint)_scene.Vertices.Count + _scene.Stream!.VertexRoom - 1, IndexType = IndexType.Uint32, IndexData = new() { DeviceAddress = _triangles + shape * 12ul },
+            MaxVertex = (uint)_scene.Corners + _scene.Stream!.VertexRoom - 1, IndexType = IndexType.Uint32, IndexData = new() { DeviceAddress = _triangles + shape * 12ul },
         };
         var info = new AccelerationStructureBuildGeometryInfoKHR
         {

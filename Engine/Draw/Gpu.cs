@@ -346,7 +346,7 @@ sealed unsafe class Gpu : IDisposable
     }
 
     /// <summary>A picture with a third side, such as the light in a building's air.</summary>
-    public Picture Solid(byte[] texels, uint width, uint height, uint depth, Format format)
+    public Picture Solid(ReadOnlySpan<byte> texels, uint width, uint height, uint depth, Format format)
     {
         var info = new ImageCreateInfo
         {
@@ -359,14 +359,14 @@ sealed unsafe class Gpu : IDisposable
         var look = new ImageViewCreateInfo { SType = StructureType.ImageViewCreateInfo, Image = image, ViewType = ImageViewType.Type3D, Format = format, SubresourceRange = new(ImageAspectFlags.ColorBit, 0, 1, 0, 1) };
         Check(Vk.CreateImageView(Device, &look, null, out var view));
         var from = Room((ulong)texels.Length, true);
-        Marshal.Copy(texels, 0, from.Mapped, texels.Length);
+        texels.CopyTo(new((void*)from.Mapped, texels.Length));
         Once(c =>
         {
             Ready(c, image, ImageAspectFlags.ColorBit);
             var copy = new BufferImageCopy { ImageSubresource = new(ImageAspectFlags.ColorBit, 0, 0, 1), ImageExtent = new(width, height, depth) };
             Vk.CmdCopyBufferToImage(c, from.Buffer, image, ImageLayout.General, 1, &copy);
         });
-        Vk.DestroyBuffer(Device, from.Buffer, null);
+        Free(from);
         return new(image, view, [view], width, height);
     }
 

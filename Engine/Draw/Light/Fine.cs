@@ -295,11 +295,11 @@ sealed unsafe class Fine
     void UseAhead(Settled of)
     {
         var s = of.Box; (_f.AheadBox, _f.AheadSize) = (new(s.X0, s.Z0, s.Cell, s.High), new(s.X, s.Y, s.Z, s.Under));
-        _aheadIn(4, _g.Solid(MemoryMarshal.AsBytes(s.Ground.AsSpan()).ToArray(), (uint)s.X, (uint)s.Z, 1, Format.R32Sfloat).View);
+        _aheadIn(4, _g.Solid(MemoryMarshal.AsBytes(s.Ground.AsSpan()), (uint)s.X, (uint)s.Z, 1, Format.R32Sfloat).View);
         _aheadHours = [.. of.Names.Take(4)];
         for (uint i = 0; i < _aheadHours.Length; i++)
         {
-            var hour = of.Read(_aheadHours[i]); void Put(uint at, uint[] a, Format f) => _aheadIn(5 + i * 4 + at, _g.Solid(MemoryMarshal.AsBytes(a.AsSpan()).ToArray(), (uint)s.X, (uint)s.Y, (uint)s.Z, f).View);
+            var hour = of.Read(_aheadHours[i]); void Put(uint at, uint[] a, Format f) => _aheadIn(5 + i * 4 + at, _g.Solid(MemoryMarshal.AsBytes(a.AsSpan()), (uint)s.X, (uint)s.Y, (uint)s.Z, f).View);
             Put(0, hour.Light, Format.B10G11R11UfloatPack32); for (uint c = 0; c < 3; c++) Put(c + 1, hour.Ways[c], Format.R8G8B8A8SNorm);
         }
         Load("light", "light ahead", _kinds | 2048); Load("fog", "fog ahead", _kinds | 2048); _aheadIn = null!;
