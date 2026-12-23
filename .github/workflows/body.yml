@@ -31,8 +31,15 @@ jobs:
         run: |
           $c = "$env:APPDATA/obs-studio"; New-Item -ItemType Directory -Force "$c/basic/profiles/Untitled","$c/basic/scenes" | Out-Null
           "[General]`nFirstRun=true`nLastVersion=536870912`nInfoIncrement=99`nEnableAutoUpdates=false`n" | Set-Content "$c/global.ini"; Copy-Item "$c/global.ini" "$c/user.ini"
-          $p = Start-Process "C:/Program Files/obs-studio/bin/64bit/obs64.exe" -WorkingDirectory "C:/Program Files/obs-studio/bin/64bit" -ArgumentList "--startvirtualcam","--minimize-to-tray","--disable-shutdown-check","--multi","--disable-updater" -PassThru
-          dotnet t/Body.dll obs 60; $r = $LASTEXITCODE
+          New-Item -ItemType Directory -Force "$c/plugin_config/obs-websocket" | Out-Null
+          '{"alerts_enabled":false,"auth_required":false,"first_load":false,"server_enabled":true,"server_password":"","server_port":4455}' | Set-Content "$c/plugin_config/obs-websocket/config.json"
+          $p = Start-Process "C:/Program Files/obs-studio/bin/64bit/obs64.exe" -WorkingDirectory "C:/Program Files/obs-studio/bin/64bit" -ArgumentList "--minimize-to-tray","--disable-shutdown-check","--multi","--disable-updater" -PassThru
+          Start-Sleep 12; $w = [Net.WebSockets.ClientWebSocket]::new(); $no = [Threading.CancellationToken]::None
+          function Say($t) { $w.SendAsync([Text.Encoding]::UTF8.GetBytes($t), 'Text', $true, $no).Wait() }
+          function Hear { $b = [byte[]]::new(65536); $r = $w.ReceiveAsync($b, $no); if ($r.Wait(10000)) { [Text.Encoding]::UTF8.GetString($b, 0, $r.Result.Count) } else { "nothing" } }
+          $w.ConnectAsync("ws://127.0.0.1:4455", $no).Wait(); Hear; Say '{"op":1,"d":{"rpcVersion":1,"eventSubscriptions":0}}'; Hear
+          Say '{"op":6,"d":{"requestType":"StartVirtualCam","requestId":"a"}}'; Hear
+          dotnet t/Body.dll obs 30; $r = $LASTEXITCODE
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
           Get-ChildItem "$c/logs" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 60 }
           exit $r
