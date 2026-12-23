@@ -59,6 +59,8 @@ When the connection itself breaks nobody can tell the trainer anything: what it 
 
 Two languages: Bluetooth's fitness machine standard, which nearly every trainer since about 2020 speaks, and Wahoo's own for KICKRs with older firmware. The fourth KICKR (sold 2018 to 2020) speaks the standard from firmware 3.5.1
 (June 2021) and tells cadence and allows three connections at once from 3.4.69. It has no network connection.
+Smart bikes speak the standard too (KICKR BIKE, Stages, Wattbike Atom, Tacx NEO Bike from firmware 4.5); `Tongues/` adds the KICKR BIKE's gear and buttons, Echelon's cadence, and Keiser's M3i, which takes no connection and is overheard (`Signals/Callers.cs`).
+Treadmills and rowers are never told anything. A bike that refuses every order keeps telling its power and is asked again two minutes later.
 ANT+ needs a USB stick and the driver Windows fetches for it; it is tested on a make-believe stick only. Bluetooth devices are offered first.
 `Radios.All(FOLDER)` keeps what the devices said and were told in this ride and the one before (`bike.txt`, `bike before.txt`); the game keeps them in `%LOCALAPPDATA%\RS Rider\Bike`. `Rider look` says what Bluetooth sees; `Rider film-bike OUT` films the first ride with a trainer.
 Not in yet: the Elite Sterzo steering plate (needs a table of 65,536 answers); fans; the encrypted messages of the first Zwift Play controllers.

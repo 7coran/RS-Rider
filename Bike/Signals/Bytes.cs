@@ -33,6 +33,7 @@ public static class Ids
     public static readonly Guid
         FitnessMachine = Short(0x1826), MachineFeature = Short(0x2ACC), BikeData = Short(0x2AD2), MachineControl = Short(0x2AD9), MachineStatus = Short(0x2ADA),
         SlopeRange = Short(0x2AD5), ResistanceRange = Short(0x2AD6), PowerRange = Short(0x2AD8),
+        TreadmillData = Short(0x2ACD), CrossTrainerData = Short(0x2ACE), StepClimberData = Short(0x2ACF), StairClimberData = Short(0x2AD0), RowerData = Short(0x2AD1),
         CyclingPower = Short(0x1818), PowerData = Short(0x2A63), WahooControl = Wahoo(0xE005),
         SpeedCadence = Short(0x1816), SpeedCadenceData = Short(0x2A5B),
         HeartRate = Short(0x180D), HeartData = Short(0x2A37),
@@ -43,5 +44,5 @@ public static class Ids
         OpenButtons = Open(0), OpenButtonState = Open(1);
 
     /// <summary>What a scan looks for.</summary>
-    public static readonly Guid[] Wanted = [.. new[] { FitnessMachine, CyclingPower, SpeedCadence, HeartRate, Clicker, ClickerShort, OpenButtons }.Concat(Tongues.AllTongues.List.Select(t => t.Service)).Distinct()];
+    public static readonly Guid[] Wanted = [.. new[] { FitnessMachine, CyclingPower, SpeedCadence, HeartRate, Clicker, ClickerShort, OpenButtons }.Concat(Tongues.AllTongues.List.Select(t => t.Service)).Concat(Tongues.AllTongues.Called).Distinct()];
 }
