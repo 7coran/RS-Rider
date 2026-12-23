@@ -74,6 +74,7 @@ sealed class Folk
         if (own) _bosses = new(_dresser);
         if (!own) Puppet(rider); else _dresser.Room();
         foreach (string m in Racer.All.Select(r => r.Model).Distinct()) if (!_puppets.ContainsKey(m)) { if (File.Exists(Path.Combine(packs, "creatures", m + ".pack"))) Puppet(m); else _puppets[m] = Puppet(rider); }
+        _people.Rooms = (Moving, _models.Length == 0 ? 1 : _models.Max(m => m.Parts.Count + m.CarriedParts.Count + m.Arms.Count));
         _people.Ready(scene.Material(Scene.Plain, Scene.Srgb(0.12f, 0.12f, 0.13f), Scene.None, Scene.None, 0.3f, Scene.None)); _bosses?.Bikes(scene);
         for (int i = 0; i < _all.Length; i++) { var a = _all[i]; _people.Dress(a.Number, _models[i], a.Size); a.At.Y = MathF.Abs(ground.Height(a.At.X, a.At.Z) - a.At.Y) < 0.6f ? ground.Height(a.At.X, a.At.Z) : a.At.Y; }
         // the rider, and two who only ride along: their own best time and the pace asked for

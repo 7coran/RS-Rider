@@ -97,7 +97,7 @@ sealed class Characters
             for (int i = 0; i < _at.Length; i++) { _at[i].CopyTo(frames, i * 7); (frames[i * 7 + 3], frames[i * 7 + 4], frames[i * 7 + 5], frames[i * 7 + 6]) = (_turn[i].X, _turn[i].Y, _turn[i].Z, _turn[i].W); }
             scene.Poses = new(frames, _rest);
             scene.Moving = new Moving[count];
-            (scene.FirstBody, scene.FirstBodyGroup, scene.BodyObjects) = (_firstObject, _firstGroup, _parts);
+            (scene.FirstBody, scene.FirstBodyGroup, scene.BodyObjects, scene.FullBodies, scene.PlainObjects) = (_firstObject, _firstGroup, _parts, 0xffff, _parts);
         }
         for (int c = 0; c < count; c++)
         {
