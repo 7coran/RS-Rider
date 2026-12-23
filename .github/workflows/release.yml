@@ -1,0 +1,60 @@
+# The game for Windows, tested, packed and put into a release. Without the level: its models are private and never go into a release or onto a build machine.
+# By hand, or by a push to the branch claude/release. TAG and FROM say what comes out and which commit it is made of.
+name: Release for Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/release]
+    paths: [".github/workflows/release.yml"]
+permissions:
+  contents: read
+env:
+  TAG: game-2026.12.23
+  FROM: b62548bd9a430c80aea4f39e5483d427b99f4211
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ env.FROM }}" }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "10.0.x" }
+      - run: sudo apt-get update -q && sudo apt-get install -y -q glslang-tools
+      - run: dotnet run -c Release --project Tests/Rules
+      - run: dotnet run -c Release --project Tests/Bike
+      - run: dotnet run -c Release --project Tests/Body
+      - run: sh tools/windows.sh "$RUNNER_TEMP/out"
+      - name: Nothing of the private level is in the folder
+        run: |
+          cd "$RUNNER_TEMP/out"
+          if find "RS Rider" \( -name '*.pack' -o -name 'gielinor.level.json' -o -name 'gielinor.light*' -o -name 'packs' -o -name 'heads' \) | grep .; then exit 1; fi
+          zip -q -9 -r "RS-Rider-windows.zip" "RS Rider" && ls -l *.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: "${{ runner.temp }}/out/RS-Rider-windows.zip", compression-level: 0, retention-days: 3 }
+  check:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: windows }
+      - name: The packed game runs on Windows and a made-up rider plays it
+        shell: pwsh
+        run: |
+          Expand-Archive RS-Rider-windows.zip -DestinationPath .
+          & "RS Rider/game/Rider.exe" try -world gielinor -minutes 10 | Select-Object -Last 40
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+  release:
+    needs: check
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: windows }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          sha256sum RS-Rider-windows.zip
+          printf '%s\n' "The game for Windows, 64 bit, from \`engine-game\` at ${FROM%"${FROM#???????}"}." "" "1. Unzip it anywhere." "2. Open the folder \`RS Rider\` and double-click \`RS Rider\`. \`Read me.txt\` has the keys." "" "The Varrock models are private and not in here. Without them the game runs on plain shapes. They belong in \`%LOCALAPPDATA%\\RS Rider\\World\`; the branch \`level\` says how to put them together." "" "Not yet ridden on a real trainer or in front of a real camera." > notes.md
+          gh release create "$TAG" RS-Rider-windows.zip -R "$GITHUB_REPOSITORY" --target "$FROM" --title "RS Rider for Windows, 23 December 2026" --notes-file notes.md
