@@ -91,7 +91,7 @@ public sealed partial class Play
         Routes.Steer();
         var ask = Training.Ask(Ask());
         // the one-minute check has the trainer to itself, until something in the world wants the legs
-        if (Check is { Done: false } check) { if (Game.Doing != Doing.Riding) Check = null; else { check.Step(dt, Now); if (!check.Done) ask = check.Ask; } }
+        if (Check is { Done: false } check) { if (Game.Doing != Doing.Riding || ByKeys) Check = null; else { check.Step(dt, Now); if (!check.Done) ask = check.Ask; } }
         if (Bike.WantsCalibration && !_reminded) { _reminded = true; Put("Your trainer is warm and wasn't calibrated for a while. Rider tab, Devices, Calibrate: it takes a minute.", Channel.Game, "", 0x0000B0); }
         Bike.Ask(ask);
         // whoever turns the pedals gets somewhere, however tired and however steep

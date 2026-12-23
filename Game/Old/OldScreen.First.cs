@@ -5,7 +5,7 @@ namespace Rider.Game.Old;
 sealed partial class OldScreen
 {
     public Begin? First; float _dim = 1; readonly byte[][] _fires = [new byte[FireW * FireH], new byte[FireW * FireH]]; uint _spark = 7; bool _lit; const int FireW = 96, FireH = 200;
-    static readonly (string Name, string Icon, string About)[] s_modes = [("Bike", "slot_wheels", "A smart trainer over Bluetooth, the network or an ANT+ stick."), ("On foot", "foot", "Jog or walk on the spot in front of a camera. Its picture stays on this computer and is never stored."), ("Keyboard", "keys", "To look around: W is more, S less, Space a sprint, A and D steer.")];
+    static readonly (string Name, string Icon, string About)[] s_modes = [("Bike", "slot_wheels", "A smart trainer over Bluetooth, the network or an ANT+ stick."), ("On foot", "foot", "Jog or walk on the spot in front of a camera. Its picture stays on this computer and is never stored."), ("Keyboard", "keys", "The slow way: W is more, S less, Space a sprint, A and D steer.")];
 
     double _dimmed; Placard? _placard; int _shaken;
     /// <summary>The sign of those without a bike hits the logo.</summary>
@@ -40,7 +40,7 @@ sealed partial class OldScreen
 
         // how it stands with the bike, or with what else was chosen
         var there = b.Paired.FirstOrDefault(); var offered = b.Offered; int more = b.Around.Length - 1; bool pair = b.At == Mode.Bike && !b.HasBike, may = !b.Waiting && b.Ready && !(pair && offered == null);
-        string state = b.At != Mode.Bike ? b.At == Mode.Foot ? "It asks before the camera goes on. Two minutes to learn your steps." : "Nothing to set up."
+        string state = b.At != Mode.Bike ? b.At == Mode.Foot ? "It asks before the camera goes on. Two minutes to learn your steps." : $"Only {Play.Slowly(H.Total) * 100:0}% of the pace until you're stronger. Pedal, and the bike takes over."
             : b.HasBike ? $"{there.Name} is ready{(b.Now.Watts > 0 ? $", {b.Now.Watts:0} watts." : ". Pedal and we go.")}" : there.Name != null ? $"{there.Name}: {there.Words}" : offered != null ? $"{offered.Name}. Is this yours?" : b.Trouble ?? "Looking for it. Turn the pedals once to wake it.";
         ly += 62; D.Sunk(lx, ly, w - 40, 142); Words(s_modes[(int)b.At].About, lx + 12, ly + 8, w - 64, Tint.White); Words(state, lx + 12, ly + 74, w - 64, b.HasBike && b.At == Mode.Bike ? Tint.Green : Tint.Yellow);
 
