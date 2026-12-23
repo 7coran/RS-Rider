@@ -3,7 +3,7 @@ kind job
 giver Farmer
 tier 6
 seals 5
-needs Smithing 58
+needs Smithing 62
 after crop_circles
 teaches Farming 18
 teaches Defence 16

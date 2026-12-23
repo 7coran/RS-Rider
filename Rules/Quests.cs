@@ -12,7 +12,8 @@ public enum Sort : byte { Story, City, Job }
 public sealed record Choice(string Says, string Mark, Line[] After);
 /// <param name="What">Somebody, a place, a foe, an item or a skill, by the aim.</param>
 /// <param name="Hands">What the rider is given when the step is done, for the next one.</param>
-public sealed record Step(Aim Aim, string What, int Count, string Short, Line[] Lines, Choice[] Choices, (string Item, int Count)[] Hands);
+/// <param name="Along">A named route to ride for it, or nothing: the way there leads over that route, and the step is a detour off it.</param>
+public sealed record Step(Aim Aim, string What, int Count, string Short, Line[] Lines, Choice[] Choices, (string Item, int Count)[] Hands, string Along = "");
 public sealed record Quest(string Id, string Name, string Giver, int Tier, (Skill Skill, int Level)[] Needs, string[] After, int Seals, Step[] Steps, (Skill Skill, int Minutes)[] Teaches, (string Item, int Count)[] Gives, Gear[] Wear, int Points = 1, Sort Sort = Sort.City);
 
 /// <summary>
@@ -34,12 +35,13 @@ public static class QuestText
         Exception Bad(string why) => new InvalidDataException($"{id}, line {at}: {why}");
         int Number(string s) => int.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? n : throw Bad("not a number: " + s);
         void EndChoice() { if (says != null) choices.Add(new(says, mark ?? "", [.. own])); (says, mark) = (null, null); own.Clear(); }
+        string along = "";
         void EndStep()
         {
             EndChoice();
             if (open is not { } o) { if (lines.Count > 0 || choices.Count > 0) throw Bad("lines before the first step"); return; }
-            steps.Add(new(o.aim, o.what, o.count, o.goal, [.. lines], [.. choices], [.. hands]));
-            lines.Clear(); choices.Clear(); hands.Clear(); open = null;
+            steps.Add(new(o.aim, o.what, o.count, o.goal, [.. lines], [.. choices], [.. hands], along));
+            lines.Clear(); choices.Clear(); hands.Clear(); open = null; along = "";
         }
         foreach (string raw in text.Split('\n'))
         {
@@ -83,6 +85,7 @@ public static class QuestText
                 case "needs": needs.Add((Enum.Parse<Skill>(w[1]), Number(w[2]))); break;
                 case "teaches": teaches.Add((Enum.Parse<Skill>(w[1]), Number(w[2]))); break;
                 case "gives": if (!Items.All.ContainsKey(w[1])) throw Bad("no such item: " + w[1]); gives.Add((w[1], Number(w[2]))); break;
+                case "along": EndStep(); along = w[1]; break;
                 case "wear": wear.Add(new(Enum.Parse<Slot>(w[1]), Number(w[2]), w.Length > 3 ? Enum.Parse<Style>(w[3]) : Style.Melee, w.Length > 4 && w[4] == "prize")); break;
                 default:
                     EndStep();

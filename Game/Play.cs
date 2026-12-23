@@ -71,7 +71,9 @@ public sealed partial class Play
     readonly Dictionary<int, float[]> _far = [];
     public float[] Far(int node) => _far.TryGetValue(node, out var f) ? f : _far[node] = Roads.Far(node);
     public float[] Far(Spot s) => Far(Roads.Nearest(s.At));
-    public void Rode(string route) { Game.News.Clear(); Game.Tell(Aim.Ride, route); foreach (var e in Game.News.ToArray()) Hear(e); Game.News.Clear(); Keep(); }
+    /// <summary>The route finished last. A stop that was missed on it is ridden to straight away, not round the whole route again.</summary>
+    string _routed = "";
+    public void Rode(string route) { _routed = route; Game.News.Clear(); Game.Tell(Aim.Ride, route); foreach (var e in Game.News.ToArray()) Hear(e); Game.News.Clear(); Keep(); }
 
     void Tell(string text, byte weight = 0) { Put(text + (char.IsLetterOrDigit(text[^1]) ? "." : ""), Channel.Game, "", weight == 2 ? Good : -1); Notes.Add(new(text, weight, Time)); if (Notes.Count > 40) Notes.RemoveAt(0); }
     void Shout(string text, float seconds = 2.5f) => (Big, BigUntil) = (text, Time + seconds);
@@ -187,20 +189,24 @@ public sealed partial class Play
         Spot? near = null; float best = float.MaxValue;
         foreach (var s in Roads.Spots)
         {
-            float d = Vector3.Distance(s.At, Riding.At); if (d >= s.Reach) continue;
+            float d = Vector3.Distance(s.At, Riding.At);
+            // a bank that was left behind opens again, also in streets where something else is always near
+            if (d >= s.Reach) { if (s.Id == _banked) _banked = null; continue; }
             d += s == Goal ? -1000 : s.Kind == "bank" && _banked != s.Id ? -500 : s == _left || Offered(s) == null ? 500 : 0;
             if (d < best) (near, best) = (s, d);
         }
+        if (Goal is { Kind: "route" } off && Routes.Now == RouteRide.Stage.None && Vector3.Distance(off.At, Riding.At) < off.Reach) near = off;
         if (near == null) { _left = null; _banked = null; return; }
         if (near != _left) _left = null;
         Here = near;
         if (near.Kind == "bank" && _banked != near.Id)
         {
             _banked = near.Id;
-            int sold = Game.PutAway(); Game.Pack();
+            float had = Hero.Load; int sold = Game.PutAway(); Game.Pack();
             Hero.At = Roads.Nodes[Roads.Nearest(near.At)];
             Keep();
-            Tell(sold > 0 ? $"Banked. The loot sold for {sold} coins" : "Banked", 1); Unpack(); BackToWork(near);
+            // riding past a bank with nothing for it is no news
+            if (sold > 0 || MathF.Abs(Hero.Load - had) > 0.01f) Tell(sold > 0 ? $"Banked. The loot sold for {sold} coins" : "Banked", 1); Unpack(); BackToWork(near);
             return;
         }
         if (near == Goal && near.Kind != "foe") (_again, Offer) = (null, null);   // who is waited for comes before another round
@@ -210,7 +216,7 @@ public sealed partial class Play
     bool _detour;
     string? Offered(Spot s) => s.Kind switch
     {
-        "talk" => s.Say,
+        "talk" or "route" => s.Say,
         "contract" => Hero.Contract == null ? s.Say : null,
         "foe" => Game.MayFight(Foes.Of(s.What)) ? s.Say : null,
         "job" => s.What == "smelt" && Best() is { } g ? $"Make {g.Name}" : Pickable(s.What) is { } j ? $"{s.Say}: {j.Name.ToLowerInvariant()}" : null,
@@ -247,6 +253,7 @@ public sealed partial class Play
         switch (s.Kind)
         {
             case "talk": Meet(s); _left = s; break;
+            case "route": Routes.Begin(Routes.All.First(r => r.Id == s.What)); break;
             case "contract": Game.NewContract(); foreach (var e in Game.News) Hear(e); _left = s; break;
             case "foe": if (Game.Begin(Foes.Of(s.What))) FoeAt = 14; break;
             case "job":
@@ -332,7 +339,7 @@ public sealed partial class Play
             string name = GoalName, text = GoalText;
             GoalName = q.Name;
             GoalText = s.Short;
-            Goal = s.Aim switch
+            Goal = Along(s) is { } route ? Off(route) : s.Aim switch
             {
                 Aim.Talk => Find("talk", s.What), Aim.Kill => Find("foe", s.What), Aim.Hold => Works(s.What),
                 Aim.Bring when Hero.Has(s.What) >= s.Count => Find("talk", q.Giver), Aim.Make => Find("job", Jobs.List.First(j => j.Out.Item == s.What).Id.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7')), Aim.Climb => Roam(false), Aim.Chase => Roam(true), Aim.Ride => Place(Array.IndexOf(Roads.Nodes, s.What)), Aim.Bring => Source(s.What), _ => null,
@@ -413,6 +420,14 @@ public sealed partial class Play
     /// <summary>Where the goal was when it was last thought over.</summary>
     string? _at;
     static string Place(Job j) => j.Id == "mine_essence" ? j.Id : j.Id.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7');
+    /// <summary>The named route that a step waits for, or null if it is being ridden already, was just ridden, or none is wanted.</summary>
+    Route? Along(Step s)
+    {
+        string id = s.Aim == Aim.Ride ? s.What : s.Along;
+        return id == "" || Routes.All.FirstOrDefault(r => r.Id == id) is not { } r || Routes.Now != RouteRide.Stage.None && Routes.Track!.Route == r || s.Aim != Aim.Ride && _routed == id ? null : r;
+    }
+    /// <summary>Where a route starts. It is offered there.</summary>
+    Spot Off(Route r) { var start = Routes.Lay(r).Legs[0]; var road = Roads.All[start.Road]; return new("", "route", r.Id, Roads.At[start.Forward ? road.From : road.To], 14, "Ride " + r.Name); }
     /// <summary>A junction to ride to. Nothing is offered there.</summary>
     Spot? Place(int node) => node < 0 ? null : new("", "place", "", Roads.At[node], 0, "");
     int _roam = -1;

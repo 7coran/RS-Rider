@@ -78,11 +78,14 @@ public static class Trial
         var feet = args.Contains("-foot") ? new RobotFeet(play.Bike) : null; robot.OnFoot = feet != null;
         // -sound: everything that would be heard is counted, and nothing is
         var heard = new SortedDictionary<string, int>(); using var noise = args.Contains("-sound") ? new Noise(play, Path.Combine(Start.Content, "sound")) { Started = s => heard[s] = heard.GetValueOrDefault(s) + 1 } : null; noise?.OpenSilent();
+        // -levels: once an hour, all that was learnt. That is what the needs of a quest are set by
+        double hour = 3600; void Levelled() { if (!args.Contains("-levels") || play.Time < hour) return; hour += 3600; Say(play, $"  Levels: seals {play.Hero.Seals}, best {play.Hero.Best:0}, {string.Join(", ", Enum.GetValues<Skill>().Select(s => $"{s} {play.Hero[s]}"))}"); }
         int seen = 0; double most = 60 * (double.TryParse(Start.Option(args, "-minutes"), out double m) ? m : 40);
         const float dt = 1 / 60f;
         while (play.Time < most && (args.Contains("-on") || !(play.Game.Journal.Finished("five_a_day") && robot.Wishes.Count == 0)))
         {
             play.Bike.Pump(play.Time); robot.Step(); if (args.Contains("-tell") && (int)(play.Time * 60) % 600 == 0) Console.WriteLine($"{play.Time:0} {play.Game.Doing} {play.Game.Work?.Job.Id} made {play.Game.Work?.Made} here {play.Here?.What} goal {play.Goal?.What} offer {play.Offer} speed {play.Speed:0.0} said {play.Said != null} choices {play.Choices.Length} room {play.Hero.Room} load {play.Hero.Load}"); feet?.Step(play.Time, legs, robot.Steer); play.Step(dt); noise?.Frame(play.Riding.At, play.Riding.Ahead, dt, false);
+            Levelled();
             if (play.Notes.Count > 0) foreach (var n in play.Notes.Where(n => n.At == play.Time)) { Say(play, "  " + n.Text); seen++; }
             if (play.Said is { } l && l != _said) { _said = l; Say(play, $"    {l.Who}: {l.Says}"); }
         }

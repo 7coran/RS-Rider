@@ -1,0 +1,37 @@
+name A Minute's Silence
+kind job
+giver Crier
+tier 7
+seals 7
+needs Defence 85
+after flowers
+teaches Prayer 26
+teaches Cooking 20
+gives food7 14
+gives coins 34000
+
+talk Crier Ask the town crier what's happening at noon
+  Town Crier: A MINUTE'S SILENCE! FOR THE LATE TOWN CRIER!
+  You: YOU'RE the town crier.
+  Town Crier: THE ONE BEFORE ME! HE DIED IN HIS SLEEP! IT WOKE THE WHOLE STREET!
+  + bones 42
+
+hold Prayer 150 Keep the silence at the altar. Steady, and not a word
+  Town Crier: THE SILENCE STARTS... NOW!
+  Lawrence: Shh.
+  Town Crier: SORRY! ... TEN SECONDS GONE! IT'S GOING VERY WELL!
+  Lawrence: SHHH!
+
+talk Lawrence Ask Father Lawrence if that was a minute
+  Lawrence: We've started it eleven times. He gets to fifty seconds, and then he tells everybody.
+  Lawrence: It was his dad, you know. He told me in confession. They heard it in Falador.
+  You: Would his dad have WANTED a quiet one?
+  Lawrence: ... No. No, he'd have hated it.
+
+kill black_dragon 2 Beat two black dragons. Nothing roars louder
+  Town Crier: A minute's NOISE? ... HE'D HAVE LOVED THAT! MAKE THEM REALLY MEAN IT!
+
+talk Crier Go and see how the town crier is
+  Town Crier: That was him. That was him to the life, asking for the salt.
+  You: You're whispering.
+  Town Crier: I know. ... It's nice, isn't it?

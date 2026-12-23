@@ -1,0 +1,37 @@
+name All's Well
+kind job
+giver Sergeant
+tier 7
+seals 6
+after fun_guard
+teaches Slayer 20
+teaches Agility 16
+gives food7 12
+gives coins 28000
+
+talk Sergeant Ask the sergeant why he's whispering
+  Sergeant: I need a body for the night watch. That's Dennis's helmet. Don't touch the strap.
+  You: Where's Dennis?
+  Sergeant: On his round. Two winters now. We found the lamp.
+  Sergeant: His mum sits up for him. So every night, somebody rides past in that helmet and waves. We take TURNS.
+
+along night_watch
+talk Woman Find the woman who's sitting up, just off The Night Watch
+  Woman: There he is! You're late, Dennis. ... Take it off, love. And wear a scarf.
+  Woman: I've known since the first week. He never waved in his life.
+  You: Then why do you still sit up?
+  Woman: Have you SEEN those poor boys? Who else have they got to wave at?
+
+kill hellhound 3 Beat three hellhounds before they reach her step
+  Woman: That's the dogs. Dennis always saw to the dogs.
+  Woman: The sergeant just waves at them as well.
+
+talk Sergeant Give the sergeant his helmet back
+  Sergeant: You didn't let on? She doesn't suspect?
+  ? She doesn't know a thing. -> dennis_secret
+    Sergeant: GOOD. Good. It'd finish her. ... Did she say anything?
+    You: "Wear a scarf."
+    Sergeant: ... She always says that to me.
+  ? She's known all along. -> dennis_truth
+    Sergeant: But she knits him scarves. I pick them up. "For Dennis."
+    Sergeant: They're all in... my size.
