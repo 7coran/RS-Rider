@@ -98,7 +98,7 @@ static class Rides
         File.WriteAllText(Path.Combine(level, "map.txt"), $"{x0} {z0} {Dots}\n"); return 0;
     }
 
-    /// <summary>`Rider film-route OUT ID -at 5,20,50`: somebody rides one route, and the named percents of it become pictures. "list" and "end" are the list before it and the finish, "times" and "trip" the windows after it, "bag", "coins" and "mud" the first of them on the way. "-foot" jogs, "-twice" rides against a ghost.</summary>
+    /// <summary>`Rider film-route OUT ID -at 5,20,50`: somebody rides one route, and the named percents of it become pictures. "list" and "end" are the list before it and the finish, "times" and "trip" the windows after it, "bag", "coins" and "mud" the first of them on the way. "-foot" jogs, "-twice" rides against a ghost. "-near X,Z": in a race instead, up to three moments (or "-shots N") when several are within 4 m of that place, from the saddle and from "-eye X,Y,Z", and how near anybody came to the gates and signposts.</summary>
     public static int FilmRoute(string[] args)
     {
         string dir = args[1]; Directory.CreateDirectory(dir);
@@ -117,7 +117,7 @@ static class Rides
             Save(Path.Combine(dir, $"{r.Id}-{name}.png"), view.Picture()); Console.WriteLine($"{r.Id} {name}: {play.Routes.Now} {play.Routes.Metres:0} m at {play.Riding.At:0.0} on road {play.Riding.Road}, {play.Speed * 3.6f:0} km/h, slope {play.Routes.Slope:P1}, felt {play.Now.FeltSlope:P1}");
         }
         for (int i = 0; i < 300; i++) Once();
-        var want = (Start.Option(args, "-at") ?? "list,30").Split(',').ToList();
+        var want = (Start.Option(args, "-at") ?? (args.Contains("-near") ? "30" : "list,30")).Split(',').ToList();
         if (args.Contains("-twice")) { play.Routes.Begin(r); while (play.Routes.Last == null) Once(); }
         if (want.Remove("list")) { play.Menu.Open(); while (play.Menu.List[play.Menu.At] != r) play.Menu.Press(Press.Right); Take("list"); play.Menu.Close(); }
         bool end = want.Remove("end"), times = want.Remove("times"), trip = want.Remove("trip"); var things = new[] { "bag", "coins", "mud" }.Where(want.Remove).ToList(); play.Routes.Begin(r); play.Routes.Last = null;
@@ -125,6 +125,31 @@ static class Rides
         {
             Once(); if (play.Routes.Now != RouteRide.Stage.On) continue; float m = play.Routes.Metres;
             if (things.Find(t => t == "mud" ? play.Routes.Track!.On(Lies.Mud, m - 4) != null : play.Routes.Ahead(13).Any(f => f.At > m + 9 && f.Item == "coins" == (t == "coins"))) is { } seen) { things.Remove(seen); Take(seen); }
+        }
+        if (Start.Option(args, "-near")?.Split(',').Select(float.Parse).ToArray() is { } gate)
+        {
+            // what stands there, and how near anybody's middle comes to it: a gate's leaves and posts, a signpost's post
+            Vector2 there = new(gate[0], gate[1]); var eye = Start.Option(args, "-eye")?.Split(',').Select(float.Parse).ToArray(); var solid = new List<(string What, Vector2 A, Vector2 B)>();
+            foreach (var p in Placed.Read())
+            {
+                float turn = p.Yaw * MathF.PI / 180; Vector2 Put(float x, float z) => new Vector2(p.At.X, p.At.Z) + new Vector2(x * MathF.Cos(turn) + z * MathF.Sin(turn), z * MathF.Cos(turn) - x * MathF.Sin(turn)) * p.Size;
+                if (p.Model.Contains("gate")) foreach (int s in new[] { -1, 1 }) solid.Add((p.Model, Put(s * 2, 0), Put(s * 2.35f, 2))); else solid.Add((p.Model, Put(0, 0), Put(0, 0)));
+            }
+            var least = new Dictionary<string, (float Free, string Who)>(); int shots = 0, passed = 0, most = (int)Start.Number(args, "-shots", 3); float until = 0;
+            while (play.Routes.Last == null)
+            {
+                Once(); if (play.Routes is not { Now: RouteRide.Stage.On, Race: { } race, Track: { } track }) continue; int close = 0, seen = 0;
+                foreach (var (name, m, x) in race.Field.Where(o => o.Done == null).Select(o => (o.Who.Name, o.Metres, o.Across)).Append(("the rider", play.Routes.Metres, 0)))
+                {
+                    var at3 = name == "the rider" ? play.Riding.At : track.At(m, x).At; var at = new Vector2(at3.X, at3.Z); if (Vector2.Distance(at, there) < 4) { close++; if (Vector3.Distance(at3, play.Riding.At) < 35) seen++; }
+                    foreach (var (what, a, b) in solid) { var way = b - a; float l = way.LengthSquared(), free = Vector2.Distance(at, a + way * (l > 0 ? Math.Clamp(Vector2.Dot(at - a, way) / l, 0, 1) : 0)); string key = $"{what} at {a.X:0.0}, {a.Y:0.0}"; if (free < least.GetValueOrDefault(key, (9, "")).Free) least[key] = (free, name); }
+                }
+                passed = Math.Max(passed, close); if (seen < (shots == 0 ? 4 : 3) || shots >= most || play.Routes.Metres < until) continue;
+                until = play.Routes.Metres + 250; view.Cut(); for (int i = 0; i < 4; i++) view.Frame(0.02f, null); view.Load(); for (int i = 0; i < view.Settles; i++) view.Frame(1e-4f, null);
+                Save(Path.Combine(dir, $"{r.Id}-near{shots}.png"), view.Picture()); if (eye != null) { view.Watch = (new(eye[0], eye[1], eye[2]), new(gate[0], eye[1] - 1.6f, gate[1])); view.Load(); for (int i = 0; i < view.Settles; i++) view.Frame(1e-4f, null); Save(Path.Combine(dir, $"{r.Id}-near{shots}-aside.png"), view.Picture()); view.Watch = null; }
+                Console.WriteLine($"{r.Id} {play.Routes.Metres:0} m: {seen} within 4 m of {gate[0]}, {gate[1]}, the rider at {play.Riding.At:0.0}"); shots++;
+            }
+            foreach (var (what, (free, whose)) in least.OrderBy(l => l.Value.Free)) Console.WriteLine($"{what}: {free:0.00} m from the middle of {whose}"); Console.WriteLine($"at most {passed} at once"); return 0;
         }
         foreach (float at in want.Select(float.Parse).Order()) { while (play.Routes.Last == null && (play.Routes.Now != RouteRide.Stage.On || play.Routes.Metres < at / 100 * play.Routes.Track!.Length)) Once(); Take($"{at:00}"); }
         if (end) { while (play.Routes.Last == null) Once(); Take("end"); }

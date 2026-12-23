@@ -61,9 +61,9 @@ sealed class Bicycle
     /// <summary>Metres from one saddle to the next on a frame for several (tools/models/bosses.py, tandem).</summary>
     public const float Step = 0.66f;
     readonly Things.Made[] _bags = []; readonly Things.Thing? _bag, _roll;
-    /// <summary>A bell for the bars and a flag behind the saddle, by the names in Rules/Items.cs (tools/models/trophies.py).</summary>
-    public static readonly string[] Trophies = ["bell_dumbbell", "flag_painting"];
-    readonly Things.Made?[] _shows = new Things.Made?[2]; readonly Things.Thing?[] _shown = new Things.Thing?[2]; public string? Bell, Flag;
+    /// <summary>Bells for the bars and flags behind the saddle: all by a name of Rules/Items.cs that lie in Content/models/bike.</summary>
+    public static readonly string[] Trophies = Outfit.There("bike", "bell_", "flag_");
+    readonly Dictionary<string, Things.Made> _shows = []; readonly Things.Thing?[] _shown = new Things.Thing?[2]; public string? Bell, Flag;
     /// <summary>0 to 2: a pouch, more on the frame and the bars, all of it with panniers; -1 without any.</summary>
     public int Bags = -1;
     /// <summary>Which of them holds so many kilos.</summary>
@@ -76,7 +76,8 @@ sealed class Bicycle
         var things = Things.Of(scene) ?? throw new FileNotFoundException("The bike's models are missing: Content/models");
         _made = [.. s_parts.Select(p => Enumerable.Range(1, 4).Select(k => things.Get($"bike/{p}_{k}")).ToArray())]; _at = [.. _made.Select(m => things.Place(m))];
         if (seats == 1 && things.Has("bike/bag2")) { _bags = [.. ((string[])["bag0", "bag1", "bag2", "roll"]).Select(b => things.Get("bike/" + b))]; _bag = things.Place(_bags[..3]); _roll = things.Place(_bags[3]); }
-        if (seats == 1) for (int i = 0; i < 2; i++) if (things.Has("bike/" + Trophies[i])) _shown[i] = things.Place(_shows[i] = things.Get("bike/" + Trophies[i]));
+        // all of them are read here, before the first picture; there is one place for a bell and one for a flag, whichever it is
+        if (seats == 1) for (int i = 0; i < 2; i++) if (Trophies.Where(t => t.StartsWith(i == 0 ? "bell_" : "flag_")).ToArray() is { Length: > 0 } kind) { foreach (string t in kind) _shows[t] = things.Get("bike/" + t); _shown[i] = things.Place([.. kind.Select(t => _shows[t])]); }
         if (seats > 1) { _frame = things.Get("bike/triple"); _long = things.Place(_frame); _more = [.. Enumerable.Range(0, (seats - 1) * 4).Select(i => things.Place(_made[(int)Part.Ring + i % 4]))]; }
     }
 
@@ -109,7 +110,7 @@ sealed class Bicycle
         One(Part.Frame, pose, frame); One(Part.Fork, fork, frame); One(Part.Front, Turned(fork, s_front - s_neck, wheel), wheels); One(Part.Rear, rear, wheels); One(Part.Sprockets, rear, drive); One(Part.Chain, pose, drive);
         One(Part.Ring, Turned(pose, s_bottom, turn + MathF.PI), drive); One(Part.Arm, Turned(pose, s_bottom, turn), drive); One(Part.PedalR, Turned(pose, Pedal(0, turn), 0), drive); One(Part.PedalL, Turned(pose, Pedal(1, turn), 0), drive);
         if (_bag != null) { if (Bags >= 0) _bag.Put(_bags[Bags], pose, 0, ghost); else _bag.Hide(); if (Bags > 0) _roll!.Put(_bags[3], fork, 0, ghost); else _roll!.Hide(); }
-        for (int i = 0; i < 2; i++) if (_shown[i] is { } t) { if ((i == 0 ? Bell : Flag) == Trophies[i]) t.Put(_shows[i]!, i == 0 ? fork : pose, 0, ghost); else t.Hide(); }
+        for (int i = 0; i < 2; i++) if (_shown[i] is { } t) { if ((i == 0 ? Bell : Flag) is { } what && _shows.TryGetValue(what, out var made)) t.Put(made, i == 0 ? fork : pose, 0, ghost); else t.Hide(); }
     }
     /// <summary>The fork and all it carries, turned about the head tube.</summary>
     static Pose Steered(float a) => Pose.Turned(Quaternion.CreateFromAxisAngle(Vector3.Normalize(s_head - s_neck), a), s_neck);
@@ -130,10 +131,14 @@ sealed class Bicycle
             float a = turn + (s == 0 ? 0 : MathF.PI); var pedal = Pedal(s, turn);
             // the heel comes up on the way back and drops as it pushes
             float toe = 0.08f - 0.24f * MathF.Sin(a); var ankle = pedal + new Vector3(-(s == 0 ? 1 : -1) * 0.012f, 0.018f + who.Sole * 0.92f + 0.035f * toe, -who.Ball);
-            var hand = s_bars + new Vector3((s == 0 ? 1 : -1) * 0.19f, 0.026f, 0.055f);
+            var hand = s_bars + new Vector3((s == 0 ? 1 : -1) * 0.19f, 0.026f, 0.03f);
             if (s == 0) (p.FootL, p.ToeL, p.HandL) = (ankle, toe, hand); else (p.FootR, p.ToeR, p.HandR) = (ankle, toe, hand);
         }
         p.Elbow = new(0.55f, -0.7f, -0.25f); p.Grip = -0.1f;
+        // whoever has shorter arms leans further, or their hands would hang in the air behind the bars
+        float lacks = who.Short(p), more = 0;
+        for (int i = 0; i < 4 && lacks > 0.001f; i++) { const float Try = 0.02f; float bow = p.Bow; p.Bow = bow + Try; float gains = (lacks - who.Short(p)) / Try, by = Math.Min(gains > 0.02f ? lacks / gains : 0, 0.35f - more); more += by; p.Bow = bow + by; lacks = who.Short(p); }
+        p.Nod -= more * 0.80f;
         return p;
     }
 }

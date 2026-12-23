@@ -158,6 +158,7 @@ sealed class View
             bool face = _begin!.Face; _near += ((face ? 1 : 0) - _near) * (_pose == 0 ? 1 : MathF.Min(1, dt * 4)); _pose += dt; var (stand, front) = _stand; front = Vector3.Normalize(front + new Vector3(-front.Z, 0, front.X) * 0.12f); stand.Y = _land.Height(stand.X, stand.Z);
             _look = stand + Vector3.UnitY * (1.0f + 0.4f * _near) + new Vector3(front.Z, 0, -front.X) * (0.85f - 0.43f * _near); _at = stand + front * (3.1f - 1.5f * _near) + Vector3.UnitY * (1.35f + 0.25f * _near) + (_look - stand) with { Y = 0 } * 0.6f; _round = 0;
         }
+        if (Watch is { } w) (_at, _look, _round) = (w.Eye, w.Look, 0);
         if (_things != null) _things.Eye = _at; _placed?.Frame(); var camera = _eye = Renderer.Camera(_at, Vector3.Lerp(_look, r.At + Vector3.UnitY, MathF.Min(1, MathF.Abs(_round))) - _at, 58 + Math.Clamp(p.Speed - 6, 0, 8) + (_swollen = (_swollen + Swells) % 8), 0.15f, (float)p.Time); camera.Fx *= Closer; camera.Fy *= Closer; _eye = camera;
         _hours.Frame(At ?? (p.Routes.Now == RouteRide.Stage.None ? Clock(p.Time) : p.Routes.Track!.Route.HourAt(p.Routes.Metres / p.Routes.Track.Length)), r.At, ahead, dt, _cut); _cut = false;
         if (Try is { } parts) { bool fine = parts > 0 && _renderer.Fine != null; (_way.Fine, _way.Interface) = (fine, !Bare); if (fine) { _way.Parts = parts; if (Mood != null) _renderer.Fine!.Mood = _renderer.Fine.Mood.With(Mood); } }
@@ -296,6 +297,8 @@ sealed class View
     }
     /// <summary>One picture from anywhere, of the place without the screen.</summary>
     bool _looked;
+    /// <summary>For pictures: looks from there instead of from behind the rider.</summary>
+    public (Vector3 Eye, Vector3 Look)? Watch;
     public byte[] From(Vector3 eye, Vector3 look)
     {
         if (_things != null) _things.Eye = eye; _placed?.Frame(); _town?.Folk.Begin(); _boxes.Begin(); if (_town != null) Rider(_play.Riding.Yaw, 0.02f); _boxes.End(); _town?.Folk.End(eye, 0.02f); _hours.Frame(Hour.Day, _play.Riding.At, _play.Riding.Ahead, 1 / 60f, true);
