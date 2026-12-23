@@ -19,7 +19,8 @@ float SunLight(vec3 at, vec3 n, vec3 face, ivec2 p)
     float side = 1 - max(dot(face, f.sun), 0);
     vec3 c = Move(s.x, s.y, s.z, at + face * texel * (0.7 + 1.8 * side));
     vec2 uv = c.xy * 0.5 + 0.5;
-    float turn = Even(p, g.frame) * 2 * PI, widest = min(g.sunSize * 12, 0.6) * s.perMetre * 0.5, sum = 0, all_ = 0;
+    // each frame turns the looks on by the golden share and moves them in and out: any few frames together cover the edge evenly
+    float turn = fract(Even(p, 0) + float(g.frame & 1023) * 0.61803399) * 2 * PI, off = fract(Even(p.yx + 47, 0) + float(g.frame & 1023) * 0.75487767), widest = min(g.sunSize * 12, 0.6) * s.perMetre * 0.5, sum = 0, all_ = 0;
     widest = max(widest, 2 / size);
     // five looks at four texels each, for what stands in the way
     for (int i = 0; i < 5; i++)
@@ -34,7 +35,7 @@ float SunLight(vec3 at, vec3 n, vec3 face, ivec2 p)
     {
         if (j == 4 && all_ == 20 && lit == 0) return 0;        // deep in the shade: twenty texels and four looks found nothing but what throws it
         int i = j * 5 % 12;
-        float r = sqrt((float(i) + 0.5) / 12), t = turn + 1 + float(i) * 2.39996323;
+        float r = sqrt((float(i) + off) / 12), t = turn + 1 + float(i) * 2.39996323;
         lit += textureLod(sunMap, vec4(uv + vec2(cos(t), sin(t)) * r * wide, k, c.z - wide * r * 0.6 / s.perMetre / metres * side), 0);
     }
     return lit / 12;
