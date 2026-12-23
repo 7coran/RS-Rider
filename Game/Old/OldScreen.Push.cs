@@ -9,13 +9,13 @@ sealed partial class OldScreen
 {
     int PushW => W < 1100 ? 430 : 460; const float Fullest = 1.6f;
     const int Low1 = 0x3E8BE0, Fits1 = 0x22A52A, Over1 = 0xE04020, Grey1 = 0x7C8088;
-    float _shown;
+    float _shown; double _shownAt;
 
     /// <summary>Draws it from <paramref name="y"/> on and says where it ends.</summary>
     int PushBar(int mid, int y)
     {
         var n = P.Need; var now = P.Now; bool foot = now.OnFoot; float ftp = now.Ftp; int push = n.Push(now), turn = n.Turn(now); bool right = push == 0 && turn == 0;
-        _shown += (now.Effort - _shown) * 0.35f; string you = foot ? $"{now.Effort * 100:0}%" : $"{now.Effort * ftp:0} W"; int ink = !n.Must ? Grey1 : push < 0 ? Low1 : push > 0 ? Over1 : Fits1;
+        _shown += (now.Effort - _shown) * (1 - MathF.Exp(-12 * (float)Math.Clamp(P.Time - _shownAt, 0, 1))); _shownAt = P.Time; string you = foot ? $"{now.Effort * 100:0}%" : $"{now.Effort * ftp:0} W"; int ink = !n.Must ? Grey1 : push < 0 ? Low1 : push > 0 ? Over1 : Fits1;
         int w = Math.Min(PushW, W - 380), x = mid - w / 2, bx = x + 10, bw = w - 20; int At(float e) => bx + 1 + (int)((bw - 2) * Math.Clamp(e / Fullest, 0, 1));
         void Zone(int top, int h) { int a = At(n.Low), z = n.High >= Need.Open ? bx + bw - 1 : At(n.High); C.Fill(a, top + 1, z - a, h - 2, n.Must ? 0x1F7A26 : 0x34393A); }
         void You(int top, int h) { int e = At(_shown), a = At(n.Low), z = n.High >= Need.Open ? bx + bw - 1 : At(n.High); C.Fill(bx + 1, top + 1, Math.Max(0, e - bx - 1), h - 2, ink); C.Fill(bx + 1, top + 1, Math.Max(0, e - bx - 1), Math.Max(1, h / 5), Tint.White, 60); C.Edge(a - 1, top - 2, z - a + 2, h + 4, n.Must ? Tint.White : 0x9A9A90); C.Fill(e - 2, top - 4, 5, h + 8, 0); C.Fill(e - 1, top - 3, 3, h + 6, Tint.White); }
