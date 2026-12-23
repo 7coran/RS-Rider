@@ -20,7 +20,7 @@ static class Films
         {
             w.Forget(); var turn = a.EndsWith(":turn"); var f = turn ? a[..^5] : a; var cut = f.IndexOf('@'); var part = cut < 0 ? [] : f[(cut + 1)..].Split('+'); if (cut >= 0) f = f[..cut]; var name = Path.GetFileNameWithoutExtension(f) + (cut < 0 ? "" : "_" + part[0]); var t = Stopwatch.StartNew(); int n = 0, seen = 0; var note = "";
             using var o = new BinaryWriter(File.Create(Path.Combine(args[0], name + ".bin")));
-            foreach (var p in Read(f, cut < 0 ? "" : $"-ss {part[0]} -t {part[1]}", turn ? "transpose=1" : "null", turn ? 360 : 640, turn ? 640 : 360))
+            foreach (var p in Read(f, cut < 0 ? "" : $"-ss {part[0]} -t {part[1]}", (turn ? "transpose=1" : "null") + (Environment.GetEnvironmentVariable("DARK") is { } dark ? "," + dark : ""), turn ? 360 : 640, turn ? 640 : 360))
             {
                 n++; if (w.Look(p, out var s)) seen++; else { s = default; if (w.Note != note) Console.WriteLine("  lost " + (note = w.Note)); }
                 for (var i = 0; i < 17; i++) { o.Write(s.At[i].X); o.Write(s.At[i].Y); o.Write(s.At[i].Z); }

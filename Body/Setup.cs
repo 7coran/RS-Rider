@@ -18,7 +18,7 @@ public sealed class Setup
     public static readonly string[] Safety =
     [
         "Clear two metres around you. Mind low lamps, rugs and pets.", "Wear shoes, and have water nearby.",
-        "Stop if something hurts, or you feel dizzy. With a heart condition, an injury or in pregnancy, ask your doctor first.", "Sore knees? Choose marching. The whole game works that way too.",
+        "Stop if something hurts, or you feel dizzy. With a heart condition, an injury or in pregnancy, ask your doctor first.", "Sore knees, or no wish to run? Choose walking. The whole game works that way too.",
     ];
 
     const float JogFor = 32, Warm = 14, SprintFor = 7;
@@ -31,7 +31,9 @@ public sealed class Setup
     public string Help { get; private set; } = "Stand about two and a half metres away, so that your head and feet both show.";
     public bool Done => Part == Part.Done;
 
-    /// <param name="gentle">Marching, for low impact: nobody is asked to sprint.</param>
+    public bool Gentle => gentle;
+
+    /// <param name="gentle">Walking or marching, for low impact: one foot stays on the floor, so the last seconds are brisk steps and no sprint.</param>
     public Setup(bool gentle = false) => this.gentle = gentle;
 
     /// <summary>What is in the way, in words that say what to do about it.</summary>
@@ -70,21 +72,21 @@ public sealed class Setup
                 still = j.Going ? 0 : still + dt; Progress = Math.Min(1, still / 2);
                 if (still > 2) { j.Centre(); Go(Part.Jog); } break;
             case Part.Jog:
-                (Title, Help) = (gentle ? "March on the spot" : "Jog on the spot", at < Warm ? "As easy as you like. You should still be able to chat." : "Lovely. Keep that pace, as if you're chatting.");
+                (Title, Help) = (gentle ? "Walk or march on the spot" : "Jog on the spot", at < Warm ? "As easy as you like. You should still be able to chat." : "Lovely. Keep that pace, as if you're chatting.");
                 if (!j.Going) { if (at > 1) Help = "Keep going. Lift your feet clear of the floor."; break; }
                 at += dt; Progress = at / JogFor;
-                if (at > Warm) { sum += j.Working * dt; n++; counted += dt; }
-                if (at >= JogFor && n > 20) { j.Who = j.Who with { Chat = sum / counted, Gentle = gentle, Sprint = 0, ChatPulse = 0 }; Go(Part.Aside); }
+                if (at > Warm) { sum += j.Working * dt; rates += j.Pace * dt; lifts += j.Lifting * dt; n++; counted += dt; }
+                if (at >= JogFor && n > 20) { j.Who = j.Who with { Chat = sum / counted, Rate = rates / counted, Lift = lifts / counted, Gentle = gentle, Sprint = 0, ChatPulse = 0 }; Go(Part.Aside); }
                 break;
             case Part.Aside:
                 (Title, Help) = ("Step to your right", "One step to the side, then back. That's how you steer and dodge.");
                 Progress = Math.Min(1, MathF.Abs(j.Aside) / .5f);
                 // whichever way the camera says that was: it was to the right
-                if (MathF.Abs(j.Aside) > .5f) { if (j.Aside < 0) j.Who = j.Who with { Mirrored = !j.Who.Mirrored }; Go(gentle ? Part.Done : Part.Sprint); }
-                else if (skip) Go(gentle ? Part.Done : Part.Sprint);
+                if (MathF.Abs(j.Aside) > .5f) { if (j.Aside < 0) j.Who = j.Who with { Mirrored = !j.Who.Mirrored }; Go(Part.Sprint); }
+                else if (skip) Go(Part.Sprint);
                 break;
             case Part.Sprint:
-                (Title, Help) = ("Seven seconds, fast feet", "As quick as feels fine. Or raise a hand to leave it out.");
+                (Title, Help) = gentle ? ("Seven seconds, brisk", "Quicker and higher, as much as feels fine. Or raise a hand to leave it out.") : ("Seven seconds, fast feet", "As quick as feels fine. Or raise a hand to leave it out.");
                 if (j.Going && at == 0 && time - since < 4) { Progress = 0; break; } // still coming back from the side
                 if (j.Going) at += dt; Progress = at / SprintFor;
                 if (at > 1.5f) { recent += (j.Working - recent) * Math.Min(1, dt / 1.2f); most = Math.Max(most, at > 3 ? recent : 0); }
@@ -92,10 +94,10 @@ public sealed class Setup
                 else if (skip) Go(Part.Done);
                 break;
         }
-        if (Part == Part.Done) { j.Who = j.Who with { Ready = true, Gentle = gentle }; (Title, Help, Progress) = ("You're set", "Jog to run. Step aside to steer. One hand up is yes, both are back.", 1); }
+        if (Part == Part.Done) { j.Who = j.Who with { Ready = true, Gentle = gentle }; (Title, Help, Progress) = ("You're set", (gentle ? "Walk" : "Jog") + " to move. Step aside to steer. One hand up is yes, both are back.", 1); }
     }
-    float lostFor, still, at, counted, recent;
-    void Go(Part p) { Part = p; since = last; Progress = good = still = at = sum = most = counted = recent = 0; n = 0; skip = false; }
+    float lostFor, still, at, counted, recent, rates, lifts;
+    void Go(Part p) { Part = p; since = last; Progress = good = still = at = sum = most = counted = recent = rates = lifts = 0; n = 0; skip = false; }
 }
 
 /// <summary>Looks after the player during a session: an easy start, water, breaks, and enough for today. The game shows <see cref="Advice"/> as a quiet note.</summary>
