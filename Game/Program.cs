@@ -28,6 +28,7 @@ return args.FirstOrDefault() switch
     "lanterns" => AfterDark.Find(args),
     "roofs" => Roofs.Find(args),
     "shore" => Shore.Find(args),
+    "grass" => Lawn.Find(args),
     "pace" => Views.Pace(args),
     "people" => Look.People(args),
     "things" => Shelf.Show(args),
