@@ -26,13 +26,14 @@ readonly record struct Under(float Music, float Beds, float Ride)
 /// </summary>
 sealed class Noise : IDisposable
 {
-    readonly Play _play; readonly SoundEngine _sound; readonly WorldNoise _world; readonly RideNoise _ride = new(); readonly DeedNoise _deeds; float _warned; bool _sheet; Offer _offer; Blow _blow;
+    readonly Play _play; readonly SoundEngine _sound; readonly WorldNoise _world; readonly RideNoise _ride = new(); readonly DeedNoise _deeds; public readonly Jukebox Music; float _warned; bool _sheet; Offer _offer; Blow _blow;
     enum Offer : byte { None, Something }
 
-    public Noise(Play play, string content)
+    /// <param name="music">Where the music lies, if not where it always does.</param>
+    public Noise(Play play, string content, string? music = null)
     {
         _play = play; _sound = new(content); _deeds = new(play, _sound); play.Heard = Hear;
-        _world = new(_sound, play);
+        _world = new(_sound, play); Music = new(_sound, play, music);
         _sound.Load(["ChainRun", "FreeWheel", "TyresRoll", "AirTown", "AirPeople", "Forge", "River", "LevelUp", "LevelBig", "QuestDone", "SealWon", "RareFound", "Coin", "Gain", "WarnEase", "WarnPush", "WarnLeft", "WarnRight", "BikeBell",
             "HitBlade", "HitFlesh", "HitBone", "HitStone", "Swing", "Struck", "Stab", "SpellShot", "SpellHit", "SpellCast", "Heal", "ArrowHit", "BowTake", "StepCobble", "StepGrass", "StepGravel", "LandMud", "BreakStone", "BreakWood", "Anvil", "Mallet", "Sawing", "Cheer", "Blades", "Open", "Close", "Pick", "Place", "Refused", "Wear", "Upgrade", "Found", "Rare", "Tick"]);
     }
@@ -93,9 +94,9 @@ sealed class Noise : IDisposable
     {
         switch (e.What)
         {
-            case What.Level: Own(e.Count % 10 == 0 ? "LevelBig" : "LevelUp", 0.9f); if (e.Count % 10 == 0) Own("Cheer", 0.35f, 1, 0.8f); break;
-            case What.QuestDone: Own("QuestDone", 0.9f); break;
-            case What.Seal: Own("SealWon"); Own("Cheer", 0.5f, 1, 1.2f); break;
+            case What.Level: if (Music.Jingle(e.Skill.ToString(), _wants.DeedsLoud) || Music.Jingle("level", _wants.DeedsLoud)) break; Own(e.Count % 10 == 0 ? "LevelBig" : "LevelUp", 0.9f); if (e.Count % 10 == 0) Own("Cheer", 0.35f, 1, 0.8f); break;
+            case What.QuestDone: if (!Music.Jingle("quest", _wants.DeedsLoud)) Own("QuestDone", 0.9f); break;
+            case What.Seal: if (!Music.Jingle("seal", _wants.DeedsLoud)) Own("SealWon"); Own("Cheer", 0.5f, 1, 1.2f); break;
             case What.Hunted: Own("WarnPush"); break;
             default: _deeds.Hear(e, _wants.DeedsLoud * _under.Ride, Speaking); break;
         }
@@ -106,6 +107,7 @@ sealed class Noise : IDisposable
         var p = _play; var g = p.Game; ahead = Vector3.Normalize(ahead with { Y = 0 }); var right = new Vector3(ahead.Z, 0, -ahead.X); var at = p.Riding.At;
         _sound.Frame(ear, ahead, right, dt); Speak(); _under = _under.Toward(_said is { Begun: true } s ? s.Who : null, dt);
         bool wild = p.Roads.Wild(at); _world.Frame(ear, _wants.CityLoud * _under.Beds, dt, hushed);
+        Music.Frame(at, _wants.MusicLoud, _under.Music, dt, hushed);
         if (hushed) return;
         _ride.Frame(_sound, p, _wants.BikeLoud * _under.Ride, dt, wild);
 
