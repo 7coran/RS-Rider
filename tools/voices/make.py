@@ -4,7 +4,7 @@
     python make.py pick OUT...                                          takes the best take of every line and finishes it
     python make.py tidy                                                 removes the clips of lines that nobody says any more
 
-OUT holds jobs.json, asks.json, marks.json (from machine/ears.py) and out/c/*.wav (from machine/drama.py).
+OUT holds jobs.json, asks.json, marks*.json (from machine/ears.py) and out/c/*.wav (from machine/drama.py).
 """
 import argparse, collections, json, pathlib, re
 import cast
@@ -77,7 +77,7 @@ def plan(a):
 def worth(c, m, best_wrong):
     """How good a take is. Words first, then whether it is still the same person, then the acting."""
     letters, n = len(c['words']), m['seconds']
-    v = m['marks'][0] / 9 if m['marks'] else 0.5
+    v = m['marks'][0] / 9 if m['marks'] else 0.85
     v += 0.8 * min(m.get('same', 0.5), 0.75) - 2.5 * (m['wrong'] - best_wrong)
     # a run-on or a swallowed line
     v -= max(0, n - letters / 8 - 3) * 0.3 + max(0, letters / 24 - n) * 1.0
@@ -91,7 +91,7 @@ def pick(a):
     from concurrent.futures import ThreadPoolExecutor
     takes = collections.defaultdict(list)
     for o in map(pathlib.Path, a.out):
-        for i, m in json.loads((o / 'marks.json').read_text()).items():
+        for i, m in [m for p in sorted(o.glob('marks*.json*')) for m in json.loads(p.read_text()).items()]:
             f, k = i.removeprefix('c/').rsplit('_', 1)
             takes[f].append((m, o / 'out/c' / f'{f}_{k}.wav'))
     SPEECH.mkdir(parents=True, exist_ok=True)
@@ -105,6 +105,12 @@ def pick(a):
         work.append((wav, SPEECH / (c['file'] + '.ogg')))
         if m['wrong'] > 0.25 or m.get('same', 1) < 0.35 or worth(c, m, 0) < 0.45:
             weak.append((worth(c, m, 0), c, m))
+    lack = [w for w, _ in work if not w.exists()]
+    if lack:
+        # only the chosen takes have to come back from the machine
+        (pathlib.Path(a.out[0]) / 'bring.txt').write_text('\n'.join('/'.join(w.parts[-3:]) for w in lack))
+        print(len(lack), 'chosen takes are not here yet, listed in bring.txt')
+        return
     with ThreadPoolExecutor(4) as p:
         seconds = sum(p.map(lambda w: finish(*w), work))
     print(len(work), f'clips, {seconds / 60:.1f} minutes,', len(weak), 'weak')

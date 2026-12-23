@@ -34,7 +34,7 @@ def level(x, rate):
     return x
 
 
-def finish(wav, ogg, quality=3):
+def finish(wav, ogg, quality=0):
     x, rate = sf.read(wav, dtype='float64', always_2d=True)
     x = level(tidy(x.mean(1), rate), rate)
     p = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(rate), '-ac', '1', '-i', '-', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-ar', str(RATE), '-c:a', 'libvorbis', '-q:a', str(quality), str(ogg)],
