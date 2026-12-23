@@ -24,14 +24,21 @@ public sealed class Training
     /// <param name="folder">Where the files of rides go, or null for scripts: then nothing is kept.</param>
     public Training(Play play, string? folder)
     {
-        (_play, _folder) = (play, folder);
+        (_play, _folder) = (play, folder); Ledger = new(play, null, new(null, Records));
         if (folder == null) return;
         Directory.CreateDirectory(folder);
         try { if (File.Exists(Book)) Records = JsonSerializer.Deserialize<Records>(File.ReadAllText(Book)) ?? new(); }
         catch (JsonException) { File.Move(Book, Book + ".damaged", true); }
-        // the last ride ended with a power cut: what the journal has is a ride all the same
-        if (RideLog.Recover(Journal) is { } lost) { Write(lost); File.Delete(Journal); }
+        if (Outings.Find(folder, Records) > 0) Save.Put(Book, JsonSerializer.Serialize(Records));
+        // the last ride ended with a power cut: what the journal has is a ride all the same, and so is what the ledger wrote down of the game
+        string? file = null; var lost = RideLog.Recover(Journal); if (lost is { Samples.Count: >= 120 }) file = Path.GetFileName(Write(lost));
+        Ledger = new(play, folder, new(folder, Records));
+        if (Ledger.Cut() is { } half) { if (file != null) { Ledger.Outings.All.RemoveAll(o => o.File == file); half = Ledger.With(half, lost!, play.Bike.Rider.Ftp > 0, false) with { File = file }; } Ledger.Keep(half); }
+        File.Delete(Journal);
     }
+    /// <summary>What this outing came to so far, and all that were before it.</summary>
+    public Ledger Ledger { get; }
+    public Outing? Now => Ledger.Now(_log);
     string Book => Path.Combine(_folder!, "records.json"); string Journal => Path.Combine(_folder!, "ride.journal");
 
     /// <summary>What the last weeks speak for today: easy after hard, harder when rested.</summary>
@@ -56,6 +63,7 @@ public sealed class Training
             if (run.Done) Finished(run);
         }
         float y = _play.Riding.At.Y; _climb = _play.Routes.Now == RouteRide.Stage.On ? _play.Routes.Slope * metres : metres > 0 ? Math.Clamp(y - _was, -1, 1) : 0; _was = y; _height += _climb;
+        Ledger.Step(dt, metres, _log);
         // only what a trainer or a meter measured is a ride for the file: a keyboard has no legs, and on foot nobody counts watts
         if (_folder == null || !now.Connected || now.OnFoot || _play.Bike.Pretend != null && !KeepsPretend) return;
         if (_log == null) { if (!now.Pedalling) return; _log = new(DateTime.UtcNow, now.Ftp, Journal); _began = _play.Time; _metres = 0; }
@@ -75,11 +83,13 @@ public sealed class Training
     /// <returns>The file, or null.</returns>
     public string? End()
     {
-        if (_log is not { } log) return null;
-        _log = null; if (log.Samples.Count < 120) { log.Saved(); return null; }
+        if (_log is not { } log) { Last = Ledger.End(null, null); return null; }
+        _log = null; if (log.Samples.Count < 120) { log.Saved(); Last = Ledger.End(null, null); return null; }
         // a full disk or a guarded folder: the journal stays, and the next start makes the file of it
-        try { string file = Write(log); log.Saved(); return file; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _play.Note("The file of this ride couldn't be written: " + e.Message, 2); return null; }
+        try { string file = Write(log); log.Saved(); Last = Ledger.End(log, Path.GetFileName(file)); return file; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _play.Note("The file of this ride couldn't be written: " + e.Message, 2); Last = Ledger.End(log, null); return null; }
     }
+    /// <summary>The outing that ended last since the start of the program.</summary>
+    public Outing? Last { get; private set; }
     string Write(RideLog log)
     {
         string name = $"{log.Start.ToLocalTime():yyyy-MM-dd HH.mm} RS Rider.fit", to = Path.Combine(_folder!, name); File.WriteAllBytes(to, FitFile.Write(log));

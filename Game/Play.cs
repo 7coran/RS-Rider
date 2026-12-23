@@ -287,7 +287,7 @@ public sealed partial class Play
     public Action<Event>? Heard;
     void Hear(Event e)
     {
-        Heard?.Invoke(e); Tour.Hear(e);
+        Heard?.Invoke(e); Tour.Hear(e); Training.Ledger.Hear(e);
         switch (e.What)
         {
             case What.Made: if (e.Who != "coins" || e.Count > 0) Put(Worked(e.Who, e.Count)); break;
