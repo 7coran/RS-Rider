@@ -33,6 +33,23 @@ public static class TravelTrial
             }
             return (there, took / Math.Max(1, there), words);
         }
+        // what "What next?" offers is ridden to by hand, at full pay, and begins by itself
+        {
+            var (first, _) = New(); int many = first.QuickDeeds().Length, begun = 0; bool paid = true;
+            for (int i = 0; i < many; i++)
+            {
+                var (p, go) = New(); go(0, 3); var deed = p.QuickDeeds()[Math.Min(i, p.QuickDeeds().Length - 1)]; deed.Go(); double seen = -1, rest = 0, began = p.Time; bool on = false;
+                while (!on && p.Time - began < 900)
+                {
+                    float steer = 0; var r = p.Riding; paid &= !p.Costs && p.Game.Share == 1;
+                    if (p.Routes.Now == RouteRide.Stage.None && r.Best is { } best && r.ToNext < r.Within && r.Next.Road != best.Road) { if (seen < 0) seen = p.Time + 0.7; var ways = r.Ways(); if (p.Time > seen && p.Time > rest) steer = Math.Sign(Array.FindIndex(ways, w => w.Road == best.Road && w.Forward == best.Forward) - Array.FindIndex(ways, w => w.Road == r.Next.Road && w.Forward == r.Next.Forward)) * 0.6f; } else { if (seen > 0) rest = p.Time + 0.4; seen = -1; }
+                    if (r.Own && r.GoalBehind && r.ToNext > 25 && p.Time > rest) { p.Bike.Press(Press.Down); rest = p.Time + 5; }
+                    go(steer, 1 / 30.0); on = p.Game.Doing != Doing.Riding || p.Said != null || p.Routes.Now == RouteRide.Stage.On;
+                }
+                if (on && !p.Tour.Held) begun++; else Console.WriteLine($"   {deed.Name}: {deed.Line}, not begun, {p.Tour.Held} {p.GoalName} {p.GoalText}");
+            }
+            Good($"{begun} of {many} things from \"What next?\" begun by somebody who takes the turns, at full pay", begun == many && paid);
+        }
         var auto = Tour(true, false, 1); Good($"auto-travel, no hand: {auto.There} of 10 places, {auto.Took:0} s each", auto.There == 10);
         foreach (float strong in new[] { 0.6f, 1, 2 }) { var own = Tour(false, true, strong); Good($"taking the turns, steering at {strong * 100:0}%: {own.There} of 10 places, {own.Took:0} s each", own.There == 10 && own.Took < auto.Took * 1.25); }
         var never = Tour(false, false, 1); Good($"never steering: {never.There} of 10 places, {never.Words} times told how", never.There < 8 && never.Words > 10);

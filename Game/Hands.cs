@@ -39,7 +39,7 @@ public sealed partial class Play
         bool may = Speed < 0.4f && Game.Doing == Doing.Riding && Choices.Length == 0 && Said == null && !Menu.Shown && !Sheet && Rounding >= 0 && MathF.Abs(Now.Steer) > 0.27f;
         if (!may) { if (MathF.Abs(Now.Steer) < 0.14f || Rounding > 0) Rounding = 0; return; }
         // below 0: done, and the hand has to come back first
-        if ((Rounding += dt / 1.2f) >= 1) { Rounding = -1; Riding.Around(); if (Riding.Goal != null && Riding.GoalBehind) Tour.Hold(); }
+        if ((Rounding += dt / 1.2f) >= 1) { Rounding = -1; Riding.Around(); if (Riding.Goal != null && Riding.GoalBehind && Follows) Tour.Hold(); }
     }
     /// <summary>The one thing to know about left and right at this moment, or nothing. Whoever has chosen a few roads knows how, and isn't told again.</summary>
     public string Steers
@@ -64,7 +64,7 @@ public sealed partial class Play
     /// <summary>Whoever is led need not touch anything: the bike turns round by itself when the goal lies behind, and what they were led to begins when they are there.</summary>
     void Led(float dt)
     {
-        if (ByKeys && !_toldSlow) { _toldSlow = true; Put($"Without legs the world goes at {Quick * 100:0}% of its pace. Click on anything and you ride there and do it. Every level makes it quicker, a bike makes it whole at once.", Channel.Game, "", 0x0000B0); }
+        if (ByKeys && !_toldSlow) { _toldSlow = true; Put($"By keyboard you play at {Quick * 100:0}% speed. Click on anything to ride there and do it. Every level makes you faster, a bike gives you full speed at once.", Channel.Game, "", 0x0000B0); }
         if (MathF.Abs(Now.Steer) > 0.3f || Riding.Picked) _steered = Time; TurnsRound(dt);
         if (Game.Doing != Doing.Riding) { _behind = 0; return; }
         // a hand that took another way knows why; it isn't turned back for a while

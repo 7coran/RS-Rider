@@ -15,10 +15,12 @@ public sealed partial class Play
     public Action? Travelled;
     /// <summary>The made-up riders of trials and pictures have no hands: they are led, and nobody takes anything from them. Off in the game that is played.</summary>
     public bool Guided = true;
+    /// <summary>A trip somebody planned is on. What was picked from "What next?" is ridden to by hand like any other goal.</summary>
+    bool Trips => Tour.Goes && !Tour.Quick;
     /// <summary>The game takes the turns now.</summary>
-    public bool Follows => Guided || Travels || ByKeys || JustRiding || Tour.Goes || Routes.Now != RouteRide.Stage.None;
+    public bool Follows => Guided || Travels || ByKeys || JustRiding || Trips || Routes.Now != RouteRide.Stage.None;
     /// <summary>And that costs a share of what is earned.</summary>
-    public bool Costs => !Guided && (Travels || Tour.Goes) && !ByKeys && !JustRiding && Routes.Now == RouteRide.Stage.None;
+    public bool Costs => !Guided && (Travels || Trips) && !ByKeys && !JustRiding && Routes.Now == RouteRide.Stage.None;
     public static string Less => $"{(1 - Rider.Rules.Adventure.Led) * 100:0}%";
     public void Travel(bool on, bool say = true)
     {
