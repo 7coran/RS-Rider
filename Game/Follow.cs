@@ -54,7 +54,7 @@ sealed class Follow(Play play, Ground land, bool town, Old.Wants wants)
         // quick, but never with a jerk
         if (!_cut && _farPace < came) (_far, _farPace) = (had + came * dt, came);
         // near to them it looks down more steeply; at speed it is lower and further, which makes the road run
-        float close = Math.Clamp((usual - _far) / 3, 0, 1), high = _from.Y - sway * _from.Y / 3 * (_slow < 4 ? 0.25f * (1 - _slow / 4) : 0.35f * Math.Clamp((_slow - 5) / 7, 0, 1)); Settle(ref _high, ref _highPace, high + (MathF.Min(high, 2.6f) - high) * close - (town ? 0.5f : 0.9f) * _side, 0.45f);
+        float close = Math.Clamp((usual - _far) / 3, 0, 1), high = _from.Y - sway * _from.Y / 3 * (_slow < 4 ? 0.25f * (1 - _slow / 4) : 0.35f * Math.Clamp((_slow - 5) / 7, 0, 1)); Settle(ref _high, ref _highPace, high + (MathF.Min(high, 2.4f) - high) * close - (town ? 0.5f : 0.9f) * _side, 0.45f);
 
         // it hangs on a point that runs along with the rider, a little to the inside of a bend
         var mid = seen + Way(_yaw) * ((sway > 0 ? _slow : speed) * Play.Pace * Lag);
@@ -63,7 +63,7 @@ sealed class Follow(Play play, Ground land, bool town, Old.Wants wants)
         var hangs = seen + (_mid - seen) * Math.Clamp(_far / 5, 0, 1); hangs.Y = _mid.Y;
         // a hill that is only in the legs tips the picture like a real one: the road ahead comes up, the eye behind drops back
         var at = hangs - way * _far; at.Y += _high + _far * (_tip - _slope); float floor = land.Height(at.X, at.Z); Settle(ref _lift, ref _liftPace, MathF.Max(0, floor + 1.1f - at.Y), 0.2f); at.Y = MathF.Max(at.Y + _lift, floor + 0.4f);
-        (At, Look) = (at, hangs + Way(heading + _lead * (1 - side)) * (5 - 1.5f * close - (town ? 3 : 5) * _side) + Vector3.UnitY * (-0.1f + 0.4f * _side + _slope * 4 - 5 * _tip));
+        (At, Look) = (at, hangs + Way(heading + _lead * (1 - side)) * (5 - 2.3f * close - (town ? 3 : 5) * _side) + Vector3.UnitY * (-0.1f + 0.4f * _side + _slope * 4 - 5 * _tip));
 
         Settle(ref _roll, ref _rollPace, works ? 0 : Math.Clamp(r.Lean * 0.08f, -0.035f, 0.035f) * sway, 0.35f); Up = Vector3.UnitY + Vector3.Normalize(Vector3.Cross(Vector3.UnitY, Look - At)) * _roll;
         // wider only in steps with rest between them: every change of width has the engine draw half of its shadows again
