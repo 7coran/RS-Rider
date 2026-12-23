@@ -31,6 +31,7 @@ return args.FirstOrDefault() switch
     "roofs" => Roofs.Find(args),
     "pace" => Views.Pace(args),
     "people" => Look.People(args),
+    "saddle" => SaddleTrial.Run(args),
     "things" => Shelf.Show(args),
     "film-bike" => FilmBike.Run(args),
     "film-meet" => FilmMeet.Run(args),

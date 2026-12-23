@@ -9,7 +9,7 @@ sealed class RouteDolls(Scene scene, Dolls dolls, Ground land, Moved moved, Folk
 {
     static uint Tone(Scene s, float r, float g, float b, float shine = 0.1f) => s.Material(Scene.Plain, Scene.Srgb(r, g, b), Scene.None, Scene.None, shine, Scene.None);
     readonly RouteThings _things = new(scene, moved); readonly Bicycle[] _bikes = folk == null ? [] : [new(scene), new(scene)]; readonly bool[] _there = new bool[2];
-    readonly Bicycle[] _field = folk == null ? [] : [.. Enumerable.Range(0, Folk.Racing).Select(_ => new Bicycle(scene))]; readonly Rival?[] _on = new Rival?[Folk.Racing];
+    readonly Bicycle[] _field = folk == null ? [] : [.. Enumerable.Range(0, Folk.Racing).Select(_ => new Bicycle(scene))]; readonly Rival?[] _on = new Rival?[Folk.Racing]; readonly Rode[] _rode = [.. Enumerable.Range(0, 2 + Folk.Racing).Select(_ => new Rode())]; double _time;
     readonly uint _mine = Tone(scene, 0.45f, 0.75f, 0.98f, 0.4f), _pacer = Tone(scene, 0.98f, 0.84f, 0.42f, 0.4f), _air = Tone(scene, 0.92f, 0.95f, 0.97f);
     readonly uint[] _steep = [Tone(scene, 0.66f, 0.64f, 0.30f), Tone(scene, 0.86f, 0.64f, 0.22f), Tone(scene, 0.90f, 0.44f, 0.16f), Tone(scene, 0.84f, 0.20f, 0.14f)]; readonly uint _down = Tone(scene, 0.30f, 0.56f, 0.70f);
 
@@ -33,12 +33,33 @@ sealed class RouteDolls(Scene scene, Dolls dolls, Ground land, Moved moved, Folk
     }
     static float Yaw(Vector3 v) => MathF.Atan2(v.X, v.Z);
 
+    /// <summary>What glides about somebody else on a bike, and where they were.</summary>
+    sealed class Rode { public readonly Saddle Saddle = new(); public float Metres, Speed, Across, Aside; public void Forget() { Saddle.Forget(); Speed = -1; } }
+    /// <summary>The way of a track, met over some metres to both sides like the rider's own (<see cref="Course"/>): place, heading, and how sharply it bends to the right.</summary>
+    static (Vector3 At, float Yaw, float Bend) Smooth(Track t, float metres, float across, float reach)
+    {
+        const int Parts = 12; Vector3 at = default, way = default, turns = default; float all = 0, k = MathF.PI / reach; var mid = t.At(metres).At;
+        for (int i = 1; i < Parts; i++) { float s = -reach + 2 * reach * i / Parts; var (sin, cos) = MathF.SinCos(k * s); var q = t.At(metres + s / Play.Pace).At - mid; at += q * (1 + cos); way += q * (k * sin); turns += q * (-k * k * cos); all += 1 + cos; }
+        way /= all; turns /= all; float flat = MathF.Sqrt(way.X * way.X + way.Z * way.Z); if (flat < 0.05f) { way = t.At(metres).Ahead with { Y = 0 }; way /= flat = way.Length(); flat = 1; }
+        return (mid + at / all + new Vector3(way.Z, 0, -way.X) * (across / flat), Yaw(way), (way.Z * turns.X - way.X * turns.Z) / (flat * flat * flat));
+    }
+    /// <summary>Somebody else on a bike: they lean, get up and coast as the rider does.</summary>
+    /// <returns>Where the bike belongs, and radians of its wheels.</returns>
+    (Pose At, float Wheel) Rides(Rode o, Puppet body, int who, Play p, float metres, float across, float speed, float turned, float effort, float dt)
+    {
+        var t = p.Routes.Track!; float v = speed * Play.Pace, reach = Math.Clamp(1.6f + 0.55f * v, 1.6f, 5); if (o.Speed < 0) (o.Across, o.Aside) = (across, 0); o.Speed = speed; Course.Settle(ref o.Across, ref o.Aside, across, 0.25f, dt);
+        var (at, yaw, bend) = Smooth(t, metres, o.Across, reach); var (_, soon, _) = Smooth(t, metres + (4 + v * 0.8f) / Play.Pace, 0, reach); yaw += MathF.Atan2(o.Aside, MathF.Max(v, 2)); var fore = new Vector3(MathF.Sin(yaw), 0, MathF.Cos(yaw));
+        float lean = 0.44f * MathF.Tanh(MathF.Atan(v * v * bend / 9.81f) / 0.44f); var now = new Saddle.Ridden(turned, effort, speed, lean, bend, MathF.IEEERemainder(soon - yaw, MathF.Tau), t.Slope(metres), Track.Under(p.Roads, at) == Bike.Surface.Dirt ? 1 : 0.5f);
+        var (front, back) = o.Saddle.Wheels(land, at, fore, now, dt); o.Saddle.Step(now, dt); (at, var tilt) = o.Saddle.Stands(at, front, back);
+        folk!.Rides(Bicycle.Sit(body, o.Saddle.Seat), at, yaw, tilt, who, body); return (Pose.Turned(Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw) * tilt, at), metres * Play.Pace / 0.31f % MathF.Tau);
+    }
+
     public void Frame(Boxes b, Play p)
     {
-        _things.Begin(); bool cart = false, mine = false, pacer = false; Draw(b, p, ref cart, ref mine, ref pacer); _things.End(cart);
+        float dt = (float)Math.Clamp(p.Time - _time, 0, 0.1); _time = p.Time; _things.Begin(); bool cart = false, mine = false, pacer = false; Draw(b, p, dt, ref cart, ref mine, ref pacer); _things.End(cart);
         Gone(0, mine); Gone(1, pacer);
-        Field(b, p);
-        void Gone(int i, bool there) { if (!there && _there[i]) { _bikes[i].Hide(); folk!.Gone(1 + i); } _there[i] = there && folk != null; }
+        Field(b, p, dt);
+        void Gone(int i, bool there) { if (!there && _there[i]) { _bikes[i].Hide(); folk!.Gone(1 + i); _rode[i].Forget(); } _there[i] = there && folk != null; }
     }
 
     /// <summary>Whoever rides right behind the rider would fill the picture and hide them from the eye, so they are left out until they come past. Those already seen stay a little longer, or they would flicker.</summary>
@@ -49,21 +70,20 @@ sealed class RouteDolls(Scene scene, Dolls dolls, Ground land, Moved moved, Folk
         return behind > 0.9f ? aside < 0.55f + more : behind > -1.2f && aside < 0.35f + more;
     }
     /// <summary>The others of a race: those nearest have bodies, and each keeps theirs while they are near.</summary>
-    void Field(Boxes b, Play p)
+    void Field(Boxes b, Play p, float dt)
     {
         var r = p.Routes; var near = r is { Race: { } race, Now: not RouteRide.Stage.None, Track: not null } && p.Game.Fight == null && Vector3.Distance(r.Track.At(r.Metres).At, p.Riding.At) < 40 ? race.Field.Where(o => (o.Done == null || o.Metres - r.Metres > 3) && o.Metres > r.Metres - 6 && o.Metres < r.Metres + 120 && !Hides(o, race)).OrderBy(o => MathF.Abs(o.Metres - r.Metres)).Take(Folk.Racing).ToArray() : [];
         for (int i = 0; i < _on.Length; i++) if (_on[i] is { } o && !near.Contains(o)) { _on[i] = null; if (folk != null) { _field[i].Hide(); folk.Gone(3 + i); } }
         foreach (var o in near)
         {
-            int i = Array.IndexOf(_on, o); if (i < 0) _on[i = Array.IndexOf(_on, null)] = o; var (at, ahead) = r.Track!.At(o.Metres, o.Across); float yaw = Yaw(ahead), push = Math.Clamp(o.Effort - 0.5f, 0, 1);
-            if (folk == null) { if (p.Now.OnFoot) dolls.Runner(b, On(at), yaw, 0, o.Turned, 0.8f, p.Hero, _steep[o.Number % 4]); else dolls.Bike(b, On(at), yaw, 0, 0, o.Turned, o.Metres / 0.34f, push, p.Hero, _steep[o.Number % 4]); continue; }
-            var body = folk.Racer1(o.Who.Model); if (p.Now.OnFoot) { folk.Rides(body.Walk(o.Turned, 0.8f, (float)p.Time + i), On(at, 0), yaw, Quaternion.Identity, 3 + i, body); continue; }
-            var flat = Vector3.Normalize(ahead with { Y = 0 }); float front = On(at + flat * 0.55f, 0).Y, back = On(at - flat * 0.4f, 0).Y; var tilt = Quaternion.CreateFromAxisAngle(Vector3.UnitX, -MathF.Atan((front - back) / 0.95f)); at.Y = back + (front - back) * 0.42f;
-            _field[i].Put(Pose.Turned(Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw) * tilt, at), o.Turned, o.Metres * Play.Pace / 0.31f, o.Number % 8, (o.Number + 3) % 8, o.Number * 5 % 8); folk.Rides(Bicycle.Sit(body, o.Turned, push, (float)p.Time + i), at, yaw, tilt, 3 + i, body);
+            int i = Array.IndexOf(_on, o); if (i < 0) { _on[i = Array.IndexOf(_on, null)] = o; _rode[2 + i].Forget(); } var (metres, turned) = r.Race!.Seen(o); var (at, ahead) = r.Track!.At(metres, o.Across); float yaw = Yaw(ahead), push = Math.Clamp(o.Effort - 0.5f, 0, 1);
+            if (folk == null) { if (p.Now.OnFoot) dolls.Runner(b, On(at), yaw, 0, turned, 0.8f, p.Hero, _steep[o.Number % 4]); else dolls.Bike(b, On(at), yaw, 0, 0, turned, metres / 0.34f, push, p.Hero, _steep[o.Number % 4]); continue; }
+            var body = folk.Racer1(o.Who.Model); if (p.Now.OnFoot) { folk.Rides(body.Walk(turned, 0.8f, (float)p.Time + i), On(at, 0), yaw, Quaternion.Identity, 3 + i, body); continue; }
+            var rode = _rode[2 + i]; var (stands, wheel) = Rides(rode, body, 3 + i, p, metres, o.Across, o.Speed, turned, o.Effort, dt); _field[i].Put(stands, rode.Saddle.Turn, wheel, o.Number % 8, (o.Number + 3) % 8, o.Number * 5 % 8, null, rode.Saddle.Seat.Steer);
         }
     }
 
-    void Draw(Boxes b, Play p, ref bool pulls, ref bool mine, ref bool pacer)
+    void Draw(Boxes b, Play p, float dt, ref bool pulls, ref bool mine, ref bool pacer)
     {
         var r = p.Routes; float time = (float)p.Time; var ride = p.Riding;
         if (r.Now == RouteRide.Stage.ToStart) { var at = r.Track!.At(0).At; if (Vector3.Distance(at, ride.At) < 120) dolls.Beacon(b, at, time); }
@@ -97,9 +117,8 @@ sealed class RouteDolls(Scene scene, Dolls dolls, Ground land, Moved moved, Folk
             if (folk == null) { if (p.Now.OnFoot) dolls.Runner(b, On(at), yaw, 0, m * 2.4f, 0.8f, p.Hero, tone); else dolls.Bike(b, On(at), yaw, 0, 0, m * 0.9f, m / 0.34f, 0.3f, p.Hero, tone); return true; }
             folk.Ghost(1 + which, tone);
             if (p.Now.OnFoot) { folk.Rides(folk.Body.Walk(m * 2.4f, 0.8f, time), On(at, 0), yaw, Quaternion.Identity, 1 + which); return true; }
-            var flat = Vector3.Normalize(ahead with { Y = 0 }); float front = On(at + flat * 0.55f, 0).Y, back = On(at - flat * 0.4f, 0).Y;
-            var tilt = Quaternion.CreateFromAxisAngle(Vector3.UnitX, -MathF.Atan((front - back) / 0.95f)); at.Y = back + (front - back) * 0.42f;
-            _bikes[which].Put(Pose.Turned(Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw) * tilt, at), m * 0.9f, m / 0.31f, p.Hero, tone); folk.Rides(Bicycle.Sit(folk.Body, m * 0.9f, 0.3f, time), at, yaw, tilt, 1 + which);
+            var rode = _rode[which]; float pace = dt > 0 && rode.Speed >= 0 ? Math.Clamp((m - rode.Metres) / dt, 0, 25) : p.Speed; rode.Metres = m;
+            var (stands, wheel) = Rides(rode, folk.Body, 1 + which, p, m, across, rode.Speed < 0 ? pace : rode.Speed + (pace - rode.Speed) * (1 - MathF.Exp(-dt * 3)), m * 0.9f, 0.85f, dt); _bikes[which].Put(stands, rode.Saddle.Turn, wheel, p.Hero, tone, rode.Saddle.Seat.Steer);
             return true;
         }
 

@@ -158,6 +158,7 @@ sealed class View
             bool face = _begin!.Face; _near += ((face ? 1 : 0) - _near) * (_pose == 0 ? 1 : MathF.Min(1, dt * 4)); _pose += dt; var (stand, front) = _stand; front = Vector3.Normalize(front + new Vector3(-front.Z, 0, front.X) * 0.12f); stand.Y = _land.Height(stand.X, stand.Z);
             _look = stand + Vector3.UnitY * (1.0f + 0.4f * _near) + new Vector3(front.Z, 0, -front.X) * (0.85f - 0.43f * _near); _at = stand + front * (3.1f - 1.5f * _near) + Vector3.UnitY * (1.35f + 0.25f * _near) + (_look - stand) with { Y = 0 } * 0.6f; _round = 0;
         }
+        if (Beside is { } by) { var across = new Vector3(MathF.Cos(yaw), 0, -MathF.Sin(yaw)); _at = r.At + across * by.X + Vector3.UnitY * by.Y + ahead * by.Z; _look = r.At + Vector3.UnitY * 0.8f; _round = 0; }
         if (Watch is { } w) (_at, _look, _round) = (w.Eye, w.Look, 0);
         if (_things != null) _things.Eye = _at; _placed?.Frame(); var camera = _eye = Renderer.Camera(_at, Vector3.Lerp(_look, r.At + Vector3.UnitY, MathF.Min(1, MathF.Abs(_round))) - _at, 58 + Math.Clamp(p.Speed - 6, 0, 8) + (_swollen = (_swollen + Swells) % 8), 0.15f, (float)p.Time); camera.Fx *= Closer; camera.Fy *= Closer; _eye = camera;
         _hours.Rains = Wet ?? (p.Routes.Now == RouteRide.Stage.None ? Showers(p.Time) : p.Routes.Track!.Now(p.Routes.Metres).What == Luck.Rain); _hours.Frame(At ?? (p.Routes.Now == RouteRide.Stage.None ? Clock(p.Time) : p.Routes.Track!.Route.HourAt(p.Routes.Metres / p.Routes.Track.Length)), r.At, ahead, dt, _cut); _cut = false;
@@ -172,7 +173,8 @@ sealed class View
         return Dry ? null : _renderer.Draw(camera, _way, to);
     }
     /// <summary>For trials: everything moves, nothing is drawn. And what the last frame showed: the eye, and where the bike was, its heading and lean.</summary>
-    public bool Dry, Beside; public Eye Sees => _eye; public (Vector3 At, float Yaw, float Lean) Bike => (_play.Riding.At, _play.Riding.Yaw, _play.Riding.Lean);
+    public bool Dry; /// <summary>For trials: an eye that goes along with the rider, metres to the right, up and ahead of them.</summary>
+    public Vector3? Beside; public Eye Sees => _eye; public (Vector3 At, float Yaw, float Lean) Bike => (_play.Riding.At, _play.Riding.Yaw, _play.Riding.Lean);
     bool _poses; float _pose, _turns, _near; (Vector3 At, Vector3 Ahead) _stand;
     /// <summary>Where somebody new is looked at: on the road nearest to the square with nothing in the way of the camera, on the sides or ahead.</summary>
     (Vector3, Vector3) Mirror()
@@ -234,7 +236,7 @@ sealed class View
     {
         var p = _play; var r = p.Riding; var ahead = r.Ahead with { Y = 0 }; ahead = Vector3.Normalize(ahead);
         float On(Vector3 at) { float h = _land.Height(at.X, at.Z); return MathF.Abs(h - r.At.Y) < 0.8f ? h : r.At.Y; }
-        float front = On(r.At + ahead * 0.55f), back = On(r.At - ahead * 0.4f), rise = (front - back) / 0.95f; _rise = _first ? rise : _rise + (rise - _rise) * MathF.Min(1, dt * 8);
+        float front = On(r.At + ahead * 0.55f), back = On(r.At - ahead * 0.4f);
         var at = r.At with { Y = back + (front - back) * 0.42f }; var folk = _town!.Folk; float lean = p.Game.Work == null ? r.Lean : 0;
         // the weapon is in hand from when the foe is near, and what it does goes on while the legs do theirs
         var fight = p.Game.Fight; _blows!.Frame(fight, p.Hero, at + ahead * 0.65f + Vector3.UnitY * 1.35f, _foeAt + Vector3.UnitY * 0.6f * Folk.Tall(fight?.Foe.Id ?? _foe ?? ""), p.FoeAt < 9, dt); folk.Wears(Outfit.Of(p.Hero, _blows.How), _wants.Look);
@@ -257,12 +259,15 @@ sealed class View
             folk.Rides(Fighting(stands, false), at, yaw, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -lean * 0.45f));
             return;
         }
-        var tilt = Quaternion.CreateFromAxisAngle(Vector3.UnitX, -MathF.Atan(_rise)) * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -lean);
-        var facing = Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw) * tilt; Vector3 A(Vector3 v) => Vector3.Transform(v, facing);
-        _bike!.Put(new(A(Vector3.UnitX), A(Vector3.UnitY), A(Vector3.UnitZ), at), p.Turned, p.Wheel, p.Hero);
-        float push = Math.Clamp(p.Now.Effort - 0.4f, 0, 1);
-        folk.Rides(Fighting(Bicycle.Sit(folk.Body, p.Turned, push, (float)p.Time, p.Now.Effort > 1.5f), true), at, yaw, tilt);
+        // the road a second ahead is where the eyes go
+        bool works = p.Game.Work != null; var (_, soon) = Along(r, 4 + p.Speed * Play.Pace * 0.8f); float looks = works ? 0 : MathF.IEEERemainder(MathF.Atan2(soon.X, soon.Z) - yaw, MathF.Tau);
+        var now = new Saddle.Ridden(p.Turned, p.Now.Effort, works ? 0 : p.Speed, lean, works ? 0 : r.Bend, looks, r.Slope + p.Routes.Hill, Track.Under(p.Roads, r.At) == global::Rider.Bike.Surface.Dirt ? 1 : 0.5f);
+        var (high, low) = _saddle.Wheels(_land, r.At, ahead, now, dt); _saddle.Step(now, dt); (at, var tilt) = _saddle.Stands(at, high, low);
+        _bike!.Put(Pose.Turned(Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw) * tilt, at), _saddle.Turn, p.Wheel, p.Hero, null, _saddle.Seat.Steer);
+        folk.Rides(Fighting(Bicycle.Sit(folk.Body, _saddle.Seat), true), at, yaw, tilt);
     }
+    /// <summary>What takes its time about the rider on the bike.</summary>
+    readonly Saddle _saddle = new(); public Saddle Saddle => _saddle;
     string? _prey; int _caught, _lost; float _preyGap, _preyPace, _preyFell = -1, _preyFled = -1, _preyYaw; Vector3 _preyAt;
     /// <summary>What is hunted keeps to the road ahead and goes as fast as it seems to; caught it stays behind where it fell, lost it runs off.</summary>
     void Prey(Hunt? hunt, float dt)
