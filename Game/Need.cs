@@ -44,7 +44,7 @@ public readonly record struct Need
     /// <summary>The one thing to change, in a few words.</summary>
     public string Verdict(in BikeNow n)
     {
-        if (!Must) return n.Effort < 0.05f ? "" : n.Effort < Low ? "Easy riding" : n.Effort <= High ? "A pace for all day" : n.Effort < 1 ? "Working" : "That's hard";
+        if (!Must) return n.Effort < 0.05f ? "" : n.Effort < Low ? "Easy riding" : n.Effort <= High ? "A pace for all day" : n.Effort < 1 ? "A good push" : "That's hard";
         if (Steer != 0) return n.OnFoot ? "Move over" : "Steer";
         int push = Push(n), turn = Turn(n);
         // whoever has the power but not the legs, or can't find the power at these legs, is in the wrong gear

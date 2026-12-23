@@ -11,7 +11,7 @@ sealed partial class OldScreen
     {
         D.Framed(x, y, w, h); int n = s_steps.Length, each = (w - 24) / n, at = b.Page - Page.Who;
         if (b.Asks) for (int i = 0; i < n; i++) { bool on = i == at, done = i < at; D.Middle(D.Bold, s_steps[i], x + 12 + i * each, y + 12, each, on ? Tint.White : done ? Tint.Green : Tint.Grey); C.Fill(x + 16 + i * each, y + 30, each - 8, 3, on ? Tint.Orange : done ? 0x2F8A2F : 0x23201B); }
-        D.Middle(D.Large, asks, x, y + 42, w, Tint.Yellow);
+        D.Middle(D.Large, asks, x, y + 38, w, Tint.Yellow);
         D.Button(x + 16, y + h - 44, 100, 30, "Back", false, "Go", "back", () => b.Back(), D.Bold); D.Prefer();
         D.Button(x + w - 176, y + h - 44, 160, 30, next, false, "Go", "on", b.Next, D.Bold, may); return (x + 20, y + 76);
     }
@@ -53,7 +53,7 @@ sealed partial class OldScreen
         }
         D.Middle(D.Plain, "The game learns your strength as you ride and never asks for more than you have. All of this can be changed at any time.", lx, ly + 160, In, 0xD8D0B0);
         string go = b.At == Mode.Foot ? "Walk or jog and you move. Faster steps mine, chop and hit harder." : "Pedal and you move. Push harder and you mine, chop and hit harder.";
-        (string Icon, string Says)[] all = [(b.At == Mode.Foot ? "icon_foot" : "icon_bike", go), ("map_route", "The way is found for you. Click a place, or press R for routes."), ("tick", "Signs tell what a place is for. Enter does it, Backspace leaves it.")];
+        (string Icon, string Says)[] all = [(b.At == Mode.Foot ? "icon_foot" : "icon_bike", go), ("map_route", "The way is found for you. Click a place, or press R for routes."), ("tick", "Signs tell what a place is for, and Enter does it. N, or Back on the bike, shows what to do next.")];
         for (int i = 0; i < all.Length; i++) { int py = ly + 184 + i * 42; D.Sunk(lx, py, In, 38); C.Mid(Art[all[i].Icon], lx + 6, py, 40, 38); D.Text(D.Bold, all[i].Says, lx + 56, py + 13, Tint.White); }
     }
 }
