@@ -151,4 +151,10 @@ public static class StatisticsTests
         var (leg, p, _) = Outing.Of(log, true, true); Check.That(p.Zones is [1, 2, 3, 4, 5, 6, 7], string.Join(' ', p.Zones)); Check.That(p is { Top: 400, Known: true, Estimated: true, Ftp: 200 } && leg is { Seconds: 36, Metres: 180, Cadence: 0, Heart: 0, TopHeart: 0 }, "" + leg); Check.Near(p.Kilojoules, 7.32, 0.001, "work"); // 100 + 280 + 510 + 800 + 1150 + 1680 + 2800 joules
         Check.That(Outing.Of(new RideLog(At(2026, 12, 1), 0) { Samples = { new(1, 100, 0, 0, 5, 5, 0, 0, 0) } }, false, false).Item2.Zones.Sum() == 0, "no zones without a one-hour power");
     }
+
+    public static void EasiestIsTheNearest()
+    {
+        Check.That(Statistics.Easiest([500, 300, 200], [480, 295, 0]) == 1, "5 of 300 is less than 20 of 500, and what wasn't ridden lately isn't near"); Check.That(Statistics.Easiest([300, 200], [296, 197]) == 0, "by share, not by watts");
+        Check.That(Statistics.Easiest([300.4f, 200], [300, 200]) == -1 && Statistics.Easiest([300], [0]) == -1 && Statistics.Easiest([], []) == -1, "nothing behind its best");
+    }
 }

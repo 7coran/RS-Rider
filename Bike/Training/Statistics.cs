@@ -103,4 +103,10 @@ public static class Statistics
     public static (string Is, string So) Words(Form f, int rides) => rides < 4 ? ("Getting to know you", "After a few more rides this says how rested you are.")
         : f.Freshness < -20 ? ("Tired", "You did a lot this week. An easy ride or a day off does more for you now.") : f.Freshness < -8 ? ("Training hard", "Tired in the good way. This is how legs get stronger.")
         : f.Freshness <= 8 ? ("In balance", "About as much as you are used to.") : f.Built < 8 ? ("Rested", "Hardly any riding lately. Any ride builds you up.") : ("Fresh", "Well rested. A good day for a hard ride or a best time.");
+
+    /// <summary>Which of the bests is easiest to beat now: the one that late rides came nearest to, by its share. Whole watts, as they are shown. -1 when nothing is behind its best.</summary>
+    public static int Easiest(float[] ever, float[] late)
+    {
+        int best = -1; float least = float.MaxValue; for (int i = 0; i < ever.Length; i++) { float gap = MathF.Round(ever[i]) - MathF.Round(late[i]); if (late[i] <= 0 || gap < 1 || gap / ever[i] >= least) continue; (best, least) = (i, gap / ever[i]); } return best;
+    }
 }
