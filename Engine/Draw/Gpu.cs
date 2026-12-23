@@ -34,6 +34,8 @@ sealed unsafe class Gpu : IDisposable
     /// <summary>Held by whoever uses the main queue: loading may do so from its own thread.</summary>
     public readonly Lock QueueLock = new();
     long _used;
+    /// <summary>How much memory the card has of its own.</summary>
+    public long Whole { get { long most = 0; for (int i = 0; i < _memory.MemoryHeapCount; i++) if (_memory.MemoryHeaps[i].Flags.HasFlag(MemoryHeapFlags.DeviceLocalBit)) most = Math.Max(most, (long)_memory.MemoryHeaps[i].Size); return most; } }
     public ulong Used => (ulong)Interlocked.Read(ref _used);
 
     public static void Check(Result r) 

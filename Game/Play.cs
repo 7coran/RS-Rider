@@ -20,6 +20,10 @@ public sealed partial class Play
     public readonly Roads Roads; public readonly Riding Riding; public readonly Adventure Game; public readonly BikeLink Bike; public readonly string? SaveTo;
     /// <summary>The folder of the finished level, or null: then the world is of plain shapes. <see cref="Plain"/> leaves the finer light out.</summary>
     public string? Level { get; init; } public bool Plain { get; init; }
+    /// <summary>Another file of light worked out ahead than the one beside the level (<see cref="Settle"/>).</summary>
+    public string? Light { get; init; }
+    /// <summary>Rays are sent though the light was worked out ahead: only to compare the two.</summary>
+    public bool Rays { get; init; }
     public Hero Hero => Game.Hero;
     public BikeNow Now; public float Speed, Turned, Wheel; public double Time;
     public readonly List<Note> Notes = [];

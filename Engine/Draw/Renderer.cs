@@ -46,7 +46,7 @@ unsafe struct Frame
     public uint Even;        // addresses sit at multiples of eight on the card
     public ulong BonesBefore, MovingBefore; public uint FirstBody, FirstBodyGroup, BodyObjects, Pad3;
     public ulong Casts, Layers, Fx, Order; public uint CastFirst, CastCount, CastNow; public float FxBudget; public ulong Colours, Building; public ulong Shade; public uint ShadeOn; public float ShadeSoft; public ulong LampCells; public Vector3 LampLo; public uint Arena, SeenEvery; public float LampsEnd;
-    public ulong Seen, FarLamps; public float FarPower; public uint Pad4;
+    public ulong Seen, FarLamps; public float FarPower; public uint Pad4; public Vector3 Kept; public float Keep;
     public ulong What; public StyleLook Look;        // Trials/Style only
 }
 
@@ -103,6 +103,8 @@ sealed unsafe class Renderer
     Memory _bones, _bonesBefore, _moving, _movingBefore;        // the two of each change places every frame
     readonly Picture _ids, _depth, _hzb, _sunMap, _kept, _corners0, _corners1, _light, _shine;
     public readonly Picture Target;
+    /// <summary>Somebody who must be seen, and how many metres round the line from them to the eye are kept free of leaves and twigs (clusters.comp).</summary>
+    public (Vector3 At, float Round) MustSee;
     /// <summary>The finer lighting, made when it is first asked for.</summary>
     public Fine? Fine;
     DescriptorSetLayout _sets; readonly ulong _vertices, _triangles; Vector3 _plainSun, _plainSunColour;
@@ -713,7 +715,9 @@ sealed unsafe class Renderer
 
     // ---- one frame
 
-    public void UseFine() => Fine ??= new Fine(_g, _scene, _sets, _vertices, _triangles, _sunMap.View) { SteadyLamps = _scene.Lamps.Count() };
+    /// <param name="ahead">Bounced light that was worked out ahead for this level.</param>
+    /// <param name="rays">False: then nothing is made that rays would need; the light worked out ahead does.</param>
+    public void UseFine(Settled? ahead = null, bool rays = true) => Fine ??= new Fine(_g, _scene, _sets, _vertices, _triangles, _sunMap.View, 0, ahead, rays) { SteadyLamps = _scene.Lamps.Count() };
 
     /// <summary>Forgets the last picture, as after a cut to another place.</summary>
     /// <summary>Frames so far.</summary>
@@ -921,7 +925,7 @@ sealed unsafe class Renderer
             if (way.Fine && Fine != null && Fine.Now.LampPower != 1) foreach (ref var l in _lit.AsSpan(0, (int)_f.LampCount)) l.Colour *= Fine.Now.LampPower;
         }
         _f.FillColour = !way.Fill ? default : way.Under ? Scene.Glimmer : _fill;
-        _f.LodBias = 2 / Eased;
+        (_f.Kept, _f.Keep) = MustSee; _f.LodBias = 2 / Eased;
         _f.FullDetail = way.FullDetail ? 1u : 0;
         _f.ShowMode = way.Show;
         _f.LampLo = new((MathF.Floor(eye.At.X / LampCell) - LampsX / 2) * LampCell, (MathF.Floor(eye.At.Y / LampCell) - LampsY / 2) * LampCell, (MathF.Floor(eye.At.Z / LampCell) - LampsZ / 2) * LampCell);

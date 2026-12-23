@@ -48,8 +48,12 @@ sealed class Town : Ground, IDisposable
         static Vector3 V(JsonElement e) => new(e[0].GetSingle(), e[1].GetSingle(), e[2].GetSingle());
     }
 
+    /// <summary>The corners of the ground, x and z.</summary>
+    public (Vector2 Lo, Vector2 Hi) Edges => (new(_x0, _z0), new(_x0 + (_nx - 1) * Cell, _z0 + (_nz - 1) * Cell));
     /// <summary>Everything of our own is in the scene: from here the level comes round the camera.</summary>
-    public void Open(Gpu gpu, Scene scene) { scene.Stream = _stream = new(gpu, scene, _packs, [new("levels/" + _world)], 1536L << 20); scene.SunReach = 600; }
+    /// <summary>The whole level at its finest is 2.9 GB. A card with 8 GB holds that, now that no ray trees lie beside it; a smaller one makes do with coarser shapes far off.</summary>
+    static long Roomy(Gpu gpu) => (gpu.Whole >= 7L << 30 ? 3200L : gpu.Whole >= 5L << 30 ? 2048 : 1536) << 20;
+    public void Open(Gpu gpu, Scene scene) { scene.Stream = _stream = new(gpu, scene, _packs, [new("levels/" + _world)], Roomy(gpu)); scene.SunReach = 600; }
 
     void Read(string packs, string name, Vector3 at)
     {

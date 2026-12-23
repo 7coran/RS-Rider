@@ -25,9 +25,11 @@ sealed unsafe class RayScene
     readonly Gpu _g; readonly Vk _vk; readonly KhrAccelerationStructure _rays;
 
     /// <param name="level">The level of detail that rays meet, or the nearest there is.</param>
-    public RayScene(Gpu gpu, Scene scene, ulong vertices, ulong triangles, int level)
+    /// <param name="trees">False: nobody will send a ray, for the bounced light was worked out ahead. Then no tree is made, and only the blocks for people's bones are kept.</param>
+    public RayScene(Gpu gpu, Scene scene, ulong vertices, ulong triangles, int level, bool trees = true)
     {
-        (_g, _vk) = (gpu, gpu.Vk);
+        (_g, _vk) = (gpu, gpu.Vk); _rays = null!;
+        if (!trees) { if (scene.Moving.Length > 0 && scene.BodyObjects > 0) Bodies = new(gpu, scene, gpu.Room(RayBodies.Most * RayBodies.Blocks * 64).Address, 0); return; }
         if (!_vk.TryGetDeviceExtension(gpu.Instance, gpu.Device, out _rays)) throw new InvalidOperationException("No ray tracing");
         var deepest = new Dictionary<uint, int>();
         for (int i = 0; i < scene.Still; i++)

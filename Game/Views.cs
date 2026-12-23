@@ -1,0 +1,128 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Numerics;
+using Sapien.Engine;
+
+namespace Rider.Game;
+
+/// <summary>
+/// For whoever works on the picture. `Rider views OUT -level DIR`: the same few places as the player sees them, in as many kinds of light as asked for, without playing up to them.
+/// `Rider pace OUT.csv -level DIR`: rides through the whole level without a window and writes how many frames a second it made, and what each step took on the card.
+/// </summary>
+static class Views
+{
+    /// <summary>A name, the place of the road map to start from and the one to look towards.</summary>
+    static readonly (string Name, string From, string To)[] Places =
+    [
+        ("square", "palace", "square"), ("palace", "square", "palace"), ("street", "smithy", "square"), ("gate", "crossroads", "east_gate"), ("woods", "woods", "west_gate"), ("river", "barbarians", "lum_bridge"),
+        ("farm", "farm", "farmhouse"), ("wild", "ditch", "ash_mid"), ("lava", "lava_w", "fork1"), ("alley", "alley", "runes"),
+    ];
+
+    /// <summary>One kind of light: "plain", "still" (worked out ahead), "fine", "exact" (hundreds of rays a pixel) or a number of Fine's parts, then changes of the mood: "fine+Hour=8+Haze=2".</summary>
+    static void Light(View view, string kind)
+    {
+        string[] part = kind.Split('+', 2);
+        view.Try = part[0] switch { "plain" => 0, "still" => Fine.Still, "fine" => Fine.Play, "exact" => Fine.Truth, var n => uint.Parse(n) };
+        view.Mood = part.Length > 1 ? part[1].Replace('+', ',') : null;
+    }
+
+    static void Stand(Play play, string from, string to)
+    {
+        int a = Array.IndexOf(play.Roads.Nodes, from), b = Array.IndexOf(play.Roads.Nodes, to); if (a < 0 || b < 0) throw new ArgumentException($"No such place: {(a < 0 ? from : to)}");
+        var way = play.Roads.Far(b); var r = play.Riding;
+        // out of the place along the road that leads there soonest, twelve metres on, so that no junction stands in the picture
+        int road = Enumerable.Range(0, play.Roads.All.Length).Where(i => play.Roads.All[i].From == a || play.Roads.All[i].To == a).MinBy(i => way[play.Roads.All[i].From == a ? play.Roads.All[i].To : play.Roads.All[i].From] + play.Roads.All[i].Length);
+        var on = play.Roads.All[road]; (r.Road, r.Forward) = (road, on.From == a); float along = MathF.Min(12, on.Length * 0.4f); r.Along = r.Forward ? along : on.Length - along; r.Move(0.01f, 0, 1 / 60f);
+    }
+
+    /// <summary>`-only square,gate`, `-light plain,fine+Hour=8`, `-size 960x540`, `-interface`, `-frames N` to let the finer light settle.</summary>
+    public static int Pictures(string[] args)
+    {
+        string dir = args[1]; Directory.CreateDirectory(dir); var only = Start.Option(args, "-only")?.Split(','); string[] lights = (Start.Option(args, "-light") ?? "fine").Split(',');
+        var size = (Start.Option(args, "-size") ?? "960x540").Split('x').Select(uint.Parse).ToArray(); (Renderer.Width, Renderer.Height) = (size[0], size[1]);
+        using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0); var clock = Stopwatch.StartNew();
+        var play = Start.Game(args, new KeyLegs(), null); var view = new View(gpu, play, 0) { Bare = !args.Contains("-interface") }; Console.WriteLine($"begun after {clock.Elapsed.TotalSeconds:0} s"); string at = "";
+        foreach (var p in Places.Where(p => only == null || only.Contains(p.Name))) { Go(p); foreach (string light in lights) Take(p.Name, light, $"{p.Name}-{light.Replace('=', '_').Replace(':', '_')}"); }
+        // then whatever is asked for in a file, line by line, until it says "end": "square still+Exposure=1.2 NAME", or "shader finish.comp FILE.spv" to try one that was compiled anew
+        if (Start.Option(args, "-ask") is { } ask) for (int done = 0; ; Thread.Sleep(200))
+        {
+            if (!File.Exists(ask)) continue;
+            foreach (string line in File.ReadAllLines(ask).Skip(done))
+            {
+                done++; var w = line.Split(' ', StringSplitOptions.RemoveEmptyEntries); if (w.Length == 0) continue; if (w[0] == "end") return 0;
+                try { if (w[0] == "shader") { view.Reload(w[1], w[2]); continue; } if (w[0] != at) Go(Places.First(p => p.Name == w[0])); Take(w[0], w[1], w[2]); } catch (Exception e) { Console.WriteLine($"{line}: {e.Message}"); }
+            }
+        }
+
+        void Go((string Name, string From, string To) p)
+        {
+            Stand(play, p.From, p.To); play.Step(1 / 60f); clock.Restart(); at = p.Name;
+            Light(view, "plain"); view.Cut(); for (int i = 0; i < 3; i++) view.Frame(0.3f, null);
+            view.Load(); Console.WriteLine($"{p.Name}: there after {clock.Elapsed.TotalSeconds:0} s; {view.Work}");
+        }
+        void Take(string place, string light, string name)
+        {
+            clock.Restart(); Light(view, light); view.Fresh(); int frames = light.StartsWith("plain") ? 3 : light.StartsWith("exact") ? 1 : int.Parse(Start.Option(args, "-frames") ?? "30");
+            for (int i = 0; i < frames; i++) view.Frame(1e-4f, null);
+            Rides.Save(Path.Combine(dir, name + ".png"), view.Picture()); Console.WriteLine($"{name}: {frames} frames in {clock.Elapsed.TotalSeconds:0} s");
+        }
+        return 0;
+    }
+
+    /// <summary>`-seconds N` (60) for the whole way, `-light plain,fine`, `-rounds N` (2), `-size 1920x1080`, `-rest N` seconds for the card to cool between rides.</summary>
+    public static int Pace(string[] args)
+    {
+        string file = args[1]; string[] lights = (Start.Option(args, "-light") ?? "fine").Split(','); double seconds = double.Parse(Start.Option(args, "-seconds") ?? "60"); int rest = int.Parse(Start.Option(args, "-rest") ?? "0");
+        if (Start.Option(args, "-size")?.Split('x').Select(uint.Parse).ToArray() is { } size) (Renderer.Width, Renderer.Height) = (size[0], size[1]);
+        using var gpu = new Gpu(false, Start.Option(args, "-card"), 0, 0); var play = Start.Game(args, new KeyLegs(), null); var view = new View(gpu, play, 1);
+        string[] stops = ["square", "smithy", "east_gate", "crossroads", "altar", "sawmill", "inn", "rat_hill", "ditch", "ash_mid", "ruins", "outlaws", "exchange", "west_gate", "woods", "barbarians"];
+        var way = Way(play.Roads, stops); double length = way.Sum(w => (double)play.Roads.All[w.Road].Length);
+        if (!File.Exists(file)) File.WriteAllText(file, "light,round,fps,fps_1pct_low,fps_worst,cpu_us,gpu_us,triangles," + string.Join(",", Renderer.Steps.Select(s => s.Replace(' ', '_') + "_us")) + "," + Fine.Columns + "\n");
+        for (int round = 1; round <= int.Parse(Start.Option(args, "-rounds") ?? "2"); round++) foreach (string light in lights)
+        {
+            if (rest > 0) Thread.Sleep(rest * 1000);
+            Light(view, light); var frames = new List<double>(200000); var at = new List<(double Took, string Where)>(200000); var steps = new double[Renderer.Steps.Length]; double cpu = 0, card = 0, sent = 0; int timed = 0;
+            Go(0); view.Cut(); view.Frame(0.016f, null); view.Load(); GC.Collect(); long begin = Stopwatch.GetTimestamp(), before = begin; const double Warm = 2;
+            while (true)
+            {
+                double now = Stopwatch.GetElapsedTime(begin).TotalSeconds - Warm; if (now >= seconds && frames.Count > 2) break;
+                string where = Go(Math.Max(now, 0) / seconds * length); long after = Stopwatch.GetTimestamp(); double took = Stopwatch.GetElapsedTime(before, after).TotalSeconds; before = after;
+                var time = view.Frame((float)Math.Clamp(took, 1e-4, 0.1), null); if (now < 0) continue;
+                if (frames.Count == 0) view.Restart(); frames.Add(took); at.Add((took, where));
+                if (time is { } k) { cpu += k.Cpu; card += k.Gpu; sent += k.Counts.Triangles; for (int i = 0; i < steps.Length; i++) steps[i] += k.Steps[i]; timed++; }
+            }
+            view.Finish(); frames.Sort(); double fps = frames.Count / frames.Sum(), low = Slowest(frames); timed = Math.Max(timed, 1);
+            File.AppendAllText(file, string.Create(CultureInfo.InvariantCulture, $"{light},{round},{fps:0},{low:0},{1 / frames[^1]:0},{cpu / timed * 1000:0},{card / timed * 1000:0},{sent / timed:0},{string.Join(",", steps.Select(s => (s / timed * 1000).ToString("0")))},{view.Means}\n"));
+            Console.WriteLine($"{light}: {fps:0} FPS, slowest 1% {low:0}, slowest frame {1 / frames[^1]:0}; the slow ones: {string.Join(", ", at.OrderByDescending(a => a.Took).Take(Math.Max(1, at.Count / 100)).GroupBy(a => a.Where).OrderByDescending(g => g.Count()).Take(4).Select(g => $"{g.Key} {g.Count()}"))}");
+        }
+        return 0;
+
+        string Go(double metres)
+        {
+            foreach (var (road, forward) in way)
+            {
+                var on = play.Roads.All[road]; if (metres > on.Length) { metres -= on.Length; continue; }
+                var r = play.Riding; (r.Road, r.Forward, r.Along) = (road, forward, forward ? (float)metres : on.Length - (float)metres); r.Move(1e-4f, 0, 1e-3f); return play.Roads.Nodes[forward ? on.To : on.From];
+            }
+            return "end";
+        }
+    }
+
+    static double Slowest(List<double> sorted) { int n = Math.Max(1, sorted.Count / 100); return n / sorted.TakeLast(n).Sum(); }
+
+    /// <summary>The roads from stop to stop, each with the way it is ridden.</summary>
+    static List<(int Road, bool Forward)> Way(Roads roads, string[] stops)
+    {
+        var way = new List<(int, bool)>(); int at = Array.IndexOf(roads.Nodes, stops[0]);
+        foreach (string stop in stops.Skip(1))
+        {
+            int to = Array.IndexOf(roads.Nodes, stop); if (to < 0) throw new ArgumentException("No such place: " + stop); var far = roads.Far(to);
+            while (at != to)
+            {
+                int next = Enumerable.Range(0, roads.All.Length).Where(i => roads.All[i].From == at || roads.All[i].To == at).MinBy(i => roads.All[i].Length + far[roads.All[i].From == at ? roads.All[i].To : roads.All[i].From]);
+                bool forward = roads.All[next].From == at; way.Add((next, forward)); at = forward ? roads.All[next].To : roads.All[next].From;
+            }
+        }
+        return way;
+    }
+}

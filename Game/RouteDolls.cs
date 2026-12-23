@@ -126,14 +126,19 @@ sealed class Hours(Renderer renderer, Sapien.Engine.Way way, Roads roads)
 
     // the finished level: the day it was made for, and three hours that keep its colours but move the sun
     readonly Mood? _made = renderer.Fine?.Mood; Mood? _mood;
-    Mood Fine(Hour hour) => hour switch
+    /// <summary>What an hour does to the mood of the place; <see cref="Settle"/> works its light out ahead with the same.</summary>
+    public static Mood Fine(Mood made, Hour hour) => hour switch
     {
-        Hour.Dawn => _made! with { SunWay = Towards(80, 9), Haze = 1.6f, FogThick = 0.005f, FogColour = new(1, 0.95f, 0.92f), Clouds = 0.35f },
-        Hour.Dusk => _made! with { SunWay = Towards(-75, 6), Haze = 2, FogThick = 0.003f, FogColour = new(1, 0.93f, 0.86f), Clouds = 0.5f },
+        // brighter, clearer and more colourful than our engine's own weather: RuneScape's days are blue and gold
+        Hour.Day => Bright(made),
+        Hour.Dawn => Bright(made) with { SunWay = Towards(80, 9), Haze = 1.6f, FogThick = 0.005f, FogColour = new(1, 0.95f, 0.92f), Clouds = 0.35f },
+        Hour.Dusk => Bright(made) with { SunWay = Towards(-75, 6), Haze = 2, FogThick = 0.003f, FogColour = new(1, 0.93f, 0.86f), Clouds = 0.5f },
         // bright enough to see the road by the moon alone, dark enough that a lamp is worth riding to
-        Hour.Night => _made! with { SunWay = Towards(150, -35), MoonWay = Towards(-30, 48), MoonPower = new(0.30f, 0.38f, 0.58f), Stars = 0.5f, NightGlow = new(0.010f, 0.014f, 0.028f), Clouds = 0.2f, ExposeHigh = 5 },
-        _ => _made!,
+        Hour.Night => made with { SunWay = Towards(150, -35), MoonWay = Towards(-30, 48), MoonPower = new(0.30f, 0.38f, 0.58f), Stars = 0.5f, NightGlow = new(0.010f, 0.014f, 0.028f), Clouds = 0.2f, ExposeHigh = 5 },
+        _ => made,
     };
+
+    static Mood Bright(Mood m) => m with { SkyTint = new(1.05f, 1.2f, 1.55f), Exposure = 1.35f, Saturation = 1.22f, Contrast = 1.15f, Haze = 0.5f, FogThick = 0.0006f, Wind = new(4, 0, 2) };
 
     /// <summary>Hands the light over at once at a cut, otherwise within some seconds.</summary>
     public void Frame(Hour hour, Vector3 rider, Vector3 ahead, float dt, bool cut)
@@ -141,8 +146,8 @@ sealed class Hours(Renderer renderer, Sapien.Engine.Way way, Roads roads)
         var want = hour switch { Hour.Dawn => s_dawn, Hour.Dusk => s_dusk, Hour.Night => s_night, _ => _day }; float part = !_set || cut ? 1 : MathF.Min(1, dt * 0.5f);
         if (!_set) _now = want;
         // the sun itself jumps while it is hardly to be seen changing: a wandering one would have every shadow drawn anew each frame
-        if (hour != _was || !_set) { _was = hour; _now = _now with { Sun = want.Sun }; if (_made != null) _mood = Fine(hour); renderer.SunChanged(); }
-        if (_mood != null) renderer.Fine!.Mood = _mood;
+        if (hour != _was || !_set) { _was = hour; _now = _now with { Sun = want.Sun }; if (_made != null) _mood = Fine(_made, hour); renderer.SunChanged(); }
+        if (_mood != null) { renderer.Fine!.Mood = _mood; renderer.Fine.AheadHour = hour.ToString().ToLowerInvariant(); }
         _set = true;
         _now = new(_now.Sun, Vector3.Lerp(_now.SunColour, want.SunColour, part), Vector3.Lerp(_now.Around, want.Around, part), Vector3.Lerp(_now.Sky, want.Sky, part), _now.Lamps + (want.Lamps - _now.Lamps) * part);
         renderer.PlainLight(_now.Sun, _now.SunColour, _now.Around, _now.Sky);

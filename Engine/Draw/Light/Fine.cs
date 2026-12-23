@@ -94,6 +94,7 @@ unsafe struct FineFrame
     public Vector3 SunWay; public float Haze; public Vector3 SunPower; public float Stars; public Vector3 MoonWay; public float Adapt; public Vector3 MoonPower; public uint Steady; public Vector2 Wind, ShadeAt; public float Clouds, Wet; public uint SureSun, SteadyFrom; public uint WholeW, WholeH;
     public ulong ProbeRays, ProbeStates, Expose, RayParts, Bodies;
     public Vector4 GlassNextX0, GlassNextX1, GlassNextY0, GlassNextY1;
+    public Vector4 AheadBox, AheadSize; public uint AheadHour;
 }
 
 /// <summary>
@@ -103,12 +104,14 @@ unsafe struct FineFrame
 /// </summary>
 sealed unsafe class Fine
 {
-    public const uint Gather = 1, Mirror = 2, Fog = 4, Glass = 8, Smooth = 16, Truth = 32, Clouds = 64, Bodies = 256, Everything = 31 | Clouds | Bodies;
+    public const uint Gather = 1, Mirror = 2, Fog = 4, Glass = 8, Smooth = 16, Truth = 32, Clouds = 64, Bodies = 256, Ahead = 512, Everything = 31 | Clouds | Bodies;
     /// <summary>With these in the options: the middle setting (half the probes, less smoothing), the one the game takes (that without mirrored rays: rough stone and cobbles don't show them), and the low one (bounced light from the probes alone, no mirror rays).</summary>
     public const uint Middle = Everything | 128, Play = Middle & ~Mirror, Low = Middle & ~(Gather | Mirror | Bodies);
+    /// <summary>Bounced light as it was worked out ahead (<see cref="UseAhead"/>): no probes, no rays, nothing that has to settle.</summary>
+    public const uint Still = Low | Bodies | Ahead;
     static readonly uint W = Renderer.DrawnWidth, H = Renderer.DrawnHeight, HalfW = (W + 1) / 2, HalfH = (H + 1) / 2, WholeW = Renderer.Width, WholeH = Renderer.Height;
     const uint Grids = 4, Gx = 24, Gy = 12, Gz = 24, Probes = Gx * Gy * Gz * Grids, MostProbes = Probes / Grids, MostRays = 64, GlassSize = 1024, Lumps = 96, FogX = 96, FogY = 54, FogZ = 48;
-    static readonly uint Dome = WholeH >= 1000 ? 1536u : 768;      // the clouds' picture; small trial pictures need less
+    static readonly uint Dome = WholeH >= 1000 ? 1024u : 768;      // the clouds' picture; small trial pictures need less
     const int SheetCount = 48;
     public static readonly string[] Steps = ["surfaces", "coloured sun", "probes", "rays", "sharing", "air", "light", "smooth edges", "glow and finish"];
     static readonly float[] Spacing = [1.5f, 3, 6, 12];
@@ -116,7 +119,7 @@ sealed unsafe class Fine
     readonly Gpu _g; readonly Vk _vk; readonly PipelineLayout _layout; readonly DescriptorSet _set;
     readonly Dictionary<string, Pipeline> _steps = [];
     readonly Memory _frame, _expose;
-    readonly uint _kinds;
+    readonly uint _kinds; readonly bool _sendsRays;
     readonly QueryPool[] _times = new QueryPool[4];
     readonly bool[] _asked = new bool[4];
     /// <summary>What each step took on the card, in thousandths of a second: the running mean of the last hundred frames or so.</summary>
@@ -145,7 +148,7 @@ sealed unsafe class Fine
     /// <summary>Rays a pixel of the half-size gather, probes looked at in a frame, rays of each, and the longest memory: more for a still picture.</summary>
     public uint GatherRays = 1, ProbesNow = 1728, ProbeRays = 32, Memory = 32, TruthStep = 1;
     FineFrame _f;
-    readonly Picture[] _smooth;
+    readonly Picture[] _smooth; readonly Picture?[] _sheets;
     uint _n, _first, _nearBefore;
     // the pictures of coloured sun, near and far: the way of the sun and the place each shows, and the same for the one in the making; how many of its bands are done
     const uint GlassBands = 16;
@@ -153,19 +156,19 @@ sealed unsafe class Fine
     readonly Picture[] _glass, _glassNew;
     (Vector3, Vector3, Vector3, Vector3, Vector3, Vector3, float Haze, float Clouds) _sky; int _skyOld; bool _lumps; Vector3 _cloudSun; float _cloudy;
 
-    public Fine(Gpu gpu, Scene scene, DescriptorSetLayout first, ulong vertices, ulong triangles, ImageView sunMap, int rayLevel = 0)
+    public Fine(Gpu gpu, Scene scene, DescriptorSetLayout first, ulong vertices, ulong triangles, ImageView sunMap, int rayLevel = 0, Settled? ahead = null, bool rays = true)
     {
         (_g, _vk, _kinds) = (gpu, gpu.Vk, scene.Surfaces);
         // under the ground there is no sky for anything to come from
         Mood = Own = scene.Below is { } below ? scene.Mood.Under(below.Nothing) : scene.Mood;
-        Rays = new RayScene(gpu, scene, vertices, triangles, rayLevel); _anyGlass = scene.Stream != null || scene.Materials.Any(m => m.Pad0 == 1); _f.RayParts = Rays.Parts; _f.Bodies = Rays.Bodies?.Jobs ?? 0;
+        _sendsRays = rays; Rays = new RayScene(gpu, scene, vertices, triangles, rayLevel, rays); _anyGlass = rays && (scene.Stream != null || scene.Materials.Any(m => m.Pad0 == 1)); _f.RayParts = Rays.Parts; _f.Bodies = Rays.Bodies?.Jobs ?? 0;
         _frame = gpu.Room((ulong)sizeof(FineFrame)); _expose = gpu.Room(32);
         _f.ProbeRays = gpu.Room(MostProbes * MostRays * 16).Address; var states = gpu.Room(Probes * 16); _f.ProbeStates = states.Address; _f.Expose = _expose.Address;
         gpu.Once(c => { _vk.CmdFillBuffer(c, states.Buffer, 0, Vk.WholeSize, 0); _vk.CmdFillBuffer(c, _expose.Buffer, 0, Vk.WholeSize, 0); });
 
         const Format Half = Format.R16G16B16A16Sfloat, Small = Format.R8G8B8A8Unorm;
         const ImageUsageFlags Use = ImageUsageFlags.StorageBit | ImageUsageFlags.SampledBit | ImageUsageFlags.TransferSrcBit | ImageUsageFlags.TransferDstBit;
-        var sheets = new Picture?[SheetCount];
+        var sheets = _sheets = new Picture?[SheetCount];
         void Add(int at, int count, uint w, uint h, Format f) { for (int i = 0; i < count; i++) sheets[at + i] = gpu.Canvas(w, h, f, Use); }
         // the same list as in fine.glsl
         Add(0, 1, W, H, Small); Add(1, 1, W, H, Format.R16G16B16A16SNorm); Add(2, 1, W, H, Small); Add(3, 1, W, H, Format.R32G32B32A32Sfloat);
@@ -178,7 +181,9 @@ sealed unsafe class Fine
         (_glass, _glassNew) = ([sheets[23]!.Value, sheets[24]!.Value], [sheets[43]!.Value, sheets[44]!.Value]);
         var clouds = new[] { gpu.Cloud(FogX, FogY, FogZ, Half), gpu.Cloud(FogX, FogY, FogZ, Half), gpu.Cloud(FogX, FogY, FogZ, Half), gpu.Cloud(Lumps, Lumps, Lumps, Half) };
         (_layout, _set) = Describe(first, sheets, clouds, sunMap);
-        foreach (string s in new[] { "surface", "raybodies", "glassmap", "probetrace", "probeblend", "gather", "remember", "soften", "underbody", "fog", "light", "smoke", "steady", "glow", "finish", "truth", "sky", "clouds" }) Load(s);
+        if (!rays) foreach (string s in new[] { "surface", "raybodies", "underbody", "smoke", "steady", "glow", "finish", "sky", "clouds" }) Load(s, s, _kinds);
+        else foreach (string s in new[] { "surface", "raybodies", "glassmap", "probetrace", "probeblend", "gather", "remember", "soften", "underbody", "fog", "light", "smoke", "steady", "glow", "finish", "truth", "sky", "clouds" }) Load(s);
+        if (ahead != null) UseAhead(ahead); else if (!rays) throw new ArgumentException("Without rays the light has to be worked out ahead");
         gpu.Once(c =>
         {
             // nothing may start from whatever was in memory
@@ -195,7 +200,7 @@ sealed unsafe class Fine
 
     public bool Has(string step) => _steps.ContainsKey(step);
 
-    public void Load(string name) { Load(name, name, _kinds); if (name is "surface" or "light") Load(name, name + " with rays", _kinds | 1024); }
+    public void Load(string name) { Load(name, name, _kinds); if ((name is "surface" or "light") && _sendsRays) Load(name, name + " with rays", _kinds | 1024); if ((name is "light" or "fog") && HasAhead) Load(name, name + " ahead", _kinds | 2048); }
 
     void Load(string name, string step, uint kinds)
     {
@@ -214,9 +219,9 @@ sealed unsafe class Fine
         const int N = 7;
         var bind = stackalloc DescriptorSetLayoutBinding[N]
         {
-            new(0, DescriptorType.StorageBuffer, 1, All), new(1, DescriptorType.AccelerationStructureKhr, 1, All), new(2, Store, SheetCount, All), new(3, Read, SheetCount, All), new(4, Store, 4, All), new(5, Read, 4, All), new(6, Read, 1, All),
+            new(0, DescriptorType.StorageBuffer, 1, All), new(1, DescriptorType.AccelerationStructureKhr, 1, All), new(2, Store, SheetCount, All), new(3, Read, SheetCount, All), new(4, Store, 4, All), new(5, Read, 21, All), new(6, Read, 1, All),
         };
-        var flags = stackalloc DescriptorBindingFlags[N] { 0, 0, DescriptorBindingFlags.PartiallyBoundBit, DescriptorBindingFlags.PartiallyBoundBit, DescriptorBindingFlags.PartiallyBoundBit, DescriptorBindingFlags.PartiallyBoundBit, 0 };
+        var flags = stackalloc DescriptorBindingFlags[N] { 0, DescriptorBindingFlags.PartiallyBoundBit, DescriptorBindingFlags.PartiallyBoundBit, DescriptorBindingFlags.PartiallyBoundBit, DescriptorBindingFlags.PartiallyBoundBit, DescriptorBindingFlags.PartiallyBoundBit, 0 };
         var partly = new DescriptorSetLayoutBindingFlagsCreateInfo { SType = StructureType.DescriptorSetLayoutBindingFlagsCreateInfo, BindingCount = N, PBindingFlags = flags };
         var li = new DescriptorSetLayoutCreateInfo { SType = StructureType.DescriptorSetLayoutCreateInfo, PNext = &partly, BindingCount = N, PBindings = bind };
         Gpu.Check(_vk.CreateDescriptorSetLayout(_g.Device, &li, null, out var second));
@@ -224,7 +229,7 @@ sealed unsafe class Fine
         var push = new PushConstantRange(All, 0, 16);
         var pi = new PipelineLayoutCreateInfo { SType = StructureType.PipelineLayoutCreateInfo, SetLayoutCount = 2, PSetLayouts = sets, PushConstantRangeCount = 1, PPushConstantRanges = &push };
         Gpu.Check(_vk.CreatePipelineLayout(_g.Device, &pi, null, out var layout));
-        var sizes = stackalloc DescriptorPoolSize[] { new(Read, SheetCount + 5), new(Store, SheetCount + 4), new(DescriptorType.StorageBuffer, 1), new(DescriptorType.AccelerationStructureKhr, 1) };
+        var sizes = stackalloc DescriptorPoolSize[] { new(Read, SheetCount + 22), new(Store, SheetCount + 4), new(DescriptorType.StorageBuffer, 1), new(DescriptorType.AccelerationStructureKhr, 1) };
         var po = new DescriptorPoolCreateInfo { SType = StructureType.DescriptorPoolCreateInfo, MaxSets = 1, PoolSizeCount = 4, PPoolSizes = sizes };
         Gpu.Check(_vk.CreateDescriptorPool(_g.Device, &po, null, out var pool));
         var ai = new DescriptorSetAllocateInfo { SType = StructureType.DescriptorSetAllocateInfo, DescriptorPool = pool, DescriptorSetCount = 1, PSetLayouts = &second };
@@ -245,18 +250,38 @@ sealed unsafe class Fine
             var w = new WriteDescriptorSet { SType = StructureType.WriteDescriptorSet, DstSet = set, DstBinding = binding, DstArrayElement = at, DescriptorCount = 1, DescriptorType = type, PImageInfo = &ii };
             _vk.UpdateDescriptorSets(_g.Device, 1, &w, 0, null);
         }
+        _aheadIn = (at, view) => Write(5, at, Read, linear, view);
         for (uint i = 0; i < sheets.Length; i++) if (sheets[i] is { } s) { Write(2, i, Store, default, s.View); Write(3, i, Read, i == 42 ? over : linear, s.View); }
         for (uint i = 0; i < clouds.Length; i++) { Write(4, i, Store, default, clouds[i].view); Write(5, i, Read, i == 3 ? over : linear, clouds[i].view); }
         Write(6, 0, Read, exact, sunMap);
         var bi = new DescriptorBufferInfo(_frame.Buffer, 0, Vk.WholeSize);
         var wb = new WriteDescriptorSet { SType = StructureType.WriteDescriptorSet, DstSet = set, DstBinding = 0, DescriptorCount = 1, DescriptorType = DescriptorType.StorageBuffer, PBufferInfo = &bi };
         _vk.UpdateDescriptorSets(_g.Device, 1, &wb, 0, null);
+        if (!_sendsRays) return (layout, set);
         var world = Rays.World;
         var tree = new WriteDescriptorSetAccelerationStructureKHR { SType = StructureType.WriteDescriptorSetAccelerationStructureKhr, AccelerationStructureCount = 1, PAccelerationStructures = &world };
         var wt = new WriteDescriptorSet { SType = StructureType.WriteDescriptorSet, PNext = &tree, DstSet = set, DstBinding = 1, DescriptorCount = 1, DescriptorType = DescriptorType.AccelerationStructureKhr };
         _vk.UpdateDescriptorSets(_g.Device, 1, &wt, 0, null);
         return (layout, set);
     }
+
+    Action<uint, ImageView> _aheadIn = null!; string[] _aheadHours = [];
+    /// <summary>Which hour of the light worked out ahead is to be seen: one of its names. Another name leaves the last.</summary>
+    public string AheadHour { set { int i = Array.IndexOf(_aheadHours, value); if (i >= 0) _f.AheadHour = (uint)i; } }
+    /// <summary>Hands over what was worked out for a level, at most four hours of it; from then on <see cref="Ahead"/> among the parts takes it.</summary>
+    void UseAhead(Settled of)
+    {
+        var s = of.Box; (_f.AheadBox, _f.AheadSize) = (new(s.X0, s.Z0, s.Cell, s.High), new(s.X, s.Y, s.Z, s.Under));
+        _aheadIn(4, _g.Solid(MemoryMarshal.AsBytes(s.Ground.AsSpan()).ToArray(), (uint)s.X, (uint)s.Z, 1, Format.R32Sfloat).View);
+        _aheadHours = [.. of.Names.Take(4)];
+        for (uint i = 0; i < _aheadHours.Length; i++)
+        {
+            var hour = of.Read(_aheadHours[i]); void Put(uint at, uint[] a, Format f) => _aheadIn(5 + i * 4 + at, _g.Solid(MemoryMarshal.AsBytes(a.AsSpan()).ToArray(), (uint)s.X, (uint)s.Y, (uint)s.Z, f).View);
+            Put(0, hour.Light, Format.B10G11R11UfloatPack32); for (uint c = 0; c < 3; c++) Put(c + 1, hour.Ways[c], Format.R8G8B8A8SNorm);
+        }
+        Load("light", "light ahead", _kinds | 2048); Load("fog", "fog ahead", _kinds | 2048); _aheadIn = null!;
+    }
+    bool HasAhead => _aheadHours.Length > 0;
 
     static float Halton(uint i, uint b) { float r = 0, k = 1; for (; i > 0; i /= b) { k /= b; r += k * (i % b); } return r; }
 
@@ -351,6 +376,7 @@ sealed unsafe class Fine
             _vk.CmdDispatch(c, x, y, 1);
             if (wait) _g.Wait(c);
         }
+        if (!_sendsRays) options = options & ~(Truth | Glass) | Ahead;
         if (!_anyGlass) options &= ~Glass;
         Set(options, fresh);
         _pace += (Math.Clamp(_f.Now.Time - _paceTime, 0, 1 / 30f) - _pace) * 0.05f; _paceTime = _f.Now.Time;
@@ -360,9 +386,10 @@ sealed unsafe class Fine
         var set = _set;
         _vk.CmdBindDescriptorSets(c, PipelineBindPoint.Compute, _layout, 1, 1, &set, 0, null);
         Rays.Coming?.Frame(c, (uint)_times.Length, (options & Bodies) != 0 ? Rays.Bodies : null, _f.Now.At, n => Run("raybodies", 0, n));
+        if (!_sendsRays && (options & Bodies) != 0 && Rays.Bodies is { } bodies) { bodies.Pick(c, _f.Now.At, 0); _g.Wait(c); if (bodies.Count > 0) Run("raybodies", 0, bodies.Count); }
         uint W8 = (W + 7) / 8, H8 = (H + 7) / 8, Hw8 = (HalfW + 7) / 8, Hh8 = (HalfH + 7) / 8;
         Stamp();
-        Run(_f.Wet > 0 ? "surface with rays" : "surface", 0, W8, H8); Stamp();
+        Run(_f.Wet > 0 && _sendsRays ? "surface with rays" : "surface", 0, W8, H8); Stamp();
         if (_skyOld == 2) { Run("sky", 0, 32, 8); Run("sky", 1, 4, 4); }
         if (_skyOld > 0) { Run("sky", 2, 32, 16); Run("sky", 3, 1); }
         if (_f.Clouds > 0)
@@ -372,12 +399,12 @@ sealed unsafe class Fine
             bool all = Vector3.Dot(Vector3.Normalize(Now.SunWay), _cloudSun) < 0.9994f || MathF.Abs(Now.Clouds - _cloudy) > 0.1f;
             (_cloudSun, _cloudy) = (Vector3.Normalize(Now.SunWay), Now.Clouds);
             // spread evenly, so that no frame is slower than the others
-            if (all) Run("clouds", 2, 32, 32, 0, false); else Run("clouds", 2, 32, 2, _n % 16 * 16, false);
+            if (all) Run("clouds", 2, 32, 32, 0, false); else if (_n % 2 == 0) Run("clouds", 2, 32, 1, _n / 2 % 32 * 8);
             // the first whole look tells how much light the sky with clouds gives, which the next ones then use
             if (all) { Run("clouds", 1, Dome / 8, Dome / 8, 1024); Run("sky", 3, 1); Run("clouds", 1, Dome / 8, Dome / 8, 1024); Run("clouds", 1, Dome / 8, Dome / 8, 1025); }
-            else
+            else if (_n % 2 == 1)
             {
-                // a round takes about two seconds at any FPS, or drifting edges would look combed
+                // the sky and its shadows on the ground take turns. A round takes about four seconds at any FPS: with the gentle wind of these skies no edge looks combed
                 for (int i = Math.Clamp((int)MathF.Round(_pace * 240), 1, 4); i > 0; i--) Run("clouds", 1, Dome / 64, (Dome + 511) / 512, _slice++ % 512, i == 1);
             }
             if (all || _n % 128 == 0) Run("sky", 3, 1);      // the average, now with clouds
@@ -392,19 +419,24 @@ sealed unsafe class Fine
         }
         Stamp();
         if ((options & Truth) != 0) { for (int i = 0; i < 5; i++) Stamp(); Run("truth", TruthStep, (W8 + TruthStep - 1) / TruthStep, (H8 + TruthStep - 1) / TruthStep); sparks(); _vk.CmdBindDescriptorSets(c, PipelineBindPoint.Compute, _layout, 1, 1, &set, 0, null); Stamp(); End(); return; }
+        bool ahead = (options & Ahead) != 0 && HasAhead; uint near = (options & Bodies) != 0 ? Rays.Bodies?.Count ?? 0 : 0;
+        if (ahead) Stamp();
+        else
+        {
         Run("probetrace", 0, (_f.Count * _f.Rays + 63) / 64);
         for (uint b = 0; b < 3; b++) Run("probeblend", 0, 64, (_f.Count + 63) / 64, b);
         Stamp();
-        Run("gather", 0, Hw8, Hh8); Stamp();
-        Run("remember", 0, Hw8, Hh8);
-        uint near = (options & Bodies) != 0 ? Rays.Bodies?.Count ?? 0 : 0;
-        if (near + _nearBefore > 0) Run("underbody", 0, Hw8, Hh8, near, false);
+        Run("gather", 0, Hw8, Hh8);
+        }
+        Stamp();
+        if (!ahead) Run("remember", 0, Hw8, Hh8);
+        if (near + _nearBefore > 0) Run("underbody", 0, Hw8, Hh8, near, ahead);
         _nearBefore = near;
-        for (uint a = 0; a < 3; a++) if (a != 1 || (options & 128) == 0) Run("soften", a, Hw8, Hh8);
+        if (!ahead) for (uint a = 0; a < 3; a++) if (a != 1 || (options & 128) == 0) Run("soften", a, Hw8, Hh8);
         Stamp();
-        if ((options & Fog) != 0) { Run("fog", 0, (FogX + 7) / 8, (FogY + 7) / 8, slower); Run("fog", 1, (FogX + 7) / 8, (FogY + 7) / 8); }
+        if ((options & Fog) != 0) { Run(ahead ? "fog ahead" : "fog", 0, (FogX + 7) / 8, (FogY + 7) / 8, slower); Run(ahead ? "fog ahead" : "fog", 1, (FogX + 7) / 8, (FogY + 7) / 8); }
         Stamp();
-        Run(_f.SureSun != 0 || Flashes ? "light with rays" : "light", 0, W8, H8);
+        Run(ahead ? "light ahead" : _f.SureSun != 0 || Flashes ? "light with rays" : "light", 0, W8, H8);
         if ((options & Fog) != 0 && many.Handle != 0)
         {
             _vk.CmdBindPipeline(c, PipelineBindPoint.Compute, _steps["smoke"]);
@@ -439,6 +471,14 @@ sealed unsafe class Fine
         new Span<Half>((void*)to.Mapped, all.Length).CopyTo(all);
         _g.Free(to);
         return all;
+    }
+
+    /// <summary>One of its own pictures of half floats, four numbers a pixel (the numbers of fine.glsl's list); for RS Rider, whose light is worked out ahead under the same sky.</summary>
+    public Half[] Sheet(int number, out int width)
+    {
+        var picture = _sheets[number]!.Value; width = (int)picture.Width; var to = _g.Room(picture.Width * picture.Height * 8, true);
+        _g.Once(c => { var copy = new BufferImageCopy { ImageSubresource = new(ImageAspectFlags.ColorBit, 0, 0, 1), ImageExtent = new(picture.Width, picture.Height, 1) }; _vk.CmdCopyImageToBuffer(c, picture.Image, ImageLayout.General, to.Buffer, 1, &copy); });
+        var all = new Half[picture.Width * picture.Height * 4]; new Span<Half>((void*)to.Mapped, all.Length).CopyTo(all); _g.Free(to); return all;
     }
 
     void Read(QueryPool pool)

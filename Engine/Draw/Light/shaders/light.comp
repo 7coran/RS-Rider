@@ -1,6 +1,7 @@
 #version 460
 #extension GL_GOOGLE_include_directive : require
 #include "fine.glsl"
+#include "ahead.glsl"
 #include "corners.glsl"
 #include "looks/light.glsl"
 // Puts all light together for each pixel: sun, lamps, bounced light, mirrors, windows and the air in between.
@@ -37,6 +38,8 @@ float SunLight(vec3 at, vec3 n, vec3 face, ivec2 p)
     }
     return lit / 12;
 }
+
+vec3 Round(vec3 at, vec3 n, vec3 v) { if (!AHEAD) return Probes(at, n, v); AheadAt(at, v); return Ahead(n); }
 
 void Together(ivec2 p, float z, vec3 face, out vec4 y, out vec2 c, out vec4 m)
 {
@@ -102,13 +105,13 @@ void main()
         float nv = max(dot(n, v), 0.02);
         if (kind == M_BARE) colour = albedo;
         else if (kind == M_FLAME) colour = albedo * vec3(9, 5.2, 2.2);
-        else if ((KINDS & 16) != 0 && kind >= TOWN && matter.w > 0) { float edge = 0.04 + 0.96 * pow(1 - nv, 5); colour = albedo * (matter.w * matter.w * SHINE) + edge * Probes(at, reflect(-v, n), v) * 0.6; }
+        else if ((KINDS & 16) != 0 && kind >= TOWN && matter.w > 0) { float edge = 0.04 + 0.96 * pow(1 - nv, 5); colour = albedo * (matter.w * matter.w * SHINE) + edge * Round(at, reflect(-v, n), v) * 0.6; }
         else if (kind == M_GLASS)
         {
             // old glass: each pane leans its own way
             colour = Window(GlassColour(albedo), way);
             float edge = 0.04 + 0.96 * pow(1 - nv, 5);
-            colour = colour * (1 - edge) + edge * Probes(at, reflect(-v, n), v) * 0.6;
+            colour = colour * (1 - edge) + edge * Round(at, reflect(-v, n), v) * 0.6;
         }
         else
         {
@@ -120,11 +123,12 @@ void main()
             open = min(open, corner);
             float under = (g.options & OPT_BODIES) != 0 && !own ? 1 - FromHalf(sheet[S_UNDER], p) : 1;      // what bodies keep off
             if (Styled()) under *= under;       // painters plant things more firmly than the sun does
-            vec4 y; vec2 c; vec4 m; Together(p, z, face, y, c, m);
+            vec4 y = vec4(0); vec2 c = vec2(0); vec4 m = vec4(0); if (AHEAD) AheadAt(at, face); else Together(p, z, face, y, c, m);
             // the light on this facing, from the light on the flat triangle and the side it mostly comes from
             vec3 lean = y.xyz - face * dot(face, y.xyz);
             float l = clamp(y.w + 8.0 / 3 * dot(lean, n), y.w * 0.15, y.w * 2.2);
             vec3 around = max(FromYcc(vec3(y.w, c)), vec3(0)); around *= under * l / max(y.w, 1e-6);
+            if (AHEAD) around = Ahead(n) * under;
             // corners stay a little warm: light bounces in them too (Jimenez and others 2016)
             vec3 warm = max(vec3(open), ((open * (2.0404 * albedo - 0.3324) + (-4.7951 * albedo + 0.6417)) * open + (2.7552 * albedo + 0.6903)) * open);
             // what glows by itself
@@ -142,7 +146,8 @@ void main()
             vec3 r = reflect(-v, n), sheen = SheenSum(spec, rough, nv);
             // rough surfaces: the same gathered light, looked up the way they mirror
             float lr = clamp(y.w + 8.0 / 3 * dot(lean, r) * mix(1.6, 1, rough), y.w * 0.1, y.w * 3);
-            vec3 soft = max(FromYcc(vec3(y.w, c)), vec3(0)) * (lr / max(y.w, 1e-6)), mirrored = mix(m.rgb, soft, (g.options & OPT_MIRROR) != 0 ? smoothstep(0.45, 0.58, rough) : 1.0);
+            vec3 soft = max(FromYcc(vec3(y.w, c)), vec3(0)) * (lr / max(y.w, 1e-6)); if (AHEAD) soft = Ahead(r);
+            vec3 mirrored = mix(m.rgb, soft, (g.options & OPT_MIRROR) != 0 ? smoothstep(0.45, 0.58, rough) : 1.0);
             float shut = clamp(pow(nv + open, exp2(-16 * rough - 1)) - 1 + open, 0, 1);
             // hands and weapons: dark steel in a dark hall has to be readable and stand out from the floor, so what is around them counts for more, and is less tinted
             if (own)
@@ -199,7 +204,7 @@ void main()
                         fall = 1 - fall * fall;
                         vec3 glint = q.colour * (fall * fall / max(d2, 0.05) * ln * open) * (spec + (1 - spec) * pow(1 - max(dot(h, v), 0), 5)) * Sheen(a3, max(dot(n, h), 0), nv, ln) * PI;
                         if (own) glint *= 2.5;       // a warm edge from the street's lamps: glove and gun belong in the same light
-                        if (which < g.steady || which >= g.steadyFrom) { colour += glint; continue; }
+                        if (!AHEAD) if (which < g.steady || which >= g.steadyFrom) { colour += glint; continue; }
                         vec3 c = diffuse * q.colour * (fall * fall / max(d2, max(q.closest, 0.01)) * ln) + glint;
                         flash += c;
                         if (Lum(c) > most) { most = Lum(c); strongest = d; }
@@ -210,7 +215,7 @@ void main()
                     float far = length(strongest);
                     uint in_ = f.objects.v[f.visible.v[texelFetch(hardIds, p, 0).x >> 7].x].body == NONE ? SOLID | BODY_ : SOLID;
                     if ((KINDS & 1024) != 0 && !own && far > 0.3 && most > 0.03 * Lum(colour) && Blocked(at + face * (0.012 + 0.0012 * z), strongest / far, far - 0.25, in_)) flash *= 1 - most / max(Lum(flash), 1e-6);
-                    colour += flash; shot = Lum(flash) / max(Lum(colour), 1e-6);
+                    colour += flash; if (!AHEAD) shot = Lum(flash) / max(Lum(colour), 1e-6);
                 }
             }
             if (LOOK > 0) LookLight(LookLit(albedo, n, face, v, at, around, rough, metal, open, sun, z, kind, f.materials.v[f.objects.v[f.visible.v[texelFetch(hardIds, p, 0).x >> 7].x].material].pad1 >> 24), colour);

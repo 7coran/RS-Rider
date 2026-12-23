@@ -13,11 +13,11 @@ A cycling role-playing game on our own engine: ride a smart trainer, jog in fron
 | `Bike` | Trainers and sensors (Bluetooth, ANT+), safety, workouts, ride files. Its README says how the game talks to it |
 | `Body` | Jogging: what a camera sees of somebody becomes steps, knees and leaning |
 | `Content` | Quests (README there), diaries, riddles, routes, the road map, sounds, looks |
-| `Engine` | A copy of Sapien's engine. Nobody edits it here: change it there and copy it again |
+| `Engine` | Began as a copy of Sapien's engine and since 22 December goes its own way, tuned for this one small level. Take single things over from there by hand, never the whole folder |
 | `tools` | Packing for Windows, making the sounds |
 | `Tests` | `dotnet run -c Release` in `Rules`, `Bike` and `Body` |
 
-The models of Varrock are bought and private. They are never in this repository, in a release or on a rented machine. Without them the game runs on plain shapes, so everything but the look can be worked on.
+The models of Varrock are bought and private. They are on the branch `level` of this private repository and nowhere public, never in a release or on a rented machine; no other branch holds them. Without them the game runs on plain shapes, so everything but the look can be worked on.
 
 ## Build and look
 
@@ -35,6 +35,21 @@ dotnet build -c Release -o /tmp/run/t
 The level is found by `-level DIR`, in `game/World` beside the program, or in `%LOCALAPPDATA%\RS Rider\World`. It holds `packs/` and `gielinor.level.json`.
 
 For Windows: `sh tools/windows.sh OUTDIR` writes the folder `RS Rider` with everything but the models. `tools/readme.txt` is what the player reads.
+
+## Light and speed
+
+The level is small, so its bounced light is worked out ahead instead of being traced in every frame. That takes away the ray trees, the light probes and their noise, and leaves room on the card for the whole level at full detail.
+
+```
+/tmp/run/t/Rider settle -level DIR                      works the light out for the four hours of the day, about ten minutes, into DIR/gielinor.light
+/tmp/run/t/Rider views OUT -level DIR -only square,gate -light still,fine,plain       ten places for comparing pictures
+/tmp/run/t/Rider pace OUT.csv -level DIR -light still,fine       rides through the whole level without a window and writes the FPS
+```
+
+- `settle` needs `libembree-dev` (Linux). Run it again after a change to the level, or to an hour's sun or sky in `Hours` (`Game/RouteDolls.cs`).
+- Without `gielinor.light` the game traces its light as before (`fine`), and without a card that can trace, or with `-plain`, it takes the quick light.
+- `-light still+Exposure=1.2+Haze=1` tries other weather; the names are the fields of `Mood` in `Engine/Draw/Light/Fine.cs`. With `-ask FILE` the program stays and takes more pictures as lines are added to the file.
+- What stands between the camera and the rider: leaves and twigs are left out (`clusters.comp`), and in narrow places the camera goes round to the free side (`View.Clear`).
 
 ## Rules that hold everywhere
 

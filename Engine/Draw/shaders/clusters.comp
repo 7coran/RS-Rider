@@ -62,6 +62,13 @@ void main()
     vec3 centre = Move(o.x, o.y, o.z, middle);
     vec3 axes = vec3(length(vec3(o.x.x, o.y.x, o.z.x)), length(vec3(o.x.y, o.y.y, o.z.y)), length(vec3(o.x.z, o.y.z, o.z.z)));
     float radius = reach * max(axes.x, max(axes.y, axes.z));
+    // what grows between the eye and whoever must be seen; only small pieces, and leaves farther to the side than wood
+    if (a < 2 && f.keep > 0 && o.bones == NONE)
+    {
+        vec3 line = f.kept - f.now.eye; float t = clamp(dot(centre - f.now.eye, line) / dot(line, line), 0, 0.85);
+        bool leaf = f.materials.v[o.material].kind == MADE_FOLIAGE; float room = leaf ? f.keep : f.keep * 0.5;
+        if ((leaf || radius < 1 && centre.y > f.kept.y) && distance(centre, f.now.eye + line * t) < room + min(radius, room)) return;
+    }
     if (a >= 2 && f.shadeOn != 0 && !moves && (f.keepSun == 0 || a >= 2 + MAPS) && !ShadeSeen(MapOf(a), centre, radius)) return;
     if (a >= 2 && f.keepSun != 0)
     {

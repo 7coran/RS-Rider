@@ -20,7 +20,7 @@ public static class Start
             person?.Bike ?? new BikeSettings(), person != null ? Radios.All() : radio != null ? [radio] : []) { Pretend = person != null || radio != null ? null : legs };
         if (person != null) link.Felt();
         var hero = save != null && File.Exists(save) ? Save.Load(save) : new Hero();
-        return new(roads, hero, QuestText.Folder(Path.Combine(Content, "quests")), link, ulong.TryParse(Option(args, "-seed"), out ulong seed) ? seed : 1, save, new Clues(File.ReadAllText(Path.Combine(Content, "clues", Directory.GetFiles(Path.Combine(Content, "clues"))[0])), roads.Nodes), Diaries.Folder(Path.Combine(Content, "diary"), roads.Nodes), rides ?? (person != null ? Path.Combine(Path.GetDirectoryName(save!)!, "Rides") : null)) { Level = level, Plain = args.Contains("-plain") };
+        return new(roads, hero, QuestText.Folder(Path.Combine(Content, "quests")), link, ulong.TryParse(Option(args, "-seed"), out ulong seed) ? seed : 1, save, new Clues(File.ReadAllText(Path.Combine(Content, "clues", Directory.GetFiles(Path.Combine(Content, "clues"))[0])), roads.Nodes), Diaries.Folder(Path.Combine(Content, "diary"), roads.Nodes), rides ?? (person != null ? Path.Combine(Path.GetDirectoryName(save!)!, "Rides") : null)) { Level = level, Plain = args.Contains("-plain"), Light = Option(args, "-settled"), Rays = Option(args, "-light")?.Split(',').Any(l => !l.StartsWith("plain") && !l.StartsWith("still")) == true };
     }
 }
 

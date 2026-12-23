@@ -1,6 +1,7 @@
 #version 460
 #extension GL_GOOGLE_include_directive : require
 #include "fine.glsl"
+#include "ahead.glsl"
 // Dust in the air, in boxes that fan out from the eye. a = 0: what light each box throws at the eye; 1: added up from the front. b: how much more a frame counts at a lower FPS, in thousandths.
 layout(local_size_x = 8, local_size_y = 8) in;
 const vec3 BOXES = vec3(FOG_X, FOG_Y, FOG_Z);
@@ -45,7 +46,7 @@ void main()
         float thick = g.fogThick * exp(-max(at.y - 1, 0) / g.fogHeight);
         thick *= 0.55 + 0.9 * Smooth(at * vec3(0.35, 0.5, 0.35) + vec3(g.now.time * 0.05, 0, g.now.time * 0.03));
         float lit = SunTap(at, vec3(0), 1);
-        if (lit > 1.5) lit = Blocked(at, f.sun, 200, SOLID) ? 0 : 1;
+        if (lit > 1.5) lit = !AHEAD && Blocked(at, f.sun, 200, SOLID) ? 0 : 1;
         vec3 light = lit > 0 ? f.sunColour * Between(at) * (lit * PI * mix(Lobe(dot(v, f.sun), 0.55), Lobe(dot(v, f.sun), -0.2), 0.35)) : vec3(0);
         uint near = LampsNear(at);
         for (uint w = 0; w * 32 < f.lampCount; w++) for (uint bits = f.lampCells.v[near + w]; bits != 0; bits &= bits - 1)
@@ -55,7 +56,7 @@ void main()
             Lamp l = f.lamps.v[i]; vec3 d = l.at - at; float d2 = dot(d, d), q = d2 / (l.range * l.range);
             if (q < 1) { q = 1 - q * q; light += l.colour * (q * q / max(d2, 0.15) * Lobe(dot(v, d) / sqrt(d2), 0.3) * PI); }
         }
-        light += Probes(at, -v, vec3(0));
+        if (AHEAD) { AheadAt(at, vec3(0)); light += Ahead(-v); } else light += Probes(at, -v, vec3(0));
         if (Styled()) light += TownHaze(v);
         vec4 now = vec4(light * g.fogColour * thick, thick);
         if (known_) now = mix(old, now, max(0.09 * float(b) * 0.001, 1 / float(min(g.frame, 64u) + 1)));

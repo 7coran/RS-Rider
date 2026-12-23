@@ -240,7 +240,7 @@ sealed partial class Scene
         });
     }
 
-    static Raw Box(Vector3 size)
+    internal static Raw Box(Vector3 size)
     {
         var at = new List<Vector3>(); var normal = new List<Vector3>(); var tris = new List<int>();
         foreach (var n in new[] { Vector3.UnitX, -Vector3.UnitX, Vector3.UnitY, -Vector3.UnitY, Vector3.UnitZ, -Vector3.UnitZ })

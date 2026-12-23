@@ -45,14 +45,21 @@ sealed class View
         {
             // the light the place was made for
             _renderer.PlainSun = Town.Sun;
-            _way.Fill = true;
-            if (gpu.Rays && !play.Plain) { _renderer.UseFine(); (_way.Fine, _way.HalfCorners, _way.Parts) = (true, true, Fine.Play); }
+            _way.Fill = true; uint parts = Fine.Play; string level_ = play.Level!;
+            if (gpu.Rays && !play.Plain) { var ahead = Settled.Open(play.Light ?? Path.Combine(level_, play.Roads.Name + ".light")); if (ahead != null) parts = Fine.Still; _renderer.UseFine(ahead, ahead == null || play.Rays); (_way.Fine, _way.HalfCorners, _way.Parts) = (true, true, parts); }
         }
         _hours = new(_renderer, _way, play.Roads);
         Console.WriteLine($"{play.Roads.Name}: {_scene.Objects.Count} objects, {(_town != null ? "the finished level" : "plain shapes")}, {(_way.Fine ? "fine" : "plain")} light");
     }
 
-    public void Frame(float dt, IShow? to)
+    /// <summary>For trials of the picture (<see cref="Views"/>): the finer light's parts, 0 for the plain light; changes of its mood; no interface.</summary>
+    public uint? Try; public string? Mood; public bool Bare;
+    /// <summary>What the last frame drew, in words; and what each step of the finer light took on average since <see cref="Restart"/>.</summary>
+    public string Work => $"{_renderer.Finish().Counts.Triangles} triangles, {_scene.Stream?.State}"; public string Means => Fine.Means(_way.Fine ? _renderer.Fine : null); public void Restart() => _renderer.Fine?.Restart();
+    /// <summary>The next frame starts from nothing, with everything where it is.</summary>
+    public void Fresh() { _cut = true; _renderer.Cut(); }
+
+    public Timing? Frame(float dt, IShow? to)
     {
         var p = _play; var r = p.Riding; var g = p.Game;
         _boxes.Begin(); _town?.Folk.Begin(); _spot = 0;
@@ -113,17 +120,34 @@ sealed class View
         // a hill that is only in the legs tips the picture like a real one: the road ahead comes up, the eye behind drops back
         float tip = _tip += (p.Routes.Hill - _tip) * (_first ? 1 : MathF.Min(1, dt * 1.5f)); eye.Y += back * tip; look.Y -= 5 * tip;
         float follow = _first ? 1 : MathF.Min(1, dt * 7);
-        _at = _first || Vector3.Distance(_at, eye) > 25 ? eye : Vector3.Lerp(_at, eye, follow); _look = _first || Vector3.Distance(_look, look) > 25 ? look : Vector3.Lerp(_look, look, MathF.Min(1, dt * 10));
-        _at.Y = MathF.Max(_at.Y, _land.Height(_at.X, _at.Z) + 0.8f); _first = false;
-        if (_town != null) { var head = r.At + Vector3.UnitY * 1.5f; _at = head + (_at - head) * _town.Free(head, _at); People(dt); _town.Folk.End(_at, _still > 2.5f ? 0 : dt); }
-        var camera = _eye = Renderer.Camera(_at, _look - _at, 58 + Math.Clamp(p.Speed - 6, 0, 8), 0.15f, (float)p.Time);
+        _at = _wish = _first || Vector3.Distance(_wish, eye) > 25 ? eye : Vector3.Lerp(_wish, eye, follow); _look = _first || Vector3.Distance(_look, look) > 25 ? look : Vector3.Lerp(_look, look, MathF.Min(1, dt * 10));
+        _at.Y = MathF.Max(_at.Y, _land.Height(_at.X, _at.Z) + 0.8f); bool cut = _first; _first = false;
+        if (_town != null) { var head = r.At + Vector3.UnitY * 1.5f; _at = Clear(head, _at, dt, cut); People(dt); _town.Folk.End(_at, _still > 2.5f ? 0 : dt); }
+        var camera = _eye = Renderer.Camera(_at, Vector3.Lerp(_look, r.At + Vector3.UnitY, MathF.Min(1, MathF.Abs(_round))) - _at, 58 + Math.Clamp(p.Speed - 6, 0, 8), 0.15f, (float)p.Time);
         _hours.Frame(p.Routes.Now == RouteRide.Stage.None ? Hour.Day : p.Routes.Track!.Route.Hour, r.At, ahead, dt, _cut); _cut = false;
+        if (Try is { } parts) { bool fine = parts > 0 && _renderer.Fine != null; (_way.Fine, _way.Interface) = (fine, !Bare); if (fine) { _way.Parts = parts; if (Mood != null) _renderer.Fine!.Mood = _renderer.Fine.Mood.With(Mood); } }
+        _renderer.MustSee = _town != null ? (r.At + Vector3.UnitY * 1.2f, 0.9f) : default;
         _screen.Foe = g.Fight is { } now ? (_foeAt, Folk.Tall(now.Foe.Id)) : null; if (_moved != p.Moved) { _moved = p.Moved; Cut(); }
         _screen.Frame(camera, dt, Hand); Hand = new() { At = Hand.At, Down = Hand.Down }; _foot?.Frame();
         // the first page goes once everything near stands; a slow disk doesn't hold it for more than a minute
         if (_begin is { Ready: false }) _begin.Ready = (_loading += dt) > 1 && (_scene.Stream is not { Settled: false } || _loading > 60);
         _stage.Frame(dt, (int)Renderer.Width, (int)Renderer.Height);
-        _renderer.Draw(camera, _way, to);
+        return _renderer.Draw(camera, _way, to);
+    }
+    float _round, _roundTo; Vector3 _wish;
+    /// <summary>Where the eye may stand: where it wants to be, as near as walls let it. In a narrow place it goes round the rider to the side with the most room, for right up against them it sees only their hands.</summary>
+    Vector3 Clear(Vector3 head, Vector3 want, float dt, bool cut)
+    {
+        const float Enough = 0.6f; Vector3 At(float turn) => head + Vector3.Transform(want - head, Quaternion.CreateFromAxisAngle(Vector3.UnitY, turn)); float Room(float turn) => _town!.Free(head, At(turn));
+        if (_roundTo != 0 && Room(0) > Enough + 0.15f) _roundTo = 0;
+        else if (Room(_roundTo) < Enough)
+        {
+            float best = Room(0);
+            _roundTo = 0;
+            for (int i = 1; i <= 5; i++) foreach (float side in stackalloc[] { 1f, -1f }) { float turn = side * i * 0.4f, worth = Room(turn) - i * 0.05f; if (worth > best + 0.1f) (best, _roundTo) = (worth, turn); }
+        }
+        _round = cut ? _roundTo : _round + (_roundTo - _round) * MathF.Min(1, dt * 3);
+        var to = At(_round); return head + (to - head) * _town!.Free(head, to);
     }
     /// <summary>What those who stand about do: they speak with their hands, wave now and then, and hold still while nobody pedals. The last is what the story is about.</summary>
     void People(float dt)
@@ -206,6 +230,8 @@ sealed class View
     /// <summary>Frames the finer light takes to come to rest.</summary>
     public int Settles => _way.Fine ? 30 : 3;
 
+    /// <summary>Takes over a shader that was compiled anew, for trials.</summary>
+    public void Reload(string name, string file) => _renderer.Reload(name, File.ReadAllBytes(file));
     public byte[] Picture() { _renderer.Finish(); return _renderer.Read(); }
     public void Finish() => _renderer.Finish();
     /// <summary>A jump in time, for scripts: nothing glides from where it was.</summary>
