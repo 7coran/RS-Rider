@@ -166,6 +166,7 @@ public sealed class RouteRide
         if (Now == Stage.None) return;
         var g = _play.Game; var riding = _play.Riding; var t = Track!;
         // the others don't wait for whoever turns off, only for a lost signal
+        if (_going && _foot && !_play.Now.OnFoot) _foot = false;        // whoever takes the bike on the way has no time on foot
         if (_going && _play.Now.Connected) { Race!.Step(dt * _play.Quick, Metres, _play.Speed, riding.Across); if (Now == Stage.Waits) Clock += dt; }
         if (Now == Stage.On)
         {

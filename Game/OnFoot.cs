@@ -19,7 +19,10 @@ public sealed class OnFoot : IDisposable
     /// <summary>Jogging.</summary>
     public bool On => _bike.Body == Jogger || Now == Page.Setup || _waits;
     /// <summary>The camera is on, and whatever moved the rider before goes on doing so until it sees somebody move.</summary>
-    bool _waits; float _stood;
+    bool _waits, _rests; float _stood;
+    /// <summary>The keys move the rider while the feet rest. The camera stays on, and the next steps take over again.</summary>
+    public void Rest() { if (_bike.Body == Jogger) { _bike.Body = null; _waits = _rests = true; } }
+    public bool Rests => _rests;
     /// <summary>On foot, or on the way there: the question or the setup is open.</summary>
     public bool Busy => On || Now == Page.Ask;
 
@@ -70,9 +73,9 @@ public sealed class OnFoot : IDisposable
     /// <summary>Yes, with somebody made up instead of the camera: see <see cref="Jogger.Pretend"/>.</summary>
     public void Pretend(bool gentle = false) { Now = Page.Setup; Jogger.Setup = new(gentle); }
     /// <summary>Measures again: new shoes, another room, another player.</summary>
-    public void Again() { StopLean(); _waits = false; _bike.Body = null; Jogger.Stop(); Jogger.Setup = null; Now = Page.Ask; }
-    public void Leave() { if (Leans) { StopLean(); return; } _waits = false; _bike.Body = null; Jogger.Stop(); Jogger.Setup = null; Now = Page.None; Advice = ""; }
-    void Begin() { Watch(); (_waits, _stood) = (true, 0); }
+    public void Again() { StopLean(); _waits = _rests = false; _bike.Body = null; Jogger.Stop(); Jogger.Setup = null; Now = Page.Ask; }
+    public void Leave() { if (Leans) { StopLean(); return; } _waits = _rests = false; _bike.Body = null; Jogger.Stop(); Jogger.Setup = null; Now = Page.None; Advice = ""; }
+    void Begin() { Watch(); (_waits, _rests, _stood) = (true, false, 0); }
     void Watch() { var name = Jogger.Who.Camera; Jogger.Watch(() => _open(name), _nets); }
 
     public void Step(float dt)
@@ -80,7 +83,7 @@ public sealed class OnFoot : IDisposable
         _time += dt; Keep(dt); Jogger.Heart(_bike.Now.Heart); StepLean(dt); if (_time > _adviceUntil) Advice = "";
         if (Now == Page.Setup && Jogger.Setup is { Done: true }) { Jogger.Setup = null; Now = Page.None; _bike.Body = Jogger; JogStore.Save(_file, Jogger.Who); Tell("You're set. One hand up is yes, both are back", 9); }
         // the first steps take over, or whoever only stands there for a while
-        if (_waits) { var n = Jogger.Step(0); _stood = n.Seen ? _stood + dt : 0; if (n.Effort > 0.1f || _stood > 3) { _waits = false; _bike.Body = Jogger; } }
+        if (_waits) { var n = Jogger.Step(0); _stood = n.Seen ? _stood + dt : 0; if (n.Effort > 0.1f || !_rests && _stood > 3) { _waits = _rests = false; _bike.Body = Jogger; } }
         if (Jogger.Learned) JogStore.Save(_file, Jogger.Who);
         if (_bike.Body != Jogger) return;
         _care.Step(dt, _bike.Now.Effort); if (_care.TryAdvice(out var a)) Tell(a, 12);

@@ -21,16 +21,18 @@ sealed partial class OldScreen
         if (P.Need.Must && !P.Menu.Shown) top = PushBar(mid, top); _low = top + 6;
         if (now.Easing is Easing.RiderStopped or Easing.LegsEmpty or Easing.LegsBogged or Easing.HeartHigh) { string easy = now.Easing switch { Easing.RiderStopped => "Pedals let go", Easing.HeartHigh => "Pulse high, easing", _ => "Lighter for a moment" }; int w = D.Plain.Wide(easy) + 20; Box(mid - w / 2, top, w, 20); D.Middle(D.Plain, easy, mid - w / 2, top + 4, w, Tint.Yellow); top += 24; }
         // the ways of a junction only for hands that want one: whoever holds still is never asked
-        if (MathF.Abs(now.Steer) > 0.25f) _leans = _clock; var ways = r.Ways(); if (_clock - _leans < 2.5 && ways.Length > 1 && r.ToNext < 45 && Pane == Pane.None) Ways(mid, top + 4, ways);
-        if (r.Leaving > 0.35f) D.Middle(D.Bold, "Keep holding to turn off. The route waits", mid - 200, 232, 400, Tint.Yellow);
+        string steers = P.Steers; if (MathF.Abs(now.Steer) > 0.2f || steers != "") _leans = _clock; var ways = r.Ways(); if ((_clock - _leans < 2.5 || r.Picked) && ways.Length > 1 && r.ToNext < r.Within && Pane == Pane.None) { Ways(mid, top + 4, ways); top += 40; }
+        Told2(mid, top + 4, steers);
         int wy = Math.Max(112, top + 40); if (P.Time < P.BigUntil && P.Big != "" && P.BigUntil > P.RidesSince) D.Middle(D.Large, P.Big, mid - 250, wy, 500, Tint.Orange); else if (P.Time < P.Routes.WordUntil && !P.Menu.Shown) D.Middle(D.Large, P.Routes.Word, mid - 250, wy, 500, Tint.Yellow);
-        Round(); if (First is { Began: true, Open: false } begun) Movers(begun, W - 121, 178);
+        Round(); if (First is { Began: true, Open: false } begun) Movers(begun, W - 117, 178);
         int bx = W - 168, by = 210; void Button(string name, string verb, string what, Action does, string tip) { if (D.Button(bx, by, 162, 24, name, false, verb, what, does)) D.Tip(tip); by += 27; }
         Button("Adventure (G)", "Switch", "to the adventure", P.Change, "Quests, skills and everybody who wants something.\nThe ride goes on without a stop"); Button("Routes (R)", "Choose", "a route", P.Menu.Open, "Routes and races. They begin at once"); if (P.Training.Run is { } run) Button("End the workout", "End", run.Workout.Name, P.Training.Leave, "What you rode counts all the same"); else if (P.Routes.Now != RouteRide.Stage.None) Button("Leave the route", "Leave", P.Routes.Track!.Route.Name, P.Routes.Leave, "It waits for you. The ride goes on");
         // real news, one line for a few seconds: a race won, a trainer that has to be calibrated, a ride that couldn't be saved
         if (P.Chat.Count > 0 && P.Chat[^1] is { In: Channel.Game } l && l.At > P.RidesSince && P.Time - l.At < 6 + l.Text.Length * 0.04) { var lines = D.Bold.Break(l.Text, 460); int w = lines.Max(t => D.Bold.Wide(t)) + 28, h = lines.Count * 16 + 14, x = mid - w / 2, ny = Tall - h - 40; Box(x, ny, w, h); for (int i = 0; i < lines.Count; i++) D.Middle(D.Bold, lines[i], x, ny + 8 + i * 16, w, Tint.White); }
         return true;
     }
+    /// <summary>A word about left and right, where the signs of the junction are.</summary>
+    void Told2(int mid, int y, string text) { if (text == "" || Pane != Pane.None) return; int w = D.Bold.Wide(text) + 24; Box(mid - w / 2, y, w, 22); D.Middle(D.Bold, text, mid - w / 2, y + 5, w, Tint.Yellow); if (P.Rounding > 0) C.Fill(mid - w / 2 + 1, y + 19, (int)((w - 2) * P.Rounding), 2, Tint.Yellow); }
     double _leans = -10;
     /// <summary>Points of the way that will be taken.</summary>
     IEnumerable<Vector3> WayOn()

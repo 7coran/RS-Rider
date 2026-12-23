@@ -51,15 +51,15 @@ sealed partial class OldScreen
     void HowPage(Begin b)
     {
         var (x, y) = Wide(); const int w = AllW; bool bike = b.At == Mode.Bike, has = b.HasBike; var there = b.Paired.FirstOrDefault(); var offered = b.Offered;
-        var (lx, ly) = Sheet(b, x, y, w, AllH, "How are you playing?", bike && !has && offered != null ? "That's my bike" : "Next", !bike || has || offered != null);
-        string[] about = ["A smart trainer: hills get heavy, fights are sprints.", "Jog or walk on the spot. A camera watches your steps.", $"The slow way: {Play.Slowly(H.Total) * 100:0}% of the pace until you're strong."];
-        for (int i = 0; i < 3; i++)
+        var (lx, ly) = Sheet(b, x, y, w, AllH, "How are you playing?", bike && !has && offered != null ? "That's my bike" : "Next");
+        string[] about = ["A smart trainer: hills get heavy, fights are sprints.", "Jog or walk on the spot. A camera watches your steps."];
+        for (int i = 0; i < 2; i++)
         {
-            int n = i, bx = lx + i * 283; bool on = i == (int)b.At, over = D.Place(bx, ly, 274, 142, new Option("Choose", s_modes[i].Name, () => b.Choose((Mode)n))); D.Raised(bx, ly, 274, 142, over); if (on) C.Fill(bx + 2, ly + 2, 270, 138, 0x8A1E10, 130);
-            D.Middle(D.Large, s_modes[i].Name, bx, ly + 6, 274, on ? Tint.White : Tint.Orange); Words(about[i], bx + 8, ly + 46, 258, Tint.White);
+            int n = i, bx = lx + i * 425; bool on = i == (int)b.At, over = D.Place(bx, ly, 415, 142, new Option("Choose", s_modes[i].Name, () => b.Choose((Mode)n))); D.Raised(bx, ly, 415, 142, over); if (on) C.Fill(bx + 2, ly + 2, 411, 138, 0x8A1E10, 130);
+            D.Middle(D.Large, s_modes[i].Name, bx, ly + 6, 415, on ? Tint.White : Tint.Orange); Words(about[i], bx + 8, ly + 46, 399, Tint.White);
         }
         ly += 152; D.Sunk(lx, ly, w - 40, 192);
-        if (!bike) { Words(b.At == Mode.Foot ? "It asks before the camera goes on. The picture stays on this computer and is never stored. Stand two metres away, seen from head to feet." : "W more, S less, Space a sprint, A and D steer. Or click where you want to go and the rider goes there by themself.", lx + 16, ly + 40, w - 72, Tint.White); return; }
+        if (!bike) { Words("It asks before the camera goes on. The picture stays on this computer and is never stored. Stand two metres away, seen from head to feet.", lx + 16, ly + 40, w - 72, Tint.White); return; }
         string head = has ? $"{there.Name} is ready" : there.Name != null ? $"{there.Name}: {there.Words}" : offered != null ? $"{offered.Name}: is this yours?" : b.Trouble ?? "Looking for your trainer" + Dots;
         Words(head, lx + 12, ly + (has ? 40 : 12), w - 64, has ? Tint.Green : Tint.Yellow, D.Bold); if (has) { Words(b.Now.Watts > 0 ? $"You push {b.Now.Watts:0} watts. It works." : "Turn the pedals to see it move.", lx, ly + 92, w - 40, Tint.White); return; }
         if (there.Name == null && offered != null) { Words("Say yes below, then turn the pedals to see that it is yours.", lx + 12, ly + 72, w - 64, Tint.White); if (b.Around.Length > 1) Large(lx + (w - 40 - 260) / 2, ly + 136, 260, $"Not mine ({b.Around.Length - 1} more)", () => b.Press(Bike.Press.Map)); return; }
@@ -81,8 +81,8 @@ sealed partial class OldScreen
     void PlaysPage(Begin b)
     {
         var (x, y) = Wide(); const int w = AllW; bool wait = b.Waiting || !b.Ready; var (lx, ly) = Sheet(b, x, y, w, AllH, $"That's all, {H.Name}", wait ? "One moment" + Dots : "Ride", !wait);
-        string go = b.At switch { Mode.Bike => "Pedal and you move. Push harder and you mine, chop and hit harder.", Mode.Foot => "Jog or walk and you move. Faster steps mine, chop and hit harder.", _ => "Hold W to move, Space to sprint. Mining and fighting go by themselves." };
-        string turn = b.At == Mode.Keys ? "A and D choose a road. Click anything on the map or in a list and you are led there." : "The way is found for you. Click a place, or press R for routes, and just ride.";
+        string go = b.At == Mode.Bike ? "Pedal and you move. Push harder and you mine, chop and hit harder." : "Jog or walk and you move. Faster steps mine, chop and hit harder.";
+        string turn = "The way is found for you. Click a place, or press R for routes, and just ride.";
         (string Name, string Says)[] all = [("Go", go), ("Follow", turn), ("Do", "Signs tell what a place is for. Enter does it, Backspace leaves it."), ("Help", "F1 to F12 open everything. The wrench has the options, Esc brings you out.")];
         for (int i = 0; i < all.Length; i++) { int py = ly + i * 86; D.Sunk(lx, py, w - 40, 80); D.Text(D.Large, all[i].Name, lx + 16, py + 22, Tint.Orange); var lines = D.Plain.Break(all[i].Says, (w - 190) / 2); for (int l = 0; l < lines.Count; l++) D.Text(D.Plain, lines[l], lx + 130, py + (lines.Count > 1 ? 8 : 23) + l * 32, Tint.White, true, 2); }
     }

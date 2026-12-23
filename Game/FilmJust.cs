@@ -11,7 +11,7 @@ static class FilmJust
     {
         string dir = args[1]; Directory.CreateDirectory(dir); if (Start.Option(args, "-size")?.Split('x').Select(uint.Parse).ToArray() is { } size) (Renderer.Width, Renderer.Height) = (size[0], size[1]);
         using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0); var only = Start.Option(args, "-only")?.Split(',').ToHashSet(); var (p, legs) = RouteTrial.Game(args, new("film", 200, 75, 0.74f, 1, args.Contains("-foot")), 40, 3);
-        var feet = args.Contains("-foot") ? new RobotFeet(p.Bike) : null; var begin = new Begin(p.Bike, null, legs, Mode.Keys) { Ready = true }; var view = new View(gpu, p, 0, null, begin, new() { Size = int.Parse(Start.Option(args, "-ui") ?? "1") }); const float dt = 1 / 60f; float steer = 0;
+        var feet = args.Contains("-foot") ? new RobotFeet(p.Bike) : null; var begin = new Begin(p.Bike, null, legs, Mode.Bike) { Ready = true }; var view = new View(gpu, p, 0, null, begin, new() { Size = int.Parse(Start.Option(args, "-ui") ?? "1") }); const float dt = 1 / 60f; float steer = 0;
         begin.Next(); begin.Step(); p.Bike.Pretend = feet == null ? legs : null;
         void Once() { legs.Effort = 0.74f; if (feet == null) p.Bike.Steer(steer); else feet.Step(p.Time, legs, steer); p.Bike.Pump(p.Time); p.Step(dt); }
         bool Until(Func<bool> done, double seconds = 1500) { double end = p.Time + seconds; while (!done() && p.Time < end) Once(); return done(); }

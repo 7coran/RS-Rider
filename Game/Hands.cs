@@ -29,12 +29,31 @@ public sealed partial class Play
         return JustRiding || Wish != null || Tour.Goes || Routes.Now != RouteRide.Stage.None ? (0.8f, 0, 0) : (0, 0, 0);
     }
 
-    /// <summary>Somebody goes on another way: it is said once in the chat, and large when the game changed it by itself.</summary>
-    public void Swap(Mode to, bool alone)
+    /// <summary>Somebody goes on another way.</summary>
+    public void Swap(Mode to) => Put(to == Mode.Foot ? "On foot with your first steps before the camera." : "By bike. Until the pedals turn, the keys and the mouse move you.", Channel.Game, "", 0x0000B0);
+
+    /// <summary>Standing still, a lean to either side that is held turns the rider round: 0 to 1, how far that is.</summary>
+    public float Rounding { get; private set; }
+    void TurnsRound(float dt)
     {
-        Put(to switch { Mode.Bike => "You ride with your legs now. The world runs at its whole pace.", Mode.Foot => "On foot, once the camera sees you.", _ => $"You ride by keyboard now, at {Slowly(Hero.Total) * 100:0}% of the pace. Pedal and the bike takes over." }, Channel.Game, "", 0x0000B0);
-        if (alone && Game.Fight == null) Shout(to == Mode.Bike ? "By bike" : "By keyboard", 1.5f); if (to == Mode.Keys) _toldSlow = true;
+        bool may = Speed < 0.4f && Game.Doing == Doing.Riding && Choices.Length == 0 && Said == null && !Menu.Shown && !Sheet && Rounding >= 0 && MathF.Abs(Now.Steer) > 0.27f;
+        if (!may) { if (MathF.Abs(Now.Steer) < 0.14f || Rounding > 0) Rounding = 0; return; }
+        // below 0: done, and the hand has to come back first
+        if ((Rounding += dt / 1.2f) >= 1) { Rounding = -1; Riding.Around(); if (Riding.Goal != null && Riding.GoalBehind) Tour.Hold(); }
     }
+    /// <summary>The one thing to know about left and right at this moment, or nothing. Whoever has chosen a few roads knows how, and isn't told again.</summary>
+    public string Steers
+    {
+        get
+        {
+            if (Game.Doing != Doing.Riding) return ""; bool foot = Now.OnFoot && !ByKeys; string how = ByKeys ? "Press A or D" : foot ? "Step or lean aside" : "Lean or steer";
+            if (Rounding > 0) return "Hold it to turn round"; if (Riding.Leaving > 0.3f) return "Hold it to turn off. The route waits";
+            if (Riding.NoRoad != 0) return $"No road to the {(Riding.NoRoad < 0 ? "left" : "right")}";
+            return Speed > 0.5f && Riding.ToNext < Riding.Within && !Riding.Picked && Routes.Now != RouteRide.Stage.On && Hero.Counts.GetValueOrDefault("roads chosen") < 4 && Riding.Forks ? how + " to choose your road" : "";
+        }
+    }
+    int _corner; bool _chose;
+    void Learns() { if (_corner != Riding.Road) { if (_chose && Hero.Counts.GetValueOrDefault("roads chosen") < 4) Hero.Add(Hero.Counts, "roads chosen", 1); _corner = Riding.Road; } _chose = Riding.Picked; }
 
     /// <summary>What was clicked on is done on arrival, not only ridden to.</summary>
     bool _does, _toldSlow; double _steered = -100, _behind;
@@ -45,10 +64,10 @@ public sealed partial class Play
     void Led(float dt)
     {
         if (ByKeys && !_toldSlow) { _toldSlow = true; Put($"Without legs the world goes at {Quick * 100:0}% of its pace. Click on anything and you ride there and do it. Every level makes it quicker, a bike makes it whole at once.", Channel.Game, "", 0x0000B0); }
-        if (MathF.Abs(Now.Steer) > 0.5f) _steered = Time;
+        if (MathF.Abs(Now.Steer) > 0.3f || Riding.Picked) _steered = Time; TurnsRound(dt);
         if (Game.Doing != Doing.Riding) { _behind = 0; return; }
         // a hand that took another way knows why; it isn't turned back for a while
-        bool turns = Routes.Now == RouteRide.Stage.None && Speed > 0.5f && Riding.GoalBehind && (Wish != null || Time - _steered > 20) && Choices.Length == 0;
+        bool turns = Routes.Now == RouteRide.Stage.None && Speed > 0.5f && Riding.GoalBehind && Time - _steered > (Wish != null ? 6 : 20) && Choices.Length == 0;
         _behind = turns ? _behind + dt : 0; if (_behind > (Wish != null ? 1 : 4)) { _behind = 0; Riding.Around(); }
         if (Wish is not { } to) { _does = false; return; }
         if (JustRiding) { if (Vector3.Distance(to.At, Riding.At) < MathF.Max(7, to.Reach)) Lead((Spot?)null); return; }
