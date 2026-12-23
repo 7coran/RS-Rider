@@ -4,6 +4,8 @@ using Rider.Bike.Training;
 
 namespace Rider.Game;
 
+using Way = Rider.Bike.Training.Way;
+
 /// <summary>
 /// `Rider film-statistics OUT`: five months of made-up rides, runs and keyboard, then a real few minutes on a made-up trainer, then every page of the statistics and the
 /// summary at the end, gone through with the buttons of the bike alone. `-new` begins with nothing. Fails when a button doesn't do what it should.
@@ -37,6 +39,12 @@ static class FilmStatistics
             else if (what < 0.44) kept.Add(new() { Start = at, Foot = new(600 + r.Next(900), 1600 + r.Next(2500), 20 + r.Next(40), 158, 0), Earned = new() { Points = new() { ["Agility"] = 500 } } });
             else if (what < 0.5) kept.Add(new() { Start = at, Keys = new(900 + r.Next(900), 2600 + r.Next(2500), 20), Earned = new() { Points = new() { ["Cooking"] = 700 }, Coins = 300 } });
         }
+        // one evening on which everything happened
+        {
+            var at = today.AddDays(-2).AddHours(20).AddMinutes(12).ToUniversalTime(); var log = Made(at, 72, 212, 0.74f, new Random(3)); string file = $"{at.ToLocalTime():yyyy-MM-dd HH.mm} RS Rider.fit"; File.WriteAllBytes(Path.Combine(dir, file), FitFile.Write(log)); book.Rides.Add(Records.Note(log, file)); var (leg, power, lines) = Outing.Of(log, true, false);
+            kept.Add(new() { Start = at, Bike = leg, Power = power, Lines = lines, File = file, Keys = new(200, 900, 4), Earned = new() { Points = new() { ["Strength"] = 6240, ["Agility"] = 2115, ["Mining"] = 1830, ["Hitpoints"] = 1420, ["Smithing"] = 640, ["Prayer"] = 212 }, Levels = new() { ["Mining"] = [18, 20], ["Strength"] = [31, 32] }, Beaten = new() { ["guard"] = 7, ["imp"] = 4, ["rat"] = 2 }, Coins = 5320, Made = 34,
+                Quests = ["The Broken Chain"], Finds = ["Geode", "Bird's nest", "Geode"], Routes = [new("walls", "Once round the walls", 598, 1, 0, false, true, true)] } });
+        }
         File.WriteAllText(Path.Combine(dir, "records.json"), System.Text.Json.JsonSerializer.Serialize(book));
     }
 
@@ -45,6 +53,8 @@ static class FilmStatistics
         string dir = args[1], rides = Path.Combine(Path.GetTempPath(), $"rider-statistics-{Environment.ProcessId}"); Directory.CreateDirectory(dir); Directory.CreateDirectory(rides); bool bare = args.Contains("-new"); if (!bare) Past(rides);
         var legs = new SimRider("0.8 at 88"); var radio = new SimRadio(new SimTrainer(SimKind.Kickr, "sim:1", legs) { Rolls = 75, Ratio = 2.27f }, new SimTrainer(SimKind.HeartStrap, "sim:2", legs)); using var gpu = new Sapien.Engine.Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0);
         var play = Start.Game([.. args, "-ftp", "212"], null, null, null, rides, radio); play.Bike.Pair(new("sim:1", "KICKR", [], -50)); play.Bike.Pair(new("sim:2", "Strap", [], -50)); play.Bike.Settings.Checked = true; var view = new View(gpu, play, 0, null, null, new Old.Wants { Size = int.Parse(Start.Option(args, "-ui") ?? "1") }); var screen = view.Screen;
+        // somebody who has played for a while, and is close to a level
+        if (!bare) foreach (var (skill, level, on) in new[] { (Rules.Skill.Strength, 32, 0.62), (Rules.Skill.Agility, 24, 0.93), (Rules.Skill.Mining, 20, 0.35), (Rules.Skill.Hitpoints, 27, 0.5), (Rules.Skill.Smithing, 14, 0.7), (Rules.Skill.Prayer, 9, 0.2), (Rules.Skill.Cooking, 17, 0.8) }) play.Hero.Points[(int)skill] = Rules.Levels.Total(level) + on * (Rules.Levels.Total(level + 1) - Rules.Levels.Total(level));
         double t = 0; const float dt = 1 / 30f; List<string> wrong = []; bool finished = false; screen.Finished = () => finished = true; int had = play.Training.Ledger.Outings.All.Count;
         void Go(double seconds) { for (double end = t + seconds; t < end;) { t += dt; radio.Step(t); play.Bike.Pump(t); play.Step(dt); if (play.Said != null) play.Bike.Press(Bike.Press.Ok); } }
         void Wait(int frames) { for (int i = 0; i < frames; i++) { t += dt; radio.Step(t); play.Bike.Pump(t); play.Step(dt); view.Frame(0.05f, null); } }
@@ -60,13 +70,18 @@ static class FilmStatistics
         void Right(int n) => Press([.. Enumerable.Repeat(Bike.Press.Right, n), Bike.Press.Ok]);      // from the page's own tab so many places on, and pressed
         if (!bare)
         {
+            if (only is null or "outing")
+            {
+                var past = play.Training.Ledger.Outings.All; void One(string name, Outing o) { screen.ShowOuting(o); Picture(name); } One("ride", past.Last(o => o.Bike != null && o.File != "" && o.Earned.Quests.Count == 0)); One("rich", past.Last(o => o.Earned.Quests.Count > 0)); One("foot", past.Last(o => o.Chief == Way.Foot)); One("keys", past.Last(o => o.Chief == Way.Keys));
+                var one = past.Last(o => o.Power != null); one = one with { Start = one.Start.AddMinutes(1), File = "", Keys = null }; One("estimated", one with { Power = play.Training.Ledger.Outings.Whole(one).Power! with { Estimated = true, Known = false }, Earned = new() }); One("nofile", one with { Lines = null, Power = one.Power! with { Zones = [] } }); screen.AllStatistics(0);
+            }
             Page("history", 1, () => { });
             Page("progress", 2, () => { });
             Page("records", 3, () => { });
             Page("lifetime", 4, () => { });
         }
-        Press(Bike.Press.Back); Must(screen.Pane == Old.Pane.None && !play.Reading, "Back didn't shut the statistics"); Must(screen.Sums(), "No summary came"); Picture("summary"); Press(Bike.Press.Right, Bike.Press.Ok); Must(screen.Pane == Old.Pane.None && !finished, "Ride on didn't go on");
-        Must(screen.Sums(), "No second summary came"); play.JustRide(); Must(!screen.Sums(), "The summary came twice"); Picture("summary-just"); Wait(2); screen.Escape(); Wait(2); Must(screen.Pane == Old.Pane.Summary, "Leaving a mere ride shows no summary"); Wait(2); Press(Bike.Press.Ok); Must(finished, "Save and finish did nothing"); play.Training.End(); Must(play.Training.Ledger.Outings.All.Count == had + 1, "The ride isn't in the history");
+        Press(Bike.Press.Back); Must(screen.Pane == Old.Pane.None && !play.Reading, "Back didn't shut the statistics"); Must(screen.Sums(), "No summary came"); Wait(40); Picture("summary"); Press(Bike.Press.Right, Bike.Press.Ok); Must(screen.Pane == Old.Pane.None && !finished, "Ride on didn't go on");
+        Must(screen.Sums(), "No second summary came"); play.JustRide(); Must(!screen.Sums(), "The summary came twice"); Wait(2); screen.Escape(); Wait(2); Must(screen.Pane == Old.Pane.Summary, "Leaving a mere ride shows no summary"); Wait(40); Picture("summary-just"); Press(Bike.Press.Ok); Must(finished, "Save and finish did nothing"); play.Training.End(); Must(play.Training.Ledger.Outings.All.Count == had + 1, "The ride isn't in the history");
         Directory.Delete(rides, true); foreach (string w in wrong) Console.WriteLine("WRONG: " + w); return wrong.Count == 0 ? 0 : 1;
     }
 }

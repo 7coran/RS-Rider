@@ -151,4 +151,14 @@ public static class StatisticsTests
         var (leg, p, _) = Outing.Of(log, true, true); Check.That(p.Zones is [1, 2, 3, 4, 5, 6, 7], string.Join(' ', p.Zones)); Check.That(p is { Top: 400, Known: true, Estimated: true, Ftp: 200 } && leg is { Seconds: 36, Metres: 180, Cadence: 0, Heart: 0, TopHeart: 0 }, "" + leg); Check.Near(p.Kilojoules, 7.32, 0.001, "work"); // 100 + 280 + 510 + 800 + 1150 + 1680 + 2800 joules
         Check.That(Outing.Of(new RideLog(At(2026, 12, 1), 0) { Samples = { new(1, 100, 0, 0, 5, 5, 0, 0, 0) } }, false, false).Item2.Zones.Sum() == 0, "no zones without a one-hour power");
     }
+    public static void CalmLines()
+    {
+        Check.That(Statistics.Calm([0, 300, 0, 0], 15) is [150, 100, 100, 0], "watts: neighbours count, and so does standing still"); Check.That(Statistics.Calm([0, 120, 140, 0, 100], 15, true) is [0, 130, 130, 0, 100], "a pulse nobody told is none"); Check.That(Statistics.Calm([], 5) is [], "nothing");
+        // the colour of a point is that of its height
+        var l = new Lines(15, [100, 300, 100, 100], new int[4], new int[4], new float[4]); var (zone, _) = Statistics.Zoned(l, 200); Check.That(Statistics.Calm(l.Watts, l.Every).Select(w => Zones.Of(w / 200)).SequenceEqual(zone), "height and colour agree");
+    }
+    public static void ZonesDontFlicker()
+    {
+        var (zone, seconds) = Statistics.Settled([2, 2, 1, 2, 1, 1, 0, 2, 5, 2, 3, 3], 10); Check.That(zone is [2, 2, 2, 2, 1, 1, 0, 2, 5, 2, 3, 3], string.Join(' ', zone)); Check.That(seconds is [20, 60, 20, 0, 10, 0, 0], string.Join(' ', seconds)); Check.That(Statistics.Settled([1, 2, 1], 20).Zone is [1, 2, 1], "twenty seconds count");
+    }
 }

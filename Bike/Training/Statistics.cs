@@ -103,4 +103,23 @@ public static class Statistics
     public static (string Is, string So) Words(Form f, int rides) => rides < 4 ? ("Getting to know you", "After a few more rides this says how rested you are.")
         : f.Freshness < -20 ? ("Tired", "You did a lot this week. An easy ride or a day off does more for you now.") : f.Freshness < -8 ? ("Training hard", "Tired in the good way. This is how legs get stronger.")
         : f.Freshness <= 8 ? ("In balance", "About as much as you are used to.") : f.Built < 8 ? ("Rested", "Hardly any riding lately. Any ride builds you up.") : ("Fresh", "Well rested. A good day for a hard ride or a best time.");
+
+    /// <summary>A ride's line as <see cref="Zoned"/> feels it, the mean of the same half a minute, so that its height and its colour say the same. Points nobody told (0) stay 0 and count for nothing in a pulse, whose neighbours would sink; watts of 0 are true ones.</summary>
+    public static float[] Calm(int[] line, int every, bool gaps = false)
+    {
+        int n = line.Length, near = Math.Max(1, 15 / every); var calm = new float[n];
+        for (int i = 0; i < n; i++) { if (gaps && line[i] <= 0) continue; float sum = 0; int count = 0; for (int k = Math.Max(0, i - near); k < Math.Min(n, i + near + 1); k++) if (!gaps || line[k] > 0) { sum += line[k]; count++; } calm[i] = sum / count; } return calm;
+    }
+
+    /// <summary>The zones of <see cref="Zoned"/> without the flicker of a ride that keeps close to the edge of one: a change of one zone counts from twenty seconds on, a leap over two at once, as does stopping.</summary>
+    public static (int[] Zone, int[] Seconds) Settled(int[] zone, int every)
+    {
+        int n = zone.Length; var calm = new int[n]; var seconds = new int[7];
+        for (int i = 0, to; i < n; i = to)
+        {
+            to = i; while (to < n && zone[to] == zone[i]) to++; int was = i > 0 ? calm[i - 1] : 0, z = was > 0 && zone[i] > 0 && Math.Abs(zone[i] - was) == 1 && (to - i) * every < 20 ? was : zone[i];
+            Array.Fill(calm, z, i, to - i); if (z > 0) seconds[z - 1] += (to - i) * every;
+        }
+        return (calm, seconds);
+    }
 }

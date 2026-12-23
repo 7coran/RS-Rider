@@ -142,7 +142,7 @@ sealed partial class OldScreen
     /// <summary>Held against outings about as long as this one, and only when that says something good or neutral.</summary>
     string? Fair(Outing o)
     {
-        if (Statistics.Similar(Every, o) is not { Count: >= 2 } s) return null; var m = o.Main;
+        if (o.Chief == Way.Keys || Statistics.Similar(Every, o) is not { Count: >= 2 } s) return null; var m = o.Main;
         if (o.Power is { Estimated: false, Watts: > 0 } p && s.Watts > 0 && MathF.Round(p.Watts - s.Watts) is var w && w >= 1) return $"{w:0} watts more than your usual ride of this length";
         double faster = m.Metres / Math.Max(1, m.Seconds) / s.Speed - 1; return faster >= 0.02 ? $"{faster * 100:0}% faster than your usual {(o.Chief == Way.Foot ? "run" : "ride")} of this length" : null;
     }

@@ -11,7 +11,7 @@ sealed partial class OldScreen
 {
     void HistoryPage(int x, int y, int wide, int high)
     {
-        if (_ride is { } o) { Sheet(o, Day(Outings.Here(o.Start)) + When(Outings.Here(o.Start), ", H:mm"), Than(o, false), x, y, StatW, StatH, () => _ride = null); return; }
+        if (_ride is { } o) { Sheet(o, Day(Outings.Here(o.Start)) + When(Outings.Here(o.Start), ", H:mm"), x, y, wide, high, () => _ride = null); return; }
         string Sum(Total b, Total f) => b.Count == 0 && f.Count == 0 ? "nothing" : string.Join(" and ", new[] { b.Count > 0 ? $"{Many(b.Count, "ride")}, {Km(b.Metres)}, {Hours(b.Seconds)}" : "", f.Count > 0 ? $"{Many(f.Count, "run")}, {Km(f.Metres)}" : "" }.Where(s => s != ""));
         var (week, before) = Known("sums", () => { var (b, f) = (Statistics.Spans(Every, Way.Bike, DateTime.Today, false, 2), Statistics.Spans(Every, Way.Foot, DateTime.Today, false, 2)); return (Sum(b[1].Sum, f[1].Sum), Sum(b[0].Sum, f[0].Sum)); });
         D.Text(D.Plain, "This week", x + 4, y, Tint.Orange, true, 2); Short(D.Plain, week, x + 140, y, StatW - 144, Tint.White); D.Text(D.Plain, "Last week", x + 4, y + 28, Tint.Orange, true, 2); Short(D.Plain, before, x + 140, y + 28, StatW - 144, Tint.White);
