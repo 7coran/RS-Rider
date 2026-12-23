@@ -74,6 +74,11 @@ public static class MovementTests
                 t.Body.Aside = .4f; That(t.For(.5).Steer > .5f, "a side step steers"); t.Body.Aside = 0; t.For(3); t.Body.Rate = 0; t.For(1.2); That(t.For(.1).Effort < .1f, "standing again");
             }
     }
+    public static void QuickFeetShowInTheShoulders()
+    {
+        // more than four steps a second, and noticed within two seconds
+        var t = new Try(5); t.Body.Feet = t.Body.Knees = t.Body.Hips = .1f; t.For(4); (t.Body.Rate, t.Body.Bounce, t.Body.Sway) = (290, .05f, .01f); t.For(2); That(t.Jogger.Count > 0, "noticed after two seconds"); t.For(20); Near(t.Jogger.Count, t.Body.Taken, t.Body.Taken * .1, "quick steps");
+    }
     public static void HeadAndShouldersAloneAreNotFooled()
     {
         foreach (var arms in new[] { MadeUp.Arms.Down, MadeUp.Arms.Wave, MadeUp.Arms.Jacks }) { var t = new Try(6); t.Body.Hands = arms; t.Body.Feet = t.Body.Knees = t.Body.Hips = .1f; t.For(60); That(t.Jogger.Count == 0, $"{arms} counted {t.Jogger.Count}"); }

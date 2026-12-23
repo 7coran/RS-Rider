@@ -9,14 +9,14 @@ public readonly record struct Step(double Time, bool Left, float Lift, float Gap
 
 /// <summary>
 /// Counts steps from how far one leg is lifted above the other. Only legs that take turns count, so waving arms, bending, squats, jumping jacks and swaying are not steps.
-/// Works by ankles and knees, by knees alone when the feet are out of the picture, and by the beat of the upper body (<see cref="Beat"/>) whenever the feet don't show and the knees don't say enough.
+/// Works by ankles and knees, by knees alone when the feet are out of the picture, and by head and shoulders (<see cref="Stride"/>, helped by <see cref="Beat"/>) whenever the feet don't show and the knees don't say enough.
 /// </summary>
 public sealed class Steps
 {
     /// <summary>Feet closer together in height than this are standing. In lengths of the trunk: two to three centimetres, about what the tracker wavers by when somebody jumps about.</summary>
     public const float Least = .05f;
     /// <summary>How easily something counts as a step, see <see cref="Feel.Steps"/>.</summary>
-    public int Easily { set { least = value switch { 0 => .08f, 2 => .036f, _ => Least }; (beat.Start, beat.Stay, beat.Least) = value switch { 0 => (1.25f, .75f, .014f), 2 => (.8f, .4f, .007f), _ => (1, .5f, .009f) }; } }
+    public int Easily { set { least = value switch { 0 => .08f, 2 => .036f, _ => Least }; (beat.Start, beat.Stay, beat.Least) = value switch { 0 => (1.25f, .75f, .014f), 2 => (.8f, .4f, .007f), _ => (1, .5f, .009f) }; stride.Start = value switch { 0 => .75f, 2 => .4f, _ => .55f }; } }
     float least = Least;
     /// <summary>From here on one leg is clearly up. Below, a shuffle: it counts too, but only once it has kept an even beat for a while.</summary>
     public const float Clear = .13f;
@@ -29,7 +29,7 @@ public sealed class Steps
     double last = double.NaN, lastStep = double.NaN; float older, old, down, strong, peakAnkle, peakKnee, peak; double stepped = -10; bool missed; int side, run;
     readonly List<Step> waiting = []; readonly Queue<Step> news = new();
     // the upper body, for when the legs can't be seen
-    readonly Beat beat = new(); double feetAt = -10, due, kneeAt = -10; float noseX, noseY, usual, raised; bool byBeat, odd;
+    readonly Beat beat = new(); readonly Stride stride = new(); double feetAt = -10, due, kneeAt = -10; float noseX, noseY, usual, raised; Vector2 nose; bool byBeat, odd;
     /// <summary>The legs are out of the picture: the lift of these steps is a guess, see <see cref="Livelier"/>.</summary>
     public const float Unseen = -1;
 
@@ -72,13 +72,14 @@ public sealed class Steps
         // bending over shortens the trunk in the picture: the longest of late is the true one
         height.Rate = trunk > height.Value ? .3f : 4; var t = height.Step(trunk, dt);
         Swing(s, dt, t);
+        if (s.Has(Joint.Nose)) nose = s.Point(Joint.Nose) - s.Shoulders; stride.See(s.Time, s.Shoulders, nose, (s.Point(Joint.ShoulderL) - s.Point(Joint.ShoulderR)).Length());
         // bent over, lying or on all fours: whatever the legs do then, it is not running
         if (s.Hips.Y - s.Shoulders.Y < .72f * t) { Sees = -1; return; }
         bool feet = s.Has(Joint.AnkleL, Joint.AnkleR), knees = s.Has(Joint.KneeL, Joint.KneeR);
         Sees = feet ? 2 : knees ? 1 : 0; if (feet) feetAt = s.Time;
         Upper(s, t);
         // feet in the picture are believed, also when they stand still; knees alone as long as they keep up with the upper body
-        var hidden = s.Time - feetAt > .7; var beats = hidden && beat.Period > 0 && (byBeat || !Going || Mean > 1.3f * beat.Period || s.Time - lastStep > .9);
+        var hidden = s.Time - feetAt > .7; period = Sees == 1 ? beat.Period : Hidden; var beats = hidden && period > 0 && (byBeat || !Going || Mean > 1.3f * period || s.Time - lastStep > .9);
         if (beats) ByBeat(s.Time, dt);
         else if (byBeat) { byBeat = false; Forget(); }
         if (Sees > 0 && !beats)
@@ -145,6 +146,10 @@ public sealed class Steps
     }
     readonly Smooth noiseMiddle = new(.5f);
 
+    /// <summary>Seconds a step as head and shoulders show it, 0 for no steps. The net is sooner and surer; slow marching with a clear beat it only half believes, and there the beat decides. Where both say about the same, the beat has it more exactly. Knees that show know more than the net, so then only the slower beat may step in.</summary>
+    float Hidden => stride.Period > 0 ? beat.Period > 0 && MathF.Abs(beat.Period / stride.Period - 1) < .3f ? beat.Period : stride.Period : beat.Period > 0 && (stride.Sure > stride.Start * .4f || beat.Clear > beat.Start * 1.35f) ? beat.Period : 0;
+    float period;
+
     /// <summary>What the upper body does, kept up all the time so that nothing has to begin anew when the feet leave the picture.</summary>
     void Upper(in Skeleton s, float t)
     {
@@ -159,12 +164,12 @@ public sealed class Steps
     void ByBeat(double time, float dt)
     {
         usual = usual <= 0 ? beat.Size : usual + (beat.Size - usual) * (1 - MathF.Exp(-dt / 25));
-        // the beat was there before it was sure: three steps, as with the legs
-        if (!byBeat) { due = double.IsNaN(lastStep) || waiting.Count > 0 ? Math.Max(time - 2 * beat.Period, stepped + beat.Period) : Math.Max(lastStep, time - 3 * beat.Period) + beat.Period; Forget(); byBeat = true; }
-        due = Math.Max(due, time - 3 * beat.Period);
-        for (; due <= time; due += beat.Period)
+        // the steps were there before it was sure: two of them
+        if (!byBeat) { due = double.IsNaN(lastStep) || waiting.Count > 0 ? Math.Max(time - period, stepped + period) : Math.Max(lastStep, time - 3 * period) + period; Forget(); byBeat = true; }
+        due = Math.Max(due, time - 3 * period);
+        for (; due <= time; due += period)
         {
-            var gap = double.IsNaN(lastStep) ? 0 : (float)(due - lastStep); lastStep = due; run++; if (gap > 0) { gaps[next] = beat.Period; next = (next + 1) % gaps.Length; kept = Math.Min(kept + 1, gaps.Length); }
+            var gap = double.IsNaN(lastStep) ? 0 : (float)(due - lastStep); lastStep = due; run++; if (gap > 0) { gaps[next] = period; next = (next + 1) % gaps.Length; kept = Math.Min(kept + 1, gaps.Length); }
             news.Enqueue(new(due, odd = !odd, due - kneeAt < .8 && raised > .3f ? raised : Unseen, gap)); Count++; stepped = due;
         }
     }
