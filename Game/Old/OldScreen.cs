@@ -40,9 +40,9 @@ public sealed class Wants
     [System.Text.Json.Serialization.JsonIgnore] public Guise Who => Guise.Of(Body); [System.Text.Json.Serialization.JsonIgnore] public string Rider => Who.Id;
 }
 
-/// <summary>The tabs of the side panel, thirteen in a row; Logout hides behind the cross beside the minimap.</summary>
-public enum Tab { Combat, Skills, Quests, Inventory, Worn, Prayer, Magic, Company, People, Rider, Logout, Settings, Emotes, Workouts }
-public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, Prices, Routes, Bounties, Map, Workout, Times, Trip, Lamp, Trainer, Loot, Options, Next, Statistics, Summary }
+/// <summary>The tabs of the side panel, fourteen in a row; Logout hides behind the cross beside the minimap.</summary>
+public enum Tab { Combat, Skills, Quests, Inventory, Worn, Prayer, Magic, Company, People, Rider, Logout, Settings, Emotes, Workouts, Music }
+public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, Prices, Routes, Bounties, Map, Workout, Times, Trip, Lamp, Trainer, Loot, Options, Next, Statistics, Summary, Try }
 
 /// <summary>
 /// The whole interface over the ride, built and working as Old School RuneScape's today, in its "Resizable, modern" shape: one row of tabs at the bottom right with
@@ -103,6 +103,7 @@ sealed partial class OldScreen
             case Bike.Press.Down or Bike.Press.UTurn: D.Step(0, 1); break;
             case Bike.Press.Ok: D.Take(); break;
             case Bike.Press.Map when Pane == Pane.Options: _all = (_all + 1) % s_all.Length; D.Forget(); break;
+            case Bike.Press.Map when Pane == Pane.Try: _tries = (Bench.With)(((int)_tries + 1) % 3); D.Forget(); break;
             case Bike.Press.Map when Pane == Pane.Next: Shut(); break;
             case Bike.Press.Map when Pane == Pane.Statistics: (_stat, _ride, _brought, _listAt) = ((_stat + 1) % s_pages.Length, null, false, 0); _known.Clear(); _stands = true; break;
             case Bike.Press.Map when OverFirst || Pane == Pane.Summary: break;
