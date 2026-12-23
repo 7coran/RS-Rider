@@ -41,10 +41,17 @@ sealed class RouteDolls(Scene scene, Dolls dolls, Ground land, Moved moved, Folk
         void Gone(int i, bool there) { if (!there && _there[i]) { _bikes[i].Hide(); folk!.Gone(1 + i); } _there[i] = there && folk != null; }
     }
 
+    /// <summary>Whoever rides right behind the rider would fill the picture and hide them from the eye, so they are left out until they come past. Those already seen stay a little longer, or they would flicker.</summary>
+    bool Hides(Rival o, Race race)
+    {
+        float behind = race.Metres - o.Metres, aside = MathF.Abs(o.Across - race.Across), more = Array.IndexOf(_on, o) >= 0 ? 0 : 0.15f;
+        // in a narrow alley there is not always room to get out of the way: nobody rides through the rider either
+        return behind > 0.9f ? aside < 0.55f + more : behind > -1.2f && aside < 0.35f + more;
+    }
     /// <summary>The others of a race: those nearest have bodies, and each keeps theirs while they are near.</summary>
     void Field(Boxes b, Play p)
     {
-        var r = p.Routes; var near = r is { Race: { } race, Now: not RouteRide.Stage.None, Track: not null } && p.Game.Fight == null && Vector3.Distance(r.Track.At(r.Metres).At, p.Riding.At) < 40 ? race.Field.Where(o => (o.Done == null || o.Metres - r.Metres > 3) && o.Metres > r.Metres - 6 && o.Metres < r.Metres + 120).OrderBy(o => MathF.Abs(o.Metres - r.Metres)).Take(Folk.Racing).ToArray() : [];
+        var r = p.Routes; var near = r is { Race: { } race, Now: not RouteRide.Stage.None, Track: not null } && p.Game.Fight == null && Vector3.Distance(r.Track.At(r.Metres).At, p.Riding.At) < 40 ? race.Field.Where(o => (o.Done == null || o.Metres - r.Metres > 3) && o.Metres > r.Metres - 6 && o.Metres < r.Metres + 120 && !Hides(o, race)).OrderBy(o => MathF.Abs(o.Metres - r.Metres)).Take(Folk.Racing).ToArray() : [];
         for (int i = 0; i < _on.Length; i++) if (_on[i] is { } o && !near.Contains(o)) { _on[i] = null; if (folk != null) { _field[i].Hide(); folk.Gone(3 + i); } }
         foreach (var o in near)
         {

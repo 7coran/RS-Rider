@@ -38,7 +38,7 @@ public sealed class Race
 {
     public const float Dt = 0.1f;
     /// <summary>Two who only came along, and then the weakest and the strongest of a field, as shares of the effort that gold asks for over the same time.</summary>
-    public const float Weakest = 0.80f, Strongest = 1.035f;
+    public const float Weakest = 0.80f, Strongest = 1.038f;
     /// <summary>A win makes the next field this much stronger, a bad day weaker; never more than so many steps.</summary>
     public const float Step1 = 0.008f; public const int MostUp = 6, MostDown = 8;
     readonly Track _track; readonly Roads _roads; readonly Mover _legs; float _left; readonly float _together;
@@ -98,10 +98,10 @@ public sealed class Race
         {
             var r = Field[i]; if (r.Done != null) continue;
             // the wheel in front, whose shadow they ride in, and who is beside them
-            float near = float.MaxValue, its = 0; int n = 0; float push = 0;
+            float near = float.MaxValue, its = 0, wheel = float.MaxValue, rolls = 0; int n = 0; float push = 0;
             void Look(float m, float x, float v, Span<float> s)
             {
-                float gap = m - r.Metres; if (gap is > 0.05f and < 14) { s[n++] = Draft.Behind(gap - 1.5f + 0.01f, x - r.Across); if (gap < near && MathF.Abs(x - r.Across) < 0.75f) (near, its) = (gap, v); }
+                float gap = m - r.Metres; if (gap is > 0.05f and < 14) { s[n++] = Draft.Behind(gap - 1.5f + 0.01f, x - r.Across); if (gap < near && MathF.Abs(x - r.Across) < 0.75f) (near, its) = (gap, v); if (gap < wheel && MathF.Abs(x - r.Across) < 0.4f) (wheel, rolls) = (gap, v); }
                 if (MathF.Abs(gap) < 1.7f && MathF.Abs(x - r.Across) < 0.8f) push += x > r.Across || x == r.Across && gap > 0 ? -1 : 1;
             }
             for (int k = Math.Max(0, i - 8); k < Math.Min(Field.Length, i + 4); k++) if (k != i && Field[k].Done == null) Look(Field[k].Metres, Field[k].Across, Field[k].Speed, shadows);
@@ -115,6 +115,8 @@ public sealed class Race
             {
                 bool round = v - its > (r.Who.Temper == Temper.Wheel ? 0.8f : 0.4f) || _track.Length - r.Metres < 200; if (!round) v = MathF.Min(v, its + (near - 1.9f) * 0.4f); else push += r.Across > (right - left) / 2 ? -1 : 1;
             }
+            // where an alley leaves no room beside it, a bike needs its own length behind the next
+            if (wheel < 1.7f && rolls > 1) v = MathF.Min(v, rolls - (1.7f - wheel) * 1.2f);
             r.Speed = MathF.Max(v, 0.8f);
             r.Across = Math.Clamp(r.Across + Math.Clamp(push * 1.1f + (push == 0 ? (r.Lane - r.Across) * 0.3f : 0), -1.4f, 1.4f) * Dt, -MathF.Min(left, 2.4f), MathF.Min(right, 2.4f));
             r.Metres += r.Speed * Dt * _legs.Roll; r.Turned += Dt * (_legs.OnFoot ? 16.5f : 8.6f + r.Who.Strength) * (r.Effort > 0.2f ? 1 : 0);

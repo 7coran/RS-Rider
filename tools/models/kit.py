@@ -163,14 +163,14 @@ class Shape:
                 if h[0] is not None: hit += 1 - (h[3] / reach) ** 0.7
                 elif ground and r[1] < -0.02 and P[i][1] / -r[1] < reach * 3: hit += 0.6
             light[q] = 1 - hit / rays
-        ao = light[back]; shade = (1 - dark) + dark * np.clip(ao, 0, 1) ** 1.2; shade = shade * (1 + wear * worn.ravel()); C = np.clip(tint[I] * shade[:, None], 0, 1)
+        ao = light[back]; shade = (1 - dark) + dark * np.clip(ao, 0, 1) ** 1.2; shade = shade * (1 + wear * worn.ravel()); C = np.clip(tint[I] * shade[:, None], 0, .995)      # a part that is white all over would lose its colours when baked
         parts = []
         for m in dict.fromkeys(mat.tolist()):
             s = np.repeat(mat == m, 3); a, nn, u, col = P[s], N[s], UV[I][s], C[s]; k = np.concatenate([np.round(a, 5), np.round(nn, 2), np.round(u, 4), np.round(col, 2)], 1); _, fi, bk = np.unique(k, axis=0, return_index=True, return_inverse=True)
-            parts.append(dict(at=a[fi], normal=nn[fi], uv=u[fi] / paint.TILE.get(m, 0.25), colour=col[fi], tris=bk.ravel().reshape(-1, 3)[:, ::-1], mat=m))
+            parts.append(dict(at=a[fi], normal=nn[fi], uv=u[fi] / paint.TILE.get(m, paint.TILE.get(m.split('#')[0], 0.25)), colour=col[fi], tris=bk.ravel().reshape(-1, 3)[:, ::-1], mat=m, of=I[s][fi]))
         return parts
     def save(self, file, name=None, **how):
         M = Model('engine'); parts = self.made(**how); seen = {}
         for p in parts:
-            m = p.pop('mat'); p['material'] = seen.setdefault(m, None) or paint.material(M, m); seen[m] = p['material']
+            m = p.pop('mat'); p.pop('of'); p['material'] = seen.setdefault(m, None) or paint.material(M, m); seen[m] = p['material']
         name = name or os.path.basename(file)[:-4]; M.place(M.mesh(parts), name=name); os.makedirs(os.path.dirname(file), exist_ok=True); M.save(file); return sum(len(p['tris']) for p in parts)

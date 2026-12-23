@@ -20,9 +20,10 @@ public static class Measure
         for (int s = 0; s < Slices; s++)
         {
             float height = Lerp(low, high, s / (Slices - 1f)), wide = 0f, front = float.MinValue, back = float.MaxValue;
-            for (int i = 0; i < at.Length; i++)
+            // smooth clothes may have no points for a hand's breadth: look further up and down then
+            for (float reach = band; wide <= 0f && reach < 0.3f; reach *= 2) for (int i = 0; i < at.Length; i++)
             {
-                if (MathF.Abs(at[i].Y - height) > band || bone[i] is not (>= Bone.Hips and <= Bone.Neck or Bone.ShoulderL or Bone.ShoulderR or Bone.UpperLegL or Bone.UpperLegR)) continue;
+                if (MathF.Abs(at[i].Y - height) > reach || bone[i] is not (>= Bone.Hips and <= Bone.Neck or Bone.ShoulderL or Bone.ShoulderR or Bone.UpperLegL or Bone.UpperLegR)) continue;
                 wide = MathF.Max(wide, MathF.Abs(at[i].X));
                 (front, back) = (MathF.Max(front, at[i].Z), MathF.Min(back, at[i].Z));
             }

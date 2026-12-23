@@ -94,7 +94,7 @@ public sealed class Beast
             m.Time = steps ? m.Time : clip == _stand ? odd : 0f;
         }
         m.Fade = MathF.Min(1f, m.Fade + dt / Blend);
-        Advance(ref m.Time, _clips[m.Now], s.Speed / size, dt * (0.94f + 0.12f * odd), dt);
+        Advance(ref m.Time, _clips[m.Now], s.Speed / size, dt * (_clips[m.Now].Loops ? 0.94f + 0.12f * odd : 1f), dt);
         if (m.Fade < 1f) Advance(ref m.TimeBefore, _clips[m.Before], s.Speed / size, dt, dt);
         var to = new FarMoves.Moment { Fade = Smooth(m.Fade) };
         (to.A, to.B, to.T) = At(_clips[m.Now], m.Time);

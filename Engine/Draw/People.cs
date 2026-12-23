@@ -41,6 +41,8 @@ sealed partial class People
 {
     /// <summary>Rows of bones kept for each person.</summary>
     public const int Bones = 64;
+    /// <summary>How many of the first may wear anything, and the shapes everybody after them has at most; before <see cref="Ready"/>. Who only ever wears one thing then costs no more than that.</summary>
+    public (int Full, int Others) Rooms = (0xffff, 0);
     int _pieces;                // objects a person: levels of the body and what is worn, and two weapons
     const int MostChanges = 128; // a frame
 
@@ -137,11 +139,11 @@ sealed partial class People
         // of what is worn there is room for the two finest steps in pieces and a few of the coarser ones as one shape each
         _pieces = Math.Max(Models.Max(m => m.Parts.Count + m.CarriedParts.Count + m.Arms.Count), Wardrobe == null ? 0 : 2 * Wardrobe.MostParts) + 1 + Math.Max(_prize.Length, _weapons.Max(w => w.Length));
         _scene.Moving = new Moving[Count];
-        (_scene.FirstBody, _scene.FirstBodyGroup, _scene.BodyObjects) = (_scene.Objects.Count, _scene.Groups.Count, _pieces);
+        (_scene.FirstBody, _scene.FirstBodyGroup, _scene.BodyObjects, _scene.FullBodies, _scene.PlainObjects) = (_scene.Objects.Count, _scene.Groups.Count, _pieces, Math.Min(Rooms.Full, 0xffff), Rooms.Others > 0 ? Math.Min(Rooms.Others, _pieces) : _pieces);
         for (int i = 0; i < Count; i++)
         {
             _scene.Groups.Add(new());
-            for (int k = 0; k < _pieces; k++) _scene.Place(new(0, 0, 0, 0, default, 0, default, default), 0, Pose.Still, (uint)_scene.Groups.Count - 1, 0, 0, (uint)(_firstBone + i * Bones));
+            for (int k = _scene.BodyRoom(i); k > 0; k--) _scene.Place(new(0, 0, 0, 0, default, 0, default, default), 0, Pose.Still, (uint)_scene.Groups.Count - 1, 0, 0, (uint)(_firstBone + i * Bones));
             _scene.Moving[i].Sphere = new(0, 0, 0, -1e9f);
         }
     }
@@ -190,9 +192,9 @@ sealed partial class People
         var p = _all[i];
         p.Changed = false;
         Sent++;
-        int first = _scene.FirstBody + i * _pieces, k = 0;
-        var objects = CollectionsMarshal.AsSpan(_scene.Objects).Slice(first, _pieces);
-        var bounds = CollectionsMarshal.AsSpan(_scene.BoundsList).Slice(first, _pieces);
+        int first = _scene.BodyAt(i), room = _scene.BodyRoom(i), k = 0;
+        var objects = CollectionsMarshal.AsSpan(_scene.Objects).Slice(first, room);
+        var bounds = CollectionsMarshal.AsSpan(_scene.BoundsList).Slice(first, room);
         uint bones = (uint)(_firstBone + i * Bones);
         if (p.Shows?.Look is { } look) foreach (var (shape, material, levels) in Seen(look, p.From)) Put(objects, bounds, shape, material, levels, bones);
         else foreach (var (shape, material, levels) in p.Model!.Parts) Put(objects, bounds, shape, material, levels, bones);
@@ -210,14 +212,14 @@ sealed partial class People
                 if ((p.Model.InHand & (from == 0 ? ~0u : from) & ~to) is not 0 and var seen) Put(objects, bounds, levels[l].shape, levels[l].material, seen, bones, (uint)p.Model.Made.Find(side == 0 ? "Held.L" : "Held.R"));
             }
         }
-        for (; k < _pieces; k++) bounds[k].Levels = 0;
+        for (; k < room; k++) bounds[k].Levels = 0;
         _scene.Groups[_scene.FirstBodyGroup + i] = p.Model.Detail with { Size = Tall(p) };
         return true;
 
         // a weapon knows only bone 0: its row is where the fist's bone is
         void Put(Span<Placed> objects, Span<Bounds> bounds, Shape s, uint material, uint levels, uint bones, uint bone = 0)
         {
-            if (k == _pieces) return;
+            if (k == room) return;
             if (p.Paint != Scene.None) material = p.Paint;
             ref var o = ref objects[k];
             (o.Clusters, o.ClusterCount, o.Triangles, o.TriangleCount, o.Material, o.Bones) = (s.Clusters, s.ClusterCount, s.Triangles, s.TriangleCount, material, bones + bone);

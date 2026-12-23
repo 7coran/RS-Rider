@@ -89,7 +89,7 @@ static class Checks
         {
             int tier = Tiers.For(f.Level); while (tier > 0 && Tiers.Seals(tier) > f.Needs) tier--;
             var equal = Enum.GetValues<Style>().Select(s => Try(f, f.Level, tier, s, usual, 24, 0, false, g).Won).Min(); float early = 0;
-            if (f.Seal > 1) foreach (var s in Enum.GetValues<Style>()) early = MathF.Max(early, Try(f, Math.Max(1, Tiers.All[Math.Max(0, tier - 1)].Level), Math.Max(0, tier - 1), s, usual, 24, 99, true, g).Won);
+            if (f.Seal > 1) foreach (var s in Enum.GetValues<Style>()) early = MathF.Max(early, Try(f, Math.Max(1, Tiers.All[Math.Max(0, tier - 1)].Level), Math.Max(0, tier - 1), s, usual, 120, 99, true, g).Won);
             Is(equal >= 0.45f && early <= 0.05f, $"{f.Name} on {g.Name}: an equal wins {equal:P0}, somebody a tier short {early:P0}");
         }
         foreach (var f in Foes.List.Where(f => Foes.HasBetter(f.Id)))

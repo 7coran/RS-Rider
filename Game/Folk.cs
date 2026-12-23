@@ -23,9 +23,16 @@ sealed class Folk
         ["skeleton"] = ("rs_skeleton", 1, true), ["barbarian"] = ("rs_barbarian", 1, true), ["gate2"] = ("rs_sir_prysin", 1.3f, true), ["bear"] = ("rs_grizzly_bear", 1, false), ["unicorn"] = ("rs_unicorn", 1, false), ["zombie"] = ("rs_zombie", 1, true),
         ["gate3"] = ("rs_gunthor_the_brave", 1.35f, true), ["ghost"] = ("rs_ghost", 1, false), ["black_knight"] = ("rs_black_knight", 1, true), ["gate4"] = ("rs_curator_haig_halen", 1.4f, true), ["black_unicorn"] = ("rs_black_unicorn", 1, false), ["hill_giant"] = ("rs_hill_giant", 1, true),
         ["gate5"] = ("rs_katrine", 1.5f, true), ["dark_mage"] = ("rs_mage_of_zamorak", 1.05f, true), ["champion"] = ("rs_skeleton_002", 1.2f, true), ["gate6"] = ("rs_grizzly_bear", 1.8f, false), ["foreman"] = ("rs_hill_giant", 1.15f, true), ["gate7"] = ("rs_shilop", 1.6f, true), ["gate8"] = ("rs_ghost", 2.6f, false),
+        // our own (Content/models): how they move is in Bosses for those on two legs, in their clips for the others
+        ["lesser_demon"] = ("rs_hill_giant", 0.9f, true), ["greater_demon"] = ("rs_hill_giant", 1.05f, true), ["moss_giant"] = ("rs_hill_giant", 1.1f, true), ["ice_giant"] = ("rs_hill_giant", 1.1f, true), ["ankou"] = ("rs_skeleton", 1.1f, true),
+        ["hellhound"] = ("hellhound", 1.15f, false), ["green_dragon"] = ("green_dragon", 1.15f, false), ["black_dragon"] = ("black_dragon", 1.3f, false),
         // the level has no prey of its own yet: a dog in every size
         ["prey0"] = ("rs_stray_dog", 0.5f, false), ["prey1"] = ("rs_stray_dog", 0.7f, false), ["prey2"] = ("rs_stray_dog", 0.8f, false), ["prey3"] = ("rs_giant_rat", 0.7f, false), ["prey4"] = ("rs_giant_rat", 1.1f, false), ["prey5"] = ("rs_giant_rat_001", 1.4f, false), ["prey6"] = ("rs_giant_rat_001", 1.7f, false), ["prey7"] = ("rs_stray_dog", 1.6f, false),
     };
+    static readonly string s_ours = Path.Combine(AppContext.BaseDirectory, "Content", "models");
+    static bool Ours(string model) => File.Exists(Path.Combine(s_ours, "creatures", model + ".pack"));
+    /// <summary>Whether a foe has a way of winding up for all the seconds a blow is called ahead: such a one turns to the rider for it.</summary>
+    public static bool Winds(string id) => Bosses.Tall(id) > 0 || s_foes.TryGetValue(id, out var f) && Ours(f.Model);
     /// <summary>How the quests call somebody, where the level has another name for them.</summary>
     static readonly Dictionary<string, string> s_names = new()
     {
@@ -61,12 +68,14 @@ sealed class Folk
             _all[i] = new() { Who = d.GetProperty("who").GetString()!, Model = model, At = v, Home = v, Yaw = p.GetProperty("yaw").GetSingle(), Faces = p.GetProperty("yaw").GetSingle(), Size = size, Tall = _models[i].Beast!.Middle * 2 * size, Number = Moving + i };
         }
         _dresser = new(_people, scene); bool own = Dresser.Has(rider);
-        if (own) foreach (string body in s_bodies.Where(Dresser.Has)) _puppets[body] = new(_dresser.Wearing(body, s_plain));
-        foreach (string model in s_foes.Values.Select(f => f.Model).Append(own ? "rs_man" : rider).Distinct())
-            if ((_beasts[model] = _people.Animal(packs, "creatures/" + model)).Beast!.Find("walk") < 0) Puppet(model);
-        if (!own) Puppet(rider); else _dresser.Room(80);
+        if (own) foreach (string body in s_bodies.Where(Dresser.Has)) { _puppets[body] = new(_dresser.Wearing(body, Outfit.Plain.Pieces())); _mine[body] = new(_puppets[body].Model); foreach (string piece in Outfit.All) _dresser.Ready(body, piece); }
+        foreach (string model in s_foes.Values.Select(f => f.Model).Where(m => m.StartsWith("rs_") || Ours(m)).Append(own ? "rs_man" : rider).Distinct())
+            if ((_beasts[model] = _people.Animal(Ours(model) ? s_ours : packs, "creatures/" + model)).Beast!.Find("walk") < 0) Puppet(model);
+        if (own) _bosses = new(_dresser);
+        if (!own) Puppet(rider); else _dresser.Room();
         foreach (string m in Racer.All.Select(r => r.Model).Distinct()) if (!_puppets.ContainsKey(m)) { if (File.Exists(Path.Combine(packs, "creatures", m + ".pack"))) Puppet(m); else _puppets[m] = Puppet(rider); }
-        _people.Ready(scene.Material(Scene.Plain, Scene.Srgb(0.12f, 0.12f, 0.13f), Scene.None, Scene.None, 0.3f, Scene.None));
+        _people.Rooms = (Moving, _models.Length == 0 ? 1 : _models.Max(m => m.Parts.Count + m.CarriedParts.Count + m.Arms.Count));
+        _people.Ready(scene.Material(Scene.Plain, Scene.Srgb(0.12f, 0.12f, 0.13f), Scene.None, Scene.None, 0.3f, Scene.None)); _bosses?.Bikes(scene);
         for (int i = 0; i < _all.Length; i++) { var a = _all[i]; _people.Dress(a.Number, _models[i], a.Size); a.At.Y = MathF.Abs(ground.Height(a.At.X, a.At.Z) - a.At.Y) < 0.6f ? ground.Height(a.At.X, a.At.Z) : a.At.Y; }
         // the rider, and two who only ride along: their own best time and the pace asked for
         for (int i = 0; i < Players; i++) _people.Dress(i, Puppet(rider).Model);
@@ -76,11 +85,15 @@ sealed class Folk
     }
 
     static readonly string[] s_bodies = ["rider_m", "rider_f"];
-    /// <summary>What a rider has on who owns nothing yet.</summary>
-    static readonly (string, int)[] s_plain = [("hair", 0), ("top", 0), ("legs", 0), ("hands", 0), ("shoes", 0)];
-    readonly Dresser _dresser;
+    readonly Dresser _dresser; readonly Bosses? _bosses;
+    /// <summary>The fight as it stands, for whoever in it moves by it.</summary>
+    public Bosses.Moment? Fights;
     Puppet Puppet(string model) => _puppets.TryGetValue(model, out var p) ? p : _puppets[model] = new(_people, _packs, "creatures/" + model);
-    public Puppet Body => _puppets[Rider];
+    /// <summary>The rider's own body, apart from everybody else's: what they wear changes while playing.</summary>
+    readonly Dictionary<string, Puppet> _mine = []; Outfit _worn = Outfit.Plain; string? _wornBy;
+    public Puppet Body => _mine.TryGetValue(Rider, out var own) ? own : _puppets[Rider];
+    /// <summary>The rider in these clothes from now on. Costs nothing while they stay the same.</summary>
+    public void Wears(in Outfit what) { if ((what == _worn && _wornBy == Rider) || !_mine.TryGetValue(Rider, out var own)) return; (_worn, _wornBy) = (what, Rider); own.Wear(_dresser.Wearing(Rider, what.Pieces())); }
 
     /// <summary>Whoever a spot is about: the nearest of that name, or nobody.</summary>
     public Person? Of(Spot spot)
@@ -92,7 +105,7 @@ sealed class Folk
         return _of[spot] = best != null && Vector3.Distance(best.At, spot.At) < 45 ? best : null;
     }
 
-    public void Begin() { for (int i = 0; i < Moving; i++) _slots[i].Used = false; }
+    public void Begin() { for (int i = 0; i < Moving; i++) _slots[i].Used = false; _bosses?.Begin(); }
 
     /// <summary>Who comes by and how fast: the feet, and the way with its metres a second.</summary>
     public (Vector3 At, Vector3 Way) Passes;
@@ -166,9 +179,9 @@ sealed class Folk
     public bool Foe(string id, int key, Vector3 at, float yaw, float speed, float strike, bool hurt, float time, float fallen = -1)
     {
         if (!s_foes.TryGetValue(id, out var f)) return false;
-        string name = id + key; int i = Array.FindIndex(_slots, Players, s => s.Key == name);
-        if (i < 0) i = Array.FindIndex(_slots, Players, s => !s.Used && s.Key == null);
-        if (i < 0) return false;
+        if (_bosses?.Has(id) != true && !_beasts.ContainsKey(f.Model)) return false;
+        if (_bosses?.Has(id) == true) return Boss(id, key, at, yaw, speed, hurt, time, fallen);
+        string name = id + key; int i = Slot(name); if (i < 0) return false;
         ref var act = ref _slots[i]; float degrees = yaw * 180 / MathF.PI;
         if (act.Key == null) act = new() { Key = name, Doing = -1, Yaw = degrees };
         act.Used = true; act.Yaw += MathF.IEEERemainder(degrees - act.Yaw, 360) * MathF.Min(1, _dt * 9);
@@ -191,6 +204,15 @@ sealed class Folk
         }
         act.Left -= _dt;
         void Do(ref Act a, string clip, string other) { int c = beast.Find(clip); if (c < 0) c = beast.Find(other); if (c >= 0) (a.Doing, a.Left) = (c, beast.Seconds(c)); }
+        if (beast.Find("windup") is >= 0 and var winds && key == 0 && Fights is { } m)
+        {
+            // its clip strikes four seconds in, which is how far ahead a blow is called; between two it snaps at whoever is there
+            if (m.Until <= Rules.Fight.Warned && !act.Struck) { act.Struck = true; (act.Doing, act.Left) = (winds, beast.Seconds(winds) - (Rules.Fight.Warned - m.Until)); }
+            else if (m.Until > Rules.Fight.Warned + 1) { act.Struck = false; if (act.Left <= -3.5f && m.Until > Rules.Fight.Warned + 2.5f) Do(ref act, ((int)time & 1) == 0 ? "attack" : "attack_2", "attack"); }
+            if (hurt && !act.Hurt && act.Left <= 0) Do(ref act, "hit", "parry"); act.Hurt = hurt; if (act.Left <= 0) act.Doing = -1;
+            _people.ShowAnimal(i, new() { At = at, Yaw = act.Yaw, Speed = act.Left > 0 ? 0 : speed, Doing = act.Doing });
+            return true;
+        }
         // the blow of the clip lands past its middle: long ones start late in their own time, so that the warning and the arm agree
         if (strike > 0.35f && !act.Struck) { act.Struck = true; Do(ref act, ((int)(time / 7) & 1) == 0 ? "attack" : "attack_2", "attack"); act.Left = MathF.Min(act.Left, 1.5f); }
         else if (hurt && !act.Hurt && act.Left <= 0) Do(ref act, "hit", "parry");
@@ -200,7 +222,24 @@ sealed class Folk
         _people.ShowAnimal(i, new() { At = at, Yaw = act.Yaw, Speed = act.Left > 0 ? 0 : speed, Doing = act.Doing });
         return true;
     }
-    public static float Tall(string id) => s_foes.TryGetValue(id, out var f) ? f.Size * (f.Model.Contains("rat") || f.Model.Contains("imp") ? 0.75f : f.Model.Contains("giant") ? 2.6f : f.Model.Contains("bear") ? 1.45f : 1.75f) : 1.7f;
+    int Slot(string name) { int i = Array.FindIndex(_slots, Players, s => s.Key == name); return i >= 0 ? i : Array.FindIndex(_slots, Players, s => !s.Used && s.Key == null); }
+    float _heading; 
+    bool Boss(string id, int key, Vector3 at, float yaw, float speed, bool hurt, float time, float fallen)
+    {
+        // in a fight the way they go is the rider's; whoever only stands about faces where they go
+        var m = fallen < 0 && key == 0 && Fights is { } f ? f with { Hurt = hurt } : Bosses.Moment.Peace; if (fallen < 0) _heading = Fights != null && key == 0 ? Heading : yaw; float heading = _heading;
+        int first = Slot(id + key + "." + 0); if (first < 0) return false; ref var act = ref _slots[first]; float degrees = yaw * 180 / MathF.PI; if (act.Key == null) act.Yaw = degrees; act.Yaw += MathF.IEEERemainder(degrees - act.Yaw, 360) * MathF.Min(1, _dt * 7);
+        float faces = Bosses.Rides(id) ? heading * 180 / MathF.PI : act.Yaw; var way = new Vector3(MathF.Sin(heading), 0, MathF.Cos(heading)); float slope = Bosses.Rides(id) ? MathF.Atan(Math.Clamp((_ground.Height(at.X + way.X * 0.6f, at.Z + way.Z * 0.6f) - _ground.Height(at.X - way.X * 0.5f, at.Z - way.Z * 0.5f)) / 1.1f, -0.4f, 0.4f)) : 0;
+        if (fallen > 4) at.Y -= (fallen - 4) * 0.6f;
+        _bosses!.Put(id, at, faces * MathF.PI / 180, heading, speed, slope, m, fallen, time, _dt, (body, who, rows) =>
+        {
+            int i = Slot(id + key + "." + body); if (i < 0) return; _slots[i].Key = id + key + "." + body; _slots[i].Used = true; _people.Dress(i, who.Model); _people.Show(i, rows, at, faces);
+        });
+        return fallen < 6;
+    }
+    /// <summary>Radians the rider goes, and with them whoever they fight.</summary>
+    public float Heading;
+    public static float Tall(string id) => Bosses.Tall(id) is > 0 and var tall && Dresser.Has(id == "gate7" ? "gate7a" : id) ? tall : s_foes.TryGetValue(id, out var f) ? f.Size * (f.Model.Contains("rat") || f.Model.Contains("imp") ? 0.75f : f.Model.Contains("giant") ? 2.6f : f.Model.Contains("dragon") ? 2.2f : f.Model.Contains("hound") ? 1.25f : f.Model.Contains("bear") ? 1.45f : 1.75f) : 1.7f;
 
     /// <summary>Ends the frame: whoever stands near the eye is drawn.</summary>
     public void End(Vector3 eye, float dt, bool all = false)

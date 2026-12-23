@@ -42,7 +42,8 @@ public sealed class Fight
     public readonly Style Style;
     public float FoeHealth, Health, MaxHealth;
     /// <summary>The spell or draw being built up, 0 to 1; melee has none.</summary>
-    public float Charge;
+    public float Charge; /// <summary>The same as a share of one shot: 0 when the last one left, 1 when the next leaves.</summary>
+    public float Drawn => Style == Style.Melee ? 0 : MathF.Min(1, Charge / (_hit * 3));
     /// <summary>Filled by blows met well, spent in one great hit.</summary>
     public float Spirit;
     public double Time;

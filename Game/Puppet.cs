@@ -103,12 +103,15 @@ sealed class Puppet
     public struct Pose
     {
         public Vector3 Hips; /// <summary>Radians forward.</summary>
-        public float Bow, Back, Nod; public float Turn, Roll;
+        public float Bow, Back, Nod; public float Turn, Roll; /// <summary>The shoulders against the hips: positive takes the side where x grows back.</summary>
+        public float Twist;
         public Vector3 HandL, HandR, FootL, FootR; public float ToeL, ToeR;
         /// <summary>Which way elbows point.</summary>
         public Vector3 Elbow;
         /// <summary>Fists follow the forearm, or hang down over a bar.</summary>
         public float Grip;
+        /// <summary>Which way what is held in a hand points, thumb upwards; nothing: the hand follows the arm.</summary>
+        public Vector3 AimL, AimR;
         /// <summary>Whether toes bend, as on the ground; in the shoes on a pedal they don't.</summary>
         public bool Flat;
     }
@@ -130,7 +133,7 @@ sealed class Puppet
     public ReadOnlySpan<Rows> Set(in Pose p)
     {
         var all = Quaternion.CreateFromAxisAngle(Vector3.UnitY, p.Turn) * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, p.Roll);
-        Quaternion hips = all * Quaternion.CreateFromAxisAngle(Vector3.UnitX, p.Bow), chest = all * Quaternion.CreateFromAxisAngle(Vector3.UnitX, p.Bow + p.Back), head = all * Quaternion.CreateFromAxisAngle(Vector3.UnitX, p.Bow + p.Back + p.Nod);
+        Quaternion hips = all * Quaternion.CreateFromAxisAngle(Vector3.UnitX, p.Bow), twist = Quaternion.CreateFromAxisAngle(Vector3.UnitY, p.Twist), chest = all * twist * Quaternion.CreateFromAxisAngle(Vector3.UnitX, p.Bow + p.Back), head = all * Quaternion.CreateFromAxisAngle(Vector3.UnitY, p.Twist * 0.15f) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, p.Bow + p.Back + p.Nod);
         var above = _waist + new Vector3(0, 0.08f * Tall, 0); Vector3 spine = p.Hips + Vector3.Transform(above - _waist, hips); Quaternion half = default, nape = default; Vector3 low = default;
         if (_bones != null)
         {
@@ -147,7 +150,7 @@ sealed class Puppet
             var shoulder = spine + Vector3.Transform(A(0) - above, chest); var out_ = p.Elbow; out_.X *= s == 0 ? 1 : -1;
             var elbow = Bend(shoulder, s == 0 ? p.HandL : p.HandR, Vector3.Distance(A(0), A(1)), Vector3.Distance(A(1), A(2)), Vector3.Transform(out_, all), out var wrist);
             var arm = Between(Vector3.Transform(A(1) - A(0), chest), elbow - shoulder) * chest; var fore = Between(Vector3.Transform(A(2) - A(1), arm), wrist - elbow) * arm;
-            _limb[a] = (arm, A(0), shoulder); _limb[a + 1] = (fore, A(1), elbow); _limb[a + 2] = (Quaternion.CreateFromAxisAngle(Vector3.Transform(Vector3.UnitX, all), p.Grip) * fore, A(2), wrist);
+            _limb[a] = (arm, A(0), shoulder); _limb[a + 1] = (fore, A(1), elbow); var aim = s == 0 ? p.AimL : p.AimR; _limb[a + 2] = (aim != default ? Held(s, Vector3.Transform(aim, all), wrist - elbow) : Quaternion.CreateFromAxisAngle(Vector3.Transform(Vector3.UnitX, all), p.Grip) * fore, A(2), wrist);
             var hip = p.Hips + Vector3.Transform(L(0) - _waist, hips);
             var knee = Bend(hip, s == 0 ? p.FootL : p.FootR, Vector3.Distance(L(0), L(1)), Vector3.Distance(L(1), L(2)), Vector3.Transform(new((s == 0 ? 1 : -1) * 0.08f, 0, 1), all), out var ankle);
             var thigh = Between(Vector3.Transform(L(1) - L(0), all), knee - hip) * all; var shin = Between(Vector3.Transform(L(2) - L(1), all), ankle - knee) * all;
@@ -169,6 +172,59 @@ sealed class Puppet
             _rows[b] = new() { X = new(x.X, y.X, z.X, at.X), Y = new(x.Y, y.Y, z.Y, at.Y), Z = new(x.Z, y.Z, z.Z, at.Z) };
         }
         return _rows;
+    }
+
+    /// <summary>How a fist has to turn for what it holds to point somewhere, with the knuckles as near to the forearm's way as that lets them. At rest a handle runs towards the thumb and the knuckles look along the arm (tools/models/gear.py, grip).</summary>
+    static Quaternion Held(int side, Vector3 aim, Vector3 fore)
+    {
+        float x = side == 0 ? 1 : -1; Vector3 thumb = Vector3.Normalize(new(-0.38f * x, 0.42f, 0.82f)), ahead = new(0.435f * x, -0.5f, 0.75f);
+        aim = Vector3.Normalize(aim); fore = Vector3.Normalize(fore);
+        // a wrist gives only so much: what points along the arm is held back
+        float along = Vector3.Dot(aim, fore); if (MathF.Abs(along) > 0.82f) { var off = aim - fore * along; if (off.LengthSquared() < 1e-4f) off = Vector3.UnitY - fore * fore.Y; aim = Vector3.Normalize(fore * MathF.Sign(along) * 0.82f + Vector3.Normalize(off) * 0.57f); }
+        return Quaternion.Normalize(Frame(aim, fore) * Quaternion.Conjugate(Frame(thumb, ahead)));
+        static Quaternion Frame(Vector3 y, Vector3 z) { z = Vector3.Normalize(z - y * Vector3.Dot(z, y)); var x = Vector3.Cross(y, z); return Quaternion.CreateFromRotationMatrix(new(x.X, x.Y, x.Z, 0, y.X, y.Y, y.Z, 0, z.X, z.Y, z.Z, 0, 0, 0, 0, 1)); }
+    }
+
+    /// <summary>Where an arrow comes onto the string, as a share of a shot.</summary>
+    public const float Nocked = 0.30f;
+    readonly record struct Key(float T, Vector3 Hand, Vector3 Aim, float Twist, float Back);
+    // hands from the shoulder at rest, in heights of the body: x away from the middle, y up, z ahead
+    static readonly Key[] s_down = [new(0, new(0.05f, -0.15f, 0.20f), new(-0.15f, 0.9f, 0.35f), 0.05f, 0), new(0.24f, new(0.09f, 0.13f, -0.03f), new(0.25f, 0.6f, -0.75f), 0.42f, -0.12f), new(0.37f, new(0.03f, 0.07f, 0.27f), new(0.25f, 0.5f, 0.85f), 0, 0.06f), new(0.47f, new(-0.16f, -0.15f, 0.23f), new(-0.75f, -0.1f, 0.65f), -0.42f, 0.16f), new(0.62f, new(-0.20f, -0.19f, 0.17f), new(-0.9f, -0.3f, 0.2f), -0.46f, 0.14f), new(1, new(-0.16f, -0.02f, 0.18f), new(-0.7f, 0.65f, 0.2f), -0.25f, 0.02f)];
+    static readonly Key[] s_across = [new(0, new(-0.16f, -0.02f, 0.18f), new(-0.7f, 0.65f, 0.2f), -0.25f, 0.02f), new(0.24f, new(-0.20f, 0.05f, 0.14f), new(-0.8f, 0.5f, -0.25f), -0.50f, 0), new(0.37f, new(0, 0.01f, 0.28f), new(-0.1f, 0.3f, 0.95f), 0, 0.06f), new(0.47f, new(0.15f, -0.03f, 0.21f), new(0.9f, 0.1f, 0.4f), 0.36f, 0.04f), new(0.62f, new(0.20f, -0.05f, 0.11f), new(0.9f, 0, -0.35f), 0.42f, 0), new(1, new(0.05f, -0.15f, 0.20f), new(-0.15f, 0.9f, 0.35f), 0.05f, 0)];
+    static readonly Key[] s_cast = [new(0, new(0, 0.03f, 0.27f), new(0, 0.55f, 0.85f), -0.35f, 0.12f), new(0.10f, new(0, 0.02f, 0.27f), new(0, 0.6f, 0.8f), -0.33f, 0.12f), new(0.32f, new(0.06f, -0.12f, 0.19f), new(0.05f, 1, 0.1f), 0, 0), new(0.75f, new(0.08f, 0.05f, 0.13f), new(0.10f, 1, -0.05f), 0.18f, -0.06f), new(1, new(0.09f, 0.12f, 0.06f), new(0.15f, 0.9f, -0.35f), 0.35f, -0.12f)];
+
+    /// <summary>A rider who fights: the same legs, with the arms and the back at something else.</summary>
+    /// <param name="t">0 to 1: how far the stroke or the shot is.</param>
+    /// <param name="up">0 to 1: how much of it is shown, while a weapon comes into the hand.</param>
+    /// <param name="holds">Whether the other hand has a bar to hold on to.</param>
+    public Pose Fights(Pose p, Rules.Style style, float t, bool back, float up, bool holds, float time)
+    {
+        if (up <= 0) return p; float all = Ease(up);
+        // out of the low crouch, to have room for the arms
+        if (holds) { p.Back -= (style == Rules.Style.Ranged ? 0.42f : 0.20f) * all; p.Bow -= (style == Rules.Style.Ranged ? 0.26f : 0.10f) * all; p.Nod *= 1 - 0.45f * all; }
+        if (style == Rules.Style.Ranged) { p.Twist = 0.95f * all; Vector3 l = Shoulder(p, 0), r = Shoulder(p, 1); return Draws(p, l, r, t, all); }
+        var keys = style == Rules.Style.Magic ? s_cast : back ? s_across : s_down; int k = 0; while (k < keys.Length - 2 && t > keys[k + 1].T) k++;
+        float f = Ease((t - keys[k].T) / (keys[k + 1].T - keys[k].T)); Key a = keys[k], b = keys[k + 1]; Vector3 hand = Vector3.Lerp(a.Hand, b.Hand, f), aim = Vector3.Normalize(Vector3.Lerp(a.Aim, b.Aim, f));
+        if (style == Rules.Style.Magic) { float stir = Math.Clamp((t - 0.3f) * 4, 0, 1); aim += new Vector3(MathF.Sin(time * 7), 0, MathF.Cos(time * 7)) * 0.10f * stir; }
+        // targets are measured from where the shoulder is without the turn of this blow, or every turn would count twice
+        var shoulder = Shoulder(p, 0); p.Twist = float.Lerp(a.Twist, b.Twist, f) * all; p.Back += float.Lerp(a.Back, b.Back, f) * all;
+        p.HandL = Vector3.Lerp(p.HandL, shoulder + hand * Tall, all); p.AimL = aim; p.Elbow = Vector3.Lerp(p.Elbow, new(0.8f, -0.6f, -0.35f), all);
+        if (!holds) p.HandR = Vector3.Lerp(p.HandR, Shoulder(p, 1) + new Vector3(style == Rules.Style.Magic ? -0.05f : -0.03f, style == Rules.Style.Magic ? -0.06f : -0.15f, 0.19f) * Tall, all);
+        return p;
+    }
+    public Vector3 Waist => _waist; public Vector3 Joint(int bone) => _bones!.Joints[bone];
+    public Vector3 Moves(in Rows r, Vector3 v) { var w = new Vector4(v, 1); return new(Vector4.Dot(r.X, w), Vector4.Dot(r.Y, w), Vector4.Dot(r.Z, w)); }
+    /// <summary>Where the shoulders are in a pose.</summary>
+    public (Vector3 L, Vector3 R) Shoulders(in Pose p) { Set(p); return (_limb[(int)Limb.ArmL].To, _limb[(int)Limb.ArmR].To); }
+    Vector3 Shoulder(in Pose p, int side) { Set(p); return _limb[(int)(side == 0 ? Limb.ArmL : Limb.ArmR)].To; }
+    Pose Draws(Pose p, Vector3 draws, Vector3 bows, float t, float all)
+    {
+        // the string's hand: from the last shot past the ear, to the quiver, onto the string, and back to the cheek
+        float lift = Ease(t / 0.35f); var grip = new Vector3(bows.X * 0.5f, bows.Y + (-0.06f + 0.075f * lift) * Tall, bows.Z + 0.262f * Tall); Vector3 cheek = new(grip.X + 0.012f, grip.Y + 0.008f, draws.Z + 0.11f * Tall), rest = grip - new Vector3(-0.01f, 0, 0.115f), quiver = draws + new Vector3(-0.02f, 0.10f, -0.05f) * Tall;
+        var past = cheek + new Vector3(0.05f, -0.01f, -0.06f) * Tall; float a = Ease(t / 0.16f), b = Ease((t - 0.16f) / (Nocked - 0.17f)), c = Ease((t - Nocked - 0.03f) / 0.42f);
+        var hand = t < 0.16f ? Vector3.Lerp(past, quiver, a) : t < Nocked ? Vector3.Lerp(quiver, rest, b) : Vector3.Lerp(rest, cheek, c);
+        p.HandL = Vector3.Lerp(p.HandL, hand, all); p.HandR = Vector3.Lerp(p.HandR, grip, all); p.AimR = new(0.16f, 1, 0.02f); p.AimL = t > Nocked ? new(0.1f, 1, 0) : default; p.Elbow = Vector3.Lerp(p.Elbow, new(0.9f, 0.12f, -0.5f), all);
+        return p;
     }
 
     /// <summary>Standing as it was made, but for a sway.</summary>

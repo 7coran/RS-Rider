@@ -93,6 +93,11 @@ sealed partial class Scene
     public readonly HashSet<int> NoRays = [];
     /// <summary>Bodies the card stands up by itself from <see cref="Moving"/>: their first object and group, and how many objects each has.</summary>
     public int FirstBody, FirstBodyGroup, BodyObjects;
+    /// <summary>The first so many bodies have <see cref="BodyObjects"/> each, because they change clothes; everybody after them only <see cref="PlainObjects"/>.</summary>
+    public int FullBodies, PlainObjects;
+    public int BodyRoom(int who) => who < FullBodies ? BodyObjects : PlainObjects;
+    /// <summary>The first object of a body; that of nobody, one after the last, is where they all end.</summary>
+    public int BodyAt(int who) => FirstBody + Math.Min(who, FullBodies) * BodyObjects + Math.Max(who - FullBodies, 0) * PlainObjects;
     /// <summary>Which big kinds of surface it has, for the programs that colour pixels: 16 the style street, 32 finished buildings, 64 things from the bake,
     /// 128 the player's own hands, 256 the nave's stone, 512 pieces with carved maps, times 4096 which style the street has, times 65536 which look is on trial. A level loaded round the camera may bring any, and people change clothes.</summary>
     public uint Surfaces
