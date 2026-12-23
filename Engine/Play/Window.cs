@@ -130,7 +130,7 @@ sealed unsafe class Window : IShow, IDisposable
         foreach (var s in _shown) _g.Vk.DestroySemaphore(_g.Device, s, null);
         _shown = _images.Select(_ => Signal()).ToArray();
         Nvidia.Window(_size.Width, _size.Height, format.Format, n);
-        Console.WriteLine($"Window {_size.Width} by {_size.Height}, {mode}");
+        Core.Log.Say($"Window {_size.Width} by {_size.Height}, {mode}");
     }
 
     public void Send(CommandBuffer c, Image picture, Fence fence, int slot)

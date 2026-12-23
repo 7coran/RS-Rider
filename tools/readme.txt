@@ -15,4 +15,12 @@ With the mouse: as in Old School RuneScape. Left does the first thing, right sho
 
 Every ride on the trainer becomes a file in %LOCALAPPDATA%\RS Rider\Rides, ready for Strava. Workouts are behind the stopwatch, F12.
 
-Your rider is kept in %LOCALAPPDATA%\RS Rider. If something goes wrong, tell Claude what you saw.
+The first start looks for a few seconds at how fast your graphics card is. A slow one draws fewer pixels: the game closes and opens once by itself for that.
+If it is still slow: a smaller screen resolution in Windows helps most, then a newer graphics driver.
+It needs Windows 10 or 11, a graphics card from about 2016 or newer with its newest driver, and about 4 GB of free memory.
+
+If something goes wrong: "Save a report", at the bottom left of the first page or in the settings (the wrench, F10), puts one file on your desktop.
+  Send it back with a word on what you saw. It holds what the game did, what your trainer said and what computer this is, not your name.
+  After a crash the file is there by itself.
+
+Your rider is kept in %LOCALAPPDATA%\RS Rider.

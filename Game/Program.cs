@@ -23,7 +23,7 @@ return args.FirstOrDefault() switch
     "things" => Shelf.Show(args),
     "film-bike" => FilmBike.Run(args),
     "look" => Rider.Bike.Radios.Look(Console.Out),
-    null or "ride" => Rides.Window(args),
+    null or "ride" => Report.Safely(args, Rides.Window),
     _ => Unknown(args[0]),
 };
 static int Unknown(string what) { Console.WriteLine($"There is no \"{what}\". ride | film OUT [-moments 5,60] | try [-minutes 30] | routes [part of an id]"); return 1; }

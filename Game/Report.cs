@@ -1,0 +1,100 @@
+using System.Globalization;
+using System.IO.Compression;
+using System.Text.Json;
+using Rider.Bike;
+using Sapien.Core;
+using Sapien.Engine;
+using SDL;
+
+namespace Rider.Game;
+
+/// <summary>
+/// What a game on a computer nobody of us has seen needs: a log, a plain word in a window of its own when it can't go on, and one file on the desktop with everything
+/// somebody would ask for. The names of the person and of their folders never go into that file.
+/// </summary>
+public static class Report
+{
+    public static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RS Rider");
+    static string Logs => Path.Combine(Home, "Log");
+    /// <summary>Whatever has to happen even when the game falls over: the trainer goes light.</summary>
+    static Action? s_last;
+
+    /// <summary>The game itself, with somebody to catch it.</summary>
+    public static int Safely(string[] args, Func<string[], int> game)
+    {
+        // an unseen program has no console, and Windows would open one for it
+        CrashNote.Watch(Logs, true, args); CrashNote.About = About;
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => { Last(); if (e.ExceptionObject is Exception fault) Say(fault); };
+        try { return game(args); }
+        catch (CardUnfit e) { Log.Fail(e.Message); Last(); Tell(e.Message); return 1; }
+        // a lost card starts the game again by itself (CrashNote), which only an uncaught fault does
+        catch (Exception e) when (!CrashNote.Lost(e) || Start.Option(args, "-after-loss") == "3") { Last(); CrashNote.Keep(e); Say(e); return 1; }
+    }
+    public static void AtTheLast(Action does) => s_last = does;
+    static void Last() { try { Interlocked.Exchange(ref s_last, null)?.Invoke(); } catch (Exception e) { Log.Warn("Not everything was put away: " + e.Message); } }
+
+    static void Say(Exception e)
+    {
+        string? file = Save(null);
+        Tell((CrashNote.Lost(e) ? "The graphics card's driver gave up, several times in a row. A newer driver often helps." : "RS Rider fell over: " + Plain(e.Message)) + "\n\nYour rider was saved less than a minute ago." + (file != null ? $"\n\nA report lies on your desktop: {Path.GetFileName(file)}. Please send it to whoever gave you the game." : ""));
+    }
+
+    /// <summary>For tests: where the words go instead of a window.</summary>
+    public static Action<string>? Instead;
+    static unsafe void Tell(string text) { if (Instead != null) Instead(text); else if (!SDL3.SDL_ShowSimpleMessageBox(SDL_MessageBoxFlags.SDL_MESSAGEBOX_ERROR, "RS Rider", text, default)) Console.WriteLine(text); }
+
+    /// <summary>The computer, in a few lines.</summary>
+    static string About
+    {
+        get
+        {
+            string chip = "unknown"; try { if (OperatingSystem.IsWindows()) chip = Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString", null) as string ?? chip; } catch (Exception e) when (e is IOException or System.Security.SecurityException) { }
+            return $"{System.Runtime.InteropServices.RuntimeInformation.OSDescription}; {chip.Trim()}, {Environment.ProcessorCount} threads; {GC.GetGCMemoryInfo().TotalAvailableMemoryBytes >> 20} MB of memory";
+        }
+    }
+
+    static string? s_card; static double s_since; static int s_frames; static float s_slowest;
+    /// <summary>The start of a ride's log: what draws, how large, and what the rider set.</summary>
+    internal static void Begin(Gpu gpu, Person who) { s_card = gpu.Name; Log.Say($"{gpu.Name}, {gpu.Whole >> 20} MB, rays {gpu.Rays}, meshes {gpu.Mesh != null}. Draws {Renderer.DrawnWidth} by {Renderer.DrawnHeight} for {Renderer.Width} by {Renderer.Height}. {About}"); Log.Say("Set: " + JsonSerializer.Serialize(who with { Bike = new() })); }
+
+    static readonly Dictionary<string, string> s_devices = [];
+    /// <summary>Once a frame: the pace once a minute, and what the trainer's connection does whenever that changes.</summary>
+    public static void Frame(float dt, Play play, bool riding)
+    {
+        s_frames++; s_since += dt; s_slowest = MathF.Max(s_slowest, dt);
+        if (s_since >= 60)
+        {
+            var at = play.Riding.At; Log.Say(string.Create(CultureInfo.InvariantCulture, $"{s_frames / s_since:0} FPS, slowest frame {1 / s_slowest:0}, {Environment.WorkingSet >> 20} MB, {(riding ? $"{play.Game.Doing} at {at.X:0},{at.Z:0}, {play.Now.Watts:0} W, {play.Now.Cadence:0} rpm" : "first page")}")); (s_since, s_frames, s_slowest) = (0, 0, 0);
+        }
+        foreach (var d in play.Bike.Devices) { string now = $"{d.Stage}, can {d.Can}, {d.Words}, software {d.Firmware}"; if (s_devices.TryGetValue(d.Address, out var was) && was == now) continue; s_devices[d.Address] = now; Log.Say($"{d.Name}: {now}"); }
+        if (play.Bike.Trouble is { } wrong && s_devices.GetValueOrDefault("") != wrong) Log.Warn(s_devices[""] = wrong);
+    }
+
+    /// <summary>Everything in one file on the desktop. Its name, or null when it couldn't be written.</summary>
+    public static string? Save(BikeLink? bike, string? into = null)
+    {
+        try
+        {
+            bike?.Note(""); into ??= Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory); if (into == "" || !Directory.Exists(into)) into = Home;
+            string file = Path.Combine(into, $"RS Rider report {DateTime.Now:yyyy-MM-dd HHmm}.zip"); File.Delete(file);
+            using var zip = ZipFile.Open(file, ZipArchiveMode.Create);
+            void Put(string name, string text) { using var to = new StreamWriter(zip.CreateEntry(name, CompressionLevel.Optimal).Open()); to.Write(Plain(text)); }
+            Put("about.txt", $"RS Rider, {DateTime.Now:yyyy-MM-dd HH:mm}, running for {(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMinutes:0} minutes\n{About}\nCard: {s_card}\n\nThe last lines:\n{string.Join("\n", Log.Last())}\n");
+            // newest first; a file that is being written can still be read
+            foreach (var (folder, most) in new[] { (Logs, 8), (Path.Combine(Home, "Bike"), 2) })
+                if (Directory.Exists(folder)) foreach (var one in new DirectoryInfo(folder).GetFiles().Where(f => f.Extension is ".log" or ".txt").OrderByDescending(f => f.LastWriteTimeUtc).Take(most))
+                { using var from = new StreamReader(new FileStream(one.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)); Put(Path.GetFileName(folder) + "/" + one.Name, from.ReadToEnd()); }
+            Log.Say("A report was saved"); return file;
+        }
+        catch (Exception e) { Log.Warn("No report: " + e.Message); return null; }
+    }
+
+    /// <summary>Without the names of the person, the computer and their folders.</summary>
+    public static string Plain(string text)
+    {
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        foreach (string s in new[] { home, home.Replace("\\", "\\\\"), home.Replace('\\', '/') }) if (s.Length > 3) text = text.Replace(s, "~", StringComparison.OrdinalIgnoreCase);
+        foreach (string s in new[] { Environment.UserName, Environment.MachineName }) if (s.Length > 2) text = System.Text.RegularExpressions.Regex.Replace(text, $@"\b{System.Text.RegularExpressions.Regex.Escape(s)}\b", "~", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return text;
+    }
+}

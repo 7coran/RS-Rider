@@ -13,9 +13,10 @@ readonly record struct Memory(VkBuffer Buffer, ulong Address, ulong Size, nint M
 readonly record struct Picture(Image Image, ImageView View, ImageView[] Levels, uint Width, uint Height);
 
 /// <summary>The graphics card through Vulkan 1.3: the few things the renderer needs. Taken from ../CityRenderer, plus packed maps, layers and a window to show pictures in.</summary>
-sealed unsafe class Gpu : IDisposable
+sealed unsafe partial class Gpu : IDisposable
 {
-    public readonly Vk Vk = Nvidia.Api();
+    public readonly Vk Vk = Start();
+    static Vk Start() { try { return Nvidia.Api(); } catch (FileNotFoundException e) { throw NoVulkan(e.Message); } }
     public readonly string Name;
     public readonly float TickMs;
     public readonly ExtMeshShader? Mesh;
@@ -53,7 +54,7 @@ sealed unsafe class Gpu : IDisposable
         var app = new ApplicationInfo { SType = StructureType.ApplicationInfo, ApiVersion = Vk.Version13 };
         var layer = (byte*)SilkMarshal.StringToPtr("VK_LAYER_KHRONOS_validation");
         var make = new InstanceCreateInfo { SType = StructureType.InstanceCreateInfo, PApplicationInfo = &app, EnabledLayerCount = validate ? 1u : 0, PpEnabledLayerNames = &layer, EnabledExtensionCount = windowCount, PpEnabledExtensionNames = (byte**)window };
-        Check(Vk.CreateInstance(&make, null, out Instance));
+        if (Vk.CreateInstance(&make, null, out Instance) is var began && began != Result.Success) throw NoVulkan(began.ToString());
         Vk.CurrentInstance = Instance;
 
         uint n = 0;
@@ -62,10 +63,13 @@ sealed unsafe class Gpu : IDisposable
         fixed (PhysicalDevice* p = cards) Vk.EnumeratePhysicalDevices(Instance, &n, p);
         PhysicalDeviceProperties Of(PhysicalDevice d) { Vk.GetPhysicalDeviceProperties(d, out var p); return p; }
         string Called(PhysicalDevice d) { var p = Of(d); return SilkMarshal.PtrToString((nint)p.DeviceName)!; }
-        // a laptop has two: the separate card, unless asked otherwise
-        Card = cards.Where(d => want == null || Called(d).Contains(want, StringComparison.OrdinalIgnoreCase)).OrderByDescending(d => Of(d).DeviceType == PhysicalDeviceType.DiscreteGpu).First();
+        foreach (var d in cards) Log.Say("Card: " + About(d));
+        cards = [.. cards.Where(d => want == null || Called(d).Contains(want, StringComparison.OrdinalIgnoreCase))]; if (cards.Length == 0) throw NoVulkan(want == null ? "no graphics card answers" : "no card is called " + want);
+        // a laptop has two: the separate card, unless only the other one can do it
+        Card = cards.OrderByDescending(d => Lacks(d).Length == 0).ThenByDescending(d => Of(d).DeviceType == PhysicalDeviceType.DiscreteGpu).First();
         var props = Of(Card);
         Name = Called(Card);
+        if (Lacks(Card) is { Length: > 0 } lacks) throw new CardUnfit($"The graphics card, {Name}, or its driver lacks something the game needs.\n\n{Newest} If the driver is the newest already, the card is too old for this game.\n\n(It lacks {string.Join(", ", lacks)}.)");
         TickMs = props.Limits.TimestampPeriod * 1e-6f;
         Vk.GetPhysicalDeviceMemoryProperties(Card, out _memory);
 
@@ -95,16 +99,8 @@ sealed unsafe class Gpu : IDisposable
         var queries = new PhysicalDeviceRayQueryFeaturesKHR { SType = StructureType.PhysicalDeviceRayQueryFeaturesKhr, RayQuery = true, PNext = &trees };
         void* next = mesh ? &meshes : null;
         if (Rays) { trees.PNext = next; next = &queries; }
-        var f13 = new PhysicalDeviceVulkan13Features { SType = StructureType.PhysicalDeviceVulkan13Features, PNext = next, DynamicRendering = true, Synchronization2 = true, Maintenance4 = true };
-        var f12 = new PhysicalDeviceVulkan12Features
-        {
-            SType = StructureType.PhysicalDeviceVulkan12Features, PNext = &f13, BufferDeviceAddress = true, ScalarBlockLayout = true, ShaderInt8 = true, StorageBuffer8BitAccess = true,
-            DescriptorIndexing = true, TimelineSemaphore = true, ShaderSampledImageArrayNonUniformIndexing = true, DescriptorBindingPartiallyBound = true, DescriptorBindingUpdateUnusedWhilePending = true, RuntimeDescriptorArray = true, HostQueryReset = true, ShaderOutputViewportIndex = true,
-        };
-        var f11 = new PhysicalDeviceVulkan11Features { SType = StructureType.PhysicalDeviceVulkan11Features, PNext = &f12 };
-        var f = new PhysicalDeviceFeatures2 { SType = StructureType.PhysicalDeviceFeatures2, PNext = &f11 };
-        // gl_PrimitiveID in a pixel shader counts as a geometry shader feature
-        f.Features = new PhysicalDeviceFeatures { SamplerAnisotropy = true, TextureCompressionBC = true, DepthClamp = true, GeometryShader = true, DrawIndirectFirstInstance = true, MultiDrawIndirect = true, VertexPipelineStoresAndAtomics = true, MultiViewport = true, ShaderStorageImageWriteWithoutFormat = true, ShaderStorageImageReadWithoutFormat = true, ShaderStorageImageExtendedFormats = true, ShaderInt64 = true };
+        var (f10, f11, f12, f13) = Wanted(); f13.PNext = next; f12.PNext = &f13; f11.PNext = &f12;
+        var f = new PhysicalDeviceFeatures2 { SType = StructureType.PhysicalDeviceFeatures2, PNext = &f11, Features = f10 };
         var names = new List<string>();
         if (mesh) names.Add(ExtMeshShader.ExtensionName);
         if (Rays) names.AddRange(rays);

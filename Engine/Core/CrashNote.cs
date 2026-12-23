@@ -62,6 +62,9 @@ public static class CrashNote
 
     static string Name(string kind) => $"crash_{DateTime.UtcNow:yyyyMMdd_HHmmss}_{kind}.txt";
 
+    /// <summary>The same note for a fault that somebody caught.</summary>
+    public static void Keep(Exception fault) { if (Interlocked.Exchange(ref _written, 1) == 0) Write(fault); }
+
     static void Write(Exception? fault)
     {
         try
@@ -69,7 +72,7 @@ public static class CrashNote
             string file = Path.Combine(_folder, Name(Lost(fault) ? "card" : "fault"));
             var memory = GC.GetGCMemoryInfo();
             File.WriteAllLines(file, [
-                $"Sapien {Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion}, {DateTime.UtcNow:u}, after {(DateTime.Now - Process.GetCurrentProcess().StartTime).TotalMinutes:0.0} minutes",
+                $"{Assembly.GetEntryAssembly()?.GetName().Name} {Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion}, {DateTime.UtcNow:u}, after {(DateTime.Now - Process.GetCurrentProcess().StartTime).TotalMinutes:0.0} minutes",
                 $"{RuntimeInformation.OSDescription}, {Environment.ProcessorCount} threads, {memory.TotalAvailableMemoryBytes >> 20} MB, of which this program {Environment.WorkingSet >> 20}",
                 About, "", fault?.ToString() ?? "No fault was handed over", "", "The last of the log:", .. Log.Last()]);
             Console.WriteLine("Crash note: " + file);

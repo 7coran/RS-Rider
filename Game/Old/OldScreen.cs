@@ -17,6 +17,8 @@ public sealed class Wants
     public int Frames { get; set; } = 120;
     /// <summary>Off: a screen finer than 1080 lines gets as many pixels as those have, and the frames before fill in the rest. For the next start.</summary>
     public bool EveryPixel { get; set; } = true;
+    /// <summary>How much of the picture's width a slow card draws, found out once for each card and screen (<see cref="Fit"/>).</summary>
+    public float Share { get; set; } = 1; public string FitFor { get; set; } = "";
     /// <summary>The player's body: a woman's, or else a man's.</summary>
     public bool Woman { get; set; }
     public string Rider => Woman ? "rider_f" : "rider_m";
@@ -40,6 +42,8 @@ sealed partial class OldScreen
     /// <summary>Steering by leaning in front of the camera: whether it is on, and the switch. Null where there is no camera part.</summary>
     public Func<bool>? Leans; public Action? Lean;
     /// <summary>Back to the first page, and somebody makes a gesture.</summary>
+    /// <summary>Writes the report for whoever made the game and says where it lies.</summary>
+    public Func<string?>? Reports; string? _reported; void SaveReport() { _reported = Reports?.Invoke() is { } file ? $"Saved on your desktop: {Path.GetFileName(file)}" : "The report couldn't be written."; P.Put(_reported); }
     public Action? Leaves; public Action<string>? Emote; public Action? Changed;
 
     readonly Func<int, (Desk, Glass)> _make; readonly Dictionary<int, (Desk Desk, Glass Glass)> _sizes = []; int _lines;

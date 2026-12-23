@@ -368,7 +368,8 @@ sealed partial class OldScreen
         ];
         if (Leans != null) ticks.Add(("Steer by leaning (camera)", Leans(), () => Lean?.Invoke()));
         ticks.AddRange([("Transparent chatbox", _wants.SeeChat, () => _wants.SeeChat = !_wants.SeeChat), ("Transparent side panel", _wants.SeePanel, () => _wants.SeePanel = !_wants.SeePanel), ("Watts and rpm on screen", _wants.Numbers, () => _wants.Numbers = !_wants.Numbers), ("Full screen", _wants.Whole, () => _wants.Whole = !_wants.Whole), (_wants.Frames > 0 ? $"At most {_wants.Frames} FPS" : "FPS without a limit", _wants.Frames > 0, () => _wants.Frames = _wants.Frames switch { 60 => 120, 120 => 0, _ => 60 })]);
-        if (Sapien.Engine.Renderer.Height > 1080) ticks.Add(("Every pixel (next start)", _wants.EveryPixel, () => _wants.EveryPixel = !_wants.EveryPixel));
+        if (Sapien.Engine.Renderer.Height > 1080 || _wants.Share < 1) ticks.Add(("Every pixel (next start)", _wants.EveryPixel && _wants.Share == 1, () => { _wants.EveryPixel = !(_wants.EveryPixel && _wants.Share == 1); _wants.Share = 1; }));
+        if (Reports != null) ticks.Add(("Save a report", false, SaveReport));
         int top = y + 164, h = 94, from = D.Scroll("settings", ref _lists[7], x + 4, top, 184, h, ticks.Count * 23); C.Clip(x + 4, top, 168, h);
         for (int i = 0; i < ticks.Count; i++)
         {

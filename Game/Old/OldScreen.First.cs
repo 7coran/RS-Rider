@@ -32,6 +32,7 @@ sealed partial class OldScreen
         else D.Button(x + 120, y + h - 40, 160, 28, pair ? "That's my bike" : "Click here to play", false, "Play", "", () => b.Press(Bike.Press.Ok), D.Bold);
         if (b.Grey) D.Middle(D.Plain, "The real Varrock is not on this computer. Grey shapes stand in for it.", 0, y + h + 14, W, Tint.Orange);
         D.Middle(D.Small, "A private fan game for one rider. RuneScape and its names belong to Jagex.", 0, Tall - 18, W, 0x9A8A70);
+        if (Reports != null) { D.Button(24, Tall - 34, 120, 22, "Save a report", false, "Save", "a report to send when something is wrong", SaveReport, D.Small); if (_reported != null) D.Text(D.Small, _reported, 152, Tall - 28, Tint.Yellow); }
         // the sound, where it always was
         C.Mid(Art[_wants.Volume > 0 ? "sound_on" : "sound_off"], W - 40, Tall - 40, 30, 30); D.Place(W - 40, Tall - 40, 30, 30, new Option(_wants.Volume > 0 ? "Mute" : "Unmute", "Sound", () => { _wants.Volume = _wants.Volume > 0 ? 0 : 1; Changed?.Invoke(); }));
         D.End(); if (D.Clicked) _painted = -1;

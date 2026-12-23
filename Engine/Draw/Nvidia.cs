@@ -104,7 +104,7 @@ static unsafe class Nvidia
         if (got != 0) { None($"NVIDIA's files would not start ({got}): {Last}"); NativeLibrary.Free(_lib); _lib = 0; }
     }
 
-    static void None(string why) { Why = why; (Dlss, Frames) = (false, false); Console.WriteLine("Without NVIDIA's helpers: " + why); }
+    static void None(string why) { Why = why; (Dlss, Frames) = (false, false); Core.Log.Say("Without NVIDIA's helpers: " + why); }
     static string Last { get { lock (s_said) return s_said.Count > 0 ? s_said[^1] : "nothing said"; } }
     [UnmanagedCallersOnly] static void Said(uint kind, nint text) { if (kind > 0 && Marshal.PtrToStringAnsi(text)?.Trim() is { } said) lock (s_said) if (s_said.Count < 40) { s_said.Add(said); Console.WriteLine("NVIDIA: " + said); } }
 
@@ -145,7 +145,7 @@ static unsafe class Nvidia
             // made-up frames need Reflex, which keeps the way from the input to the screen short
             var low = new ReflexOptions { Mode = 1 }; Check("Reflex", ((delegate* unmanaged<ReflexOptions*, int>)Of(ReflexId, "slReflexSetOptions"))(&low));
         }
-        Console.WriteLine($"NVIDIA: {(Dlss ? $"DLSS from {Renderer.DrawnWidth} by {Renderer.DrawnHeight}" : "")}{(Dlss && Frames ? ", " : "")}{(Frames ? "one made-up frame after each drawn one" : "")}");
+        Core.Log.Say($"NVIDIA: {(Dlss ? $"DLSS from {Renderer.DrawnWidth} by {Renderer.DrawnHeight}" : "")}{(Dlss && Frames ? ", " : "")}{(Frames ? "one made-up frame after each drawn one" : "")}");
     }
 
     static nint Of(uint feature, string name) { nint at; byte* n = (byte*)Marshal.StringToHGlobalAnsi(name); int got = ((delegate* unmanaged<uint, byte*, nint*, int>)Way("slGetFeatureFunction"))(feature, n, &at); Marshal.FreeHGlobal((nint)n); return got == 0 && at != 0 ? at : throw new InvalidOperationException($"NVIDIA's files have no {name} ({got})"); }

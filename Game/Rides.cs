@@ -188,17 +188,18 @@ static class Rides
     /// <summary>`Rider`: the game itself, on the whole screen; `-window` keeps it in a window. Keys: W and S more and less, Space sprint, C coast, A and D steer, Enter, Backspace, Down turns round, Up, Tab. J jogs in front of the camera, Shift and J measures anew. L steers by leaning on the bike. `-note FILE` keeps a diary of a jogging try-out, `-free` doesn't wait for the screen.</summary>
     public static int Window(string[] args)
     {
-        string home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RS Rider"), save = Start.Option(args, "-save") ?? Path.Combine(home, "rider.save");
+        string home = Report.Home, save = Start.Option(args, "-save") ?? Path.Combine(home, "rider.save");
         string self = Path.Combine(home, "person.json"); var person = Person.Load(self); bool whole = !args.Contains("-window") && (args.Contains("-full") || person.Wants.Whole);
-        Nvidia.Ask(Start.Option(args, "-nvidia"));
+        Nvidia.Ask(Start.Option(args, "-nvidia")); Gpu.Without = Start.Option(args, "-lacks"); float falls = Start.Number(args, "-falls", 0);        // both for trials: a card that can't, and a fault after so many seconds
         var (wide, high) = Screens(); bool small = high < 1160; using var window = new Window("RS Rider", small ? 1600 : 1920, small ? 900 : 1080, whole, !args.Contains("-free")) { OwnEscape = true, Free = true };
         // the picture is as large as the screen, or half as large on a very fine one, so that the interface keeps whole pixels
         (Renderer.Width, Renderer.Height) = !whole || high < 700 ? (small ? 1600u : 1920u, small ? 900u : 1080u) : high > 1650 ? (wide / 2, high / 2) : (wide, high);
-        void Share() => Renderer.Drawn = View.Share(Start.Option(args, "-drawn") ?? (Nvidia.Dlss ? "0.667" : person.Wants.EveryPixel ? "1" : null)); Share();
+        void Share() => Renderer.Drawn = View.Share(Start.Option(args, "-drawn") ?? (Nvidia.Dlss ? "0.667" : person.Wants.EveryPixel ? person.Wants.Share.ToString() : null)); Share();
         var needs = Sapien.Engine.Window.Needs();
         using var gpu = new Gpu(false, Start.Option(args, "-card"), needs.names, needs.count); Share();        // again: this card may not take DLSS
-        window.Attach(gpu);
+        window.Attach(gpu); Report.Begin(gpu, person);
         var legs = new KeyLegs(); var play = Start.Game(args, legs, save, person);
+        Report.AtTheLast(() => play.Bike.DisposeAsync().AsTask().Wait(3000));        // the trainer goes light, whatever happened
         using var foot = new OnFoot(play.Bike, Path.Combine(home, "jog.json"));
         using var note = Start.Option(args, "-note") is { } to ? new FootNote(to, foot, play.Bike) : null;
         var begin = new Begin(play.Bike, foot, legs, person.Mode) { Grey = play.Level == null }; begin.Show();
@@ -207,11 +208,13 @@ static class Rides
         void Remember() => (person with { Wants = wants, Kilograms = play.Bike.Rider.Kilograms, Ftp = play.Bike.Rider.Ftp, Mode = begin.At, Bike = play.Bike.Settings }).Save(self);
         void Leave() { play.Training.End(); play.Keep(); Remember(); foot.StopLean(); begin.Show(); }
         bool asked = wants.Whole; void Want() { noise.Volume(wants.Volume); if (wants.Whole != asked) window.Full = asked = wants.Whole; (play.Game.Grade, play.Game.EatsAlone, play.BanksAlone) = (Grade.Of(wants.Level), wants.EatsAlone, wants.BanksAlone); }
-        Want(); screen.Changed = () => { Want(); Remember(); }; screen.Leaves = Leave; (screen.Leans, screen.Lean) = (() => foot.Leans, foot.ToggleLean);
+        Want(); screen.Changed = () => { Want(); Remember(); }; screen.Leaves = Leave; screen.Reports = () => Report.Save(play.Bike); (screen.Leans, screen.Lean) = (() => foot.Leans, foot.ToggleLean);
         var clock = Stopwatch.StartNew(); double was = 0, told = 0; int drawn = 0;
-        while (!window.Closed)
+        var fit = new Fit(wants, $"{gpu.Name} {Renderer.Width}x{Renderer.Height}", Start.Option(args, "-drawn") != null || Nvidia.Dlss);
+        while (!window.Closed && !(fit.Again && begin.Open))
         {
             if ((begin.Open ? 60 : wants.Frames) is > 0 and var most) window.Rest((Nvidia.Frames ? 2d : 1d) / most - (clock.Elapsed.TotalSeconds - was));        // a made-up frame counts too
+            if (falls > 0 && clock.Elapsed.TotalSeconds > falls) throw new InvalidOperationException("a fault made on purpose");
             Nvidia.Begin();
             if (Nvidia.Frames) { drawn++; if (clock.Elapsed.TotalSeconds - told > 5) { var (shown, wrong) = Nvidia.Count(); double took = clock.Elapsed.TotalSeconds - told; Console.WriteLine($"{drawn / took:0} FPS drawn, {shown / took:0} shown{(wrong != 0 ? $", NVIDIA says {wrong}" : "")}"); (told, drawn) = (clock.Elapsed.TotalSeconds, 0); } }
             window.Read();
@@ -236,11 +239,13 @@ static class Rides
             else if (play.Choices.Length > 0 && s_numbers.Take(play.Choices.Length).ToList().FindIndex(Hit) is >= 0 and var chosen) play.Choose(chosen);
             else if (!asks) foreach (var (key, press) in Keys) if (Hit(key)) play.Bike.Press(press);
             double now = clock.Elapsed.TotalSeconds, before = was; float dt = (float)Math.Min(now - was, 0.1); was = now;
-            foot.Step(dt); bool opened = begin.Open; begin.Step(); if (opened && !begin.Open) Remember(); if (!begin.Open) play.Step(dt); view.Frame(dt, window); noise.Frame(view.Ear, view.Looks, dt, begin.Open); note?.Frame((float)(now - before));
+            foot.Step(dt); bool opened = begin.Open; begin.Step(); if (opened && !begin.Open) Remember(); if (!begin.Open) play.Step(dt); var drew = view.Frame(dt, window); if (begin.Ready) { fit.Frame(drew?.Gpu ?? 0, dt); if (fit.Told is { } word) { Remember(); if (!begin.Open) play.Put(word); } } Report.Frame(dt, play, !begin.Open); noise.Frame(view.Ear, view.Looks, dt, begin.Open); note?.Frame((float)(now - before));
         }
         view.Finish();
         play.Training.End(); play.Keep(); Remember();
         play.Bike.DisposeAsync().AsTask().Wait(3000);        // the trainer goes flat before we go
+        // too slow a card: once more with fewer pixels, while nobody rides yet
+        if (fit.Again && begin.Open && !window.Closed && Environment.ProcessPath is { } program) { var next = new ProcessStartInfo(program); foreach (string a in args) next.ArgumentList.Add(a); Process.Start(next); }
         return 0;
     }
     /// <summary>The tabs of the side panel on the keys above the numbers.</summary>
