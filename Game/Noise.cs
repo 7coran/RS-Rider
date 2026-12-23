@@ -26,14 +26,14 @@ readonly record struct Under(float Music, float Beds, float Ride)
 /// </summary>
 sealed class Noise : IDisposable
 {
-    readonly Play _play; readonly SoundEngine _sound; readonly Vector3? _church; readonly RideNoise _ride; float _until, _work, _warned; bool _sheet; int _coins; double _bell = 600; Offer _offer; Blow _blow;
+    readonly Play _play; readonly SoundEngine _sound; readonly Vector3? _church; readonly RideNoise _ride; readonly Task _loads; float _until, _work, _warned; bool _sheet; int _coins; double _bell = 600; Offer _offer; Blow _blow;
     enum Offer : byte { None, Something }
 
     public Noise(Play play, string content)
     {
         _play = play; _sound = new(content); _coins = play.Hero.Has("coins"); play.Heard = Hear; _ride = new(play, _sound);
         int church = Array.IndexOf(play.Roads.Nodes, "church"); if (church >= 0) _church = play.Roads.At[church] + Vector3.UnitY * 18;
-        _sound.Load([.. StepSound.Names, .. RideNoise.Names, "AirTown", "AirPeople", "AirGarden", "AirHigh", "Forge", "Market", "River", "LevelUp", "LevelBig", "QuestDone", "SealWon", "RareFound", "Coin", "Gain", "WarnEase", "WarnPush", "WarnLeft", "WarnRight", "BikeBell",
+        _loads = _sound.Load([.. RideNoise.Names, "AirTown", "AirPeople", "AirGarden", "AirHigh", "Forge", "Market", "River", "LevelUp", "LevelBig", "QuestDone", "SealWon", "RareFound", "Coin", "Gain", "WarnEase", "WarnPush", "WarnLeft", "WarnRight", "BikeBell",
             "HitBlade", "HitFlesh", "HitBone", "HitStone", "Swing", "Struck", "Stab", "SpellShot", "SpellHit", "SpellCast", "Heal", "ArrowHit", "BowTake", "LandMud", "BreakStone", "BreakWood", "Anvil", "Mallet", "Sawing", "Cheer", "Blades", "BellParish", "Open", "Close", "Pick", "Place", "Refused", "Wear", "Upgrade", "Found", "Rare", "Tick"]);
     }
     /// <summary>The feet that are seen, so that they are heard when they land.</summary>
@@ -42,8 +42,8 @@ sealed class Noise : IDisposable
     public bool Open() => _sound.Open();
     /// <summary>For tests: everything runs, nothing is heard.</summary>
     public void OpenSilent() => _sound.OpenSilent();
-    /// <summary>For files: nothing is heard, and whoever calls <see cref="Render"/> gets it.</summary>
-    public void OpenForFile() => _sound.OpenWithoutCard();
+    /// <summary>For files: nobody listens, and whoever calls <see cref="Render"/> gets what the sound card would, left and right by turns. Waits until everything is read.</summary>
+    public RideNoise OpenForFile() { _sound.OpenWithoutCard(); _loads.Wait(); return _ride; }
     public void Render(Span<float> into) => _sound.Mixer.Render(into);
     public Action<string>? Started { set => _sound.Started = value; }
     /// <summary>How loud everything is, and each kind of sound within it.</summary>
@@ -119,7 +119,7 @@ sealed class Noise : IDisposable
         _sound.Frame(ear, ahead, right, dt); Speak(); _under = _under.Toward(_said is { Begun: true } s ? s.Who : null, dt);
         // the city hums less the fewer pedal: when the legs stop, its people hold their breath
         bool wild = p.Roads.Wild(at); float alive = p.Now.Cadence > 1 || p.Speed > 0.5f || g.Doing != Doing.Riding ? 1 : 0.25f;
-        Bed(wild ? "AirHigh" : "AirTown", (wild ? 0.5f : 0.4f) * (hushed ? 0.5f : 1)); if (!wild) Bed("AirPeople", 0.4f * alive * (hushed ? 0.4f : 1));
+        Bed(wild ? "AirHigh" : "AirTown", (wild ? 0.5f : 0.4f) * (hushed ? 0.5f : 1)); if (!wild) Bed("AirPeople", 0.4f * alive * (hushed ? 0.4f : 1 - 0.4f * Math.Clamp(p.Speed / 12, 0, 1)));        // whoever flies past hears less of them
         if (hushed) return;
         _ride.Frame(Feet?.Invoke(), _wants.BikeLoud * _under.Ride, dt);
 

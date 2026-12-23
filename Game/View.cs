@@ -18,7 +18,7 @@ sealed class View
     public Old.OldScreen Screen => _screen; public Old.Hand Hand;
     /// <summary>Where the eye can be, metres behind the rider and up, the usual one first. tools/net/roads.py picks among the same ones for every place of the road.</summary>
     public static readonly Vector2[] Eyes = [new(5.5f, 3), new(5.5f, 2.3f), new(4.2f, 2.4f), new(5.5f, 4.4f), new(3.4f, 2.9f), new(3, 2.1f)]; Vector2 _from = Eyes[0];
-    readonly Scene _scene; readonly Things? _things; readonly Blows? _blows; readonly Spoils? _spoils; readonly Workplace? _workplace; readonly Treasure? _treasure; readonly Placed? _placed; float _rise; Eye _eye;
+    readonly Scene _scene; readonly Things? _things; readonly Blows? _blows; readonly Spoils? _spoils; readonly Workplace? _workplace; readonly Treasure? _treasure; readonly Placed? _placed; Eye _eye;
 
     readonly Old.Wants _wants;
     public View(Gpu gpu, Play play, int inFlight, OnFoot? foot = null, Begin? begin = null, Old.Wants? wants = null)
@@ -248,7 +248,7 @@ sealed class View
             if (folk.Body.Named)
             {
                 // the feet keep the player's steps; what else there is to do is laid over them
-                var going = new Strides.Going(at, yaw, p.Game.Work == null ? p.Speed * p.Hero.Roll * Play.Pace : 0, p.Turned, p.Now.Cadence, p.Now.Knees, p.Now.Effort, _rise + p.Routes.Hill, lean, r.Bend); folk.Strides.Step(folk.Body.Model.Body(default), going, _land, dt);
+                var going = new Strides.Going(at, yaw, p.Game.Work == null ? p.Speed * p.Hero.Roll * Play.Pace : 0, p.Turned, p.Now.Cadence, p.Now.Knees, p.Now.Effort, r.Slope + p.Routes.Hill, lean, r.Bend); folk.Strides.Step(folk.Body.Model.Body(default), going, _land, dt);
                 if (aside) _way1 = -MathF.Sign(p.Now.Steer); _sidles += ((aside ? 1 : 0) - _sidles) * (1 - MathF.Exp(-dt * 12)); if (!aside && _sidles < 0.01f) _sidles = 0; float falls = trips ? MathF.Min(1, MathF.Min((float)since / 0.1f, (float)(Trip - since) / 0.2f)) : 0;
                 var over = _sidles > 0 ? folk.Body.Aside(p.Turned, _way1, (float)p.Time) : _blows.Up > 0 || trips ? folk.Strides.As(folk.Body) : default; over = Fighting(over, false); if (trips) over = folk.Body.Stumble(over, (float)(since / Trip));
                 folk.Walks(going, over, _blows.Up > 0 ? _blows.Up * _blows.Up * (3 - 2 * _blows.Up) : 0, MathF.Max(_sidles, falls)); return;

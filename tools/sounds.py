@@ -1,8 +1,8 @@
-"""The rider's own sounds, made up from nothing: python3 tools/sounds.py [Content/sound/rider]. Needs numpy.
+"""The rider's own sounds, made up from nothing: python3 tools/sounds.py [Content/sound/rider]. Needs numpy and ffmpeg.
 
 Everything else in Content/sound is a CC0 recording taken over from Sapien (its Blender/sound). Names are what Game/Noise.cs plays.
 """
-import sys, wave
+import subprocess, sys, wave
 from pathlib import Path
 import numpy as np
 
@@ -69,14 +69,86 @@ def horn(a, b, s): k = t(s); f = a + (b - a) * (k / s); p = 2 * np.pi * np.cumsu
 save("WarnEase", horn(700, 330, .42), .5); save("WarnPush", horn(330, 760, .42), .5)
 for name, f in (("WarnLeft", 392), ("WarnRight", 784)): x = np.zeros(int(.4 * RATE)); put(x, horn(f, f, .14), 0); put(x, horn(f, f, .2), .19); save(name, x, .5)
 x = np.zeros(int(1.3 * RATE)); put(x, chime(2093, 1.2), 0); put(x, chime(2093, 1.2) * .9, .11); save("BikeBell", x, .45)
-# loops of exactly two seconds. The chain: links on teeth over a soft whirr; the freewheel: pawls; tyres: rolling
-def ticks(rate, low, high, s=.006, wobble=.15):
-    x = np.zeros(2 * RATE); n = int(rate * 2)
-    for i in range(n):
-        k = t(s); y = chance.standard_normal(len(k)) * np.exp(-k * 900); at = int(i / n * len(x)); idx = (at + np.arange(len(y))) % len(x); x[idx] += y * (1 + wobble * chance.standard_normal())
-    return filtered(x, low, high)
-rough = chance.standard_normal(2 * RATE)
-save("ChainRun", ticks(46, 1500, 6500) + .05 * filtered(rough, 500, 2200), .3)
-save("FreeWheel", ticks(24, 2200, 9000, .009, .05), .35)
-save("TyresRoll", filtered(rough, 70, 520) + .25 * filtered(chance.standard_normal(2 * RATE), 900, 2600), .35)
-print(len(list(OUT.glob("*.wav"))), "sounds in", OUT)
+
+# ---------------------------------------------------------------- the ride (Game/RideNoise.cs)
+# Loops go round by construction: noise is made as a spectrum, single grains wrap over the end. Two layers under every tyre are of unequal length, so that the two together never
+# repeat within minutes. Every file is levelled by loudness (rms in dB under full scale), not by its peak: how loud each is in the ride stands in RideSound.cs alone.
+def ogg(name, x, rms, quality=3):
+    """x: samples, or two rows of them for left and right."""
+    x = np.atleast_2d(x); x = x * 10 ** (rms / 20) / np.sqrt((x ** 2).mean()); assert np.abs(x).max() < 1, (name, np.abs(x).max())
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "f32le", "-ar", str(RATE), "-ac", str(len(x)), "-i", "-", "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact",
+        "-c:a", "libvorbis", "-q:a", str(quality), str(OUT / f"{name}.ogg")], input=x.T.astype("<f4").tobytes(), check=True)
+
+
+def shape(n, curve):
+    """dB at frequencies, straight lines between them."""
+    f = np.fft.rfftfreq(n, 1 / RATE); return 10 ** (np.interp(np.log(np.maximum(f, 1)), np.log(list(curve)), list(curve.values())) / 20) * (f > 20)
+
+
+def air(n, curve): return unit(np.fft.irfft(np.fft.rfft(chance.standard_normal(n)) * shape(n, curve), n))
+def unit(x): return x / np.sqrt((x ** 2).mean())
+def tamed(x): x = unit(x); return unit(np.tanh(x / 2.6))        # no single grain jumps out
+def slow(n, hz, db):
+    """Swells and sinks by itself, hardly quicker than hz, by db either way."""
+    s = np.fft.rfft(chance.standard_normal(n)); s[np.fft.rfftfreq(n, 1 / RATE) > hz] = 0; s[0] = 0; return 10 ** (np.clip(unit(np.fft.irfft(s, n)), -2, 2) * db / 20)
+
+
+def knock(f, s, tone=1.0):
+    """Something small is hit: it rings at f for s, with as much noise in it as tone leaves."""
+    k = t(.2); return (tone * np.sin(2 * np.pi * f * k) + (1 - tone) * filtered(chance.standard_normal(len(k)), f * .6, f * 1.6) * 3) * np.exp(-k / s) * np.minimum(1, k / min(.001, s / 3))
+
+
+def grains(n, rate, jitter, make):
+    """One grain after another, evenly but for a jitter (a share of the time between two), or by chance alone (None)."""
+    x = np.zeros(n); many = round(rate * n / RATE)
+    for i in range(many):
+        at = chance.uniform(0, n) if jitter is None else (i + (jitter * chance.standard_normal() if i else 0)) / many * n; y = make(i)
+        np.add.at(x, (int(at) + np.arange(len(y))) % n, y)
+    return x
+
+
+def luck(spread): return float(np.exp(chance.standard_normal() * spread))
+def secs(s): return int(s * RATE)
+
+
+# tyres, as at 7 m/s (25 km/h). Roll is what comes up through the frame, Grain what the rubber does on the ground
+n = secs(7.3); ogg("RollCobble", tamed(grains(n, 52, .13, lambda i: knock(chance.uniform(85, 170), .011, .8) * luck(.45) + knock(chance.uniform(300, 520), .004, .4) * .3 * luck(.5))) * slow(n, 2, 1.2) + .2 * air(n, {40: -6, 90: 0, 300: -4, 900: -20}), -21)
+n = secs(9.7); ogg("GrainCobble", air(n, {120: -22, 350: -5, 700: 0, 1300: -3, 2600: -13, 5000: -28, 9000: -46}) * (1 + .5 * unit(np.abs(air(n, {20: 0, 60: 0, 90: -30})))) * slow(n, 1.5, 1), -21)
+n = secs(8.3); ogg("RollEarth", air(n, {40: -8, 80: 0, 220: -2, 500: -12, 1200: -30}) * slow(n, 5, 1.6) + .5 * unit(grains(n, 9, None, lambda i: knock(chance.uniform(70, 150), .018, .7) * luck(.6))), -21)
+n = secs(11.1); ogg("GrainEarth", tamed(grains(n, 330, None, lambda i: knock(700 * luck(.42), chance.uniform(.0012, .004), .1) * luck(.6))) + .55 * air(n, {200: -14, 500: 0, 1200: -4, 3000: -18, 7000: -40}) * slow(n, 3, 1.5), -21)
+n = secs(8.9); ogg("RollGrass", air(n, {35: -6, 70: 0, 160: -3, 350: -14, 900: -34}) * slow(n, 4, 2), -21)
+n = secs(10.3); ogg("GrainGrass", air(n, {250: -18, 700: -4, 1500: 0, 2600: -4, 5000: -15, 9000: -34}) * slow(n, 9, 1.3) * slow(n, 2, .8), -21)
+# planks, one wheel after the other, and the hollow under them
+n = secs(6.1); ogg("RollWood", grains(n, 33, .06, lambda i: knock(chance.uniform(125, 215), .028, .9) * luck(.25) + knock(chance.uniform(420, 640), .008, .7) * .28) + .15 * air(n, {80: 0, 250: 0, 800: -14, 2500: -34}), -21)
+
+# wind past two ears: hardly alike, so it lies around the head and not in it. Low is the buffeting in the ears, High the rush over them
+def ears(n, curve, alike, gusts):
+    both = air(n, curve); together = slow(n, .5, gusts); return np.array([(alike * both + (1 - alike ** 2) ** .5 * air(n, curve)) * together * slow(n, 7, .9) for _ in range(2)])
+ogg("WindLow", ears(secs(13.1), {30: -12, 70: -2, 130: 0, 300: -3, 600: -11, 1200: -24, 3000: -44}, .5, 1.7), -21)
+ogg("WindHigh", ears(secs(16.7), {150: -24, 400: -7, 750: 0, 1300: -2, 2200: -9, 4000: -21, 8000: -40}, .35, 2.2), -21)
+
+# the chain at 90 turns a minute: 75 links a second come onto the ring, every one a little otherwise, and the ring is never quite round
+n = secs(8); k = np.arange(n) / RATE
+ogg("ChainRun", (tamed(grains(n, 75, .1, lambda i: (knock(chance.uniform(1500, 2500), .0016, .35) + .5 * knock(chance.uniform(620, 900), .003, .6)) * luck(.35))) + .4 * air(n, {200: -14, 500: 0, 1100: -3, 2400: -14, 5000: -34})) * (1 + .16 * np.sin(2 * np.pi * 1.5 * k)) * slow(n, 2, .8), -21)
+# pawls. One wheel is heard through three loops that click at the same moment, each started on a click: what is heard of which only changes how soft a click is
+for name, rate, s, high, body in (("FreeSlow", 6, 6, 2100, .55), ("FreeWheel", 24, 5, 2500, .4), ("FreeFast", 96, 4, 2900, .3)):
+    n = secs(s); ogg(name, grains(n, rate, .012, lambda i: (knock(high * luck(.05), .0016, .6) + body * knock(high * .37, .0032, .8)) * (1 + .18 * np.sin(2 * np.pi * i / 24) + .08 * chance.standard_normal())), {6: -39, 24: -33, 96: -27}[rate], 5)
+n = secs(5.3); ogg("BrakeRub", air(n, {150: -18, 400: -4, 900: 0, 1700: -6, 3500: -20, 8000: -42}) * (1 + .3 * np.sin(2 * np.pi * np.arange(n) / n * 16) + .12 * np.sin(2 * np.pi * np.arange(n) / n * 32)) * slow(n, 6, 1), -21)
+
+
+# single ones
+def small(name, x, peak): save(name, x * np.minimum(1, (len(x) - np.arange(len(x))) / 480), peak)
+for i in range(1, 5):
+    x = np.zeros(secs(.3)); put(x, knock(chance.uniform(72, 112), .03, .95), 0); put(x, knock(chance.uniform(210, 330), .009, .7) * .4, .002); put(x, knock(chance.uniform(600, 900), .003, .4) * .12, 0); small(f"Thump{i}", x, .5)
+for i in range(1, 4):
+    x = np.zeros(secs(.35)); at = .004
+    for loud in (1, .4 * luck(.3), .16 * luck(.3)): put(x, knock(chance.uniform(1700, 2700), .0035, .75) * loud, at); at += chance.uniform(.05, .11)
+    small(f"Pebble{i}", x, .3)
+    n = secs(.4); x = grains(n, 170, None, lambda i: knock(1900 * luck(.35), .0018, .1) * luck(.7)) * np.exp(-((np.arange(n) / RATE - .13) / .07) ** 2); small(f"Leaf{i}", x, .3)
+    n = secs(.46); k = np.arange(n) / n; small(f"Push{i}", air(n, {90: -8, 200: 0, 450: -3, 1000: -14, 2500: -34}) * np.sin(np.pi * k ** .8) ** 2, .4)
+for i in (1, 2):
+    x = np.zeros(secs(.32)); put(x, knock(1250, .003, .6) * .5, 0); put(x, knock(chance.uniform(820, 960), .007, .7), .055); put(x, knock(1900, .003, .5) * .45, .062); put(x, knock(430, .012, .8) * .5, .058); put(x, knock(1500, .003, .4) * .25, .115); small(f"Shift{i}", x, .4)
+    # rubber on a rim that nearly stands: a short note that sags, more breath than whistle
+    k = t(.34); f = (890 + 60 * i) * (1 - .16 * k / .34) * (1 + .008 * np.sin(2 * np.pi * 31 * k)); p = 2 * np.pi * np.cumsum(f) / RATE; e = np.minimum(1, k / .05) * np.minimum(1, (.34 - k) / .16)
+    small(f"Squeak{i}", (np.sin(p) + .3 * np.sin(2 * p) + .1 * np.sin(3 * p) + .35 * filtered(chance.standard_normal(len(k)), 700, 1800)) * e, .3)
+print(len([*OUT.glob("*.wav"), *OUT.glob("*.ogg")]), "sounds in", OUT)

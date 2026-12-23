@@ -38,6 +38,7 @@ return args.FirstOrDefault() switch
     "film-ride" => FilmRide.Run(args),
     "film-just" => FilmJust.Run(args),
     "steps" => StepTrial.Run(args),
+    "ride-sound" => HearRide.Run(args),
     "film-options" => FilmOptions.Run(args),
     "film-next" => FilmNext.Run(args),
     "film-statistics" => FilmStatistics.Run(args),

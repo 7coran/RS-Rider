@@ -14,7 +14,7 @@ A cycling role-playing game on our own engine: ride a smart trainer, jog in fron
 | `Body` | Jogging: what a camera sees of somebody becomes steps, knees and leaning |
 | `Content` | Quests (README there), diaries, riddles, routes, the road map, sounds, looks |
 | `Engine` | Began as a copy of Sapien's engine and since 22 December goes its own way, tuned for this one small level. Take single things over from there by hand, never the whole folder |
-| `tools` | Packing for Windows, making the sounds |
+| `tools` | Packing for Windows, making the sounds, reading off the map what lies under the wheels |
 | `Tests` | `dotnet run -c Release` in `Rules`, `Bike` and `Body` |
 
 The models of Varrock are on the branch `level` of this repository. Without them the game runs on plain shapes, so everything but the look can be worked on.
@@ -29,6 +29,7 @@ dotnet build -c Release -o /tmp/run/t
 /tmp/run/t/Rider swap [OUT -grey]                       bike and feet, and the keys beside them, changed in the middle of everything; with OUT, pictures at the three sizes
 /tmp/run/t/Rider listen OUT.wav -world gielinor -at square -seconds 30       what a player would hear, as a file (Game/Listen.cs has the rest)
 /tmp/run/t/Rider weight [DIR]                           how the bike answers legs, brakes, hills and keys, in numbers, and whether it does so at any number of frames; with DIR, every frame as a table
+/tmp/run/t/Rider ride-sound OUT.wav [-still]            what is heard on a ride over every ground, with sprint, roll-out and brakes, as a file; -still leaves the city out. Loudness: Game/RideNoise.cs
 /tmp/run/t/Rider train                                  a workout, its ride file and its records
 /tmp/run/t/Rider outing                                 bike, keyboard and feet in the statistics, each for itself, also after a crash
 /tmp/run/t/Rider routes                                 four made-up people ride every route
