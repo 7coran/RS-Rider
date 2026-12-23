@@ -235,8 +235,8 @@ sealed partial class People
                 var there = more.Bones().rest;
                 for (int i = 0; i < more.About.Bones.Length; i++)
                     if (more.About.Bones[i] is { Parent: >= 0 } b && !names.Contains(b.Name)) { names.Add(b.Name); parents.Add(more.About.Bones[b.Parent].Name); places.Add(there[i]); }
-                // a body in pieces is as thick as its clothes: arms stay out of them
-                foreach (var level in more.Step(more.Steps - 1)) if (level is { Skin.Length: > 0 }) skins.Add((level, more.About.Bones));
+                // a body in pieces is as thick as its clothes: arms stay out of them. A part of few triangles has fewer levels than its neighbours, so each is asked for its own finest
+                for (int k = 0; k < more.About.Parts.Length; k++) if (more.Step(more.About.Parts[k].Errors.Length - 1)[k] is { Skin.Length: > 0 } level) skins.Add((level, more.About.Bones));
             }
         var made = new Skeleton(race, names, parents, [.. places.Select(r => new Vector3(r.X.W, r.Y.W, r.Z.W))], [.. places.Select(r => Motion.Skeleton.AxesAlong(new(r.X.Y, r.Y.Y, r.Z.Y)))]);
         var at = new List<Vector3>(); var bone = new List<int>();

@@ -1,4 +1,385 @@
 [
-  { "id": "rider_m", "name": "Man", "woman": false, "hair": ["hair", "hair_2", "hair_3", "hair_4", "hair_5", ""], "styles": ["Swept up", "Cropped", "Tied back", "Curls", "Crest", "Bald"], "beard": true, "hues": ["hair", "skin", "jersey", "shorts"], "own": { "hair": "#9B5B2C", "skin": "#ECAB80", "jersey": "#9E1D19", "shorts": "#2F2F38" } },
-  { "id": "rider_f", "name": "Woman", "woman": true, "hair": ["hair", "hair_2", "hair_3", "hair_4", "hair_5", ""], "styles": ["Ponytail", "Cropped", "Fringe", "Curls", "Plaits", "Bald"], "beard": false, "hues": ["hair", "skin", "jersey", "shorts"], "own": { "hair": "#B6401D", "skin": "#FFBF96", "jersey": "#9E1D19", "shorts": "#2F2F38" } }
+ {
+  "id": "local_man",
+  "name": "Townsman",
+  "woman": false,
+  "hair": [
+   "hair",
+   "hair_2",
+   "hair_3",
+   "hair_4",
+   "bald"
+  ],
+  "styles": [
+   "Short back and sides",
+   "Mop",
+   "Cropped",
+   "Parted",
+   "Bald"
+  ],
+  "beard": true,
+  "bearded": false,
+  "hues": [
+   "hair",
+   "skin",
+   "jersey",
+   "shorts"
+  ],
+  "own": {
+   "hair": "#A06C2E",
+   "skin": "#E0BCA2",
+   "jersey": "#707080",
+   "shorts": "#958872"
+  }
+ },
+ {
+  "id": "local_man_001",
+  "name": "Farmhand",
+  "woman": false,
+  "hair": [
+   "hair",
+   "hair_2",
+   "hair_3",
+   "hair_4",
+   "bald"
+  ],
+  "styles": [
+   "Mop",
+   "Short back and sides",
+   "Cropped",
+   "Parted",
+   "Bald"
+  ],
+  "beard": true,
+  "bearded": false,
+  "hues": [
+   "hair",
+   "skin",
+   "jersey",
+   "shorts"
+  ],
+  "own": {
+   "hair": "#D0BF73",
+   "skin": "#DEBBA1",
+   "jersey": "#8C5526",
+   "shorts": "#A7AD84"
+  }
+ },
+ {
+  "id": "local_thug",
+  "name": "Thug",
+  "woman": false,
+  "hair": [
+   "hair",
+   "hair_2",
+   "hair_3",
+   "hair_4",
+   "bald"
+  ],
+  "styles": [
+   "Cropped",
+   "Short back and sides",
+   "Mop",
+   "Parted",
+   "Bald"
+  ],
+  "beard": true,
+  "bearded": true,
+  "hues": [
+   "hair",
+   "skin",
+   "jersey",
+   "shorts"
+  ],
+  "own": {
+   "hair": "#786232",
+   "skin": "#E0BCA2",
+   "jersey": "#626049",
+   "shorts": "#636398"
+  }
+ },
+ {
+  "id": "local_lowe",
+  "name": "Archer",
+  "woman": false,
+  "hair": [
+   "hair",
+   "hair_2",
+   "hair_3",
+   "hair_4",
+   "hair_5",
+   "bald"
+  ],
+  "styles": [
+   "Brushed back",
+   "Short back and sides",
+   "Mop",
+   "Cropped",
+   "Parted",
+   "Bald"
+  ],
+  "beard": true,
+  "bearded": false,
+  "hues": [
+   "hair",
+   "skin",
+   "jersey",
+   "shorts"
+  ],
+  "own": {
+   "hair": "#F0CB84",
+   "skin": "#E0BCA2",
+   "jersey": "#6E4F44",
+   "shorts": "#2A9463"
+  }
+ },
+ {
+  "id": "local_cook",
+  "name": "Cook",
+  "woman": false,
+  "hair": [
+   "bald",
+   "hair",
+   "hair_2",
+   "hair_3",
+   "hair_4"
+  ],
+  "styles": [
+   "Bald",
+   "Short back and sides",
+   "Mop",
+   "Cropped",
+   "Parted"
+  ],
+  "beard": true,
+  "bearded": true,
+  "hues": [
+   "hair",
+   "skin",
+   "jersey",
+   "shorts"
+  ],
+  "own": {
+   "hair": "#735D2F",
+   "skin": "#DFBCA2",
+   "jersey": "#B1AD9B",
+   "shorts": "#E3E0D8"
+  }
+ },
+ {
+  "id": "local_gunthor_the_brave",
+  "name": "Barbarian",
+  "woman": false,
+  "hair": [
+   "hair",
+   "hair_2",
+   "hair_3",
+   "hair_4",
+   "hair_5",
+   "bald"
+  ],
+  "styles": [
+   "Wolf hood",
+   "Short back and sides",
+   "Mop",
+   "Cropped",
+   "Parted",
+   "Bald"
+  ],
+  "beard": true,
+  "bearded": true,
+  "hues": [
+   "hair",
+   "skin",
+   "jersey",
+   "shorts"
+  ],
+  "own": {
+   "hair": "#986C00",
+   "skin": "#E0BEA4",
+   "jersey": "#776043",
+   "shorts": "#745F44"
+  }
+ },
+ {
+  "id": "local_woman_001",
+  "name": "Townswoman",
+  "woman": true,
+  "hair": [
+   "hair",
+   "hair_2",
+   "hair_3",
+   "hair_4",
+   "hair_5",
+   "bald"
+  ],
+  "styles": [
+   "Ponytail",
+   "Loose",
+   "Short",
+   "Bun",
+   "Long",
+   "Bald"
+  ],
+  "beard": false,
+  "bearded": false,
+  "hues": [
+   "hair",
+   "skin",
+   "jersey",
+   "shorts"
+  ],
+  "own": {
+   "hair": "#B98935",
+   "skin": "#E0BCA2",
+   "jersey": "#9B7742",
+   "shorts": "#886D49"
+  }
+ },
+ {
+  "id": "local_woman_002",
+  "name": "Dancer",
+  "woman": true,
+  "hair": [
+   "hair",
+   "hair_2",
+   "hair_3",
+   "hair_4",
+   "hair_5",
+   "hair_6",
+   "bald"
+  ],
+  "styles": [
+   "Ponytail with a fringe",
+   "Ponytail",
+   "Loose",
+   "Short",
+   "Bun",
+   "Long",
+   "Bald"
+  ],
+  "beard": false,
+  "bearded": false,
+  "hues": [
+   "hair",
+   "skin",
+   "jersey",
+   "shorts"
+  ],
+  "own": {
+   "hair": "#EFC97D",
+   "skin": "#DEBBA1",
+   "jersey": "#C56D6D",
+   "shorts": "#A50000"
+  }
+ },
+ {
+  "id": "local_katrine",
+  "name": "Rogue",
+  "woman": true,
+  "hair": [
+   "hair",
+   "hair_2",
+   "hair_3",
+   "hair_4",
+   "hair_5",
+   "hair_6",
+   "bald"
+  ],
+  "styles": [
+   "Ponytail with a fringe",
+   "Ponytail",
+   "Loose",
+   "Short",
+   "Bun",
+   "Long",
+   "Bald"
+  ],
+  "beard": false,
+  "bearded": false,
+  "hues": [
+   "hair",
+   "skin",
+   "jersey",
+   "shorts"
+  ],
+  "own": {
+   "hair": "#E3E1D8",
+   "skin": "#DFBCA2",
+   "jersey": "#665D6D",
+   "shorts": "#6F6F6F"
+  }
+ },
+ {
+  "id": "local_aris",
+  "name": "Fortune teller",
+  "woman": true,
+  "hair": [
+   "hair",
+   "hair_2",
+   "hair_3",
+   "hair_4",
+   "hair_5",
+   "bald"
+  ],
+  "styles": [
+   "Short",
+   "Ponytail",
+   "Loose",
+   "Bun",
+   "Long",
+   "Bald"
+  ],
+  "beard": false,
+  "bearded": false,
+  "hues": [
+   "hair",
+   "skin",
+   "jersey",
+   "shorts"
+  ],
+  "own": {
+   "hair": "#BFBFBF",
+   "skin": "#E0BCA2",
+   "jersey": "#B64F8D",
+   "shorts": "#B5B5B5"
+  }
+ },
+ {
+  "id": "local_warrior_woman",
+  "name": "Warrior",
+  "woman": true,
+  "hair": [
+   "hair",
+   "hair_2",
+   "hair_3",
+   "hair_4",
+   "hair_5",
+   "hair_6",
+   "bald"
+  ],
+  "styles": [
+   "Circlet",
+   "Ponytail",
+   "Loose",
+   "Short",
+   "Bun",
+   "Long",
+   "Bald"
+  ],
+  "beard": false,
+  "bearded": false,
+  "hues": [
+   "hair",
+   "skin",
+   "jersey",
+   "shorts"
+  ],
+  "own": {
+   "hair": "#F0CB84",
+   "skin": "#E0BCA2",
+   "jersey": "#B6B6B6",
+   "shorts": "#9A9A9A"
+  }
+ }
 ]
