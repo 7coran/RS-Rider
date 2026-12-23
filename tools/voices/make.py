@@ -107,7 +107,8 @@ def pick(a):
         low = min(m['wrong'] for m, _ in t)
         m, wav = max(t, key=lambda x: worth(c, x[0], low))
         work.append((wav, SPEECH / (c['file'] + '.ogg')))
-        if m['wrong'] > 0.25 or m.get('same', 1) < 0.35 or worth(c, m, 0) < 0.45:
+        # short lines are too little to know a person by
+        if m['wrong'] > 0.25 or m.get('same', 1) < (0.3 if m['seconds'] > 1.8 else 0.2):
             weak.append((worth(c, m, 0), c, m))
     lack = [w for w, _ in work if not w.exists()]
     if lack:

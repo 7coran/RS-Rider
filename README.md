@@ -28,6 +28,7 @@ dotnet build -c Release -o /tmp/run/t
 /tmp/run/t/Rider try -world gielinor -minutes 40        a made-up rider plays; ends with checks. -foot jogs, -sound counts sounds
 /tmp/run/t/Rider swap [OUT -grey]                       bike and feet, and the keys beside them, changed in the middle of everything; with OUT, pictures at the three sizes
 /tmp/run/t/Rider listen OUT.wav -world gielinor -at square -seconds 30       what a player would hear, as a file (Game/Listen.cs has the rest)
+/tmp/run/t/Rider sounds -world gielinor        meets every foe and does every job; fails when one of them is silent or a sound has no file
 /tmp/run/t/Rider train                                  a workout, its ride file and its records
 /tmp/run/t/Rider outing                                 bike, keyboard and feet in the statistics, each for itself, also after a crash
 /tmp/run/t/Rider routes                                 four made-up people ride every route
@@ -101,8 +102,12 @@ The level is small, so its bounced light is worked out ahead instead of being tr
 ## Sound
 
 - `Game/Noise.cs` is the mix: how loud each kind is (`Wants`, Options > Sound), what steps back under a voice, warnings, and the news of the rules. `Game/RideNoise.cs` is the bike, the wind and the own feet.
+- `Game/DeedNoise.cs` is fights, creatures, work and small news: a new foe gets a line in `Beings`, a new job one in `Crafts` (strokes fall with the pedals). Its files, `Content/sound/deeds`, are made by `python3 tools/deeds_sound.py [NAME]` out of the CC0 recordings in `tools/deeds_sources.tsv`; never edit them by hand. `Rider listen OUT.wav -foe black_dragon! -style melee -level 90 -lasts 9` or `-job smelt2` begins one at once.
 - The quests' voices: `tools/voices/README.md`; `Game/Speech.cs` says each line as it comes up.
 - Speech: `noise.Say(LINE)` says `Content/sound/speech/**/LINE.ogg` (any sample rate), `Talk.Coach` for the coach, `Ready` reads ahead, `Speaking` is true meanwhile. Music goes to 35 %, the town to 50 %; warnings never step back.
+- Places: `Content/world/NAME.sounds` lists what sounds where, how loud and at which hour, one line each; the format is explained at its top. `Game/WorldNoise.cs` plays it, looking around four times a second: at most eleven loops, one single sound at a time. `Rider listen OUT.wav -world gielinor -at north_gate -by ditch,ash_mid -hour night -just -music 0` rides past places at an hour.
+- `tools/places_sound.py [part of a name]` makes `Content/sound/places` from CC0 recordings (`tools/places_sources.tsv`, `-fetch` gets them), from arithmetic, and from files made for Sapien; `-check` measures length, loudness and the seams of loops. No sound of another game is ever used.
+- Music: `Content/world/NAME.music` says which piece plays where, in which part of the Wilderness, on the first page, in a race, against a boss, and which short piece tells of a level or a quest. `Game/Jukebox.cs` chooses (a piece is heard for a minute before a place changes it) and is the Music tab (M): Auto, Manual, Loop, unlocked by going there. **The recordings are never in this repository**: `python3 tools/music.py DIR` fetches and measures what the list names, and the folder goes beside the program as `game/Music`. Players' own music (ogg, mp3, wav) goes into `%LOCALAPPDATA%/RS Rider/Music`; a folder in it called menu, race, boss, varrock, wilderness or like a place's sign plays there. Without any folder there is no music and the game's own level and quest sounds are heard. `Rider listen OUT.wav -tracks DIR -by palace,exchange` or `-route race_town` tells what began where; `Rider film OUT -tracks DIR -when tab-music` shows the tab.
 - Never play sound on somebody's computer to try it: `Rider listen` writes a file, `Rider try -sound` counts.
 
 ## What was here before

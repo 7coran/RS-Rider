@@ -1,4 +1,4 @@
-"""The fourteen tabs, and what stands round the map: the orbs' signs and the compass."""
+"""The fifteen tabs, and what stands round the map: the orbs' signs and the compass."""
 from ui_pen import *
 from ui_skills import heart
 from ui_small import star4
@@ -116,6 +116,12 @@ def workouts():
     p.dots('#5c5644', (4, 11), (4, 12), (9, 17), (10, 17), (15, 12)); return p.edge().shadow(24, 24)
 
 
+def music():
+    p = Pic(); c = ramp('#5a3a08', '#c89020', '#ffe38a')
+    p.line([(6, 4), (6, 16)], c[2], w=2); p.line([(16, 2), (16, 14)], c[2], w=2); p.poly([(6, 3), (17, 0), (17, 5), (6, 8)], c, deep=3)
+    p.oval(0, 14, 7, 20, c, deep=3); p.oval(10, 12, 17, 18, c, deep=3); return p.edge().shadow(24, 24)
+
+
 # --- orbs, 17x17 --------------------------------------------------------------------------------------------------
 
 def orb_heart(): p = heart(Pic(), 1, 0, 13.4, 13.6); p.dots('#ffd8cc', (3, 3), (4, 3), (3, 4)); return p.edge()
@@ -185,7 +191,7 @@ def compass():
     return p
 
 
-TABS = 'combat skills quests inventory worn prayer magic company people rider logout settings emotes workouts'.split()
+TABS = 'combat skills quests inventory worn prayer magic company people rider logout settings emotes workouts music'.split()
 
 
 def pictures():

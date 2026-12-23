@@ -3,7 +3,9 @@ namespace Rider.Body.Eyes;
 /// <summary>One picture from the camera, three bytes a pixel: red, green, blue. It lives in memory only and is written over by the next one: nothing in this library can save or send a picture.</summary>
 public sealed class Picture
 {
-    public int Wide, High; public byte[] Rgb = [];
+    public int Wide, High;
+    /// <summary>Seen by the eyes alone: the game's pages can't reach it, so a player's real picture never gets onto the screen or into a stream.</summary>
+    internal byte[] Rgb = [];
     /// <summary>Seconds on the camera's own clock.</summary>
     public double Time;
     public void Size(int wide, int high) { if (Rgb.Length != wide * high * 3) Rgb = new byte[wide * high * 3]; (Wide, High) = (wide, high); }
