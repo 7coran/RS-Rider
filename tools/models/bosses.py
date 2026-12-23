@@ -52,7 +52,7 @@ def sleeves(g, b, mat, cuff, push=.010, end=.90):
     g.fit(sleeve(b, 'UpperArm', .04, .99, push, 12, .002, .004, hard=False, folds=.0025), mat, mat); g.fit(sleeve(b, 'LowerArm', -.02 + .04, end, push * .9, 12, .003, .016, (0, .004), hard=False, folds=.002), mat, cuff)
 def trousers(g, b, mat, end=.86, push=.0085, high=.07):
     y = b.at[:, 1]; tl, _ = limb(b, 'LowerLeg'); leg = b.weight('Hips', 'UpperLeg.L', 'UpperLeg.R', 'LowerLeg.L', 'LowerLeg.R', 'Spine') > .5; q = b.cut(np.where(leg, .2, -.2), end - tl, b.joints[0][1] + high - y); q.relax(12, .5); q.push(push + .0025 * scatter(q.at / [1, .45, 1], 8, .07)); outside(b, q, push * .8); [rider.hem(q, r, .002, (0, -1, 0), push) for r in q.loops() if len(r) > 6 and q.at[r].mean(0)[1] < b.joints[0][1] * .7]; return g.fit(q, mat)
-def skirt(g, b, mat, trim, long, wide=.05, parts=((2, 34),), start=.05, sides=False, follow=.55, grow=.014):
+def skirt(g, b, mat, trim, long, wide=.05, parts=((2, 34),), start=.05, sides=False, follow=.55, grow=.014, mid=.04):
     """panels from the hips down; parts in steps of 5 degrees from ahead"""
     hip = b.joints[0][1]
     for s, sx in (('L', -1), ('R', 1)):
@@ -60,7 +60,7 @@ def skirt(g, b, mat, trim, long, wide=.05, parts=((2, 34),), start=.05, sides=Fa
             rows, w = [], []; m = max(5, int((a1 - a0) / 2.5) + 1)
             for t in np.linspace(0, 1, 9):
                 yy = hip + start - t * long; r = round_at(b, max(yy, hip - .05), grow + wide * t, 72); K = np.linspace(a0, a1, m) * sx; row, ww = [], []
-                for q in K: i = int(math.floor(q)) % 72; f = q - math.floor(q); P = r[i] * (1 - f) + r[(i + 1) % 72] * f; row.append(V(P[0], yy, P[2]) + unit(V(P[0], 0, P[2])) * .010 * math.sin(q * 1.35) * t); ahead = math.cos(math.radians(q * 5)); k = np.clip(.25 + follow * t * (1 if ahead > 0 else .55), 0, .95) * min(1, abs(P[0]) / .04); ww.append(on('Hips', 1 - k) + on('UpperLeg.' + s, k))
+                for q in K: i = int(math.floor(q)) % 72; f = q - math.floor(q); P = r[i] * (1 - f) + r[(i + 1) % 72] * f; row.append(V(P[0], yy, P[2]) + unit(V(P[0], 0, P[2])) * .010 * math.sin(q * 1.35) * t); ahead = math.cos(math.radians(q * 5)); k = np.clip(.25 + follow * t * (1 if ahead > 0 else .55), 0, .95) * min(1, abs(P[0]) / mid); ww.append(on('Hips', 1 - k) + on('UpperLeg.' + s, k))
                 rows.append(row if sx > 0 else row[::-1]); w.append(ww if sx > 0 else ww[::-1])
             cloth(g, rows, np.array(w), mat, .005, trim, sides)
 def buttons(g, f, ys, x, mat='brass', r=.009, two=True):

@@ -8,9 +8,9 @@ LEA, DARK, CANVAS = 'leather', 'dark_leather', 'cloth#6E6A48'
 def strap(g, pts, wide=.014, mat=DARK, side=(1, 0, 0)): g.sweep(pts, SQUARE(.25), (wide, .004), mat, side=side)
 def clasp(g, at, out, k=1.0): out = unit(np.array(out, float)); m = basis(out, (0, 1, 0)); g.box((.024 * k, .020 * k, .006), at, 'brass', m, .002); g.box((.013 * k, .009 * k, .008), np.array(at) + out * .001, DARK, m, .001)
 def under_saddle(g):
-    a = SADDLE + V(0, -.075, -.055); g.sweep([a + V(0, .012, .085), a + V(0, .004, .03), a + V(0, 0, -.05), a + V(0, .006, -.105), a + V(0, .010, -.115)], SQUARE(.35), [(.045, .050), (.070, .072), (.094, .086), (.098, .080), (.080, .060)], LEA, side=(1, 0, 0))
+    a = SADDLE + V(0, -.094, -.058); g.sweep([a + V(0, .012, .085), a + V(0, .004, .03), a + V(0, 0, -.05), a + V(0, .006, -.105), a + V(0, .010, -.115)], SQUARE(.35), [(.045, .050), (.070, .072), (.094, .086), (.098, .080), (.080, .060)], LEA, side=(1, 0, 0))
     g.sweep([a + V(0, .047, -.02), a + V(0, .052, -.09), a + V(0, .040, -.120), a + V(0, .002, -.124)], SQUARE(.2), [(.098, .008), (.102, .008), (.100, .008), (.070, .007)], DARK, side=(1, 0, 0)); clasp(g, a + V(0, -.004, -.128), (0, 0, -1))
-    for s in (-1, 1): strap(g, [a + V(s * .032, .030, .0), a + V(s * .030, .052, .0), a + V(s * .021, .056, .0)], .012, DARK, (0, 0, 1))
+    for s in (-1, 1): strap(g, [a + V(s * .040, .010, .0), a + V(s * .037, .040, .0), a + V(s * .024, .074, .0), a + V(s * .012, .078, .0)], .012, DARK, (0, 0, 1))
 def in_frame(g):
     """between the tubes, thin enough for knees"""
     seat, head, neck, low = SEAT, HEAD, NECK, BOTTOM; mid = (seat + head + neck + low) / 4; q = [seat + (low - seat) * .10, seat + (head - seat) * .88, neck + (low - neck) * .10, neck + (low - neck) * .60, seat + (low - seat) * .62]; q = [p + unit(mid - p) * .030 for p in q]
@@ -31,9 +31,9 @@ def on_rack(g):
         g.plate([(-.045, -.026), (.045, -.026), (.045, .026), (-.045, .026)], .020, LEA, basis(V(s, 0, 0), (0, 1, 0)), c + V(s * .062, -.085, 0), .005)
     for z in (z0, -.50, -.38, z1): g.tube(V(-.046, y, z), V(.046, y, z), .009, 'black', n=7)
     c = V(0, y + .066, -.47); g.sweep([c + V(w, 0, 0) for w in (-.150, -.146, 0, .146, .150)], ROUND(18), [.10, .122, .126, .122, .10], 'cloth#8E3B2E', side=(0, 1, 0)); [g.lathe([(.050, 0), (.036, .003), (.034, .001), (.020, .003), (.018, .001), (0, .002)], c + V(s * .150, 0, 0), (s, 0, 0), 18, 'cloth#C9B48C') for s in (-1, 1)]
-    for s in (-1, 1): g.sweep([c + V(s * .085, math.sin(w) * .065, math.cos(w) * .065) for w in np.arange(18) * math.pi / 9], SQUARE(.25), (.018, .005), DARK, side=(1, 0, 0), closed=True); clasp(g, c + V(s * .085, .040, -.055), (0, .6, -1), .9)
-    # a tin mug, for whoever stops
-    m = c + V(-.10, -.030, -.085); g.lathe([(0, -.022), (.024, -.022), (.026, .022), (.023, .022), (.022, -.016), (0, -.016)], m, (0, 1, 0), 16, 'steel'); g.sweep(curve([m + V(-.024, .014, 0), m + V(-.044, .008, 0), m + V(-.040, -.012, 0), m + V(-.024, -.014, 0)], 4), ROUND(6), .005, 'steel', side=(0, 0, 1))
+    for s in (-1, 1): g.sweep([c + V(s * .046, math.sin(w) * .065, math.cos(w) * .065) for w in np.arange(18) * math.pi / 9], SQUARE(.25), (.018, .005), DARK, side=(1, 0, 0), closed=True); clasp(g, c + V(s * .046, .040, -.055), (0, .6, -1), .9); g.sweep([V(s * .046, y, c[2]) + V(math.cos(w) * .010, math.sin(w) * .010, 0) for w in np.arange(10) * math.pi / 5], SQUARE(.25), (.018, .004), DARK, side=(0, 0, 1), closed=True)
+    # a tin mug, hung by its handle from the last bar
+    m = V(0, y - .012, z0 - .036); g.lathe([(0, -.022), (.024, -.022), (.026, .022), (.023, .022), (.022, -.016), (0, -.016)], m, (0, 1, 0), 16, 'steel'); g.sweep(curve([m + V(0, .016, .024), m + V(0, .020, .046), m + V(0, -.004, .046), m + V(0, -.014, .024)], 4), ROUND(6), .005, 'steel', side=(1, 0, 0))
 def bag(k):
     g = Shape(); under_saddle(g)
     if k > 0: in_frame(g)

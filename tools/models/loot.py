@@ -75,7 +75,8 @@ def load(t):
 def hide(t):
     g = Shape(); a, b = f'hide_{t}', f'hide_{t}_trim'; n = 44; s = np.linspace(0, 1, n); an = s * 2.6 * 2 * math.pi; rad = .022 + .062 * s; ring = np.stack([0 * s, .088 + np.sin(an - 1.2) * rad, np.cos(an - 1.2) * rad], 1)
     rows = [[P_(x + .006 * math.sin(v * 9), *ring[i, 1:]) for x, v in ((-.16, 0), (-.05, .3), (.05, .6), (.16, 1))] for i, v_ in enumerate(s)]; gear.cloth(_W(g), rows, 0, a, .008, None)
-    for x in (-.085, .085): q = np.linspace(0, 2 * math.pi, 21)[:-1]; g.sweep([(x, .088 + math.sin(u) * .092, math.cos(u) * .092) for u in q], SQUARE(.3), (.022, .008), b, side=(1, 0, 0), closed=True); g.box((.030, .024, .010), (x, .105, .094), 'brass', bevel=.003)
+    tight = lambda u: .029 + .062 * (1 - ((an[-1] - 1.2 - u) % (2 * math.pi)) / an[-1])      # lies on the last turn all the way round
+    for x in (-.085, .085): q = np.linspace(0, 2 * math.pi, 21)[:-1]; g.sweep([(x, .088 + math.sin(u) * tight(u), math.cos(u) * tight(u)) for u in q], SQUARE(.3), (.022, .008), b, side=(1, 0, 0), closed=True); g.box((.030, .024, .010), (x, .105, .094), 'brass', bevel=.003)
     return g
 class _W:
     def __init__(self, g): self.g = g
@@ -162,8 +163,8 @@ def rune(t):
 def arrow(t):
     g = Shape()
     for i in range(7):
-        s = gear.arrow(); s.mat = [TIERS[t] if m == 'tier' else m for m in s.mat]; a = i * 1.05; q = .020 * (i > 0); lay(g, s, (math.cos(a) * q, .034 + math.sin(a) * q, 0), math.sin(a * 2) * 3, ((1, 0, 0), 90))
-    for z in (-.06, .06): g.sweep([(math.cos(a) * .031, .034 + math.sin(a) * .031, z) for a in np.arange(12) * math.pi / 6], ROUND(7), .010, 'leather', side=(0, 0, 1), closed=True)
+        s = gear.arrow(); s.mat = [TIERS[t] if m == 'tier' else m for m in s.mat]; a = i * 1.05; q = .015 * (i > 0); lay(g, s, (math.cos(a) * q, .034 + math.sin(a) * q, 0), math.sin(a * 2) * 3, ((1, 0, 0), 90))
+    for z in (-.06, .06): g.sweep([(math.cos(a) * .0205, .034 + math.sin(a) * .0205, z) for a in np.arange(12) * math.pi / 6], ROUND(7), .010, 'leather', side=(0, 0, 1), closed=True)
     return g
 def crop(t, k=1.0):
     g = Shape(); r = rnd(60 + t); green = F('4F8A35')
