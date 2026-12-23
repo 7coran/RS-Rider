@@ -32,6 +32,7 @@ static class SightTrial
     ];
     static readonly int[][] s_ramps = [[0x3E7BD0, 0x35A045, 0xE0C020, 0xE07A20, 0xD02A20, 0xA848C8], [0x3E7BD0, 0x5A8A3A, 0xC8B030, 0xD88A28, 0xD05020, 0xB01818]];
 
+    [Verb("sight")]
     public static int Run(string[] args)
     {
         int bad = 0; void Good(bool so, string what) { if (!so) bad++; if (!so || args.Contains("-tell")) Console.WriteLine((so ? "ok     " : "WRONG  ") + what); }

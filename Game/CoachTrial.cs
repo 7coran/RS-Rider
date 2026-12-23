@@ -59,6 +59,7 @@ public static class CoachTrial
         public void End(double most) { double each = Lines / Math.Max(1, _t / 60); if (most > 0) Good($"{Name}: {each:0.0} lines a minute, {most:0} at most", each <= most); Console.WriteLine($"{Name,-46} {each,5:0.0} lines a minute, {Blows} blows, {Calls} calls, {_t:0} s"); }
     }
 
+    [Verb("coach")]
     public static int Run(string[] args)
     {
         s_tell = args.Contains("-tell"); string? only = Start.Option(args, "-only"); const float dt = 1 / 60f;

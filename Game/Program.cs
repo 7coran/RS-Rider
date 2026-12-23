@@ -16,7 +16,6 @@ return args.FirstOrDefault() switch
     "train" => Trial.Train(args),
     "outing" => TrialOuting.Run(args),
     "feel" => Feel.Run(args),
-    "coach" => CoachTrial.Run(args),
     "routes" => RouteTrial.Run(args),
     "trips" => TripTrial.Run(args),
     "just" => JustTrial.Run(args),
@@ -37,13 +36,12 @@ return args.FirstOrDefault() switch
     "film-bike" => FilmBike.Run(args),
     "film-meet" => FilmMeet.Run(args),
     "film-just" => FilmJust.Run(args),
-    "sight" => SightTrial.Run(args),
     "film-options" => FilmOptions.Run(args),
-    "film-push" => FilmPush.Run(args),
     "film-next" => FilmNext.Run(args),
     "film-statistics" => FilmStatistics.Run(args),
     "look" => Rider.Bike.Radios.Look(Console.Out),
     null or "ride" => Report.Safely(args, Rides.Window),
-    _ => Unknown(args[0]),
+    // everything newer finds itself: [Verb("name")] on a static int X(string[] args), see Extras.cs
+    _ => Extras.Do(args[0], args) ?? Unknown(args[0]),
 };
 static int Unknown(string what) { Console.WriteLine($"There is no \"{what}\". ride | film OUT [-moments 5,60] | try [-minutes 30] | routes [part of an id]"); return 1; }

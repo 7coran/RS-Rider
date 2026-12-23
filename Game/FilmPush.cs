@@ -6,6 +6,7 @@ namespace Rider.Game;
 /// <summary>`Rider film-push OUT [-sight 0|1|2] [-contrast] [-large] [-ui 0|1|2]`: the push bar with somebody who does too little, just enough and too much, with legs too slow and too fast, and before a blow to steer away from. Always on the grey land.</summary>
 static class FilmPush
 {
+    [Verb("film-push")]
     public static int Run(string[] args)
     {
         string dir = args[1]; Directory.CreateDirectory(dir); using var gpu = new Sapien.Engine.Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0); int missing = 0;

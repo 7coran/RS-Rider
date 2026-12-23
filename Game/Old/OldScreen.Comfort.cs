@@ -3,9 +3,18 @@ namespace Rider.Game.Old;
 /// <summary>Which colours a rider tells apart badly: none, red from green (most who have it), or blue from yellow.</summary>
 public enum Sight : byte { Usual, RedGreen, BlueYellow }
 
+public sealed partial class Wants
+{
+    /// <summary>For whoever tells some colours apart badly, for whoever sees faint letters badly, and a push bar for eyes that are two metres away.</summary>
+    public Sight Sight { get; set; } public bool Contrast { get; set; } public bool LargePush { get; set; }
+    /// <summary>How much the riding coach says, and whether their words are written as well.</summary>
+    public Talks Coach { get; set; } public bool CoachWrites { get; set; }
+}
+
 /// <summary>What makes the game readable and hearable for whoever has a harder time with it. All of it is off until somebody wants it.</summary>
 sealed partial class OldScreen
 {
+    [Section("Comfort", 10, "Comfort")]
     void ComfortOptions(int x)
     {
         Pick(x, "Colours", "", ["As ever", "Red-green", "Blue-yellow"], (int)_wants.Sight, 140, i => _wants.Sight = (Sight)i, i => i switch { 0 => "As RuneScape paints them.", 1 => "For eyes that mix up red and green: good is blue, bad is pink.", _ => "For eyes that mix up blue and yellow, or blue and green." }); if (_why == "") _why = "Good and bad in colours that you can tell apart.";
