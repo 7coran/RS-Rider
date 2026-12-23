@@ -16,6 +16,7 @@ return args.FirstOrDefault() switch
     "trips" => TripTrial.Run(args),
     "just" => JustTrial.Run(args),
     "steer" => SteerTrial.Run(args),
+    "travel" => TravelTrial.Run(args),
     "film-route" => Rides.FilmRoute(args),
     "film" => Rides.Film(args),
     "spots" => Rides.Spots(args),

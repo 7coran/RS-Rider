@@ -234,6 +234,14 @@ public sealed class Riding
     public Turn? Planned;
     /// <summary>Which way to take when nobody leads and no hand is at the bars, instead of the straightest.</summary>
     public Turn? Drift;
+    /// <summary>The rider takes the turns: without a hand it goes straight on, and the way to the goal is only shown (<see cref="Best"/>).</summary>
+    public bool Own;
+    /// <summary>The way at the junction ahead that is the shortest to the goal, or null.</summary>
+    public Turn? Best { get; private set; }
+    /// <summary>Junctions in a row at which it wasn't taken, by nobody's choice.</summary>
+    public int Missed;
+    /// <summary>How quickly a hand moves the rider across the road, 1 as meant.</summary>
+    public float Swing = 1;
     /// <summary>A hand took another way than the one that leads to the goal. Whoever wants to know puts it back.</summary>
     public bool Strayed;
     /// <summary>Metres before a junction in which a hand is listened to on a route, at the least, and the seconds it has to be held for.</summary>
@@ -312,8 +320,9 @@ public sealed class Riding
         var road = _roads.All[Road];
         ToNext = Forward ? road.Length - Along : Along;
         _pace += (metres / MathF.Max(dt, 1e-3f) - _pace) * MathF.Min(1, dt * 3); Within = Planned == null ? Math.Clamp(_pace * Ahead1, 45, 85) : Math.Clamp(_pace * 3.2f, Choosing, Choosing1);
+        Best = Goal == null || Planned != null ? null : ways.MinBy(Left);
         // straight on or towards the goal, unless a hand says otherwise
-        var led = Planned is { } plan && Array.FindIndex(ways, w => Same(w, plan)) is >= 0 and var there ? ways[there] : Goal != null ? ways.MinBy(Left) : Drift is { } free && Array.FindIndex(ways, w => Same(w, free)) is >= 0 and var on ? ways[on] : ways.MinBy(w => MathF.Abs(w.Angle));
+        var led = Planned is { } plan && Array.FindIndex(ways, w => Same(w, plan)) is >= 0 and var there ? ways[there] : Best is { } best && !Own ? best : Drift is { } free && Array.FindIndex(ways, w => Same(w, free)) is >= 0 and var on ? ways[on] : ways.MinBy(w => MathF.Abs(w.Angle));
         if (_picked is { } old && !ways.Any(w => Same(w, old))) _picked = null;
         Choose(ways, led, busy ?? steer, dt, busy != null); Next = _picked ?? led;
         Along += Forward ? metres : -metres;
@@ -321,6 +330,7 @@ public sealed class Riding
         if (over >= 0)
         {
             if (_picked != null && Goal != null && Planned == null && !Same(Next, ways.MinBy(Left))) Strayed = true;
+            Missed = !Own || Best is not { } shown || _picked != null || Same(Next, shown) ? 0 : Missed + 1;
             (Road, Forward) = (Next.Road, Next.Forward);
             road = _roads.All[Road];
             Along = Forward ? over : road.Length - over;
@@ -329,7 +339,7 @@ public sealed class Riding
         }
         var (left, right) = road.Room(Along); if (!Forward) (left, right) = (right, left);
         // a key is all or nothing, a bike isn't: it comes over softly and stops softly
-        _sway += (steer * 3.4f * MathF.Min(1, metres / MathF.Max(dt, 1e-3f) / 2) - _sway) * MathF.Min(1, dt * 8);
+        _sway += (steer * 3.4f * Swing * MathF.Min(1, metres / MathF.Max(dt, 1e-3f) / 2) - _sway) * MathF.Min(1, dt * 8);
         Across = Math.Clamp(Across + _sway * dt, -left, right);
         if (MathF.Abs(steer) < 0.1f) Across += (MathF.Min(Mine, right) - Across) * dt * 0.25f;
         var (at, ahead) = road.Where(Along); if (!Forward) ahead = -ahead;

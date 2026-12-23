@@ -31,6 +31,15 @@ sealed partial class OldScreen
         if (P.Chat.Count > 0 && P.Chat[^1] is { In: Channel.Game } l && l.At > P.RidesSince && P.Time - l.At < 6 + l.Text.Length * 0.04) { var lines = D.Bold.Break(l.Text, 460); int w = lines.Max(t => D.Bold.Wide(t)) + 28, h = lines.Count * 16 + 14, x = mid - w / 2, ny = Tall - h - 40; Box(x, ny, w, h); for (int i = 0; i < lines.Count; i++) D.Middle(D.Bold, lines[i], x, ny + 8 + i * 16, w, Tint.White); }
         return true;
     }
+    /// <summary>Who takes the turns, and how strongly left and right count.</summary>
+    void SteerOptions(int x)
+    {
+        Tick(x, "Auto-travel", $"Every turn is taken for you. Experience, coins and rare finds are {Play.Less} less meanwhile, never your kilometres. Just riding, routes and races cost nothing.", P.Travels, () => P.Travel(!P.Travels));
+        void Strong(string name, string why, float now, Action<float> set) => Set(x, name, why, $"{now * 100:0}%", d => set(Math.Clamp(MathF.Round(now * 10 + d) / 10, 0.5f, 2)));
+        Strong("Steering on the bike", "More: a smaller lean is enough.", _wants.SteerBike, v => _wants.SteerBike = v);
+        Strong("Steering on foot", "More: a smaller step or lean is enough.", _wants.SteerFoot, v => _wants.SteerFoot = v);
+        Strong("Steering by keys", "More: A and D cross the road more quickly.", _wants.SteerKeys, v => _wants.SteerKeys = v);
+    }
     /// <summary>A word about left and right, where the signs of the junction are.</summary>
     void Told2(int mid, int y, string text) { if (text == "" || Pane != Pane.None) return; int w = D.Bold.Wide(text) + 24; Box(mid - w / 2, y, w, 22); D.Middle(D.Bold, text, mid - w / 2, y + 5, w, Tint.Yellow); if (P.Rounding > 0) C.Fill(mid - w / 2 + 1, y + 19, (int)((w - 2) * P.Rounding), 2, Tint.Yellow); }
     double _leans = -10;

@@ -82,7 +82,7 @@ public sealed partial class Play
     public void Step(float dt)
     {
         Time += dt;
-        Now = Bike.Now; Game.Held = Bike.Settings.Holds && !ByKeys && !Now.OnFoot;
+        Now = Bike.Now; Leads1(); Game.Held = Bike.Settings.Holds && !ByKeys && !Now.OnFoot;
         Presses();
         if (!JustRiding) { Talk(dt); if (_voices.Step(this, dt) is { } heard) Passing(heard); Reads(dt); }
 

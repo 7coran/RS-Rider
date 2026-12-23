@@ -77,7 +77,7 @@ sealed partial class OldScreen
     {
         var t = P.Tour; const int left = 236, line = 32; D.Window(x, y, PaneW, PaneH, t.Stops.Count == 0 ? "Plan a trip" : $"Your trip <ffffff>({t.Stops.Count} {(t.Stops.Count == 1 ? "stop" : "stops")}, {t.Metres() / 1000:0.0} km)</>", Shut);
         int top = y + 38, h = PaneH - 114; D.Sunk(x + 9, top, left, h); int from = D.Scroll("stops", ref _stopsAt, x + 11, top + 2, left - 4, h - 4, t.Stops.Count * line + 4); C.Clip(x + 11, top + 2, left - 22, h - 4);
-        if (t.Stops.Count == 0) D.Wrapped(D.Plain, "Choose something on the right. You ride there, do it, and go on to the next, all by yourself. Take a ready trip, or put your own together: a click adds a stop.", x + 20, top + 16, left - 42, Tint.White, true, true);
+        if (t.Stops.Count == 0) D.Wrapped(D.Plain, "Choose something on the right. You ride there, do it, and go on to the next, without a turn of your own. " + (P.Guided ? "" : $"Experience, coins and rare finds are {Play.Less} less meanwhile. ") + " Take a ready trip, or put your own together: a click adds a stop.", x + 20, top + 16, left - 42, Tint.White, true, true);
         for (int i = 0; i < t.Stops.Count; i++)
         {
             int ly = top + 3 + i * line - from, n = i; if (ly < top - line || ly > top + h) continue; var s = t.Stops[i]; bool now = t.On && t.At == i; int a = top + 2, b = top + h - 2; if (now) C.Fill(x + 11, ly, left - 22, line - 2, 0x5A4A20, 170);

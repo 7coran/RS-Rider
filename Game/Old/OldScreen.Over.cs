@@ -195,8 +195,9 @@ sealed partial class OldScreen
         int n = Math.Min(4, ways.Length); int[] wide = new int[n]; int all = 0; for (int i = 0; i < n; i++) { wide[i] = Math.Max(54, D.Plain.Wide(P.Riding.Sign(ways[i])) + 14); all += wide[i] + 4; }
         int x = mid - all / 2; for (int i = 0; i < n; i++)
         {
-            var w = ways[i]; bool next = (w.Road, w.Forward) == (P.Riding.Next.Road, P.Riding.Next.Forward); bool over = D.Over(x, y, wide[i], 32); Box(x, y, wide[i], 32); if (next) { if (P.Riding.Picked) C.Fill(x + 2, y + 2, wide[i] - 4, 28, 0x8A6A10, 150); C.Edge(x, y, wide[i], 32, Tint.Yellow); } else if (over) C.Edge(x, y, wide[i], 32, 0xC8B890);
-            D.Cover(x, y, wide[i], 32); D.Place(x, y, wide[i], 32, new Option("Take", P.Riding.Sign(w), () => P.Riding.Pick(w))); D.Middle(D.Small, w.Angle < -130 ? "< Sharp left" : w.Angle < -28 ? "< Left" : w.Angle > 130 ? "Sharp right >" : w.Angle > 28 ? "Right >" : "Ahead", x, y + 4, wide[i], Tint.Orange); D.Middle(D.Plain, P.Riding.Sign(w), x, y + 16, wide[i], next ? Tint.Yellow : Tint.White); x += wide[i] + 4;
+            // green is the way to the goal, for whoever takes the turns
+            var w = ways[i]; bool best = P.Riding.Own && P.Riding.Best is { } b && (b.Road, b.Forward) == (w.Road, w.Forward), next = (w.Road, w.Forward) == (P.Riding.Next.Road, P.Riding.Next.Forward); bool over = D.Over(x, y, wide[i], 32); Box(x, y, wide[i], 32); if (next) { if (P.Riding.Picked) C.Fill(x + 2, y + 2, wide[i] - 4, 28, 0x8A6A10, 150); C.Edge(x, y, wide[i], 32, Tint.Yellow); } else if (over) C.Edge(x, y, wide[i], 32, 0xC8B890);
+            D.Cover(x, y, wide[i], 32); D.Place(x, y, wide[i], 32, new Option("Take", P.Riding.Sign(w), () => P.Riding.Pick(w))); D.Middle(D.Small, w.Angle < -130 ? "< Sharp left" : w.Angle < -28 ? "< Left" : w.Angle > 130 ? "Sharp right >" : w.Angle > 28 ? "Right >" : "Ahead", x, y + 4, wide[i], Tint.Orange); D.Middle(D.Plain, P.Riding.Sign(w), x, y + 16, wide[i], best ? Tint.Green : next ? Tint.Yellow : Tint.White); x += wide[i] + 4;
         }
     }
 }
