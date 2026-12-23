@@ -35,7 +35,7 @@ sealed partial class OldScreen
     void PaintOverFirst()
     {
         D.Walks = _walksFirst; D.Begin(_hand, _clock); _dim += ((First!.Ready ? 0.5f : 1) - _dim) * 0.04f; C.Fill(0, 0, W, Tall, 0x0A0704, (int)(_dim * 255));
-        if (Pane == Pane.Options) All((W - AllW) / 2, (Tall - AllH) / 2); else if (Pane == Pane.Statistics) StatisticsPage((W - AllW) / 2, (Tall - AllH) / 2); else Trainer((W - AllW) / 2, (Tall - AllH) / 2);
+        if (Pane == Pane.Options) All((W - AllW) / 2, (Tall - AllH) / 2); else if (Pane == Pane.Statistics) StatisticsPage(); else Trainer((W - AllW) / 2, (Tall - AllH) / 2);
         C.Whole(); D.End(); if (D.Clicked) _painted = -1;
     }
 

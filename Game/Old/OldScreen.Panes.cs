@@ -19,7 +19,7 @@ sealed partial class OldScreen
             case Pane.Bank: Bank(x, y); break; case Pane.Shop: Shop(x, y); break; case Pane.Guide: Guide(x, y); break; case Pane.Journal: Journal1(x, y); break; case Pane.Diary: DiaryPage(x, y); break; case Pane.Log: Collection(x, y); break;
             case Pane.Stats: Stats(x, y); break; case Pane.Death: Kept(x, y); break; case Pane.Prices: Worth(x, y); break; case Pane.Routes: Routes1(x, y); break; case Pane.Bounties: Deals(x, y); break; case Pane.Map: Map(); break; case Pane.Times: Times(x, y); break; case Pane.Trip: Plan1(x, y); break; case Pane.Workout: Plan(x, y); break; case Pane.Lamp: Wish(x, y); break;
             case Pane.Trainer: Trainer((W - AllW) / 2, Math.Clamp(y, 0, Tall - AllH - 8)); break; case Pane.Options: All((W - AllW) / 2, Math.Clamp(y, 0, Tall - AllH - 8)); break; case Pane.Loot: Loot(x, y); break; case Pane.Next: Next1((W - AllW) / 2, Math.Clamp(y, 0, Tall - AllH - 8)); break;
-            case Pane.Statistics: StatisticsPage((W - AllW) / 2, Math.Clamp(y, 0, Tall - AllH - 8)); break; case Pane.Summary: SummaryPage((W - AllW) / 2, (Tall - AllH) / 2); break;
+            case Pane.Statistics: StatisticsPage(); break; case Pane.Summary: SummaryPage(); break;
         }
         C.Whole();
     }

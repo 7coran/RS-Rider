@@ -10,6 +10,8 @@ public sealed class Wants
 {
     public float Volume { get; set; } = 1; /// <summary>And of that, how much each kind of sound gets.</summary>
     public float CityLoud { get; set; } = 1; public float BikeLoud { get; set; } = 1; public float DeedsLoud { get; set; } = 1; public float WarnLoud { get; set; } = 1; public float MusicLoud { get; set; } = 0.6f; public float VoiceLoud { get; set; } = 1; public float CoachLoud { get; set; } = 1; /// <summary>How hard the whole game is.</summary>
+    /// <summary>Minutes the rider wants to move in a week; 0: what is usual for them.</summary>
+    public int WeekGoal { get; set; }
     public Difficulty Level { get; set; } = Difficulty.Elite; public bool EatsAlone { get; set; } = true; public bool BanksAlone { get; set; } = true; public bool Sorts { get; set; } = true; /// <summary>The world shows through the chatbox and through the side panel.</summary>
     public bool SeeChat { get; set; } = true; public bool SeePanel { get; set; } = true;
     /// <summary>How large the interface is: 0 small, 1 as meant, 2 large.</summary>

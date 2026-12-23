@@ -41,6 +41,46 @@ public static class Statistics
     /// <summary>The outing before this one with the same way of moving, long enough to be held against it.</summary>
     public static Outing? Before(IReadOnlyList<Outing> all, Outing o) => all.LastOrDefault(b => b.Start < o.Start && b.Chief == o.Chief && b.Main.Seconds >= 300);
 
+    /// <summary>What outings of the same kind and about as long usually came to: the ten before this one, from two thirds to one and a half times its length.</summary>
+    public static (int Count, float Watts, double Speed) Similar(IReadOnlyList<Outing> all, Outing o)
+    {
+        int s = o.Main.Seconds; var like = all.Where(b => b.Start < o.Start && b.Chief == o.Chief && b.Main.Seconds >= Math.Max(300, s * 2 / 3) && b.Main.Seconds <= s * 1.5).TakeLast(10).ToArray(); if (like.Length == 0) return default;
+        var watts = like.Where(b => b.Power is { Estimated: false, Watts: > 0 }).Select(b => b.Power!.Watts).ToArray(); return (like.Length, watts.Length > 0 ? watts.Average() : 0, like.Average(b => b.Main.Metres / b.Main.Seconds));
+    }
+
+    /// <summary>Seconds of a usual week: the middle one of the last eight that had any, in whole quarters of an hour. An hour for whoever has none yet.</summary>
+    public static int Usual(IReadOnlyList<Outing> all, Way way, DateTime today)
+    {
+        var weeks = Spans(all, way, today, false, 9).SkipLast(1).Select(s => s.Sum.Seconds).Where(s => s > 0).Order().ToArray(); return weeks.Length < 2 ? 3600 : (int)Math.Max(1800, Math.Ceiling(weeks[weeks.Length / 2] / 900.0) * 900);
+    }
+
+    /// <summary>The round number of metres last passed, the next one, and how many there are.</summary>
+    public static (double Last, double Next, double Have) Milestone(double metres)
+    {
+        double last = 0; foreach (double k in Milestones()) { if (k * 1000 > metres) return (last, k * 1000, metres); last = k * 1000; } return (last, last, metres);
+        static IEnumerable<double> Milestones() { for (double ten = 10; ten < 1e7; ten *= 10) { foreach (double k in new[] { 1, 1.5, 2, 3, 4, 5, 7.5 }) yield return ten * k; } }
+    }
+
+    /// <summary>Weeks one after another with twenty minutes or more in one of their outings: up to now, this week not yet needed, and the most there ever were.</summary>
+    public static (int Now, int Most) Row(IReadOnlyList<Outing> all, DateTime today)
+    {
+        var weeks = all.Where(o => (o.Bike?.Seconds ?? 0) + (o.Foot?.Seconds ?? 0) >= 1200).Select(o => Monday(o.Day)).Distinct().Order().ToArray(); int most = 0, row = 0; DateTime last = default;
+        foreach (var w in weeks) { row = (w - last).Days == 7 ? row + 1 : 1; most = Math.Max(most, row); last = w; } return (weeks.Length > 0 && (Monday(today) - last).Days <= 7 ? row : 0, most);
+    }
+
+    /// <summary>The largest number of days with at least as many kilometres each, and how many more days the next one needs.</summary>
+    public static (int Days, int Missing) Eddington(IReadOnlyList<Outing> all, Way way)
+    {
+        var days = all.Where(o => o[way] != null).GroupBy(o => o.Day).Select(g => g.Sum(o => o[way]!.Metres) / 1000).ToArray(); int e = 0; while (days.Count(d => d >= e + 1) >= e + 1) e++; return (e, e + 1 - days.Count(d => d >= e + 1));
+    }
+
+    /// <summary>In which zone each point of a ride's line lies, 1 to 7 and 0 for not pedalling, and how many seconds that makes for each: picture and sums from the same numbers. As legs feel it, over half a minute.</summary>
+    public static (int[] Zone, int[] Seconds) Zoned(Lines l, float ftp)
+    {
+        int n = l.Watts.Length, near = Math.Max(1, 15 / l.Every); var zone = new int[n]; var seconds = new int[7]; if (ftp <= 0) return (zone, seconds);
+        for (int i = 0; i < n; i++) { int a = Math.Max(0, i - near), b = Math.Min(n, i + near + 1); if (l.Watts[i] <= 0) continue; zone[i] = Math.Clamp(Zones.Of((float)l.Watts[a..b].Average() / ftp), 1, 7); seconds[zone[i] - 1] += l.Every; } return (zone, seconds);
+    }
+
     /// <summary>The best mean watts over one of <see cref="Records.Spans"/>, and the day it was ridden.</summary>
     public static (float Watts, DateTime Day) Best(IEnumerable<Outing> all, int span) { var best = (0f, default(DateTime)); foreach (var o in all) if (o.Power is { Estimated: false } p && p.Bests[span] > best.Item1) best = (p.Bests[span], o.Day); return best; }
 

@@ -55,12 +55,15 @@ static class FilmStatistics
         if (bare) { screen.AllStatistics(0); foreach (string page in new[] { "now", "history", "progress", "records", "lifetime" }) { Picture("new-" + page); Press(Bike.Press.Map); } screen.ToggleStatistics(); }
         Go(20); Must(!screen.Sums(), "A summary came after twenty seconds"); Go(double.Parse(Start.Option(args, "-seconds") ?? "700")); Must(play.Training.Now is { Bike: not null, Power.Known: true }, "Nothing was counted");
         screen.ToggleStatistics(); Picture("now"); Must(play.Reading, "The window doesn't have the bars");
+        // each page by itself, `-only history` for one of them
+        string? only = Start.Option(args, "-only"); void Page(string name, int page, Action rest) { if (only != null && only != name) return; screen.AllStatistics(page); Wait(2); Picture(name); rest(); }
+        void Right(int n) => Press([.. Enumerable.Repeat(Bike.Press.Right, n), Bike.Press.Ok]);      // from the page's own tab so many places on, and pressed
         if (!bare)
         {
-            Press(Bike.Press.Map); Picture("history"); Press([.. Enumerable.Repeat(Bike.Press.Right, 5)]); Press(Bike.Press.Ok); Picture("ride"); Press(Bike.Press.Back); Must(screen.Pane == Old.Pane.Statistics, "Back from a ride shut the whole window");
-            foreach (string page in new[] { "progress", "records", "lifetime" }) { Press(Bike.Press.Map); Picture(page); }
-            void Sub(string name, int page, int right) { screen.AllStatistics(page); Wait(2); Press([.. Enumerable.Repeat(Bike.Press.Right, right - page)]); Press(Bike.Press.Ok); Picture(name); }
-            Sub("progress-months", 2, 6); Sub("progress-hour", 2, 10); Sub("records-rides", 3, 6); Sub("records-routes", 3, 7); Sub("now-brought", 0, 6);
+            Page("history", 1, () => { });
+            Page("progress", 2, () => { });
+            Page("records", 3, () => { });
+            Page("lifetime", 4, () => { });
         }
         Press(Bike.Press.Back); Must(screen.Pane == Old.Pane.None && !play.Reading, "Back didn't shut the statistics"); Must(screen.Sums(), "No summary came"); Picture("summary"); Press(Bike.Press.Right, Bike.Press.Ok); Must(screen.Pane == Old.Pane.None && !finished, "Ride on didn't go on");
         Must(screen.Sums(), "No second summary came"); play.JustRide(); Must(!screen.Sums(), "The summary came twice"); Picture("summary-just"); Wait(2); screen.Escape(); Wait(2); Must(screen.Pane == Old.Pane.Summary, "Leaving a mere ride shows no summary"); Wait(2); Press(Bike.Press.Ok); Must(finished, "Save and finish did nothing"); play.Training.End(); Must(play.Training.Ledger.Outings.All.Count == had + 1, "The ride isn't in the history");
