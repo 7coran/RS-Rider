@@ -5,7 +5,7 @@ namespace Rider.Game.Old;
 sealed partial class OldScreen
 {
     public Begin? First; float _dim = 1; readonly byte[][] _fires = [new byte[FireW * FireH], new byte[FireW * FireH]]; uint _spark = 7; bool _lit; const int FireW = 96, FireH = 200;
-    static readonly (string Name, string Icon, string About)[] s_modes = [("Bike", "slot_wheels", "A smart trainer over Bluetooth, the network or an ANT+ stick."), ("On foot", "foot", "Jog or walk on the spot in front of a camera. Its picture stays on this computer and is never stored."), ("Keyboard", "keys", "The slow way: W is more, S less, Space a sprint, A and D steer.")];
+    static readonly (string Name, string Icon, string About)[] s_modes = [("Bike", "slot_wheels", "A smart trainer over Bluetooth, the network or an ANT+ stick."), ("On foot", "foot", "Jog or walk on the spot in front of a camera. Its picture stays on this computer and is never stored.")];
 
     double _dimmed; Placard? _placard; int _shaken;
     /// <summary>The sign of those without a bike hits the logo.</summary>
@@ -36,12 +36,12 @@ sealed partial class OldScreen
     void HomePage(Begin b)
     {
         var (x, y) = Wide(); const int w = AllW; int lx = x + 20, ly = y + 56; D.Framed(x, y, w, AllH); D.Middle(D.Large, $"Welcome back, {H.Name}", x, y + 12, w, Tint.Yellow);
-        for (int i = 0; i < 3; i++) { int n = i, bx = lx + i * 283; bool on = i == (int)b.At; Knob(bx, ly, 274, 52, on); D.Middle(D.Bold, s_modes[i].Name, bx, ly + 12, 274, on ? Tint.White : Tint.Orange, true, 2); D.Place(bx, ly, 274, 52, new Option("Play", s_modes[i].Name, () => b.Choose((Mode)n))); }
+        for (int i = 0; i < 2; i++) { int n = i, bx = lx + i * 425; bool on = i == (int)b.At; Knob(bx, ly, 415, 52, on); D.Middle(D.Bold, s_modes[i].Name, bx, ly + 12, 415, on ? Tint.White : Tint.Orange, true, 2); D.Place(bx, ly, 415, 52, new Option("Play", s_modes[i].Name, () => b.Choose((Mode)n))); }
 
         // how it stands with the bike, or with what else was chosen
-        var there = b.Paired.FirstOrDefault(); var offered = b.Offered; int more = b.Around.Length - 1; bool pair = b.At == Mode.Bike && !b.HasBike, may = !b.Waiting && b.Ready && !(pair && offered == null);
-        string state = b.At != Mode.Bike ? b.At == Mode.Foot ? "It asks before the camera goes on. Two minutes to learn your steps." : $"Only {Play.Slowly(H.Total) * 100:0}% of the pace until you're stronger. Pedal, and the bike takes over."
-            : b.HasBike ? $"{there.Name} is ready{(b.Now.Watts > 0 ? $", {b.Now.Watts:0} watts." : ". Pedal and we go.")}" : there.Name != null ? $"{there.Name}: {there.Words}" : offered != null ? $"{offered.Name}. Is this yours?" : b.Trouble ?? "Looking for it. Turn the pedals once to wake it.";
+        var there = b.Paired.FirstOrDefault(); var offered = b.Offered; int more = b.Around.Length - 1; bool pair = b.At == Mode.Bike && !b.HasBike, may = !b.Waiting && b.Ready;
+        string state = b.At == Mode.Foot ? "It asks before the camera goes on. Two minutes to learn your steps."
+            : b.HasBike ? $"{there.Name} is ready{(b.Now.Watts > 0 ? $", {b.Now.Watts:0} watts." : ". Pedal and we go.")}" : there.Name != null ? $"{there.Name}: {there.Words}" : offered != null ? $"{offered.Name}. Is this yours?" : b.Trouble ?? "Looking for it. Turn the pedals once to wake it, or ride by keyboard until it is there.";
         ly += 62; D.Sunk(lx, ly, w - 40, 142); Words(s_modes[(int)b.At].About, lx + 12, ly + 8, w - 64, Tint.White); Words(state, lx + 12, ly + 74, w - 64, b.HasBike && b.At == Mode.Bike ? Tint.Green : Tint.Yellow);
 
         // how hard it all is: what is chosen says what it gives
@@ -49,7 +49,7 @@ sealed partial class OldScreen
         Words(Pays(Grade.Of(_wants.Level), true), x, ly + 54, w, 0xD8D0B0);
 
         int by = y + AllH - 64; Large(lx, by, 200, "Your look", b.Mirror); if (pair && offered != null && more > 0) Large(lx + 210, by, 240, $"Not mine ({more})", () => b.Press(Bike.Press.Map));
-        Large(x + w - 400, by, 380, b.Waiting || !b.Ready ? "One moment" + Dots : pair ? offered != null ? "That's my bike" : "Looking" + Dots : "Ride", () => b.Press(Bike.Press.Ok), may);
+        Large(x + w - 400, by, 380, b.Waiting || !b.Ready ? "One moment" + Dots : pair && offered != null ? "That's my bike" : "Ride", () => b.Press(Bike.Press.Ok), may);
     }
 
     /// <summary>The name in letters of gold three times their size, lit from above and with a dark edge.</summary>

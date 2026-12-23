@@ -44,7 +44,7 @@ sealed partial class OldScreen
         C.Clip(4, bottom - (bottom - top) / 14 * 14, ChatW - 26, (bottom - top) / 14 * 14 + 2);
         for (int i = 0; i < lines.Count; i++) { int ly = high < bottom - top ? bottom - (lines.Count - i) * 14 : top + i * 14 - from; if (ly >= bottom - (bottom - top) / 14 * 14 - 1 && ly < bottom - 8) D.Text(D.Plain, lines[i].Text, left, ly + 1, lines[i].Colour, clear); }
         C.Whole(); C.Fill(6, bottom + 2, ChatW - 14, 1, clear ? 0x808080 : 0x807660);
-        string hint = P.Now.OnFoot ? "jog or walk to move, step aside to steer, a hand up does" : P.Bike.Pretend != null ? "W and S ride, A and D steer, Enter does, Tab goes into the panel" : "pedal to move, lean to steer, Enter does, Tab goes into the panel";
+        string hint = P.Now.OnFoot && !P.ByKeys ? "jog or walk to move, step aside to steer, a hand up does" : P.Bike.Pretend != null ? "W and S ride, A and D steer, Enter does, Tab goes into the panel" : "pedal to move, lean to steer, Enter does, Tab goes into the panel";
         D.Text(D.Plain, $"{H.Name}: <{(clear ? "9090ff" : "0000ff")}>{(P.Time < 180 ? hint : "")}*</>", left, bottom + 6, clear ? Tint.White : 0, clear);
         D.Place(4, bottom + 3, ChatW - 10, 18); D.Place(4, top, ChatW - 30, bottom - top);
     }
