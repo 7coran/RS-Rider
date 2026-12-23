@@ -15,12 +15,14 @@ static class FilmOptions
         void Press(params Bike.Press[] all) { foreach (var p in all) { if (!screen.PressFirst(p)) wrong.Add($"{p} went to the first page"); Wait(2); } }
         void Must(bool so, string what) { if (!so) wrong.Add(what); }
 
-        Wait(40); Must(!screen.PressFirst(Bike.Press.Ok), "The first page didn't get its button"); screen.AllOptions(0); Wait(2);
+        Wait(40); Must(!screen.PressFirst(Bike.Press.Map), "The first page didn't get its button"); screen.AllOptions(0); Wait(2);
         foreach (string page in new[] { "bike", "game", "picture", "sound", "help" }) { Picture("options-" + page); Press(Bike.Press.Map); }
         // five pages, trainer, devices, then a pair for the weight, one for the watts and one for the hills
         float felt = play.Bike.Settings.HillFeel; Press([.. Enumerable.Repeat(Bike.Press.Right, 11)]); Picture("options-walked"); Press(Bike.Press.Ok); Must(play.Bike.Settings.HillFeel < felt, $"Hills are still felt at {play.Bike.Settings.HillFeel}");
         screen.AllOptions(0); Wait(2); Press([.. Enumerable.Repeat(Bike.Press.Right, 5)]); Press(Bike.Press.Ok); Must(screen.Pane == Old.Pane.Trainer, "The trainer's window didn't open"); Picture("options-trainer");
         Press(Bike.Press.Back); Must(screen.Pane == Old.Pane.Options, "The trainer's window didn't go back"); Must(screen.ShutFirst() && !screen.OverFirst && !screen.ShutFirst(), "Esc didn't shut it"); Picture("options-shut");
+        // the statistics lie over the first page in the same way
+        screen.AllStatistics(1); Wait(2); Press(Bike.Press.Map); Picture("options-statistics"); Must(screen.OverFirst && screen.ShutFirst() && !screen.OverFirst, "The statistics didn't open over the first page and shut again");
         foreach (string w in wrong) Console.WriteLine("WRONG: " + w); return wrong.Count == 0 ? 0 : 1;
     }
 }

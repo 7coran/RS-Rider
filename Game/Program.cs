@@ -9,8 +9,10 @@ return args.FirstOrDefault() switch
 {
     "try" => Trial.Run(args),
     "keys" => Trial.Keys(args),
+    "listen" => Listen.Run(args),
     "swap" => SwapTrial.Run(args),
     "train" => Trial.Train(args),
+    "outing" => TrialOuting.Run(args),
     "feel" => Feel.Run(args),
     "routes" => RouteTrial.Run(args),
     "trips" => TripTrial.Run(args),
@@ -31,6 +33,7 @@ return args.FirstOrDefault() switch
     "film-just" => FilmJust.Run(args),
     "film-options" => FilmOptions.Run(args),
     "film-next" => FilmNext.Run(args),
+    "film-statistics" => FilmStatistics.Run(args),
     "look" => Rider.Bike.Radios.Look(Console.Out),
     null or "ride" => Report.Safely(args, Rides.Window),
     _ => Unknown(args[0]),

@@ -27,7 +27,9 @@ Needs .NET 10. Without a window, on any Linux machine:
 dotnet build -c Release -o /tmp/run/t
 /tmp/run/t/Rider try -world gielinor -minutes 40        a made-up rider plays; ends with checks. -foot jogs, -sound counts sounds
 /tmp/run/t/Rider swap [OUT -grey]                       bike and feet, and the keys beside them, changed in the middle of everything; with OUT, pictures at the three sizes
+/tmp/run/t/Rider listen OUT.wav -world gielinor -at square -seconds 30       what a player would hear, as a file (Game/Listen.cs has the rest)
 /tmp/run/t/Rider train                                  a workout, its ride file and its records
+/tmp/run/t/Rider outing                                 bike, keyboard and feet in the statistics, each for itself, also after a crash
 /tmp/run/t/Rider routes                                 four made-up people ride every route
 /tmp/run/t/Rider film OUT -grey -when ride,talk,page    pictures. With the models: -level DIR instead of -grey; -plain is the quick light
 /tmp/run/t/Rider spots OUT -level DIR -what mine        every place with something to do, from above
@@ -77,6 +79,7 @@ The level is small, so its bounced light is worked out ahead instead of being tr
 - Trips (`Game/Trip.cs`): several stops in a row (`Stop`: a spot, a place, a route, a quest, or whatever the goal says) with how long each lasts. The trip rides there, works, banks full bags, and goes on without a hand; whoever takes another way or does something else finds it waiting, and after 45 quiet seconds it goes on. It lies beside the save as `SAVE.trip`. `Rider trips [-foot] [-tell]` plays them and everything that may come between. The window: `Plan1` in `Game/Old/OldScreen.Trips.cs`, two presses of the routes button on the bars.
 - The roads of Varrock come from `tools/net`: `grid.py` reads out of the level what stands where, `roads.py GRID.npz [PICTURE.png]` finds the ways between the places of `gielinor.net.json` and writes them into the world file. It says which wishes are walled off. Places a route or a spot names are `pinned`.
 - `Rider heads -level DIR` and `Rider chart -level DIR`: the talking heads and the picture of the land for the maps, photographed in the level itself into `DIR/heads` and `DIR/map.png`. Without them the chatbox shows words alone and the maps are drawn. `Content/world/heads.txt` says where each head lies in its picture.
+- Statistics are one window (`Game/Old/OldScreen.Statistics.cs`): key T, the summary tab, or `AllStatistics(page)` over the first page. Now, History, Progress, Records, Lifetime, and `Sums()` for the summary when somebody leaves. `Game/Ledger.cs` keeps the running outing (bike, foot and keyboard apart, and what it earned), `Bike/Training/Outing.cs` the file `outings.jsonl` beside the rides, `Statistics.cs` answers the questions. A number no sensor told is left out. `Rider film-statistics OUT -grey [-new] [-ui 0|1|2]` rides, goes through all pages with the bars alone and fails when a button does nothing.
 - All options are in one window (`Game/Old/OldScreen.Options.cs`), opened from the settings tab or over the first page (`AllOptions()`); its letters are twice as large, for the saddle. `Rider film-options OUT -grey` films every page and goes through it with the bars alone; it fails when something doesn't answer.
 - The game fills the screen; `-window` or the settings keep it in a window. The interface is painted on 540 lines or a few more, so that each of its pixels is a whole number of the screen's.
 - `Rider film-route OUT ID -at list,5,40,end [-foot] [-twice]`: pictures of one route; `-twice` rides against a ghost; `bag`, `coins` and `mud` in the list are the first of them on the way, `times` and `trip` the windows.
@@ -87,6 +90,12 @@ The level is small, so its bounced light is worked out ahead instead of being tr
 - `Game/Wander.cs` is the way nobody has to choose: without end, through town and Wilderness, no block twice in a row, never into a dead end, with hills made up on the way (`Riding.Drift` is its next turn). A hand steers elsewhere and it goes on from there. The display is `Game/Old/OldScreen.Ride.cs`; `Play.QuickRides()` are the suggestions of the first page.
 - One lean, side step or key is one sign further to that side at the junction ahead, and held it goes on to the next (`Riding.Choose`). What is lit is what will be ridden. On a route it has to be held for 0.9 s. Standing still, holding it turns round. A hand that answers a question, goes through a window or gets out of the way of a blow chooses no road.
 - `Rider just [-foot] [-tell]` rides for hours without a hand and goes through the doors in the middle of everything; `Rider steer [-tell]` takes every road at every junction by keyboard, walking, jogging and leaning on a bike; `Rider film-just OUT [-only ride,hand,...]` photographs the display.
+
+## Sound
+
+- `Game/Noise.cs` is the mix: how loud each kind is (`Wants`, Options > Sound), what steps back under a voice, warnings, and the news of the rules. `Game/RideNoise.cs` is the bike, the wind and the own feet.
+- Speech: `noise.Say(LINE)` says `Content/sound/speech/**/LINE.ogg` (any sample rate), `Talk.Coach` for the coach, `Ready` reads ahead, `Speaking` is true meanwhile. Music goes to 35 %, the town to 50 %; warnings never step back.
+- Never play sound on somebody's computer to try it: `Rider listen` writes a file, `Rider try -sound` counts.
 
 ## What was here before
 

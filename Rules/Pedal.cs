@@ -4,8 +4,13 @@ namespace Rider.Rules;
 /// <param name="Cadence">Turns of the pedals a minute; on foot strides a minute, which is two steps each and so about the same number.</param>
 /// <param name="Steer">-1 left to 1 right.</param>
 /// <param name="OnFoot">Jogging in front of a camera rather than on the bike.</param>
+/// <param name="Walks">On foot, walking: an easy walk is the effort of an easy jog, only the way is shorter.</param>
 /// <param name="Knees">How high the knees come up on foot, 0 to 1: a jog is about 0.25, thighs level with the ground 1.</param>
-public readonly record struct Pedal(float Effort, float Cadence, float Steer = 0, bool Eat = false, bool Special = false, bool Ok = false, bool OnFoot = false, float Knees = 0);
+public readonly record struct Pedal(float Effort, float Cadence, float Steer = 0, bool Eat = false, bool Special = false, bool Ok = false, bool OnFoot = false, float Knees = 0, bool Walks = false)
+{
+    /// <summary>How far beside a band still counts. A bike measures, a camera reckons; and walking has only half of jogging's room between easy and hard, so the same wavering of the legs moves the number further.</summary>
+    public float Rough => !OnFoot ? 0 : Walks ? Ride.Rough * 2 : Ride.Rough;
+}
 
 /// <summary>How hard riders are asked to work. The one place for these numbers.</summary>
 public static class Ride

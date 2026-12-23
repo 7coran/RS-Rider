@@ -11,7 +11,7 @@ sealed partial class OldScreen
     {
         D.Framed(x, y, w, h); int n = s_steps.Length, each = (w - 24) / n, at = b.Page - Page.Who;
         if (b.Asks) for (int i = 0; i < n; i++) { bool on = i == at, done = i < at; D.Middle(D.Bold, s_steps[i], x + 12 + i * each, y + 12, each, on ? Tint.White : done ? Tint.Green : Tint.Grey); C.Fill(x + 16 + i * each, y + 30, each - 8, 3, on ? Tint.Orange : done ? 0x2F8A2F : 0x23201B); }
-        D.Middle(D.Large, asks, x, y + 42, w, Tint.Yellow);
+        D.Middle(D.Large, asks, x, y + 38, w, Tint.Yellow);
         D.Button(x + 16, y + h - 44, 100, 30, "Back", false, "Go", "back", () => b.Back(), D.Bold); D.Prefer();
         D.Button(x + w - 176, y + h - 44, 160, 30, next, false, "Go", "on", b.Next, D.Bold, may); return (x + 20, y + 76);
     }

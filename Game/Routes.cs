@@ -275,10 +275,10 @@ public sealed class Track
 }
 
 /// <summary>Who rides it, for telling times before the start.</summary>
-public readonly record struct Mover(float Ftp, float Mass, float Roll, bool OnFoot)
+public readonly record struct Mover(float Ftp, float Mass, float Roll, bool OnFoot, bool Walks = false)
 {
     public float Step(float speed, float dt, float effort, in BikeAsk road, float brake = 0) => OnFoot
-        ? Body.RunModel.Step(speed, dt, effort, road.Slope + road.ExtraSlope )
+        ? Body.RunModel.Step(speed, dt, effort, road.Slope + road.ExtraSlope, Walks)
         : RideModel.Step(speed, dt, effort * Ftp, Mass, road, brake);
 }
 
