@@ -14,7 +14,7 @@ public readonly record struct Shown(Skeleton Skeleton, int Wide, int High, Sight
 public sealed class Jogger : IBody, IDisposable
 {
     readonly Lock gate = new(); readonly Action<Press>? pressed;
-    readonly Whole whole = new(); readonly Steps steps = new(); readonly Lean lean = new(); readonly Hands hands = new(); readonly Smooth delay = new(2);
+    readonly Whole whole = new(); readonly Steps steps = new(); readonly Lean lean = new(); readonly Hands hands = new(); readonly Pace gait = new(); readonly Smooth delay = new(2);
     Fitness fitness; BodyNow now; Shown shown; readonly Gaze gaze = new(); volatile bool pretends;
     double seenAt = -10, last = double.NaN; float lift, work, pace, pulse, gap; int counted; volatile Setup? setup; volatile bool changed;
 
@@ -25,6 +25,26 @@ public sealed class Jogger : IBody, IDisposable
     public JogProfile Who { get { lock (gate) return fitness.Who; } set { lock (gate) { fitness.Set(value); lean.Mirrored = value.Mirrored; } } }
     /// <summary>True once after the profile learned something: time to keep it.</summary>
     public bool Learned { get { var c = changed; changed = false; return c; } }
+    /// <summary>Walking rather than jogging.</summary>
+    public bool Walks { get { lock (gate) return fitness.Who.Gentle; } }
+    /// <summary>Nothing is asked of the legs just now, so what they do is this player's own wish: then a change from a walk to a jog is taken for one, and an easy pace is learned.</summary>
+    public bool Free { get; set; } = true;
+    /// <summary>The player changes between walking and jogging by simply doing it. Off, only <see cref="Swap"/> does.</summary>
+    public bool Follows { get; set; } = true;
+    /// <summary>Walk instead of jog, or back.</summary>
+    public void Swap() { lock (gate) Change(); }
+    void Change() { fitness.Set(fitness.Who.Swapped()); gait.Forget(); steps.Anew(); learnt = 0; learnFor = -3; lift = Math.Min(lift, .5f); changed = swapped = true; }
+    /// <summary>True once after a change that the player made by doing it, or by <see cref="Swap"/>.</summary>
+    public bool Swapped { get { var c = swapped; swapped = false; return c; } }
+    volatile bool swapped; float learnFor = -3, learnt, learntRate, learntLift;
+    // the pace somebody falls into when nothing is asked is their easy one: 14 seconds of it, after three to get going
+    void Learn(float dt)
+    {
+        if (work <= 0) return; if (learnFor < 0) { learnFor += dt; learnt = learntRate = learntLift = 0; return; }
+        learnFor += dt; learnt += work * dt; learntRate += pace * dt; learntLift += lift * dt; if (learnFor < 14) return;
+        var w = fitness.Who; var chat = w.ChatInUse; fitness.Set(w with { Chat = Math.Clamp(learnt / learnFor, chat * .3f, chat * 2), Rate = learntRate / learnFor, Lift = learntLift / learnFor, Guessed = false }); learnFor = -3; changed = true;
+    }
+
     /// <summary>From a chest strap, if there is one: it makes the learning better.</summary>
     public void Heart(float beats) { lock (gate) pulse = beats; }
     public Shown Shown { get { lock (gate) return shown; } }
@@ -89,8 +109,9 @@ public sealed class Jogger : IBody, IDisposable
             var seen = at - seenAt < 1; var rate = seen ? steps.Rate(at) : 0; if (rate == 0) lift *= MathF.Exp(-dt / .3f);
             pace = rate; work = Work.Of(rate, lift, steps.Bounce); var effort = Effort.Of(work, fitness.Who);
             if (setup == null && fitness.Step(dt, effort, pulse)) changed = true;
+            if (setup == null && Free) { if (Follows && gait.See(dt, fitness.Who.Gentle, rate, steps.Bounce)) Change(); else if (fitness.Who.Guessed) Learn(dt); } else gait.Forget();
             // the lens and the cable take their time before a picture gets a time at all: about a twentieth of a second with usual webcams
-            now = new() { Seen = seen, Effort = effort, Cadence = Own.Steps(rate, fitness.Who) / 2, Steer = seen ? lean.Steer : 0, Knees = rate > 0 ? Math.Clamp(Own.Knees(lift, fitness.Who), 0, 1) : 0, Delay = delay.Value + .05f };
+            now = new() { Seen = seen, Walks = fitness.Who.Gentle, Effort = effort, Cadence = Own.Steps(rate, fitness.Who) / 2, Steer = seen ? lean.Steer : 0, Knees = rate > 0 ? Math.Clamp(Own.Knees(lift, fitness.Who), 0, 1) : 0, Delay = delay.Value + .05f };
             return press;
         }
     }

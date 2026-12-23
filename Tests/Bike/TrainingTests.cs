@@ -70,6 +70,50 @@ public static class TrainingTests
     {
         var f = FitFile.Write(Hour(), true); Check.That(FitFile.Crc(f) == 0, "check sum over all is zero"); Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "rider")); File.WriteAllBytes(Path.Combine(Path.GetTempPath(), "rider", "hour.fit"), f);
     }
+    public static void ActivityFileIsReadBack()
+    {
+        foreach (var map in new[] { false, true })
+        {
+            var log = Hour(); var back = FitFile.Read(FitFile.Write(log, map))!; Check.That(back.Samples.Count == log.Samples.Count && back.Ftp == 200, $"{back.Samples.Count} of {log.Samples.Count}, ftp {back.Ftp}"); Check.That(RideLog.Seconds(back.Start) == log.Samples[0].Time, "start"); Check.That(back.Laps.SequenceEqual(log.Laps) && back.Laps.Count == 2, "laps");
+            for (var i = 0; i < log.Samples.Count; i++)
+            {
+                Sample a = log.Samples[i], b = back.Samples[i]; Check.That((a.Time, a.Watts, a.Cadence, a.Heart) == (b.Time, b.Watts, b.Cadence, b.Heart), $"{a} is not {b}"); Check.Near(b.Speed, a.Speed, .0011, "speed"); Check.Near(b.Distance, a.Distance, .0101, "distance"); Check.Near(b.Height, a.Height, .201, "height");
+                if (map) { Check.Near(b.North, a.North, .02, "north"); Check.Near(b.East, a.East, .02, "east"); } else Check.That(float.IsNaN(b.North) && float.IsNaN(b.East), "no place");
+            }
+            RideSum s = log.Sum(), t = back.Sum(); Check.Near(t.Metres, s.Metres, .02, "metres"); Check.Near(t.Climbed, s.Climbed, 1.5, "climbed"); Check.That(t with { Metres = s.Metres, Climbed = s.Climbed } == s, $"{t} is not {s}"); Check.That(back.Bests().SequenceEqual(log.Bests()), "bests");
+        }
+    }
+    public static void PausesAndLapsAreReadBack()
+    {
+        var log = new RideLog(new DateTime(2026, 12, 22, 18, 0, 0, DateTimeKind.Utc), 210.5f); double d = 0;
+        for (var i = 0; i < 100; i++) { d += 8; log.Step(1, i < 60 ? i : i + 900, new() { Watts = 200, Cadence = 90, Ftp = 210.5f }, 8, d, 3); if (i is 19 or 59 or 99) log.Lap(); }
+        var back = FitFile.Read(FitFile.Write(log))!; Check.That(back.Samples.Count == 100 && back.Samples[60].Time - back.Samples[59].Time == 901, "the pause"); Check.That(back.Bests().SequenceEqual(log.Bests()) && back.Bests()[3] == 200 && back.Bests()[4] == 0, "breaks a stretch"); Check.That(back.Samples.All(s => s.Heart == 0), "no heart is 0"); Check.That(back.Laps is [0, 20, 60], "laps " + string.Join(' ', back.Laps)); Check.That(back.Ftp == 210, "ftp in whole watts");
+    }
+    /// <summary>A file with this in it, its length and check sums right.</summary>
+    static byte[] Fit(params byte[] rows)
+    {
+        byte[] f = [14, 0x20, 0, 0, .. BitConverter.GetBytes(rows.Length), .. ".FIT"u8, 0, 0, .. rows, 0, 0]; BitConverter.GetBytes(FitFile.Crc(f.AsSpan(0, 12))).CopyTo(f, 12); BitConverter.GetBytes(FitFile.Crc(f.AsSpan(0, f.Length - 2))).CopyTo(f, f.Length - 2); return f;
+    }
+    public static void ActivityFileSaysWhatIsInIt()
+    {
+        // numbers the other way round, a text, a list and another maker's field in between, an unknown message, and two rows with the time packed into their heads
+        byte[] kind = [0x61, 0, 1, 0, 20, 5, 7, 2, 0x84, 99, 3, 7, 253, 4, 0x86, 98, 4, 0x84, 4, 1, 2, 1, 0, 2, 0], other = [0x42, 0, 0, 0xEE, 0xEE, 1, 0, 2, 0x84], tail = [(byte)'a', (byte)'b', 0];
+        var r = FitFile.Read(Fit([.. kind, .. other, 1, 1, 4, .. tail, 0, 1, 0, 30, 1, 2, 3, 4, 90, 7, 7, 2, 5, 5, 0x80 | 1 << 5 | 31, 0xFF, 0xFF, .. tail, 255, 255, 255, 255, 1, 2, 3, 4, 0xFF, 7, 7, 0x80 | 1 << 5 | 1, 0, 9, .. tail, 255, 255, 255, 255, 1, 2, 3, 4, 91, 7, 7]))!;
+        Check.That(r.Samples.Select(s => (s.Time - 65536, (int)s.Watts, (int)s.Cadence)).SequenceEqual([(30u, 260, 90), (31u, 0, 0), (33u, 9, 91)]), string.Join(", ", r.Samples)); Check.That(r.Laps is [0] && r.Ftp == 0, "nothing said about laps and ftp");
+        Check.That(FitFile.Read(Fit()) == null && FitFile.Read(Fit(kind)) == null, "nothing ridden"); Check.That(FitFile.Read(Fit(3, 1, 2)) == null, "a row of no kind"); Check.That(FitFile.Read(Fit([.. kind, 1, 1])) == null, "a row cut off"); Check.That(FitFile.Read(Fit(0x40, 0, 0, 20, 0, 255, 1)) == null, "a kind cut off");
+    }
+    public static void DamagedActivityFilesAreRefused()
+    {
+        var f = FitFile.Write(Hour(null, 120), true); var dice = new Random(5); Check.That(FitFile.Read(f) != null && FitFile.Read([]) == null && FitFile.Read(null!) == null, "the whole file only");
+        for (var n = 0; n < f.Length; n++) { Check.That(FitFile.Read(f[..n]) == null, $"cut at {n}"); if (n > 16) FitFile.Read(Fit(f[14..n])); } // the second is cut too, but its sums are right
+        Check.That(FitFile.Read([.. f, 0]) == null, "something behind it");
+        for (var i = 0; i < 600; i++)
+        {
+            var bad = f.ToArray(); bad[dice.Next(f.Length)] ^= (byte)dice.Next(1, 256); Check.That(FitFile.Read(bad) == null, "one wrong byte");
+            for (var k = 0; k < 4; k++) bad[dice.Next(14, i % 2 == 0 ? 120 : f.Length)] = (byte)dice.Next(256);
+            if (FitFile.Read(Fit(bad[14..^2])) is { } r) { r.Sum(); r.Bests(); } // sums right, rows wrong: anything but a crash
+        }
+    }
     public static void CrashLosesSecondsNotTheRide()
     {
         var p = Path.Combine(Path.GetTempPath(), "rider", "crash" + Environment.ProcessId + ".journal"); var log = Hour(p, 600); // never closed, as in a crash
