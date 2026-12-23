@@ -84,7 +84,7 @@ static class FilmStatistics
                 var one = past.Last(o => o.Power != null); one = one with { Start = one.Start.AddMinutes(1), File = "", Keys = null }; One("estimated", one with { Power = play.Training.Ledger.Outings.Whole(one).Power! with { Estimated = true, Known = false }, Earned = new() }); One("nofile", one with { Lines = null, Power = one.Power! with { Zones = [] } }); screen.AllStatistics(0);
             }
             Page("history", 1, () => { Press([.. Enumerable.Repeat(Bike.Press.Down, 16)]); Wait(20); Picture("history-past"); Press(Bike.Press.Ok); Picture("history-ride"); Press(Bike.Press.Ok); Picture("history-before"); Press(Bike.Press.Back); Picture("history-back"); });
-            Page("progress", 2, () => { });
+            Page("progress", 2, () => { Right(9); Picture("progress-strength"); Right(1); Picture("progress-xp"); Right(1); Picture("progress-xp-months"); Press(Bike.Press.Left, Bike.Press.Left, Bike.Press.Left, Bike.Press.Left, Bike.Press.Ok); Picture("progress-months"); Right(5); Picture("progress-foot"); Press(Bike.Press.Right, Bike.Press.Right, Bike.Press.Right); Picture("progress-bar"); });
             Page("records", 3, () => { });
             Page("lifetime", 4, () => { });
         }

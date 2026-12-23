@@ -34,7 +34,7 @@ public static class Statistics
     /// <summary>This week or month so far, and the one before up to the same day of it, so that a Tuesday isn't held against a whole week.</summary>
     public static (Total Now, Total Before) SoFar(IReadOnlyList<Outing> all, Way way, DateTime today, bool months)
     {
-        var from = months ? First(today) : Monday(today); var was = months ? from.AddMonths(-1) : from.AddDays(-7); int days = (today.Date - from).Days; var end = was.AddDays(days + 1); if (months && end > from) end = from;
+        var (from, was, end) = Windows(today, months);
         return (Total.Of(all.Where(o => o.Day >= from && o.Day <= today.Date), way), Total.Of(all.Where(o => o.Day >= was && o.Day < end), way));
     }
 
@@ -137,6 +137,23 @@ public static class Statistics
         }
         return fell;
     }
+
+    /// <summary>Where this week or month begins, where the one before did, and the end of the same day in that one.</summary>
+    static (DateTime From, DateTime Was, DateTime End) Windows(DateTime today, bool months)
+    {
+        var from = months ? First(today) : Monday(today); var was = months ? from.AddMonths(-1) : from.AddDays(-7); int days = (today.Date - from).Days; var end = was.AddDays(days + 1); if (months && end > from) end = from; return (from, was, end);
+    }
+    /// <summary>Anything that adds up, this week or month so far and the one before up to the same day. Not <paramref name="Fair"/> when it was only begun in the middle of the one before: then everybody would be ahead.</summary>
+    public static (double Now, double Before, bool Fair) Ahead(IReadOnlyList<Outing> all, Func<Outing, double> of, DateTime today, bool months)
+    {
+        var (from, was, end) = Windows(today, months); var first = all.FirstOrDefault(o => of(o) > 0)?.Day; return (all.Where(o => o.Day >= from && o.Day <= today.Date).Sum(of), all.Where(o => o.Day >= was && o.Day < end).Sum(of), first <= was);
+    }
+    /// <summary>What a week or a month usually comes to: the middle one of the last eight that had anything, oldest first, without the one going on. 0 while there are fewer than two.</summary>
+    public static double Common(IEnumerable<double> before) { var had = before.Where(v => v > 0).TakeLast(8).Order().ToArray(); return had.Length < 2 ? 0 : had[had.Length / 2]; }
+    /// <summary>All experience an outing earned, whatever the skill.</summary>
+    public static double Points(Outing o) => o.Earned.Points.Values.Sum();
+    /// <summary>A step for the lines of a chart, 1, 2 or 5 and noughts, so that no more than <paramref name="lines"/> of them fit into <paramref name="room"/>.</summary>
+    public static double Tick(double room, int lines) { if (room <= 0 || lines < 1) return 1; double ten = Math.Pow(10, Math.Floor(Math.Log10(room / lines))); foreach (int k in new[] { 1, 2, 5 }) if (Math.Floor(room / (ten * k) + 1e-9) <= lines) return ten * k; return ten * 10; }
 }
 /// <summary>Something that was better than ever before. <paramref name="Span"/> is one of <see cref="Records.Spans"/>, -1 the farthest, -2 a route's best time, -3 a race won; <paramref name="Stands"/>: nothing since was better.</summary>
 public readonly record struct Feat(int Span, float Much, string Route, bool Stands);
