@@ -67,7 +67,7 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, KeyLegs legs, Mode mode)
     public void Go(bool adventure, Quick? to = null)
     {
         if (Waiting || Play is not { } play) return; Wants.Adventures = adventure; _pedals = 0; _go = () => { if (adventure) play.Adventure(); else play.JustRide(); to?.Go(); };
-        if (At == Mode.Bike && !HasBike && Around.Length == 1 && Offered is { } only) bike.Pair(only);        // the only trainer far and wide needs no question
+        if (At == Mode.Bike && !HasBike && Around.Length == 1 && !bike.Settings.Asks && Offered is { } only) bike.Pair(only);        // the only trainer far and wide needs no question
         if (adventure && (New || _nobody || Hero.Name == Nameless) && !Wants.Met) { (Page, Writing, Row) = (Page.Who, true, 0); if (Hero.Name == Nameless) _nobody = true; return; }
         if (Hero.Name.Trim() == "") (Hero.Name, _nobody) = (Nameless, true); Waiting = true;
     }
@@ -120,7 +120,22 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, KeyLegs legs, Mode mode)
 
     public void Choose(Mode mode) { if (mode == At) return; At = mode; Waiting = false; bike.Look(At == Mode.Bike); }
     /// <summary>Yes, that one is mine. Or not, and the next one is shown.</summary>
-    public void Mine(bool yes) { if (!yes) _trainer++; else if (Offered is { } it) { bike.Pair(it); _trainer = 0; } }
+    public void Mine(bool yes)
+    {
+        if (yes) { if (Offered is { } it) { bike.Pair(it); (_trainer, Guessed) = (0, null); } return; }
+        // taken without a question and wrong: from now on there is always one
+        if (Guessed is { } not) { bike.Settings.Asks = true; (Guessed, _trainer) = (null, 0); bike.Forget(not); } else _trainer++;
+    }
+    /// <summary>The trainer that was connected without asking, until a ride begins on it: the only one around, or by far the nearest.</summary>
+    public string? Guessed { get; private set; } string? _seen; float _sure, _alone;
+    /// <summary>Nothing was found for so long that looking further needs help.</summary>
+    public bool Lost => _alone > 20;
+    void Guess(float dt)
+    {
+        bool looks = Open && At == Mode.Bike && !bike.Devices.Any(d => (d.Can & Parts.Slope) != 0 || d.Stage != DeviceStage.Ready); var it = looks ? bike.Suggestion : null; _alone = looks && Around.Length == 0 ? _alone + dt : 0;
+        // two seconds, in which a second trainer has the time to show up
+        _sure = it != null && it.Address == _seen ? _sure + dt : 0; _seen = it?.Address; if (_sure < 2 || bike.Settings.Asks) return; bike.Pair(it!); (Guessed, _sure) = (it!.Address, 0);
+    }
     public void Weigh(int more) => bike.Rider = bike.Rider with { Kilograms = Math.Clamp(MathF.Round(Kilograms) + more, 30, 200) };
     public void Level(Rules.Difficulty to) { Wants.Level = to; _todo = null; }
     /// <summary>A key or a button of the bike before the mirror. The other pages are walked through like every window.</summary>
@@ -135,10 +150,11 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, KeyLegs legs, Mode mode)
 
     public void Step(float dt = 1 / 60f)
     {
+        Guess(dt);
         // whoever sits on the bike already need not get off to press a key: three seconds of pedalling open the door of the last time
         _pedals = Open && Page == Page.Home && !New && !Waiting && Ready && HasBike && At == Mode.Bike && bike.Now.Cadence > 40 ? _pedals + dt : 0; if (_pedals > 3) Go(Wants.Adventures);
         if (!Open || !Waiting || !Ready) return; var go = _go;
-        (Open, Waiting, Began, New, Page, _go) = (false, false, true, false, Page.Home, null); bike.Look(false);
+        Guessed = null; (Open, Waiting, Began, New, Page, _go) = (false, false, true, false, Page.Home, null); bike.Look(false);
         if (HasBike) Let(); else Take(); To(At); go?.Invoke();
     }
 

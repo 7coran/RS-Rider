@@ -16,7 +16,7 @@ public static class Radios
         {
             Directory.CreateDirectory(diary); var now = Path.Combine(diary, "bike.txt"); if (File.Exists(now)) File.Move(now, Path.Combine(diary, "bike before.txt"), true);
             var to = TextWriter.Synchronized(new Short(now)); to.WriteLine($"{DateTime.Now:yyyy-MM-dd HH:mm}\t{Environment.OSVersion.Version}");
-            foreach (var r in all) if (r.Trouble is { } t) to.WriteLine("trouble\t" + t);
+            foreach (var r in all) if (((r as Missing)?.Raw ?? r.Trouble) is { } t) to.WriteLine("trouble\t" + t);
             return [.. all.Select(r => new Tape(r, to))];
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return all; }
@@ -30,7 +30,7 @@ public static class Radios
         foreach (var r in all)
         {
             if (r is Missing) bad = 1;
-            to.WriteLine($"{r.Prefix} {r.Trouble ?? "works"}"); var seen = new HashSet<string>(); while (r.TryFound(out var f)) if (f.Name != "" && seen.Add(f.Address)) to.WriteLine($"  {f.Name}  {f.Signal} dBm");
+            to.WriteLine($"{r.Prefix} {(r as Missing)?.Raw ?? r.Trouble ?? "works"}"); var seen = new HashSet<string>(); while (r.TryFound(out var f)) if (f.Name != "" && seen.Add(f.Address)) to.WriteLine($"  {f.Name}  {f.Signal} dBm");
             r.Dispose();
         }
         return bad;
@@ -63,15 +63,18 @@ public static class Radios
                     blue = (IRadio?)Activator.CreateInstance(AssemblyLoadContext.Default.LoadFromAssemblyPath(file).GetType("Rider.Bike.Windows.BlueRadio", true)!);
                 }
             }
-            catch (Exception e) { all.Add(new Missing("Bluetooth could not be started: " + (e.InnerException ?? e).Message)); }
-        if (blue != null) all.Add(blue); else if (all.Count == 0) all.Add(new Missing("Bluetooth is only available on Windows 10 and later, with Rider.Bike.Windows.dll beside the game."));
+            catch (Exception e) { all.Add(new Missing(Without, "Bluetooth could not be started: " + (e.InnerException ?? e))); }
+        if (blue != null) all.Add(blue); else if (all.Count == 0) all.Add(new Missing(OperatingSystem.IsWindowsVersionAtLeast(10, 0, 19041) ? "A part of the game is missing: Rider.Bike.Windows.dll. Unpack the game again." : "Bluetooth needs Windows 10 of 2020 or newer."));
         all.Add(new DirectRadio()); all.Add(new Ant.AntRadio());
         return [.. all];
     }
     static Assembly? Beside(AssemblyLoadContext c, AssemblyName n) { var f = Path.Combine(AppContext.BaseDirectory, n.Name + ".dll"); return File.Exists(f) ? c.LoadFromAssemblyPath(f) : null; }
 
-    sealed class Missing(string why) : IRadio
+    const string Without = "Bluetooth is off or missing on this computer. Switch it on in the Windows settings and start the game again, or play with the keyboard.";
+    /// <param name="raw">What Windows said about it, for the report and never for the rider.</param>
+    sealed class Missing(string why, string? raw = null) : IRadio
     {
+        public string? Raw => raw;
         public string? Trouble => why;
         public void Scan(bool on) { }
         public bool TryFound(out Found found) { found = null!; return false; }
