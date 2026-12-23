@@ -65,7 +65,8 @@ public sealed class Robot(Play play, KeyLegs legs)
         if (g.Doing == Doing.Riding && play.Riding.GoalBehind && play.Time - _around > 6) { _around = play.Time; play.Bike.Press(Press.UTurn); }
         if (play.Time < _next || g.Doing != Doing.Riding || play.Offer == null) return;
         bool more = play.Goal is { Kind: "foe" } prey && play.Offer == "Fight another " + Play.Low(Foes.Of(prey.What));
-        if (!more && (play.Here == null || play.Here != play.Goal)) return;
+        bool detour = play.Routes.Now == RouteRide.Stage.On && play.Offer.StartsWith("Detour");
+        if (!more && !detour && (play.Here == null || play.Here != play.Goal)) return;
         if (play.Offer.StartsWith("Make ") && !quest && Wishes.TryPeek(out var make) && make.What == "make") Wishes.Dequeue();
         if (play.Offer != _doing) Did(_doing = play.Offer);
         play.Bike.Press(Press.Ok);

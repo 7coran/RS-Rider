@@ -1,0 +1,33 @@
+name After You
+kind job
+giver Barman
+tier 7
+seals 7
+needs Defence 82
+after still_not_dead
+teaches Thieving 20
+teaches Agility 20
+gives potion6 6
+gives coins 32000
+
+talk Barman Ask the barman what's too secret to say out loud
+  Barman: There's a race on, The Market Dash. I'll pay you to LOSE it.
+  You: You want me to throw a race?
+  Barman: Not THROW it. Put it down gently, like a drunk you're fond of.
+
+ride race_market Ride The Market Dash. Winning's allowed, it's just rude
+  Rival: You go on. My lace has come undone.
+  You: You're wearing CLOGS.
+  Rival: Both of them. It's awful. Go on without me.
+
+talk Barman Ask the barman how many riders he paid
+  Barman: ... All of them. To be on the safe side.
+  You: One of them stopped for a HAIRCUT.
+  Barman: Never mind where you lot came. A goose walked over the line before any of you.
+  Barman: It was only going to the POND! And some bastard had money on it!
+
+talk Charlie Ask Charlie how he can suddenly afford a cushion
+  Charlie: Goose. Six hundred to one. They laughed at me.
+  You: How could you possibly know?
+  Charlie: I sit here all day, watching who gets paid.
+  Charlie: Nobody ever thinks to bribe the goose.

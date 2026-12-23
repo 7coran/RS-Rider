@@ -27,7 +27,8 @@ hold Cooking 60 Cook the soup until it stops
   You: It's humming.
 ```
 
-Steps: `talk who`, `kill foe n`, `bring item n`, `make item n`, `hold Skill seconds`, `climb any metres`, `chase hunter 1`, `ride place` (a node of the world), then the short goal.
+Steps: `talk who`, `kill foe n`, `bring item n`, `make item n`, `hold Skill seconds`, `climb any metres`, `chase hunter 1`, `ride place` (a node of the world or the id of a named route, which has to be ridden to its end), then the short goal.
+`along route_id` on a line of its own before a step: the way there leads over that named route, and the step is offered on it as a detour. Whoever rides the route and misses it is led there straight away.
 `+ item n` puts things in the bag when that step is done. Item and foe names: `Rules/Items.cs`, `Rules/Foes.cs`.
 
 The notes on the right are only for this page: a file has none, they would be read as names.
@@ -57,7 +58,7 @@ The notes on the right are only for this page: a file has none, they would be re
 - The first step is `talk` with the giver. `bring` always goes to the giver.
 - Every name needs one `talk` spot in `Content/world/*.world.json`, spelled the same.
 - Quests before the first seal may only use what the small map has too: rat, imp, thug, guard, dark_wizard, skeleton, bear; no Runecraft or Crafting. Later ones may use all of `gielinor.world.json` and `gielinor.spots`.
-- Between two seals a rider spends hours on better gear. Jobs for those stretches open one after the other by `needs Mining` or `needs Smithing`; `Rider try -world gielinor -on -minutes 3000` shows when each comes (try `-seed 1` to `3`).
+- Between two seals a rider spends hours on better gear. Jobs for those stretches open one after the other by `needs Mining` or `needs Smithing`; `Rider try -world gielinor -on -minutes 3000` shows when each comes (try `-seed 1` to `3`), and with `-levels` every skill once an hour. From hour 25 to the end nobody waits more than about two hours.
 - `needs Defence`, not Strength: it grows with all three ways of fighting. A fighter of 7 has about 4, of 14 about 9, of 22 about 16, of 30 about 23.
 - Never ask for one kind of ore or log: the mine and the trees always give the best the rider can get. Use `hold`.
 - Meat comes in the foe's tier or the rider's Cooking tier, the lower one: `raw2` needs `needs Cooking 20` and a foe of 20 to 29. Bones: small below level 30, big to 45, dragon from 46.

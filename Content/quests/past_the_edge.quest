@@ -1,0 +1,43 @@
+name Past the Edge
+kind job
+giver Reldo
+tier 7
+seals 6
+needs Smithing 69
+after never_locked spoilers
+teaches Agility 16
+teaches Magic 16
+gives scroll2 1
+gives coins 25000
+
+talk Reldo Ask Reldo why the map just stops
+  Reldo: There's fog, and then there's no more paper. Nobody's ever gone to look.
+  You: Why not?
+  Reldo: They all get within a yard of it, and remember something in the oven.
+
+climb any 120 Climb a hundred and twenty metres, high enough to see over the fog
+  Reldo: Here's a jar. If there's nothing there, bring me some.
+  You: I don't even own an oven. So why can I smell it?
+
+talk Reldo Tell Reldo what's past the edge of the map
+  Reldo: Well? Is it a turtle? Everybody's hoping for a turtle.
+  You: It's another city. It's just like this one, but they're all standing still.
+  Reldo: ... Ah. Have they been like that long?
+  You: There's a pigeon on their priest. It's got grandchildren.
+  Reldo: Is there a me? What am I doing?
+  You: Holding a jar out.
+
+climb any 60 Climb back up sixty metres, just in case
+  Reldo: Don't tell the others what you're looking for. Say it's about the turtle.
+
+talk Reldo Tell Reldo what you saw this time
+  You: Their rider came back. Round the corner, with a bottle, as if nothing had happened.
+  Reldo: Where had they BEEN?
+  You: On the toilet, I think.
+  ? Nobody there had noticed. -> edge_unnoticed
+    Reldo: No, you don't. It was all one afternoon to him.
+    Reldo: It's only the pigeons who keep count.
+  ? Their Reldo's got his jar. -> edge_jar
+    Reldo: What's in it?
+    You: Nothing. He's got it on a shelf. He looked thrilled.
+    Reldo: ... The lucky SOD.

@@ -1,13 +1,13 @@
 name We Regret the Error
 kind job
 giver Benny
-tier 6
-seals 5
-needs Smithing 58
+tier 7
+seals 6
+needs Smithing 68
 teaches Magic 18
 teaches Crafting 14
 gives flag_correction 1
-gives coins 10000
+gives coins 22000
 
 talk Benny Ask Benny what's wrong with his paper
   Benny: The news is fine. It's the CORRECTIONS. We printed "Norman Smith is not a baker, as stated. He is a goose."
