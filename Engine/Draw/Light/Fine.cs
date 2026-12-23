@@ -393,7 +393,9 @@ sealed unsafe class Fine
         if (!_sendsRays && (options & Bodies) != 0 && Rays.Bodies is { } bodies) { bodies.Pick(c, _f.Now.At, 0); _g.Wait(c); if (bodies.Count > 0) Run("raybodies", 0, bodies.Count); }
         uint W8 = (W + 7) / 8, H8 = (H + 7) / 8, Hw8 = (HalfW + 7) / 8, Hh8 = (HalfH + 7) / 8;
         Stamp();
-        Run(_f.Wet > 0 && _sendsRays ? "surface with rays" : "surface", 0, W8, H8); Stamp();
+        // clouds and surfaces need nothing from each other, so the card works on both at once; what the times say of the two is then only right together
+        bool mirrors = _f.Wet > 0 && _sendsRays;
+        Run(mirrors ? "surface with rays" : "surface", 0, W8, H8, 0, mirrors); Stamp();
         if (_skyOld == 2) { Run("sky", 0, 32, 8); Run("sky", 1, 4, 4); }
         if (_skyOld > 0) { Run("sky", 2, 32, 16); Run("sky", 3, 1); }
         if (_f.Clouds > 0)
@@ -403,17 +405,18 @@ sealed unsafe class Fine
             bool all = Vector3.Dot(Vector3.Normalize(Now.SunWay), _cloudSun) < 0.9994f || MathF.Abs(Now.Clouds - _cloudy) > 0.1f;
             (_cloudSun, _cloudy) = (Vector3.Normalize(Now.SunWay), Now.Clouds);
             // spread evenly, so that no frame is slower than the others
-            if (all) Run("clouds", 2, 32, 32, 0, false); else if (_n % 2 == 0) Run("clouds", 2, 32, 1, _n / 2 % 32 * 8);
+            if (all) Run("clouds", 2, 32, 32, 0, false); else if (_n % 2 == 0) Run("clouds", 2, 32, 1, _n / 2 % 32 * 8, false);
             // the first whole look tells how much light the sky with clouds gives, which the next ones then use
             if (all) { Run("clouds", 1, Dome / 8, Dome / 8, 1024); Run("sky", 3, 1); Run("clouds", 1, Dome / 8, Dome / 8, 1024); Run("clouds", 1, Dome / 8, Dome / 8, 1025); }
             else if (_n % 2 == 1)
             {
                 // the sky and its shadows on the ground take turns. A round takes about four seconds at any FPS: with the gentle wind of these skies no edge looks combed
-                for (int i = Math.Clamp((int)MathF.Round(_pace * 240), 1, 4); i > 0; i--) Run("clouds", 1, Dome / 64, (Dome + 511) / 512, _slice++ % 512, i == 1);
+                for (int i = Math.Clamp((int)MathF.Round(_pace * 240), 1, 4); i > 0; i--) Run("clouds", 1, Dome / 64, (Dome + 511) / 512, _slice++ % 512, false);
             }
-            if (all || _n % 128 == 0) Run("sky", 3, 1);      // the average, now with clouds
+            if (all || _n % 128 == 0) { _g.Wait(c); Run("sky", 3, 1); }      // the average, now with clouds
         }
         _skyOld = 0;
+        _g.Wait(c);
         if ((options & Glass) != 0)
         {
             void Show(int i) { var part = new ImageSubresourceLayers(ImageAspectFlags.ColorBit, 0, 0, 1); var copy = new ImageCopy(part, default, part, default, new(GlassSize, GlassSize, 1)); _vk.CmdCopyImage(c, _glassNew[i].Image, ImageLayout.General, _glass[i].Image, ImageLayout.General, 1, &copy); _g.Wait(c); }
@@ -434,10 +437,11 @@ sealed unsafe class Fine
         }
         Stamp();
         if (!ahead) Run("remember", 0, Hw8, Hh8);
-        if (near + _nearBefore > 0) Run("underbody", 0, Hw8, Hh8, near, ahead);
+        if (near + _nearBefore > 0) Run("underbody", 0, Hw8, Hh8, near, !ahead);       // with light worked out ahead the air can be done beside it
         _nearBefore = near;
         if (!ahead) for (uint a = 0; a < 3; a++) if (a != 1 || (options & 128) == 0) Run("soften", a, Hw8, Hh8);
         Stamp();
+        if (ahead && (options & Fog) == 0) _g.Wait(c);
         if ((options & Fog) != 0) { Run(ahead ? "fog ahead" : "fog", 0, (FogX + 7) / 8, (FogY + 7) / 8, slower); Run(ahead ? "fog ahead" : "fog", 1, (FogX + 7) / 8, (FogY + 7) / 8); }
         Stamp();
         Run(ahead ? "light ahead" : _f.SureSun != 0 || Flashes ? "light with rays" : "light", 0, (W + 15) / 16, (H + 15) / 16);

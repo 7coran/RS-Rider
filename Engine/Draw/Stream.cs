@@ -423,6 +423,7 @@ sealed unsafe class Stream : IDisposable
     /// <summary>The boxes of what was switched since somebody last emptied this.</summary>
     public readonly List<(Vector3 lo, Vector3 hi, float by)> Switches = [];
     ulong _waited;
+    readonly List<uint> _came = [];
 
     /// <summary>Before anything is picked: switches on what has arrived. </summary>
     public void Frame(CommandBuffer c, ulong frame, int slot, Eye eye, ulong finished)
@@ -430,7 +431,7 @@ sealed unsafe class Stream : IDisposable
         if (_failed != null) throw new InvalidOperationException("Loading stopped: " + _failed.Message, _failed);
         lock (_eyeLock) { _way = _eyeKnown ? eye.At - _eye : default; _eye = eye.At; _open = eye.Fy; _eyeKnown = true; }
         Volatile.Write(ref _done, finished);
-        int used = 0;
+        int used = 0; _came.Clear();
         ulong time = 0, there;
         Gpu.Check(_vk.GetSemaphoreCounterValue(_g.Device, _clock, &there));
         while ((_next ??= _changes.TryDequeue(out var q) ? q : null) is { } n)
@@ -444,8 +445,9 @@ sealed unsafe class Stream : IDisposable
                 var copy = new BufferCopy((ulong)used, n.First * (ulong)sizeof(Bounds), (ulong)size);
                 _vk.CmdCopyBuffer(c, _slots[slot].Buffer, _toBounds.Buffer, 1, &copy);
                 System.Buffers.ArrayPool<Bounds>.Shared.Return(n.On);
-                used += size;
+                used += size; _came.Add(n.First);
             }
+            if (n.OffCount > 0 && _came.Contains(n.OffFirst)) _g.Wait(c);        // came and goes again in one frame: first the one, then the other, or it would stay
             if (n.OffCount > 0) _vk.CmdFillBuffer(c, _toBounds.Buffer, n.OffFirst * (ulong)sizeof(Bounds), n.OffCount * (ulong)sizeof(Bounds), 0);
             time = Math.Max(time, n.Time);
             if (_g.Rays) Tell(n);
