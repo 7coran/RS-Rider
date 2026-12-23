@@ -115,7 +115,7 @@ public sealed partial class Play
             case What.Drank: Tell("Drank " + Items.Of(e.Who).Name.ToLowerInvariant(), 1); break;
             case What.Scroll: Shout("A riddle", 3); Tell("A scroll. Its riddle stands under your goal", 2); break;
             case What.Riddle: Shout("Solved. One more", 3); break;
-            case What.Casket: Shout("The casket opens!", 4); Keep(); break;
+            case What.Casket: ChestAt = Time; Shout("The casket opens!", 4); Keep(); break;
             case What.Find: Tell($"Found: {Items.Of(e.Who).Name}. It opens at a bank", 2); break;
             case What.Pet: Shout($"{Items.Of(e.Who).Name} follows you home", 5); Tell("A pet: " + Items.Of(e.Who).Name, 2); Keep(); break;
             case What.Logged: if (Time > 5) Tell($"New in the log: {Log.Of(e.Who).Name} ({e.Count} of {Log.All})", 1); break;

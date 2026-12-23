@@ -18,7 +18,7 @@ sealed class View
     public Old.OldScreen Screen => _screen; public Old.Hand Hand;
     /// <summary>Where the eye can be, metres behind the rider and up, the usual one first. tools/net/roads.py picks among the same ones for every place of the road.</summary>
     public static readonly Vector2[] Eyes = [new(5.5f, 3), new(5.5f, 2.3f), new(4.2f, 2.4f), new(5.5f, 4.4f), new(3.4f, 2.9f), new(3, 2.1f)]; Vector2 _from = Eyes[0];
-    readonly Scene _scene; readonly Things? _things; readonly Workplace? _workplace; float _rise; Eye _eye;
+    readonly Scene _scene; readonly Things? _things; readonly Workplace? _workplace; readonly Treasure? _treasure; float _rise; Eye _eye;
 
     readonly Old.Wants _wants;
     public View(Gpu gpu, Play play, int inFlight, OnFoot? foot = null, Begin? begin = null, Old.Wants? wants = null)
@@ -30,7 +30,7 @@ sealed class View
             var scene = _scene = Scene.Empty(Path.Combine(level, "packs"));
             scene.Close();
             _dolls = new(scene); _land = _town = new(scene, level, play.Roads.Name, play.Roads);
-            var moved = new Moved(scene); _bike = new(scene); _things = Things.Of(scene); _workplace = new(scene, _land); _workplace.Open(); _route = new(scene, _dolls, _land, moved, _town.Folk); _boxes = new(scene, 1100);
+            var moved = new Moved(scene); _bike = new(scene); _things = Things.Of(scene); _workplace = new(scene, _land); _workplace.Open(); _treasure = new(scene, _land); _treasure.Open(play.Roads); _route = new(scene, _dolls, _land, moved, _town.Folk); _boxes = new(scene, 1100);
             _town.Open(gpu, scene);
         }
         else
@@ -78,7 +78,7 @@ sealed class View
         _boxes.Begin(); _town?.Folk.Begin(); _spot = 0;
         if (_town != null) _town.Folk.Rider = _wants.Rider;
         float yaw = r.Yaw; var ahead = r.Ahead; var right = new Vector3(ahead.Z, 0, -ahead.X);
-        if (_town != null) { _town.Folk.Passes = (r.At, g.Doing == Doing.Riding && g.Fight == null ? Vector3.Normalize(ahead with { Y = 0 }) * p.Speed : default); Rider(yaw, dt); _workplace!.Frame(g.Work, r.At, g.Work != null && p.Bench is { } bench && _town.Beside(bench).At - r.At is var there_ && there_.LengthSquared() > 1 ? there_ : ahead, dt); _workplace.Finish(p.Routes, p.Time); }
+        if (_town != null) { _town.Folk.Passes = (r.At, g.Doing == Doing.Riding && g.Fight == null ? Vector3.Normalize(ahead with { Y = 0 }) * p.Speed : default); Rider(yaw, dt); _workplace!.Frame(g.Work, r.At, g.Work != null && p.Bench is { } bench && _town.Beside(bench).At - r.At is var there_ && there_.LengthSquared() > 1 ? there_ : ahead, dt); _workplace.Finish(p.Routes, p.Time); _treasure!.Frame(p.ChestAt, p.Time, r.At, ahead, p.Speed, dt); }
         else if (p.Now.OnFoot) _dolls.Runner(_boxes, r.At + Vector3.UnitY * 0.06f, yaw, g.Work == null ? r.Lean * 0.5f : 0, p.Turned, p.Now.Cadence > 0 ? 0.35f + p.Now.Knees * 0.65f : 0, p.Hero);
         else _dolls.Bike(_boxes, r.At + Vector3.UnitY * 0.06f, yaw, r.Slope, g.Work == null ? r.Lean : 0, p.Turned, p.Wheel, Math.Clamp(p.Now.Effort - 0.4f, 0, 1), p.Hero);
         if (g.Fight is { } f)

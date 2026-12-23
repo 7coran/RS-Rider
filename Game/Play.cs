@@ -43,7 +43,7 @@ public sealed partial class Play
     /// <summary>The rider's pages are open, and who looks after what is pressed in them.</summary>
     public bool Sheet; public Func<Press, bool>? Page; float _leant; public Action<string>? Opens;
     /// <summary>The foe's stand on the road ahead of the rider, metres.</summary>
-    public float FoeAt = 14; public double StruckAt = -10, HitAt = -10, FellAt = -10, TrippedAt = -10;
+    public float FoeAt = 14; public double StruckAt = -10, HitAt = -10, FellAt = -10, TrippedAt = -10, ChestAt = -100;
     Foe? _again; double _againUntil; Spot? _left; string _aim = ""; double _saved, _goalAt = -10; float _tick; bool _ok, _eat, _special; string? _banked;
 
     public Play(Roads roads, Hero hero, IReadOnlyDictionary<string, Quest> quests, BikeLink bike, ulong seed, string? saveTo, Clues? clues = null, Diaries? diaries = null, string? rides = null)
@@ -287,7 +287,7 @@ public sealed partial class Play
                 _grown.Enqueue(new(e.Skill, e.Count, string.Join(". ", Unlocks.At(e.Skill, e.Count).Take(2)))); Fireworks = Time; break;
             case What.Ran_Out: Tell("Nothing left to work with", 1); _left = Here; break;
             case What.Full: _left = Here; if (!ToBank() && !_full) Tell("The bags are full. Find a bank", 1); _full = true; break;
-            case What.Won: var foe = Foes.Of(e.Who); if (e.Count > 0) Put($"{Foes.Better(foe).Name} is down. Look at all that.", Channel.Clan); _beaten = 0; FellAt = Time; Tell($"{foe.Name} is down", 1); _again = foe.Boss ? null : foe; _againUntil = Time + 12; break;
+            case What.Won: var foe = Foes.Of(e.Who); if (e.Count > 0) Put($"{Foes.Better(foe).Name} is down. Look at all that.", Channel.Clan); _beaten = 0; FellAt = Time; if (foe.Boss) ChestAt = Time; Tell($"{foe.Name} is down", 1); _again = foe.Boss ? null : foe; _againUntil = Time + 12; break;
             case What.Lost: TrippedAt = Time; _beaten++; Shout("You're down. Easy legs", 4); Tell("Beaten by " + Low(Foes.Of(e.Who)), 1); break;
             case What.Seal: Shout("Seal " + e.Count + " is yours", 4); Tell("Better gear can be worn now", 2); Keep(); break;
             case What.Hunted: Shout("Somebody's behind you. Ride!", 3); break;
