@@ -1,8 +1,8 @@
-"""What stands where in the private Varrock level, on a grid of 25 cm, for roads.py.
+"""What stands where in the Varrock level, on a grid of 25 cm, for roads.py.
 
     python tools/net/grid.py CONTENT Content/world/gielinor.world.json GRID.npz
 
-CONTENT is the unpacked level before baking (GLBs; private, never in git). Prints how far the ground lies from the
+CONTENT is the unpacked level before baking (GLBs). Prints how far the ground lies from the
 heights of the roads there are: some centimetres, or something is mirrored."""
 import numpy as np,json,struct,glob,sys,re
 from numba import njit
