@@ -145,7 +145,7 @@ static class Look
                 float a = 0.4f + k * MathF.PI / 2, t = 0.12f + k * 0.22f; void Show(string name, Func<Puppet.Pose> pose) => Take(name + k, new(2.2f, 1.2f, 2.2f), new(0, 0.8f, 0.05f), () => { bike.Hide(); folk.Rides(pose(), default, 0, Quaternion.Identity); });
                 Show("knees", () => folk.Body.Walk(a, 1, time)); Show("aside", () => folk.Body.Aside(a, 1, time)); Show("stumble", () => folk.Body.Stumble(folk.Body.Walk(a, 0.8f, time), t));
             }
-            if (folk.Body.Named) foreach (float speed in new[] { 1.4f, 3.2f, 6f }) Take($"runs{speed:0}", new(2.6f, 1.2f, 1.6f), new(0, 0.85f, 0.05f), () => { bike.Hide(); folk.Runs(default, 0, speed); });
+            float went = 0; if (folk.Body.Named) foreach (float speed in new[] { 1.4f, 3.2f, 6f }) Take($"runs{speed:0}", new(2.6f, 1.2f, 1.6f), new(0, 0.85f, 0.05f), () => { bike.Hide(); for (int i = 0; i < 20; i++) { went += speed / 60; folk.Strides.Step(folk.Body.Model.Body(default), new(new(0, 0, went), 0, speed, went * 2.6f, speed < 2 ? 56 : 82, 0.4f, 0.6f, 0, 0, 0), null, 1 / 60f); } folk.Walks(new() { Speed = speed }, default, 0, 0); });
             Take("still", new(1.2f, 1.2f, 2.9f), new(0, 0.85f, 0.05f), () => { bike.Hide(); folk.Rides(folk.Body.Still(time), default, 0, Quaternion.Identity); });
         }
         return 0;

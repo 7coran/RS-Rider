@@ -10,16 +10,18 @@ namespace Rider.Game;
 /// </summary>
 sealed class Noise : IDisposable
 {
-    readonly Play _play; readonly SoundEngine _sound; readonly Vector3? _church; float _until, _steps, _work, _warned; bool _sheet; int _coins; double _bell = 600; Offer _offer; Blow _blow;
+    readonly Play _play; readonly SoundEngine _sound; readonly StepSound _steps; readonly Vector3? _church; float _until, _work, _warned; bool _sheet; int _coins; double _bell = 600; Offer _offer; Blow _blow;
     enum Offer : byte { None, Something }
 
     public Noise(Play play, string content)
     {
-        _play = play; _sound = new(content); _coins = play.Hero.Has("coins"); play.Heard = Hear;
+        _play = play; _sound = new(content); _coins = play.Hero.Has("coins"); play.Heard = Hear; _steps = new(play, (name, loud, pitch) => Own(name, loud, pitch));
         int church = Array.IndexOf(play.Roads.Nodes, "church"); if (church >= 0) _church = play.Roads.At[church] + Vector3.UnitY * 18;
-        _sound.Load(["ChainRun", "FreeWheel", "TyresRoll", "AirTown", "AirPeople", "AirGarden", "AirHigh", "Forge", "Market", "River", "LevelUp", "LevelBig", "QuestDone", "SealWon", "RareFound", "Coin", "Gain", "WarnEase", "WarnPush", "WarnLeft", "WarnRight", "BikeBell",
-            "HitBlade", "HitFlesh", "HitBone", "HitStone", "Swing", "Struck", "Stab", "SpellShot", "SpellHit", "SpellCast", "Heal", "ArrowHit", "BowTake", "StepCobble", "StepGrass", "StepGravel", "LandMud", "BreakStone", "BreakWood", "Anvil", "Mallet", "Sawing", "Cheer", "Blades", "BellParish", "Open", "Close", "Pick", "Place", "Refused", "Wear", "Upgrade", "Found", "Rare", "Tick"]);
+        _sound.Load([.. StepSound.Names, "ChainRun", "FreeWheel", "TyresRoll", "AirTown", "AirPeople", "AirGarden", "AirHigh", "Forge", "Market", "River", "LevelUp", "LevelBig", "QuestDone", "SealWon", "RareFound", "Coin", "Gain", "WarnEase", "WarnPush", "WarnLeft", "WarnRight", "BikeBell",
+            "HitBlade", "HitFlesh", "HitBone", "HitStone", "Swing", "Struck", "Stab", "SpellShot", "SpellHit", "SpellCast", "Heal", "ArrowHit", "BowTake", "LandMud", "BreakStone", "BreakWood", "Anvil", "Mallet", "Sawing", "Cheer", "Blades", "BellParish", "Open", "Close", "Pick", "Place", "Refused", "Wear", "Upgrade", "Found", "Rare", "Tick"]);
     }
+    /// <summary>The feet that are seen, so that they are heard when they land.</summary>
+    public Func<Strides?>? Feet;
     /// <summary>False when there is no sound device: the game goes on in silence.</summary>
     public bool Open() => _sound.Open();
     /// <summary>For tests: everything runs, nothing is heard.</summary>
@@ -76,8 +78,7 @@ sealed class Noise : IDisposable
         }
         else
         {
-            // Turned goes round once for two steps
-            float half = p.Turned / MathF.PI; if (MathF.Floor(half) != MathF.Floor(_steps) && p.Now.Cadence > 0) Own(wild ? "StepGravel" : "StepCobble", 0.5f); _steps = half;
+            _steps.Frame(Feet?.Invoke(), p.Routes is { Now: RouteRide.Stage.On, Track: { } track } && track.On(Lies.Mud, p.Routes.Metres) != null ? Bike.Surface.Mud : Track.Under(p.Roads, at));
         }
 
         _until -= dt; _work -= dt;
