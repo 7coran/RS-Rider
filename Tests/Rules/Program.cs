@@ -26,6 +26,17 @@ if (args.Contains("pace"))
         (new Person("relaxed, half watching a film", 0.62f, 0.75f, 1), Style.Melee), (new Person("ordinary", 0.72f, 0.9f, 2), Style.Melee), (new Person("trains hard", 0.82f, 0.97f, 3), Style.Melee),
         (new Person("ordinary, on foot", 0.72f, 0.9f, 2, true), Style.Melee), (new Person("ordinary, with a bow", 0.72f, 0.9f, 2), Style.Ranged), (new Person("ordinary, with a staff", 0.72f, 0.9f, 2), Style.Magic),
     };
+    if (args.Contains("spread"))
+    {
+        // "pace spread 8": the four usual riders with eight kinds of luck each, a line for every one, without the long way to all skills at 70
+        Parallel.ForEach(from s in Enumerable.Range(1, seed) from r in riders where r.Item1.Usual == 0.72f select (s, r), x =>
+        {
+            var ((w, style), luck) = (x.r, x.s);
+            var p = new Pace(w, quests, clues, diaries, 45, luck, style); p.Play(400);
+            Console.WriteLine($"{w.Name,-22} seed {luck}: {p.Hours,5:0.0} h, gaps {string.Join(" ", Enumerable.Range(1, 8).Select(s => $"{p.Gap(s),4:0.0}"))}, {p.Tried} tries at bosses, lost {string.Join(" ", p.LostTo.Where(l => l.Key.StartsWith("gate")).Select(l => $"{l.Key} {l.Value}"))}");
+        });
+        return 0;
+    }
     int bad = 0;
     Parallel.ForEach(args.Contains("one") ? riders[1..2] : riders, r =>
     {

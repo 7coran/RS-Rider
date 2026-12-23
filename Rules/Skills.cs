@@ -8,8 +8,8 @@ public static class Levels
 {
     public const int Most = 99, Count = (int)Skill.Construction + 1;
 
-    /// <summary>Minutes of ordinary riding from this level to the next: two and a half at the start, a quarter of an hour at 60, three quarters of one at the end.</summary>
-    public static double Minutes(double level) => 2.5 * Math.Pow(1.030, level);
+    /// <summary>Minutes of ordinary riding from this level to the next: two and a half at the start, a quarter of an hour at 60, fifty at the end. The late ones are what keeps the last boss a hundred hours away.</summary>
+    public static double Minutes(double level) => 2.4 * Math.Pow(1.0315, level);
 
     /// <summary>Points from this level to the next, on RuneScape's own curve but without its rounding: twice as many every seven levels.</summary>
     static double Need(double level) => (level + 300 * Math.Pow(2, level / 7)) / 4;
@@ -33,10 +33,21 @@ public static class Levels
 
     /// <summary>All points needed to stand at this level.</summary>
     public static long Total(int level) => s_total[Math.Clamp(level, 1, Most)];
+    /// <summary>Asked for many times a tick: a table by the first bits of the number says about where, and a step or two the rest.</summary>
     public static int Of(double points)
     {
-        int l = Array.BinarySearch(s_total, 1, Most, (long)points);
-        return l >= 0 ? l : ~l - 1;
+        int at = Bits(points); if (at < 0) return 1;
+        int l = s_from[Math.Min(at, s_from.Length - 1)];
+        while (l < Most && points >= s_total[l + 1]) l++;
+        return l;
+    }
+    static int Bits(double points) => points < 1 ? -1 : (int)(BitConverter.DoubleToInt64Bits(points) >> 49) - (1023 << 3);
+    static readonly byte[] s_from = From();
+    static byte[] From()
+    {
+        var f = new byte[Bits(s_total[Most]) + 1]; int l = 1;
+        for (int at = 0; at < f.Length; at++) { double low = BitConverter.Int64BitsToDouble((long)(at + (1023 << 3)) << 49); while (l < Most && low >= s_total[l + 1]) l++; f[at] = (byte)l; }
+        return f;
     }
     /// <summary>How far to the next level, 0 to 1.</summary>
     public static float Part(double points)

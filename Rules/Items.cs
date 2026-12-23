@@ -132,9 +132,9 @@ public static class Jobs
 
     /// <summary>
     /// The level that makes a piece of gear: the one that wears it. Tailors and bow makers learn two crafts where a smith learns one, so from the sixth tier on
-    /// they are let in four levels early.
+    /// they are let in four levels early, and eight for the last, or the way to the seventh seal takes a bow half as long again as a sword.
     /// </summary>
-    public static int Makes(in Gear g) => Tiers.All[g.Tier].Level - (g.Tier >= 5 && Recipe(g).Skill is (Skill.Crafting or Skill.Fletching) ? 4 : 0);
+    public static int Makes(in Gear g) => Tiers.All[g.Tier].Level - (g.Tier >= 5 && Recipe(g).Skill is (Skill.Crafting or Skill.Fletching) ? g.Tier == 7 ? 8 : 4 : 0);
 
     /// <summary>What one piece of gear is made from, and the skill that makes it.</summary>
     public static ((string Item, int Count)[] In, Skill Skill) Recipe(in Gear g)
