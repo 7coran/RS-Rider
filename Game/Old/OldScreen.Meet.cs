@@ -49,7 +49,7 @@ sealed partial class OldScreen
         for (int i = 0; i < 4; i++)
         {
             var g = Grade.All[i]; int bx = lx + i * (Each + 8); bool on = _wants.Level == g.Is; Knob(bx, ly, Each, 150, on); D.Place(bx, ly, Each, 150, new Option("Choose", g.Name, () => { b.Level(g.Is); Changed?.Invoke(); }));
-            D.Middle(D.Large, g.Name, bx, ly + 10, Each, on ? Tint.White : Tint.Orange); int by = ly + 40; by += D.Wrapped(D.Plain, g.Says, bx + 10, by, Each - 20, Tint.White, middle: true, line: 15) + 8; D.Wrapped(D.Plain, Pays(g, true), bx + 10, by, Each - 20, on ? 0x90FF90 : Tint.Green, middle: true, line: 15);
+            D.Middle(D.Large, g.Name, bx, ly + 5, Each, on ? Tint.White : Tint.Orange); int by = ly + 40; by += D.Wrapped(D.Plain, g.Says, bx + 10, by, Each - 20, Tint.White, middle: true, line: 15) + 8; D.Wrapped(D.Plain, Pays(g, true), bx + 10, by, Each - 20, on ? 0x90FF90 : Tint.Green, middle: true, line: 15);
         }
         D.Middle(D.Plain, "The game learns your strength as you ride and never asks for more than you have. All of this can be changed at any time.", lx, ly + 160, In, 0xD8D0B0);
         string go = b.At == Mode.Foot ? "Walk or jog and you move. Faster steps mine, chop and hit harder." : "Pedal and you move. Push harder and you mine, chop and hit harder.";
