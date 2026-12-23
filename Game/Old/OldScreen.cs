@@ -17,6 +17,9 @@ public sealed class Wants
     public int Frames { get; set; } = 120;
     /// <summary>Off: a screen finer than 1080 lines gets as many pixels as those have, and the frames before fill in the rest. For the next start.</summary>
     public bool EveryPixel { get; set; } = true;
+    /// <summary>The player's body: a woman's, or else a man's.</summary>
+    public bool Woman { get; set; }
+    public string Rider => Woman ? "rider_f" : "rider_m";
 }
 
 /// <summary>The tabs of the side panel, thirteen in a row; Logout hides behind the cross beside the minimap.</summary>
