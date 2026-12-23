@@ -29,6 +29,13 @@ public sealed partial class Play
         return Wish != null || Tour.Goes || Routes.Now != RouteRide.Stage.None ? (0.8f, 0, 0) : (0, 0, 0);
     }
 
+    /// <summary>Somebody goes on another way: it is said once in the chat, and large when the game changed it by itself.</summary>
+    public void Swap(Mode to, bool alone)
+    {
+        Put(to switch { Mode.Bike => "You ride with your legs now. The world runs at its whole pace.", Mode.Foot => "On foot, once the camera sees you.", _ => $"You ride by keyboard now, at {Slowly(Hero.Total) * 100:0}% of the pace. Pedal and the bike takes over." }, Channel.Game, "", 0x0000B0);
+        if (alone && Game.Fight == null) Shout(to == Mode.Bike ? "By bike" : "By keyboard", 1.5f); if (to == Mode.Keys) _toldSlow = true;
+    }
+
     /// <summary>What was clicked on is done on arrival, not only ridden to.</summary>
     bool _does, _toldSlow; double _steered = -100, _behind;
     /// <summary>To be led to a place, and to begin there with what it is for.</summary>

@@ -14,7 +14,7 @@ On your feet: two clear metres around you, shoes on, the camera sees you from he
 On the keyboard: W more, S less, Space sprint, C coast, A and D steer.
 
 Everywhere: lean, A and D or the arrows steer and choose. Enter does what the sign says. Backspace leaves work or a fight.
-  Down turns round, Up changes how you fight, F eats, R lists the routes, J turns jogging on and off.
+  Down turns round, Up changes how you fight, F eats, R lists the routes, J turns jogging on and off, K changes between bike, feet and keyboard.
 With the mouse: as in Old School RuneScape. Left does the first thing, right shows all there is to do, the wheel scrolls. Click a place or somebody and you are led there.
   F1 to F12 open the tabs at the lower right, Esc closes what is open. From the bike: Tab goes into the panel, the bars choose, Enter takes.
 

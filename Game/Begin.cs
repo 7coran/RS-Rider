@@ -30,7 +30,7 @@ public enum Page : byte { How, Who, Legs, Plays, Home }
 /// The first page: how somebody wants to ride today, whether their bike is there, and what they weigh. The city is loaded behind it. The rider doesn't move
 /// before a choice was made here, and Esc comes back to it.
 /// </summary>
-public sealed class Begin(BikeLink bike, OnFoot? foot, IPedals legs, Mode mode)
+public sealed class Begin(BikeLink bike, OnFoot? foot, KeyLegs legs, Mode mode)
 {
     /// <summary>The finished level was not found, so plain shapes are shown: said out loud, or it looks like the game.</summary>
     public bool Grey;
@@ -129,8 +129,47 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, IPedals legs, Mode mode)
         if (Open && Page is Page.Home or Page.Plays && At == Mode.Bike && HasBike && Ready && bike.Now.Cadence > 40) Waiting = true;
         if (!Open || !Waiting || !Ready) return;
         (Open, Waiting, Began, New, Page) = (false, false, true, false, Page.Home); bike.Look(false);
-        bike.Pretend = At == Mode.Keys ? legs : null;
-        if (At != Mode.Bike) foot?.StopLean();
-        if (At == Mode.Foot && foot is { On: false }) foot.Toggle(); else if (At != Mode.Foot && foot is { On: true }) foot.Leave();
+        _under = HasBike ? Mode.Bike : Mode.Keys; bike.Pretend = _under == Mode.Keys ? legs : null; To(At);
+    }
+
+    // ---------- the bike, the feet and the keys, changed at any moment of the ride ----------
+    /// <summary>What moves the rider while the camera is off, or not looking yet.</summary>
+    Mode _under; Mode? _picked; float _rests, _turns, _still, _held; bool _off;
+    /// <summary>The way that is lit on the screen: the chosen one, or one that a key is just passing over.</summary>
+    public Mode Lit => _picked ?? At; public bool HasFoot => foot != null;
+    /// <summary>Another way of moving from now on. Tells which, and whether the game noticed it by itself.</summary>
+    public Action<Mode, bool>? Swapped;
+
+    /// <summary>Changes how the rider is moved, at once and wherever they are. What they had of speed goes on; the camera asks, and takes over only once it sees somebody.</summary>
+    public void To(Mode mode, bool alone = false)
+    {
+        if (mode == Mode.Foot && foot == null) return; var was = At; _picked = null; _turns = _still = _held = 0;
+        if (mode == Mode.Foot) { if (!foot!.Busy) foot.Toggle(); }
+        else
+        {
+            var now = bike.Now; if (foot is { Busy: true }) foot.Leave(); if (mode == Mode.Keys && !alone) foot?.StopLean(); _under = mode;
+            // whoever takes the keys while the pedals still turn meant it: those have to rest once before they count again
+            _off = bike.Turning < 20; if (mode == Mode.Bike) bike.Pretend = null; else if (bike.Pretend != legs) { legs.Take(now.Effort, now.Cadence); bike.Pretend = legs; }
+        }
+        At = mode; if (was != mode) Swapped?.Invoke(mode, alone);
+    }
+    /// <summary>One key goes round the three. The camera waits a moment, since somebody may only be passing by.</summary>
+    public void Round()
+    {
+        var to = Lit; do to = (Mode)(((int)to + 1) % 3); while (to == Mode.Bike && !HasBike || to == Mode.Foot && foot == null);
+        if (to == Mode.Foot) (_picked, _rests) = (to, 0); else To(to);
+    }
+
+    /// <summary>In every frame of the ride: notices whoever sits down on the bike, or takes the keyboard because nothing else moves.</summary>
+    /// <param name="more">The key for more is held.</param>
+    public void Ride(float dt, bool more)
+    {
+        if (Open) return;
+        // the camera has its own key and its own way out
+        bool feet = foot is { Busy: true }; if (feet && At != Mode.Foot) { (At, _picked) = (Mode.Foot, null); Swapped?.Invoke(At, false); } else if (!feet && At == Mode.Foot) To(_under);
+        if (_picked is { } p && (_rests += dt) > 1.2f) To(p);
+        if (foot != null && foot.Now != OnFoot.Page.None) { _turns = _still = _held = 0; return; }
+        if (At == Mode.Keys) { float real = bike.Turning; if (real < 20) _off = true; _turns = _off && real > 40 ? _turns + dt : 0; if (_turns >= 1) To(Mode.Bike, true); return; }
+        _still = bike.Now.Pedalling ? 0 : _still + dt; _held = more && _still >= 3 ? _held + dt : 0; if (_held >= 0.5f) To(Mode.Keys, true);
     }
 }

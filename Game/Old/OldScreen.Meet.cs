@@ -52,7 +52,7 @@ sealed partial class OldScreen
     {
         var (x, y) = Wide(); const int w = AllW; bool bike = b.At == Mode.Bike, has = b.HasBike; var there = b.Paired.FirstOrDefault(); var offered = b.Offered;
         var (lx, ly) = Sheet(b, x, y, w, AllH, "How are you playing?", bike && !has && offered != null ? "That's my bike" : "Next", !bike || has || offered != null);
-        string[] about = ["A smart trainer: hills get heavy, fights are sprints.", "Jog or walk on the spot. A camera watches your steps.", "To look round. Slow going until you're strong."];
+        string[] about = ["A smart trainer: hills get heavy, fights are sprints.", "Jog or walk on the spot. A camera watches your steps.", $"The slow way: {Play.Slowly(H.Total) * 100:0}% of the pace until you're strong."];
         for (int i = 0; i < 3; i++)
         {
             int n = i, bx = lx + i * 283; bool on = i == (int)b.At, over = D.Place(bx, ly, 274, 142, new Option("Choose", s_modes[i].Name, () => b.Choose((Mode)n))); D.Raised(bx, ly, 274, 142, over); if (on) C.Fill(bx + 2, ly + 2, 270, 138, 0x8A1E10, 130);

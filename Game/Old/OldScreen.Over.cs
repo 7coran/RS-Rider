@@ -104,9 +104,11 @@ sealed partial class OldScreen
         {
             // on foot nobody counts watts: the share of what this player can hold for an hour, steps, and the pace of the real run
             (string, string)[] rows = now.OnFoot ? [("Effort", $"{now.Effort * 100:0}%"), ("Steps", $"{Feet?.Pace ?? now.Cadence * 2:0}")] : [("Watts", $"{now.Effort * now.Ftp:0}"), ("Rpm", $"{now.Cadence:0}")]; List<(string, string)> all = [.. rows, ("Km/h", $"{P.Speed * P.Quick * 3.6f / (now.OnFoot ? RunModel.Reach : 1):0}")]; if (now.Heart > 0) all.Add(("Pulse", $"{now.Heart:0}"));
-            Box(4, y, 132, all.Count * 15 + 26); for (int i = 0; i < all.Count; i++) { D.Text(D.Plain, all[i].Item1, 10, y + 5 + i * 15, Tint.White); D.Right(i == 0 ? D.Bold : D.Plain, all[i].Item2, 130, y + 5 + i * 15, i == 0 ? Tint.Yellow : Tint.White); }
+            if (P.ByKeys) all.Add(("Keyboard", Pace));
+            Box(4, y, 132, all.Count * 15 + 26); for (int i = 0; i < all.Count; i++) { D.Text(D.Plain, all[i].Item1, 10, y + 5 + i * 15, Tint.White); D.Right(i == 0 ? D.Bold : D.Plain, all[i].Item2, 130, y + 5 + i * 15, P.ByKeys && i == all.Count - 1 ? Tint.Orange : i == 0 ? Tint.Yellow : Tint.White); }
             int by = y + all.Count * 15 + 8; float e = now.Effort; int zone = e < 0.55f ? 0x8A8A8A : e < 0.76f ? 0x3E7BD0 : e < 0.91f ? 0x35A045 : e < 1.06f ? 0xE0C020 : e < 1.21f ? 0xE07A20 : 0xD02A20; D.Bar(9, by, 122, 10, e / 1.6f, zone, 0x23201B); C.Fill(9 + (int)(122 / 1.6f), by, 1, 10, Tint.White, 160); y += all.Count * 15 + 30;
         }
+        else if (P.ByKeys) { Box(4, y, 132, 23); D.Text(D.Plain, "Keyboard", 10, y + 5, Tint.White); D.Right(D.Plain, Pace, 130, y + 5, Tint.Orange); y += 27; }
         if (Pane == Pane.None && !P.Menu.Shown) { if (P.Routes is { Race: not null, Now: RouteRide.Stage.On or RouteRide.Stage.Waits }) RaceBoard(y); else Goal(y); }
         int top = 6; var f = G.Fight;
         if (f != null) top = FoeBar(mid, f.Foe.Name, f.FoeHealth / f.Foe.Health, $"{MathF.Ceiling(f.FoeHealth * H[Skill.Hitpoints] / f.MaxHealth):0} / {f.Foe.Health * H[Skill.Hitpoints] / f.MaxHealth:0}", f.Foe.Boss ? f.Foe.Says : f.Foe.Superior ? "A superior foe. Better drops!" : "");
@@ -135,6 +137,9 @@ sealed partial class OldScreen
         // the click itself: yellow on the ground, red on a thing
         float t = (float)(_clock - _click.At); if (t is >= 0 and < 0.35f) { int size = 7 - (int)(t * 12), ink = _click.Thing ? 0xFF2010 : Tint.Yellow; for (int i = -size; i <= size; i++) for (int k = 0; k < 2; k++) { C.Dot(_click.X + i + k, _click.Y + i, ink); C.Dot(_click.X + i + k, _click.Y - i, ink); } }
     }
+
+    /// <summary>What it costs to ride without legs, there for as long as somebody does.</summary>
+    string Pace => $"{P.Quick * 100:0}% pace";
 
     void Goal(int y)
     {

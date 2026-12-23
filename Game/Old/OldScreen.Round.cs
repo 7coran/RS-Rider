@@ -88,9 +88,34 @@ sealed partial class OldScreen
         bool cross = D.Over(W - 22, 2, 20, 20); D.Raised(W - 22, 2, 20, 20, cross); for (int i = 0; i < 9; i++) for (int k = 0; k < 2; k++) { C.Dot(W - 17 + i + k, 7 + i, 0xE8D8B0); C.Dot(W - 17 + i + k, 15 - i, 0xE8D8B0); }
         if (cross) { D.Cover(W - 22, 2, 20, 20); D.Place(W - 22, 2, 20, 20, new Option("Logout", "", () => Toggle(Tab.Logout))); D.Tip("Logout"); }
         Buffs(G.Depth > 0 ? 212 : 176);
+        if (First is { Began: true, Open: false } begun) Movers(begun, W - 224, 172);
         if (_xp) Drops(ox - 6);
         if (G.Depth > 0) { C.Show(Art["skull"], W - 62, 172); D.Middle(D.Plain, $"Level: {G.Depth}", W - 90, 190, 74, Tint.Yellow); }
     }
+    /// <summary>Bike, feet or keyboard: the one that moves the rider is lit, and a click takes another.</summary>
+    void Movers(Begin b, int x, int y)
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            var mode = (Mode)i; int bx = x + i * 25; bool on = b.Lit == mode, can = mode == Mode.Bike ? b.HasBike : mode != Mode.Foot || b.HasFoot, over = D.Over(bx, y, 25, 26);
+            D.Raised(bx, y, 25, 26, over); if (on) { C.Fill(bx + 2, y + 2, 21, 22, 0x8A1E10, 170); C.Edge(bx, y, 25, 26, Tint.Yellow); } Mover(mode, bx + 3, y + 4, !can ? 0x7A705E : on ? Tint.White : 0xE8D8B0); if (!over) continue;
+            D.Cover(bx, y, 25, 26); D.Place(bx, y, 25, 26, new Option(can || mode == Mode.Foot ? "Move by" : "Set up", Low(s_modes[i].Name), () => { if (mode == Mode.Bike && !b.HasBike) AllOptions(0); else if (!on) b.To(mode); }));
+            D.Tip(mode switch { Mode.Bike => can ? "Bike: your legs, the whole pace" : "No trainer is awake.\nClick to look for it", Mode.Foot => can ? "On foot, before the camera (J).\nThe whole pace" : "No camera part here", _ => $"Keyboard: only {Play.Slowly(H.Total) * 100:0}% pace.\nEvery level makes it quicker" } + (on ? "" : "\nK goes round the three"));
+        }
+    }
+    /// <summary>A bike, somebody running, or a keyboard, in thin strokes of 19 by 18 with a shadow.</summary>
+    void Mover(Mode mode, int x, int y, int ink)
+    {
+        for (int pass = 1; pass >= 0; pass--)
+        {
+            int c = pass == 1 ? 0x0E0E0C : ink; void L(float ax, float ay, float bx, float by, float thick = 1.3f) => C.Line(new(x + ax + pass, y + ay + pass), new(x + bx + pass, y + by + pass), thick, c);
+            void Wheel(float mx, float my, float r) { for (int i = 0; i < 12; i++) { var (s, k) = MathF.SinCos(i * MathF.Tau / 12); var (s2, k2) = MathF.SinCos((i + 1) * MathF.Tau / 12); L(mx + k * r, my + s * r, mx + k2 * r, my + s2 * r); } }
+            if (mode == Mode.Bike) { Wheel(4, 12, 3.6f); Wheel(14.5f, 12, 3.6f); L(4, 12, 7, 6); L(7, 6, 12.5f, 6); L(12.5f, 6, 9, 12); L(9, 12, 4, 12); L(9, 12, 6.4f, 4.2f); L(14.5f, 12, 12.2f, 3.6f); L(12.2f, 3.6f, 14.6f, 3.6f); L(4.8f, 4, 8.2f, 4); }
+            else if (mode == Mode.Foot) { C.Disc(x + 11 + pass, y + 2 + pass, 2.3f, c); L(10, 5, 8.5f, 10.5f, 2.6f); L(9.8f, 6, 13, 8.5f, 1.5f); L(13, 8.5f, 15.5f, 7, 1.5f); L(9.5f, 6, 5.5f, 6.5f, 1.5f); L(5.5f, 6.5f, 4, 9.5f, 1.5f); L(8.5f, 10.5f, 12.5f, 12, 1.7f); L(12.5f, 12, 12, 16.5f, 1.7f); L(8.5f, 10.5f, 7, 14, 1.7f); L(7, 14, 3, 14.5f, 1.7f); }
+            else { C.Edge(x + pass, y + 3 + pass, 19, 12, c); for (int row = 0; row < 2; row++) for (int k = 0; k < 5; k++) C.Fill(x + 2 + k * 3 + (row & 1) + pass, y + 5 + row * 3 + pass, 2, 2, c); C.Fill(x + 5 + pass, y + 11 + pass, 9, 2, c); }
+        }
+    }
+
     /// <summary>What helps right now, each with the time it has left.</summary>
     void Buffs(int y)
     {
