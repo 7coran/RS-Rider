@@ -109,6 +109,7 @@ layout(buffer_reference, scalar) readonly buffer Frame
     Uints farLamps;              // LevelLamps.Far: the light of all lamps on a map, for what lies beyond lampsEnd, metres; 0 there is none
     float farPower; uint pad4;
     vec3 kept; float keep;       // somebody who must be seen: leaves and twigs between them and the eye are left out, this many metres round the line; 0: nobody
+    Objects objectsBefore;       // from f.still on: what moves without being a body, as it stood a frame ago
     uvec2 what; Look look;       // Trials/Style only: four bytes a vertex, and light, sky, fog
 };
 
