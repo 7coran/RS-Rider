@@ -4,6 +4,10 @@ using Rider.Rules;
 
 namespace Rider.Game;
 
+/// <summary>How somebody got over a route. Each has its own times, and its own ghost.</summary>
+public enum Gait : byte { Wheels, Jog, Walk }
+public static class Gaits { public static Gait Gait(this in Bike.BikeNow n) => !n.OnFoot ? Game.Gait.Wheels : n.Walks ? Game.Gait.Walk : Game.Gait.Jog; }
+
 /// <summary>The best clean ride over one route, on wheels or on foot.</summary>
 /// <param name="Way">Metres at every second second: the ghost.</param>
 /// <param name="Hills">Seconds for each hill, by its place on the route.</param>
@@ -42,19 +46,19 @@ public sealed class RouteBook
         Save.Put(_file, JsonSerializer.Serialize(new File1(1, Bests, Waits, TodayDone, Tries)));
     }
     /// <summary>Times are only held against each other over the same hills: on foot and on wheels, and for each share of them, apart.</summary>
-    static string Key(Track t, bool onFoot) => t.Route.Id + (onFoot ? "/foot" : t.Share < 1 ? $"/{t.Share * 10:0}" : "");
-    public Best? Of(Track t, bool onFoot) => Bests.GetValueOrDefault(Key(t, onFoot));
-    public void Put(Track t, bool onFoot, Best b) => Bests[Key(t, onFoot)] = b;
+    static string Key(Track t, Gait gait) => t.Route.Id + (gait == Gait.Walk ? "/walk" : gait == Gait.Jog ? "/foot" : t.Share < 1 ? $"/{t.Share * 10:0}" : "");
+    public Best? Of(Track t, Gait gait) => Bests.GetValueOrDefault(Key(t, gait));
+    public void Put(Track t, Gait gait, Best b) => Bests[Key(t, gait)] = b;
     /// <summary>The rows of the table for one route. A best from before there was a table is its first row.</summary>
-    public IReadOnlyList<Try> Table(Track t, bool onFoot) => Tries.TryGetValue(Key(t, onFoot), out var all) ? all : Of(t, onFoot) is { } b ? [new(b.Seconds, b.Day, 0)] : [];
+    public IReadOnlyList<Try> Table(Track t, Gait gait) => Tries.TryGetValue(Key(t, gait), out var all) ? all : Of(t, gait) is { } b ? [new(b.Seconds, b.Day, 0)] : [];
     /// <returns>The row it took, from 1, or 0.</returns>
-    public int Add(Track t, bool onFoot, Try one)
+    public int Add(Track t, Gait gait, Try one)
     {
-        string key = Key(t, onFoot); if (!Tries.TryGetValue(key, out var all)) Tries[key] = all = [];
+        string key = Key(t, gait); if (!Tries.TryGetValue(key, out var all)) Tries[key] = all = [];
         all.Add(one); all.Sort((a, b) => a.Seconds.CompareTo(b.Seconds)); int at = all.IndexOf(one) + 1; if (all.Count > Kept) all.RemoveRange(Kept, all.Count - Kept); return at > Kept ? 0 : at;
     }
     /// <summary>The ghost, unless the road has changed since.</summary>
-    public Ghost? Ghost(Track t, bool onFoot) => Of(t, onFoot) is { } b && MathF.Abs(b.Length - t.Length) < 5 && b.Way.Length > 2 ? new(b.Way.Select((m, i) => (i * Every, m)).Append((b.Seconds, b.Length))) : null;
+    public Ghost? Ghost(Track t, Gait gait) => Of(t, gait) is { } b && MathF.Abs(b.Length - t.Length) < 5 && b.Way.Length > 2 ? new(b.Way.Select((m, i) => (i * Every, m)).Append((b.Seconds, b.Length))) : null;
 }
 
 /// <summary>What the medals of all routes together bring. Bronze counts one, silver two, gold three.</summary>

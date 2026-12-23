@@ -21,6 +21,7 @@ link.Body = jogger;                                        // link.Body = null a
 | `Gait/Lean.cs`, `Gait/Hands.cs` | steering by a side step or leaning; one hand up is Ok, both are Back |
 | `Setup.cs` | the one screen before the first run, and `Care`: easy start, water, breaks |
 | `RunModel.cs` | speed on foot |
+| `Gait/Pace.cs` | whether somebody walks or jogs |
 | `Sim/MadeUp.cs` | a made-up person for tests and pictures |
 
 **Privacy.** A picture is held in one buffer in memory and written over by the next. No code here writes or sends one; the screen gets joints only. The camera is off until the player says yes, and `Watching` is true for as long as it is on. `jog.json` keeps a handful of numbers.
@@ -32,6 +33,10 @@ Made-up riders, 60 to 110 rpm (`Tests/Body lean [hours each]`): from in front, l
 
 **Why these nets.** Seven trackers on eight clips of real workouts, against RTMPose-x as the measure (ms a picture on two threads of a 2.1 GHz server core; share of pictures with the right leg up; steps found in poor light):
 RTMPose-s 12 ms, 99.5 %; RTMPose-m 32 ms, 99.7 %; DWPose-t 14 ms, 88 %; DWPose-s 16 ms, 97 %; MoveNet Lightning 9 ms, 99.1 % but loses half the steps in the dark; MoveNet Thunder 20 ms, 100 %, the same; BlazePose full 18 ms, 89 %. Only timed: RTMO-t 57 ms, YOLO26n 63 ms, RTMO-s 132 ms, all too dear because they look at the whole picture.
+
+**Walk and jog.** Two ways of going, each with its own easy pace and own sprint in `jog.json` (`Marks`). K, the button under the runner, or simply doing it for four seconds changes over (`Pace`; never while something is asked of the legs). A way never measured is reckoned from the other, and the first quarter minute that nothing is asked for makes it the player's own. An easy walk is an effort of 0.65 like an easy jog, so skills, fights and quests go as well; only the character gets about at 0.65 of the speed (`RunModel.Walk`), and routes keep times for walks apart. Bands are met with twice a jogger's leeway, and the marks for quick feet and high knees lie closer to the easy pace, since walking has less room above it.
+Made-up people (`Tests/Body play`), share of the time that counts, all skills together: cyclist 84, joggers 77 to 84, marcher 78, walker 81, very slow walker 65. Before: 65, 76 and 57 for the walkers.
+Border between the two, from recorded people: a quiet walk 71 to 128 steps with 2 to 5 % of the trunk's length of bounce, a jog 103 to 212 with 4 to 14 %.
 
 **Quick feet, high knees.** The rules have one mark for each, 170 steps a minute and a lift of 0.55, right for somebody who jogs. `Own` (in `Gait/Work.cs`) stretches what is reported so that the mark becomes clearly quicker or higher than this player's own easy pace from the setup: about 113 steps for somebody who walks at 100. Below the easy pace nothing changes, and it never gets harder. `Jogger.Pace` has the true steps, for showing.
 Made-up people do every skill and see only their bar (`Tests/Body play`), beside a cyclist with the same reactions. Share of the time that counts, all skills together, before and after: cyclist 84 % both times, joggers 79 to 81, marcher 54 to 68, walker of 100 steps 38 to 73, very slow walker 42 to 55. High knees alone: joggers 56 to 72, marcher 34 to 45, walker 5 to 56. Quick feet: joggers 78 to 82, marcher 6 to 74, walker 3 to 58. Weak still: quick feet for whoever hardly lifts them. These people are guesses: compare before with after, not with real legs.

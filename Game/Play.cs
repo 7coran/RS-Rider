@@ -114,7 +114,7 @@ public sealed partial class Play
         _climbed += up; _rode += metres;
         for (_tick += dt * Quick; _tick >= Ride.Dt - 1e-5f; _tick -= Ride.Dt)
         {
-            var pedal = new Pedal(Now.Effort, Now.Cadence, Now.Steer, _eat, _special, _ok, Now.OnFoot, Now.Knees);
+            var pedal = new Pedal(Now.Effort, Now.Cadence, Now.Steer, _eat, _special, _ok, Now.OnFoot, Now.Knees, Now.Walks);
             Game.Step(pedal, _rode, MathF.Min(_climbed, 1));
             (_rode, _climbed, _eat, _special, _ok) = (0, 0, false, false, false);
             foreach (var e in Game.News.ToArray()) Hear(e);

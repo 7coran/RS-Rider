@@ -35,7 +35,7 @@ public static class PlayTests
                 if (u.Part != was) (was, at) = (u.Part, Time); var on = u.Part is Part.Jog or Part.Aside or Part.Sprint; Body.Aside = u.Part == Part.Aside && Time - at > 2 ? .4f : 0;
                 Move(on ? u.Part == Part.Sprint ? Who.Fastest * .95f : Who.Rate : 0, u.Part == Part.Sprint ? Who.Highest * .8f : Who.Lift); u.See(Jogger, Sight.Good, Time);
             }
-            Jogger.Setup = null; Ready = u.Done;
+            Jogger.Setup = null; Jogger.Free = false; Ready = u.Done;
         }
         void Move(float r, float l)
         {
@@ -69,7 +69,7 @@ public static class PlayTests
         int n = 0, fits = 0, h = 0, hf = 0, q = 0, qf = 0; for (var t = 0.0; t < way.Seconds * 4; t += 1 / 30.0) { var s = way.At(t); var p = person(s); var was = way.At(Math.Max(0, t - 2)); var ok = s.Fits(p) || !was.Equals(s) && was.Fits(p); if (t < way.Seconds) continue; n++; if (ok) fits++; if (s.Legs == Legs.Heavy) { h++; if (ok) hf++; } if (s.Legs == Legs.Quick) { q++; if (ok) qf++; } }
         return (fits / (float)n, h == 0 ? float.NaN : hf / (float)h, q == 0 ? float.NaN : qf / (float)q);
     }
-    static Pedal Feet(Player p, in Stretch s, float asks) { var b = p.Do(s, asks); return new(b.Effort / asks, b.Cadence, b.Steer, OnFoot: true, Knees: b.Knees); }
+    static Pedal Feet(Player p, in Stretch s, float asks) { var b = p.Do(s, asks); return new(b.Effort / asks, b.Cadence, b.Steer, OnFoot: true, Knees: b.Knees, Walks: p.Who.Gentle); }
 
     /// <summary>A side step that is held goes on steering, and coming back from it never steers the other way.</summary>
     public static void ASideStepComesBackToNothing()
