@@ -59,6 +59,8 @@ sealed class Things
     public sealed class Thing
     {
         readonly Things _of; readonly Scene _scene; readonly int _first, _count; int _shown;
+        /// <summary>Drawn even between the eye and the rider, where leaves and small things give way.</summary>
+        public bool Stays;
         internal Thing(Things of, Scene scene, int count)
         {
             (_of, _scene, _first, _count) = (of, scene, scene.Objects.Count, count); var none = new Shape(0, 0, 0, 0, default, 0, default, default);
@@ -77,7 +79,7 @@ sealed class Things
                 while (level < p.Shapes.Length && share < p.Cuts[level]) level++;
                 if (level == p.Shapes.Length) continue;
                 int i = _first + used++; var shape = p.Shapes[level]; var pose = at.Then(p.At); var rows = Scene.Rows(pose);
-                objects[i] = new() { X = rows.X, Y = rows.Y, Z = rows.Z, Clusters = shape.Clusters, ClusterCount = shape.ClusterCount, Triangles = shape.Triangles, TriangleCount = shape.TriangleCount, Material = all ?? (p.Tone > 0 ? _of.Tones[p.Tone, tier] : p.Material), Bones = Scene.None, Body = Scene.None, Flags = all == null && Scene.MayHaveHoles(_scene.Materials[(int)p.Material]) ? Scene.Holes : 0 };
+                objects[i] = new() { X = rows.X, Y = rows.Y, Z = rows.Z, Clusters = shape.Clusters, ClusterCount = shape.ClusterCount, Triangles = shape.Triangles, TriangleCount = shape.TriangleCount, Material = all ?? (p.Tone > 0 ? _of.Tones[p.Tone, tier] : p.Material), Bones = Scene.None, Body = Scene.None, Flags = all == null && Scene.MayHaveHoles(_scene.Materials[(int)p.Material]) ? Scene.Holes : 0 }; if (Stays) objects[i].Flags |= Scene.Stays;
                 bounds[i] = new() { Sphere = new(pose.Move(shape.Centre), shape.Radius * pose.Widest), Group = Scene.None, Levels = 1 };
             }
             for (int i = used; i < _shown; i++) bounds[_first + i].Sphere = new(0, 0, 0, -1e9f);

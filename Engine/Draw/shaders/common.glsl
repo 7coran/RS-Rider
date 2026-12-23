@@ -10,7 +10,7 @@
 const uint NONE = 0xffffffffu;
 const uint SIMPLE = 0xfffffffeu;     // Group.inSun of a building's simple shape: the sun's maps take the level the camera takes
 const uint CHUNK = 64;              // clusters looked at by one work group
-const uint NO_SHADOW = 1, ONLY_SHADOW = 2, OWN_VIEW = 4, HOLES = 8, MIRRORED = 16, LEANS = 32, SWAYS = 64, STIRS = 128;     // Object.flags; OWN_VIEW: hands and weapons, drawn squeezed towards the eye (FirstPerson/Draw)
+const uint NO_SHADOW = 1, ONLY_SHADOW = 2, OWN_VIEW = 4, HOLES = 8, MIRRORED = 16, LEANS = 32, SWAYS = 64, STIRS = 128, STAYS = 256;     // Object.flags; STAYS: drawn even between the eye and who it looks at; OWN_VIEW: hands and weapons, drawn squeezed towards the eye (FirstPerson/Draw)
 const uint LAMP_WORDS = 8;          // of 32 lamps each, a tile
 const uint MAPS = 4;                // the sun's, Renderer.Maps: two near the camera with everything in them, two far ones with what stands still
 const uint PIECE = 29;              // in the list of a kept map, the bits of a cluster's number from here on are the piece it is drawn in
