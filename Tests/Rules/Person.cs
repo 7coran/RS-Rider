@@ -11,6 +11,8 @@ sealed class Person(string name, float usual, float care, int seed, bool feet = 
 {
     public readonly string Name = name;
     public float Usual => usual;
+    /// <summary>The same kind of person with luck of their own, so that fights can be played side by side and none depends on those before it.</summary>
+    public Person Again(int turn) => new(name, usual, care, seed * 1000 + turn, feet);
     readonly Random _dice = new(seed);
     float _effort = usual, _cadence = 85, _knees = 0.25f, _steer, _wobble, _band = usual;
     bool _heeds = true; double _known; object? _last;
