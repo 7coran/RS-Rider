@@ -57,8 +57,19 @@ When the connection itself breaks nobody can tell the trainer anything: what it 
 
 ## Trainers
 
-Two languages: Bluetooth's fitness machine standard, which nearly every trainer since about 2020 speaks, and Wahoo's own for KICKRs with older firmware. The fourth KICKR (sold 2018 to 2020) speaks the standard from firmware 3.5.1
+Two languages in `Device.cs`: Bluetooth's fitness machine standard, which nearly every trainer since about 2020 speaks, and Wahoo's own for KICKRs with older firmware. The fourth KICKR (sold 2018 to 2020) speaks the standard from firmware 3.5.1
 (June 2021) and tells cadence and allows three connections at once from 3.4.69. It has no network connection.
+Older ones that speak neither have a file each in `Tongues/`; one that also speaks the standard or Wahoo's is always told that way:
+
+| | Slope | Fixed power | How sure |
+|---|---|---|---|
+| `Tacx.cs`: Neo, Flux, Vortex, Bushido, Genius, Satori | yes | yes | the maker's own description, messages from real trainers, four programs that agree |
+| `Elite.cs`: the service with `347b0010` | yes | yes | **one program only** (qdomyos-zwift). Its slope is unclear there; read as ANT+'s, whose numbers all the rest are. Flat is the same either way |
+| `CycleOps.cs`: Magnus, Phantom, PowerBeam | no: sources disagree and riders found it not to work | yes, one order in three seconds | the layout is confirmed by an H3's answer; power by a Phantom's rider |
+| `Kinetic.cs`: Smart Control | yes | yes | the maker's own published code, also used by GoldenCheetah |
+
+The Hammer H1 has CycleOps' control but only obeys Wahoo's, which it has too, so that one is used. Kinetic's inRide sensor has no brake and is not in: its power has to be guessed from the roller.
+The pairing screen offers older trainers by itself only when their name has one of the `Brands` in it and they say that they measure power; the others stand in the list.
 ANT+ needs a USB stick and the driver Windows fetches for it; it is tested on a make-believe stick only. Bluetooth devices are offered first.
 `Radios.All(FOLDER)` keeps what the devices said and were told in this ride and the one before (`bike.txt`, `bike before.txt`); the game keeps them in `%LOCALAPPDATA%\RS Rider\Bike`. `Rider look` says what Bluetooth sees; `Rider film-bike OUT` films the first ride with a trainer.
 Not in yet: the Elite Sterzo steering plate (needs a table of 65,536 answers); fans; the encrypted messages of the first Zwift Play controllers.
