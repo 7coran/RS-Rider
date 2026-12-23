@@ -393,7 +393,7 @@ sealed unsafe class PictureStream : IDisposable
         if (time == 0) return;
         var clock = _clock;
         var wait = new SemaphoreWaitInfo { SType = StructureType.SemaphoreWaitInfo, SemaphoreCount = 1, PSemaphores = &clock, PValues = &time };
-        Gpu.Check(_vk.WaitSemaphores(_g.Device, &wait, 60_000_000_000));
+        Gpu.Check(_vk.WaitSemaphores(_g.Device, &wait, 240_000_000_000));        // as long as a frame may take, as in Stream
     }
 
     public void Dispose()
