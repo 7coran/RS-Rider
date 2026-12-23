@@ -146,7 +146,7 @@ sealed partial class OldScreen
     static readonly (string Key, string Does)[] s_allKeys =
     [
         ("W, S", "pedal more, less"), ("Space, C", "sprint, coast"), ("A, D", "steer and choose"), ("B", "brake"), ("Enter", "yes, do it"), ("N", "what next?"), ("Back", "leave, go back"), ("Down", "turn round"), ("Up", "how you fight"), ("F", "eat"),
-        ("1, 2, 3", "answers"), ("Tab", "into the panel"), ("Esc", "close, then leave"), ("F1 to F12", "the tabs"), ("R", "routes"), ("G", "just ride or adventure"), ("V", "auto-travel"), ("J", "go on foot"), ("K", "walk or jog"), ("L", "steer by leaning"), ("T", "statistics"), ("Right click", "all choices"),
+        ("1, 2, 3", "answers"), ("Tab", "into the panel"), ("Esc", "close, then leave"), ("F1 to F12", "the tabs"), ("R", "routes"), ("G", "ride, adventure"), ("V", "auto-travel"), ("J", "go on foot"), ("K", "walk or jog"), ("L", "steer by leaning"), ("T", "statistics"), ("Right click", "all choices"),
     ];
     void Help(int x)
     {
