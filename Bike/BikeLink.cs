@@ -1,12 +1,15 @@
 using System.Diagnostics;
 using Rider.Bike.Signals;
 using Rider.Bike.Sim;
+using Rider.Bike.Tongues;
 using Rider.Bike.Training;
 
 namespace Rider.Bike;
 
 /// <summary>A device the rider said is theirs. Found and connected by itself from then on.</summary>
 public sealed record Paired(string Address, string Name);
+
+public enum FanMode : byte { Off, Speed, Effort, Heart }
 
 /// <summary>What is remembered between rides, on this computer.</summary>
 public sealed record BikeSettings
@@ -33,6 +36,9 @@ public sealed record BikeSettings
     /// <summary>The pulse at which the pedals go light. 0: no limit.</summary>
     public float HeartLimit { get; set; }
     public float BikeKilograms { get; set; } = 9;
+    /// <summary>What a fan follows, and how strong it may get, 0 to 1.</summary>
+    public FanMode Fan { get; set; } = FanMode.Speed;
+    public float FanMost { get; set; } = 1;
 
     // ---------- how it feels, all of which <see cref="Plain"/> puts back
     public float HillFeel { get; set; } = .5f;
@@ -232,6 +238,9 @@ public sealed class BikeLink : IAsyncDisposable
             var order = guard.Step(time, wish, askedAt, stopped, legs, rider, reach);
             if (!order.Fixed && !wish.Exact && Gears.On && guard.Easing == Easing.None) order = order with { Slope = Gears.Slope(order.Slope, c, rider.Mass, Settings.WheelMetres, reach) };
             boss?.Tell(order, time, hurry: guard.Easing != Easing.None);
+            var silent = time - askedAt > Guard.SilentAfter; float going = pedalling && !silent ? smooth : 0, goes = silent || stopped ? 0 : RideModel.Clean(ask.Speed ?? (pedalling ? 3 + 7 * smooth : 0), 0, 25);
+            var around = new Around(order.Slope, silent ? 0 : RideModel.Clean(ask.Slope + ask.ExtraSlope, -.35f, .35f), goes, going, h, Blow(goes, going, h));
+            foreach (var (d, _) in devices) d.Follow(around, time);
             if (calibration.Stage != CalibrationStage.Done && boss?.Calibration.Stage == CalibrationStage.Done) Settings.Calibrated = DateTime.Now;
             calibration = boss?.Calibration ?? default;
             if (boss != null) live |= boss.Can & (Parts.Slope | Parts.FixedPower | Parts.Calibration);
@@ -241,7 +250,7 @@ public sealed class BikeLink : IAsyncDisposable
             foreach (var (d, _) in devices)
             {
                 if (d.Stage != DeviceStage.Ready) continue;
-                live |= d.Can & (Parts.Steering | Parts.Buttons);
+                live |= d.Can & (Parts.Steering | Parts.Buttons | Parts.Fan | Parts.Tilt);
                 if (MathF.Abs(d.Buttons.Steer) > MathF.Abs(steer)) steer = d.Buttons.Steer;
                 brake = Math.Max(brake, d.Buttons.Brake);
             }
@@ -254,6 +263,20 @@ public sealed class BikeLink : IAsyncDisposable
             };
             List();
         }
+    }
+
+    /// <summary>How hard a fan blows, 0 to 1. Still whenever the rider stands or stopped everything.</summary>
+    float Blow(float speed, float effort, float beat)
+    {
+        if (stopped) return 0;
+        var most = RideModel.Clean(Settings.FanMost, 0, 1);
+        return most * Settings.Fan switch
+        {
+            FanMode.Speed => Math.Clamp(speed / 12.5f, 0, 1), // all of it at 45 km/h
+            FanMode.Effort => Math.Clamp((effort - .3f) / .8f, 0, 1),
+            FanMode.Heart => beat <= 0 ? Math.Clamp((effort - .3f) / .8f, 0, 1) : Math.Clamp((beat - 90) / 80, 0, 1),
+            _ => 0,
+        };
     }
 
     /// <summary>The one trainer that is told things: the first paired one that is there.</summary>

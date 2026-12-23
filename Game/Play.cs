@@ -94,7 +94,7 @@ public sealed partial class Play
         // the one-minute check has the trainer to itself, until something in the world wants the legs
         if (Check is { Done: false } check) { if (Game.Doing != Doing.Riding || ByKeys) Check = null; else { check.Step(dt, Now); if (!check.Done) ask = check.Ask; } }
         if (Bike.WantsCalibration && !_reminded) { _reminded = true; Put("Your trainer is warm and wasn't calibrated for a while. Rider tab, Devices, Calibrate: it takes a minute.", Channel.Game, "", 0x0000B0); }
-        Bike.Ask(ask);
+        Bike.Ask(ask with { Speed = Speed });
         // whoever turns the pedals gets somewhere, however tired and however steep
         Speed = stands ? MathF.Max(0, Speed - dt * 6) : MathF.Max(Moves(dt), Now.Pedalling && Now.Brake < 0.1f ? 1.4f : 0);
         // without legs nobody rolls away down a hill while something is read

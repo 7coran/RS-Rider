@@ -43,5 +43,5 @@ public static class Ids
         OpenButtons = Open(0), OpenButtonState = Open(1);
 
     /// <summary>What a scan looks for.</summary>
-    public static readonly Guid[] Wanted = [FitnessMachine, CyclingPower, SpeedCadence, HeartRate, Clicker, ClickerShort, OpenButtons];
+    public static readonly Guid[] Wanted = [.. new[] { FitnessMachine, CyclingPower, SpeedCadence, HeartRate, Clicker, ClickerShort, OpenButtons }.Concat(Tongues.AllTongues.List.Select(t => t.Service)).Distinct()];
 }

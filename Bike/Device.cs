@@ -1,4 +1,5 @@
 using Rider.Bike.Signals;
+using Rider.Bike.Tongues;
 
 namespace Rider.Bike;
 
@@ -30,20 +31,21 @@ sealed class Device(string address, string name, IRadio radio) : IDisposable
     public struct Value { public float Now; public double At; public readonly bool Fresh(double now, double within) => At > 0 && now - At <= within; }
 
     ILink? link;
-    Task<ILink>? opening; Task<Setup>? preparing; Task? telling;
+    Task<ILink>? opening; Task<Setup>? preparing; Task? telling, following;
     CancellationTokenSource? stop;
     double since, retryAt, heardAt, toldAt, lostAt = -1, sameSince, gapAt;
     int tries, refusals; bool machine, wahoo, closed, everReady, toldCadence, control, askAgain;
     readonly Sensors sensors = new();
     Order told; bool toldAny;
     float suspect; bool suspected;
-    (float, float, float) last;
+    (float, float, float) last; Tongue[] tongues = []; Tongue? own; double followedAt;
 
-    readonly record struct Setup(bool Machine, bool Wahoo, Reach Reach, Parts Can, int Battery, string Firmware);
+    readonly record struct Setup(bool Machine, bool Wahoo, Reach Reach, Parts Can, int Battery, string Firmware, Tongue[] Tongues);
 
     public string Words => Stage switch
     {
         DeviceStage.Ready when wahoo => "Connected. It follows the hills. Its firmware is an old one; the Wahoo app has a newer.",
+        DeviceStage.Ready when tongues.Select(t => t.Words).FirstOrDefault(w => w != null) is { } special => special,
         DeviceStage.Ready when (Can & (Parts.Slope | Parts.FixedPower)) != 0 => "Connected. It follows the hills.",
         DeviceStage.Ready when machine || (Can & Parts.Power) != 0 => "Connected. It tells your power, but its resistance cannot be changed from here.",
         DeviceStage.Ready => "Connected.",
@@ -75,7 +77,7 @@ sealed class Device(string address, string name, IRadio radio) : IDisposable
             if (p.IsCompletedSuccessfully)
             {
                 var s = p.Result; preparing = null;
-                (machine, wahoo, Reach, Can) = (s.Machine, s.Wahoo, s.Reach, s.Can); if (s.Battery >= 0) Battery = s.Battery; if (s.Firmware.Length > 0) Firmware = s.Firmware;
+                (machine, wahoo, Reach, Can, tongues) = (s.Machine, s.Wahoo, s.Reach, s.Can, s.Tongues); own = tongues.FirstOrDefault(t => t.Trainer); if (s.Battery >= 0) Battery = s.Battery; if (s.Firmware.Length > 0) Firmware = s.Firmware;
                 control = Trainer; Stage = DeviceStage.Ready; everReady = true; tries = refusals = 0; heardAt = gapAt = now; toldAny = false; lostAt = -1; sensors.Forget(); last = default; toldCadence = false;
             }
             else if (p.IsCompleted || now - since > 20) { Fail(now); return; }
@@ -117,13 +119,19 @@ sealed class Device(string address, string name, IRadio radio) : IDisposable
             await l.Tell(Ids.WahooControl, Wahoo.Unlock).ConfigureAwait(false);
             await l.Tell(Ids.WahooControl, Wahoo.Road(84)).ConfigureAwait(false);
         }).ConfigureAwait(false)) { own = true; reach = new() { Slope = true, Power = true }; }
+        var spoken = new List<Tongue>();
+        foreach (var t in AllTongues.For(l))
+        {
+            if (t.Trainer && (fit || own || spoken.Any(o => o.Trainer))) continue;
+            await Try(t.Sign, async () => { var (more, far) = await t.Greet(l).ConfigureAwait(false); can |= more; if (t.Trainer) reach = far; spoken.Add(t); }).ConfigureAwait(false);
+        }
         if (reach.Slope || reach.Level) can |= Parts.Slope;
         if (reach.Power) can |= Parts.FixedPower;
         if (reach.SpinDown) can |= Parts.Calibration;
         await Try(Ids.BatteryLevel, async () => { var b = await l.Read(Ids.BatteryLevel).ConfigureAwait(false); if (b.Length > 0 && b[0] <= 100) battery = b[0]; }).ConfigureAwait(false);
         var firmware = ""; await Try(Ids.Firmware, async () => firmware = System.Text.Encoding.UTF8.GetString(await l.Read(Ids.Firmware).ConfigureAwait(false)).Trim('\0', ' ')).ConfigureAwait(false);
         if (can == 0) throw new InvalidOperationException("nothing in it that we know");
-        return new(fit, own, reach, can, battery, firmware);
+        return new(fit, own, reach, can, battery, firmware, [.. spoken]);
     }
 
     void Fail(double now)
@@ -132,8 +140,8 @@ sealed class Device(string address, string name, IRadio radio) : IDisposable
         // a connection that still arrives after we gave up on it must be closed, or the device stays taken
         if (opening is { } o) _ = o.ContinueWith(t => { if (t.IsCompletedSuccessfully) t.Result.Dispose(); else _ = t.Exception; }, TaskScheduler.Default);
         if (preparing is { } p) _ = p.ContinueWith(t => _ = t.Exception, TaskScheduler.Default);
-        if (telling is { } w) _ = w.ContinueWith(t => _ = t.Exception, TaskScheduler.Default);
-        opening = null; preparing = null; telling = null; control = false;
+        if (telling is { } w) _ = w.ContinueWith(t => _ = t.Exception, TaskScheduler.Default); if (following is { } f) _ = f.ContinueWith(t => _ = t.Exception, TaskScheduler.Default);
+        opening = null; preparing = null; telling = following = null; control = false;
         link?.Dispose(); link = null;
         if (lostAt < 0) lostAt = now;
         Stage = everReady ? DeviceStage.Lost : DeviceStage.Connecting;
@@ -148,9 +156,11 @@ sealed class Device(string address, string name, IRadio radio) : IDisposable
     {
         heardAt = now;
         var at = Math.Min(h.At, now); // never from the future
-        Said s; var pace = false;
-        if (h.From == Ids.BikeData) { if (!Sensors.BikeData(h.Data, out s)) return; pace = true; if (s.Cadence > 0) toldCadence = true; }
-        else if (h.From == Ids.PowerData) { if (!sensors.PowerData(h.Data, at, out s)) return; pace = !machine; if (machine && !float.IsNaN(Watts.Now) && Watts.Fresh(now, 3)) s.Watts = float.NaN; if (machine && Cadence.Fresh(now, 3) && toldCadence) s.Cadence = float.NaN; }
+        Said s = new(); var pace = false; var ours = false;
+        foreach (var t in tongues) if (t.Hear(h, at, ref s, Buttons, press)) { ours = true; break; }
+        if (ours) { pace = !float.IsNaN(s.Watts) || !float.IsNaN(s.Cadence); if (s.Cadence > 0) toldCadence = true; }
+        else if (h.From == Ids.BikeData) { if (!Sensors.BikeData(h.Data, out s)) return; pace = true; if (s.Cadence > 0) toldCadence = true; }
+        else if (h.From == Ids.PowerData) { if (!sensors.PowerData(h.Data, at, out s)) return; pace = !machine; if ((machine || own != null) && !float.IsNaN(Watts.Now) && Watts.Fresh(now, 3)) s.Watts = float.NaN; if ((machine || own != null) && Cadence.Fresh(now, 3) && toldCadence) s.Cadence = float.NaN; }
         else if (h.From == Ids.SpeedCadenceData) { if (!sensors.SpeedCadence(h.Data, at, out s)) return; pace = true; }
         else if (h.From == Ids.HeartData) { if (!Sensors.HeartData(h.Data, out s)) return; }
         else if (h.From == Ids.OpenButtonState) { Buttons.Open(h.Data, press); return; }
@@ -193,6 +203,7 @@ sealed class Device(string address, string name, IRadio radio) : IDisposable
         var o = order with { Slope = MathF.Round(order.Slope, 3), Watts = MathF.Round(order.Watts) };
         if (toldAny && o == told) return;
         told = o; toldAny = true;
+        if (own != null) { if (own.Say(o with { Slope = Math.Clamp(o.Slope, Reach.LeastSlope, Reach.MostSlope) }, Reach) is { } letter) Write(l, letter.To, letter.Data, now); return; }
         Write(l, wahoo ? o.Fixed ? Wahoo.Watts(o.Watts) : Wahoo.Slope(o.Slope)
             : o.Fixed ? Machine.Watts(o.Watts)
             : Reach.Slope ? Machine.Slope(Math.Clamp(o.Slope, Reach.LeastSlope, Reach.MostSlope))
@@ -201,10 +212,20 @@ sealed class Device(string address, string name, IRadio radio) : IDisposable
     }
     public Order Told => toldAny ? told : Order.Flat;
 
-    void Write(ILink l, byte[] data, double now)
+    void Write(ILink l, byte[] data, double now) => Write(l, wahoo ? Ids.WahooControl : Ids.MachineControl, data, now);
+    void Write(ILink l, Guid to, byte[] data, double now)
     {
         toldAt = now;
-        try { telling = l.Tell(wahoo ? Ids.WahooControl : Ids.MachineControl, data); } catch (Exception e) { telling = Task.FromException(e); }
+        try { telling = l.Tell(to, data); } catch (Exception e) { telling = Task.FromException(e); }
+    }
+
+    /// <summary>What goes to fans, climb units and whatever wants a sign of life, at most twice a second. A letter that fails is forgotten: none of these ever holds anybody back.</summary>
+    public void Follow(in Around around, double now)
+    {
+        if (tongues.Length == 0 || link is not { } l || Stage != DeviceStage.Ready || now - followedAt < .5) return;
+        if (following is { } f) { if (!f.IsCompleted) { if (now - followedAt > 6) Fail(now); return; } _ = f.Exception; following = null; }
+        followedAt = now;
+        foreach (var t in tongues) if (t.Follow(around, now) is { } letter) { try { following = l.Tell(letter.To, letter.Data); } catch { } return; }
     }
 
     void Answer(ReadOnlySpan<byte> d, double now)
@@ -238,7 +259,7 @@ sealed class Device(string address, string name, IRadio radio) : IDisposable
 
     public bool Calibrate(double now)
     {
-        if (!Reach.SpinDown || wahoo || link is not { } l || Stage != DeviceStage.Ready || Calibration.Running || telling is { IsCompleted: false }) return false;
+        if (!Reach.SpinDown || !machine || link is not { } l || Stage != DeviceStage.Ready || Calibration.Running || telling is { IsCompleted: false }) return false;
         Calibration = new(CalibrationStage.Asked, 0, now); toldAny = false;
         Write(l, [Machine.SpinDown, 1], now);
         return true;
@@ -258,7 +279,8 @@ sealed class Device(string address, string name, IRadio radio) : IDisposable
                     if (telling is { } t) await t.WaitAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
                 }
                 catch { }
-            if (control && l.Up)
+            foreach (var t in tongues) if (l.Up && t.Leave(Reach) is { } last) try { await l.Tell(last.To, last.Data).WaitAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false); } catch { }
+            if (control && own == null && l.Up)
                 try { await l.Tell(wahoo ? Ids.WahooControl : Ids.MachineControl, wahoo ? Wahoo.Slope(0) : Reach.Slope ? Machine.Slope(0) : Reach.Level ? Machine.Strength(Reach.LeastLevel) : [Machine.Reset]).WaitAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false); } catch { }
             l.Dispose();
         }

@@ -88,8 +88,8 @@ public sealed class Buttons
 {
     ulong held; bool openLeft, openRight;
     /// <summary>-1 to 1 while a controller steers.</summary>
-    public float Steer { get; private set; }
-    public float Brake { get; private set; }
+    public float Steer { get; internal set; }
+    public float Brake { get; internal set; }
 
     /// <summary>The greeting that makes a clicker talk without a secret key.</summary>
     public static readonly byte[] Hello = "RideOn"u8.ToArray();
