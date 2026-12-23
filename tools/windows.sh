@@ -1,5 +1,5 @@
 #!/bin/sh
-# The game for Windows in one folder, without the level (that is private and travels by itself): sh tools/windows.sh OUTDIR
+# The game for Windows in one folder, without the level: sh tools/windows.sh OUTDIR
 set -e
 cd "$(dirname "$0")/.."; out="$1/RS Rider"; rm -rf "$out"; mkdir -p "$out"
 dotnet publish Rider.csproj -c Release -r win-x64 --self-contained -v q -o "$out/game"

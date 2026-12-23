@@ -1,6 +1,6 @@
 # RS Rider
 
-A cycling role-playing game on our own engine: ride a smart trainer, jog in front of a camera or use the keyboard, and do everything a RuneScape fan would want to do with your legs. Private: a fan game for its owner's own use.
+A cycling role-playing game on our own engine: ride a smart trainer, jog in front of a camera or use the keyboard, and do everything a RuneScape fan would want to do with your legs.
 
 **Not yet ridden on a real trainer or in front of a real camera.** Everything so far was tried with made-up riders.
 
@@ -17,7 +17,7 @@ A cycling role-playing game on our own engine: ride a smart trainer, jog in fron
 | `tools` | Packing for Windows, making the sounds |
 | `Tests` | `dotnet run -c Release` in `Rules`, `Bike` and `Body` |
 
-The models of Varrock are bought and private. They are never in this repository, in a release or on a rented machine. Without them the game runs on plain shapes, so everything but the look can be worked on.
+The models of Varrock are on the branch `level` of this repository. Without them the game runs on plain shapes, so everything but the look can be worked on.
 
 ## Build and look
 
