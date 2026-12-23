@@ -151,7 +151,7 @@ sealed class View
         if (_poses)
         {
             _pose += dt; var (stand, front) = _stand; front = Vector3.Normalize(front + new Vector3(-front.Z, 0, front.X) * 0.12f);
-            _look = stand + Vector3.UnitY * 1.0f + new Vector3(front.Z, 0, -front.X) * -0.95f; _at = stand + front * 3.3f + Vector3.UnitY * 1.35f + (_look - stand) with { Y = 0 } * 0.6f; _round = 0;
+            _look = stand + Vector3.UnitY * 1.0f + new Vector3(front.Z, 0, -front.X) * 0.85f; _at = stand + front * 3.1f + Vector3.UnitY * 1.35f + (_look - stand) with { Y = 0 } * 0.6f; _round = 0;
         }
         if (_things != null) _things.Eye = _at; var camera = _eye = Renderer.Camera(_at, Vector3.Lerp(_look, r.At + Vector3.UnitY, MathF.Min(1, MathF.Abs(_round))) - _at, 58 + Math.Clamp(p.Speed - 6, 0, 8) + (_swollen = (_swollen + Swells) % 8), 0.15f, (float)p.Time); camera.Fx *= Closer; camera.Fy *= Closer; _eye = camera;
         _hours.Frame(At ?? (p.Routes.Now == RouteRide.Stage.None ? Clock(p.Time) : p.Routes.Track!.Route.HourAt(p.Routes.Metres / p.Routes.Track.Length)), r.At, ahead, dt, _cut); _cut = false;

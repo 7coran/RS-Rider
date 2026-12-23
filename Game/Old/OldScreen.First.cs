@@ -7,10 +7,11 @@ sealed partial class OldScreen
     public Begin? First; float _dim = 1; readonly byte[][] _fires = [new byte[FireW * FireH], new byte[FireW * FireH]]; uint _spark = 7; bool _lit; const int FireW = 96, FireH = 200;
     static readonly (string Name, string Icon, string About)[] s_modes = [("Bike", "slot_wheels", "A smart trainer over Bluetooth, the network or an ANT+ stick."), ("On foot", "foot", "Run on the spot in front of a camera. Its picture stays on this computer and is never stored."), ("Keyboard", "keys", "To look around: W is more, S less, Space a sprint, A and D steer.")];
 
-    void FirstPage(Begin b, float dt)
+    double _dimmed;
+    void FirstPage(Begin b)
     {
         // the rider themself stands behind the page where their look is chosen
-        bool mirror = b.Page == Page.Who; D.Walks = false; D.Begin(_hand, _clock); _dim += ((!b.Ready ? 1 : mirror ? 0 : 0.5f) - _dim) * MathF.Min(1, dt * 2.4f); C.Fill(0, 0, W, Tall, 0x0A0704, (int)(_dim * 255));
+        bool mirror = b.Page == Page.Who; D.Walks = false; D.Begin(_hand, _clock); _dim += ((!b.Ready ? 1 : mirror ? 0 : 0.5f) - _dim) * MathF.Min(1, (float)(_clock - _dimmed) * 2.4f); _dimmed = _clock; C.Fill(0, 0, W, Tall, 0x0A0704, (int)(_dim * 255));
         if (!mirror)
         {
             if (!_lit) { _lit = true; for (int i = 0; i < 160; i++) foreach (var f in _fires) Burn(f, W, 0); }
@@ -21,7 +22,7 @@ sealed partial class OldScreen
         switch (b.Page) { case Page.Who: WhoPage(b); break; case Page.How: HowPage(b); break; case Page.Legs: LegsPage(b); break; case Page.Plays: PlaysPage(b); break; default: HomePage(b); break; }
         if (b.Grey) D.Middle(D.Plain, "The real Varrock is not on this computer. Grey shapes stand in for it.", 0, Tall - 64, W, Tint.Orange);
         D.Middle(D.Small, "A private fan game for one rider. RuneScape and its names belong to Jagex.", 0, Tall - 18, W, 0x9A8A70);
-        if (Reports != null) { D.Button(W - 172, Tall - 36, 120, 22, "Save a report", false, "Save", "a report to send when something is wrong", SaveReport, D.Small); if (_reported != null) D.Middle(D.Small, _reported, 0, Tall - 34, W, Tint.Yellow); }
+        D.Button(W - 160, Tall - 38, 110, 26, "Options", false, "Open", "everything that can be set", () => AllOptions(), D.Bold); if (Reports != null) { D.Button(W - 280, Tall - 38, 114, 26, "Save a report", false, "Save", "a report to send when something is wrong", SaveReport, D.Small); if (_reported != null) D.Middle(D.Small, _reported, 0, Tall - 34, W, Tint.Yellow); }
         // the sound, where it always was
         C.Mid(Art[_wants.Volume > 0 ? "sound_on" : "sound_off"], W - 40, Tall - 40, 30, 30); D.Place(W - 40, Tall - 40, 30, 30, new Option(_wants.Volume > 0 ? "Mute" : "Unmute", "Sound", () => { _wants.Volume = _wants.Volume > 0 ? 0 : 1; Changed?.Invoke(); }));
         D.End(); if (D.Clicked) _painted = -1;
