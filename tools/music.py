@@ -1,8 +1,8 @@
-"""Fetches the music that Content/world/gielinor.music names into a folder Music, which is packed with the game and never goes into this repository.
+"""Fetches the music that Content/world/gielinor.music names into the folder Music, which the build copies beside the program.
 
-    python tools/music.py DIR
+    python3 tools/music.py Music
 
-The pieces are Jagex's own; the owner of the game has their permission (2026-12-23). They come from the Old School RuneScape Wiki, one at a time and slowly, and what is
+The pieces are Jagex's own; the owner of the game has their permission (2026-12-23), also for having them in this repository. They come from the Old School RuneScape Wiki, one at a time and slowly, and what is
 there already is left alone. Then each is measured, and tracks.tsv says how much the game has to turn it up or down so that all are equally loud, and where it is from.
 Needs ffmpeg.
 """
