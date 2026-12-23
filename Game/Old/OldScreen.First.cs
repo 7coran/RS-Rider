@@ -24,7 +24,7 @@ sealed partial class OldScreen
         switch (b.Page) { case Page.Who: WhoPage(b); break; case Page.How: HowPage(b); break; case Page.Legs: LegsPage(b); break; case Page.Plays: PlaysPage(b); break; default: HomePage(b); break; }
         // whoever comes without a bike is told so
         (_placard ??= new(D.Bold)).Paint(C, W / 2, Tight ? 60 : 98, _clock, b.At != Mode.Bike, !Tight, Slams);
-        int low = Tight ? Tall - 29 : Tall - 38; const string Shapes = "The real Varrock is not on this computer. Grey shapes stand in for it."; if (b.Grey) { if (Tight) D.Text(D.Small, Shapes, 8, Tall - 30, Tint.Orange); else D.Middle(D.Plain, Shapes, 0, Tall - 36, W, Tint.Orange); }
+        int low = Tight ? Tall - 29 : Tall - 38; const string Shapes = "The real Varrock is not on this computer. Grey shapes stand in for it."; if (b.Grey && _reported == null) { if (Tight) D.Text(D.Small, Shapes, 8, Tall - 30, Tint.Orange); else D.Middle(D.Plain, Shapes, 0, Tall - 36, W, Tint.Orange); }
         if (Tight) D.Text(D.Small, "A fan game. RuneScape and its names belong to Jagex.", 8, Tall - 16, 0x9A8A70); else D.Middle(D.Small, "A fan game. RuneScape and its names belong to Jagex.", 0, Tall - 18, W, 0x9A8A70);
         D.Button(W - 262, low, 110, 26, "Options", false, "Open", "everything that can be set", () => AllOptions(), D.Bold); if (Reports != null) { D.Button(W - 384, low, 114, 26, "Save a report", false, "Save", "a report to send when something is wrong", SaveReport, D.Small); if (_reported != null) D.Middle(D.Small, _reported, 0, Tall - 34, Tight ? W - 390 : W, Tint.Yellow); }
         // the sound, where it always was
