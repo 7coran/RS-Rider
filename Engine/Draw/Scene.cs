@@ -50,7 +50,7 @@ readonly record struct Pose(Vector3 Right, Vector3 Up, Vector3 Ahead, Vector3 At
 sealed partial class Scene
 {
     public const int Bays = 12;
-    public const uint None = uint.MaxValue, NoShadow = 1, OnlyShadow = 2, OwnView = 4, Holes = 8, Mirrored = 16, Leans = 32, Sways = 64, Stirs = 128;
+    public const uint None = uint.MaxValue, NoShadow = 1, OnlyShadow = 2, OwnView = 4, Holes = 8, Mirrored = 16, Leans = 32, Sways = 64, Stirs = 128, Stays = 256;
     /// <summary>The part of an object's flags that says which of two faces in the same place is seen (ToClip in common.glsl), for things that do not always get the same place in the lists.</summary>
     public static uint Turn(int item, int part, int place) => (uint)((item * 7L + part * 3L + place) % 63 + 1) << 26;
     public const uint Plain = 0, Stone = 1, Polished = 2, Clothed = 3, Bare = 4, Carved = 5, Painted = 6;

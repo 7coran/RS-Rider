@@ -8,11 +8,13 @@ public readonly record struct Sample(uint Time, ushort Watts, byte Cadence, byte
 
 /// <summary>
 /// Records a ride once a second and works out what it was. Every few seconds what is new goes to a journal file, so a crash or a power cut loses at most that,
-/// see <see cref="Recover"/>. Standing still is not recorded, as in every cycling computer.
+/// see <see cref="Recover"/>. Standing still is not recorded, as in every cycling computer; legs that turn or run on the spot are.
 /// </summary>
 public sealed class RideLog : IDisposable
 {
-    public const int Row = 36;
+    public const int Row = 36; const int Head = 16;
+    /// <summary>Seconds without a sample that are a pause.</summary>
+    public const int Gap = 3;
     public readonly List<Sample> Samples = []; public readonly List<int> Laps = [0];
     readonly FileStream? journal; readonly string? path; int written; float carry; double watts, cadence, heart, speed; float ftp;
     public DateTime Start { get; }
@@ -22,9 +24,14 @@ public sealed class RideLog : IDisposable
     {
         Start = startUtc; this.ftp = ftp; path = journalPath;
         if (path == null) return;
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-        journal = new(path, FileMode.Create, FileAccess.Write, FileShare.Read);
-        Span<byte> head = stackalloc byte[16]; "RIDE1\0\0\0"u8.CopyTo(head); BinaryPrimitives.WriteSingleLittleEndian(head[8..], ftp); BinaryPrimitives.WriteUInt32LittleEndian(head[12..], Seconds(startUtc)); journal.Write(head); journal.Flush(true);
+        // a disk that refuses costs the journal, never the ride
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+            journal = new(path, FileMode.Create, FileAccess.Write, FileShare.Read);
+            Span<byte> head = stackalloc byte[16]; "RIDE1\0\0\0"u8.CopyTo(head); BinaryPrimitives.WriteSingleLittleEndian(head[8..], ftp); BinaryPrimitives.WriteUInt32LittleEndian(head[12..], Seconds(startUtc)); journal.Write(head); journal.Flush(true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
     /// <param name="elapsed">Seconds since the start by the clock on the wall.</param>
@@ -36,9 +43,9 @@ public sealed class RideLog : IDisposable
         if (carry < 1) return;
         var s = new Sample(Seconds(Start) + (uint)elapsed, (ushort)Math.Clamp(watts / carry, 0, 4000), (byte)Math.Clamp(cadence / carry, 0, 250), (byte)Math.Clamp(heart / carry, 0, 250), (float)(speed / carry), distance, height, north, east);
         watts = cadence = heart = speed = 0; carry = Math.Min(carry - 1, 1);
-        if (s.Watts == 0 && s.Speed < .3f || Samples.Count > 0 && s.Time <= Samples[^1].Time) return;
+        if (s.Watts == 0 && s.Cadence == 0 && s.Speed < .3f || Samples.Count > 0 && s.Time <= Samples[^1].Time) return;
         Samples.Add(s);
-        if (journal != null && Samples.Count - written >= 10) Flush();
+        if (journal != null && Samples.Count - written >= 10) try { Flush(); } catch (IOException) { } // full: tried again with the next second
     }
     public void Lap() { if (Samples.Count > Laps[^1]) Laps.Add(Samples.Count); }
 
@@ -46,8 +53,9 @@ public sealed class RideLog : IDisposable
     {
         if (journal == null) return;
         Span<byte> b = stackalloc byte[Row];
-        for (; written < Samples.Count; written++) { Pack(Samples[written], b); journal.Write(b); }
-        journal.Flush(true);
+        journal.Position = Head + (long)written * Row; // a row that a full disk cut off is written over
+        for (var i = written; i < Samples.Count; i++) { Pack(Samples[i], b); journal.Write(b); }
+        journal.Flush(true); written = Samples.Count;
     }
     static void Pack(in Sample s, Span<byte> b)
     {
@@ -109,7 +117,7 @@ public sealed class RideLog : IDisposable
             var n = Records.Spans[k]; double sum = 0; var run = 0;
             for (var i = 0; i < Samples.Count; i++)
             {
-                if (i > 0 && Samples[i].Time - Samples[i - 1].Time > 3) { run = 0; sum = 0; }
+                if (i > 0 && Samples[i].Time - Samples[i - 1].Time > Gap) { run = 0; sum = 0; }
                 sum += Samples[i].Watts; run++; if (run > n) sum -= Samples[i - n].Watts;
                 if (run >= n) best[k] = Math.Max(best[k], (float)(sum / n));
             }

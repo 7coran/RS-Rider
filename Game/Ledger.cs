@@ -79,9 +79,9 @@ public sealed class Ledger
     public static Outing With(Outing o, RideLog log, bool known, bool estimated) { var (leg, power, lines) = Outing.Of(log, known, estimated); return o with { Bike = leg, Power = power, Lines = lines }; }
 
     /// <summary>It is over. Kept unless it was shorter than two minutes.</summary>
-    public Outing? End(RideLog? log, string? file)
+    public Outing? End(RideLog? log, string? file, string? footFile = null)
     {
-        if (!_open) return null; var o = Sum(log) with { File = file ?? "" }; _open = false; _now = null; Keep(o); return o;
+        if (!_open) return null; var o = Sum(log) with { File = file ?? "", FootFile = footFile ?? "" }; _open = false; _now = null; Keep(o); return o;
     }
     public void Keep(Outing o)
     {

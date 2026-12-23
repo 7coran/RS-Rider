@@ -5,11 +5,9 @@ namespace Rider.Game.Old;
 /// <summary>What can be set about the bike: its devices and the rider's body on one half of the page, how riding feels on the other, which the page for trying things out shows as well.</summary>
 sealed partial class OldScreen
 {
-    bool _feels;
-
+    [Section("Bike", 10, "Devices")]
     void BikeOptions(int x)
     {
-        Pick(x, "The bike", "Your devices and your body, or how hills, ground and gears feel.", ["Devices", "How it feels"], _feels ? 1 : 0, 150, i => _feels = i == 1); if (_feels) { BikeFeel(x); return; }
         var b = P.Bike; var set = b.Settings; var it = b.Devices.OrderByDescending(d => d.Stage == DeviceStage.Ready).ThenByDescending(d => (d.Can & Parts.Slope) != 0).FirstOrDefault(d => (d.Can & (Parts.Slope | Parts.Power)) != 0 || d.Stage != DeviceStage.Ready); bool there = it.Name != null && it.Stage == DeviceStage.Ready; int more = b.Devices.Count(d => d.Address != it.Address);
         Go(x, "Your trainer", "What it says right now, and the one-minute check whether it does what the game asks.", P.Now.OnFoot ? "on foot" : it.Name == null ? "none yet" : there ? it.Name : it.Words, there ? Tint.Green : Tint.Yellow, "Open", () => ToTrainer(false));
         Go(x, "Other devices", "Heart straps, power meters, clickers and controllers: add them or forget them.", more == 0 ? "none" : $"{more} more", more == 0 ? Tint.Grey : Tint.Green, "Open", () => ToTrainer(true));
@@ -25,6 +23,7 @@ sealed partial class OldScreen
     }
 
     /// <summary>How riding feels, nine lines of it.</summary>
+    [Section("Bike", 20, "How it feels")]
     void BikeFeel(int x)
     {
         var b = P.Bike; var set = b.Settings;

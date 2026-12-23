@@ -19,6 +19,21 @@ A cycling role-playing game on our own engine: ride a smart trainer, jog in fron
 
 The models of Varrock are on the branch `level` of this repository. Without them the game runs on plain shapes, so everything but the look can be worked on.
 
+## Adding something without touching what others write in
+
+Many people work on this game at once, so everything that all of them would have to touch finds itself. `Rider extras` lists it and fails when two want the same key, verb or place.
+
+| You add | In a file of your own |
+| --- | --- |
+| a verb of the command line | `[Verb("film-photos")]` on a `static int Run(string[] args)` |
+| keys, or anything that runs beside the ride | a class derived from `Extra` (`Game/Extras.cs`): its keys, `Opened`, `Frame`, `Rode` when a ride is over, `Close`. `S` is the running game. One that fails is left out and the ride goes on. `Game/RideKeys.cs` is an example |
+| lines in the options | `[Section("Picture", 30, "Weather")]` on a `void X(int x)` in `Game/Old/OldScreen.Weather.cs`; nine lines at most, made with `Tick`, `Set`, `Pick` and `Go`. More of them on one page become names in its first line |
+| a window | `[Sheet("album")]` on a `void X(int x, int y)` there, from `Sheet2` to `Cross`; `Screen.OpenSheet("album")` opens it, over the first page too |
+| something to remember | `public sealed partial class Wants` in a file of your own, namespace `Rider.Game.Old`, with a value that suits whoever never sets it |
+| words about it | a file of your own in `Docs/`, and nothing in this one |
+
+The first page (`OldScreen.First.cs`), the names of the pages of the options and the order of a frame (`Rides.Window`, `View.Frame`) are the lead thread's: ask there.
+
 ## Build and look
 
 Needs .NET 10. Without a window, on any Linux machine:
@@ -28,8 +43,10 @@ dotnet build -c Release -o /tmp/run/t
 /tmp/run/t/Rider try -world gielinor -minutes 40        a made-up rider plays; ends with checks. -foot jogs, -sound counts sounds
 /tmp/run/t/Rider swap [OUT -grey]                       bike and feet, and the keys beside them, changed in the middle of everything; with OUT, pictures at the three sizes
 /tmp/run/t/Rider listen OUT.wav -world gielinor -at square -seconds 30       what a player would hear, as a file (Game/Listen.cs has the rest)
+/tmp/run/t/Rider sounds -world gielinor        meets every foe and does every job; fails when one of them is silent or a sound has no file
 /tmp/run/t/Rider train                                  a workout, its ride file and its records
 /tmp/run/t/Rider outing                                 bike, keyboard and feet in the statistics, each for itself, also after a crash
+python3 -I tools/ridefiles/check.py FILE...               # activity files (.fit) read by Garmin's decoder and a second one, never by ours; `Rider outing -files DIR` makes some
 /tmp/run/t/Rider routes                                 four made-up people ride every route
 /tmp/run/t/Rider film OUT -grey -when ride,talk,page    pictures. With the models: -level DIR instead of -grey; -plain is the quick light
 /tmp/run/t/Rider spots OUT -level DIR -what mine        every place with something to do, from above
@@ -83,6 +100,7 @@ The level is small, so its bounced light is worked out ahead instead of being tr
 - Trips (`Game/Trip.cs`): several stops in a row (`Stop`: a spot, a place, a route, a quest, or whatever the goal says) with how long each lasts. The trip rides there, works, banks full bags, and goes on without a hand; whoever takes another way or does something else finds it waiting, and after 45 quiet seconds it goes on. It lies beside the save as `SAVE.trip`. `Rider trips [-foot] [-tell]` plays them and everything that may come between. The window: `Plan1` in `Game/Old/OldScreen.Trips.cs`, two presses of the routes button on the bars.
 - The roads of Varrock come from `tools/net`: `grid.py` reads out of the level what stands where, `roads.py GRID.npz [PICTURE.png]` finds the ways between the places of `gielinor.net.json` and writes them into the world file. It says which wishes are walled off. Places a route or a spot names are `pinned`.
 - `Rider heads -level DIR` and `Rider chart -level DIR`: the talking heads and the picture of the land for the maps, photographed in the level itself into `DIR/heads` and `DIR/map.png`. Without them the chatbox shows words alone and the maps are drawn. `Content/world/heads.txt` says where each head lies in its picture.
+- Rides for other programs: every ride is kept as an activity file, and what was run or walked as one of its own (`Bike/Training/FitFile.cs`, `Game/Training.cs`). `Training.SaveFiles(outing)` copies them to Documents, "RS Rider rides", for uploading by hand, `HasFile` says whether there is any, `RideFiles.Show` opens the folder. They name no place on earth: the city is on no map, and the usual sea coordinates are Zwift's island.
 - Statistics are one window (`Game/Old/OldScreen.Statistics.cs`): key T, the summary tab, or `AllStatistics(page)` over the first page. Now, History, Progress, Records, Lifetime, and `Sums()` for the summary when somebody leaves. `Game/Ledger.cs` keeps the running outing (bike, foot and keyboard apart, and what it earned), `Bike/Training/Outing.cs` the file `outings.jsonl` beside the rides, `Statistics.cs` answers the questions. A number no sensor told is left out. `Rider film-statistics OUT -grey [-new] [-ui 0|1|2]` rides, goes through all pages with the bars alone and fails when a button does nothing.
 - Connecting: the only trainer around, or by far the nearest, connects by itself after two seconds (`Begin.Guess`); "Not mine" lets it go and from then on the game asks. What can be set about the bike is in `Game/Old/OldScreen.Bike.cs`: `BikeOptions(x)` is the page, `BikeFeel(x)` its nine lines on how riding feels, with a reset (`BikeSettings.Plain`). `SimRider.Tour()` as `BikeLink.Pretend` tries them without a bike.
 - All options are in one window (`Game/Old/OldScreen.Options.cs`), opened from the settings tab or over the first page (`AllOptions()`); its letters are twice as large, for the saddle. `Rider film-options OUT -grey` films every page and goes through it with the bars alone; it fails when something doesn't answer.
@@ -101,7 +119,11 @@ The level is small, so its bounced light is worked out ahead instead of being tr
 ## Sound
 
 - `Game/Noise.cs` is the mix: how loud each kind is (`Wants`, Options > Sound), what steps back under a voice, warnings, and the news of the rules. `Game/RideNoise.cs` is the bike, the wind and the own feet.
+- `Game/DeedNoise.cs` is fights, creatures, work and small news: a new foe gets a line in `Beings`, a new job one in `Crafts` (strokes fall with the pedals). Its files, `Content/sound/deeds`, are made by `python3 tools/deeds_sound.py [NAME]` out of the CC0 recordings in `tools/deeds_sources.tsv`; never edit them by hand. `Rider listen OUT.wav -foe black_dragon! -style melee -level 90 -lasts 9` or `-job smelt2` begins one at once.
 - Speech: `noise.Say(LINE)` says `Content/sound/speech/**/LINE.ogg` (any sample rate), `Talk.Coach` for the coach, `Ready` reads ahead, `Speaking` is true meanwhile. Music goes to 35 %, the town to 50 %; warnings never step back.
+- Places: `Content/world/NAME.sounds` lists what sounds where, how loud and at which hour, one line each; the format is explained at its top. `Game/WorldNoise.cs` plays it, looking around four times a second: at most eleven loops, one single sound at a time. `Rider listen OUT.wav -world gielinor -at north_gate -by ditch,ash_mid -hour night -just -music 0` rides past places at an hour.
+- `tools/places_sound.py [part of a name]` makes `Content/sound/places` from CC0 recordings (`tools/places_sources.tsv`, `-fetch` gets them), from arithmetic, and from files made for Sapien; `-check` measures length, loudness and the seams of loops. No sound of another game is ever used.
+- Music: `Content/world/NAME.music` says which piece plays where, in which part of the Wilderness, on the first page, in a race, against a boss, and which short piece tells of a level or a quest. `Game/Jukebox.cs` chooses (a piece is heard for a minute before a place changes it) and is the Music tab (M): Auto, Manual, Loop, unlocked by going there. **The recordings are never in this repository**: `python3 tools/music.py DIR` fetches and measures what the list names, and the folder goes beside the program as `game/Music`. Players' own music (ogg, mp3, wav) goes into `%LOCALAPPDATA%/RS Rider/Music`; a folder in it called menu, race, boss, varrock, wilderness or like a place's sign plays there. Without any folder there is no music and the game's own level and quest sounds are heard. `Rider listen OUT.wav -tracks DIR -by palace,exchange` or `-route race_town` tells what began where; `Rider film OUT -tracks DIR -when tab-music` shows the tab.
 - Never play sound on somebody's computer to try it: `Rider listen` writes a file, `Rider try -sound` counts.
 
 ## What was here before
