@@ -182,7 +182,7 @@ public sealed class BikeLink : IAsyncDisposable
             if (lookedFor && time > lookUntil) Look(false);
             if (scanning) Search(time);
             trouble = radios.Select(r => r.Trouble).FirstOrDefault(t => t != null);
-            foreach (var (d, _) in devices) d.Step(time, Pressed);
+            foreach (var (d, _) in devices) { from = d; d.Step(time, Handed); }
 
             var boss = Boss();
             var power = Best(time, 3.2, Settings.PowerFrom, d => d.Watts, d => d.Trainer ? 2 : 1);
@@ -294,6 +294,9 @@ public sealed class BikeLink : IAsyncDisposable
         return best;
     }
 
+    // two halves of one controller may both tell the same press: the one that hears of it through the other is a moment later
+    Device? from, first; Press twin; double twinAt;
+    void Handed(Press p) { if (p == twin && from != first && clock - twinAt < .25) return; (twin, first, twinAt) = (p, from, clock); Pressed(p); }
     void Pressed(Press p)
     {
         if (p == Bike.Press.None) return;

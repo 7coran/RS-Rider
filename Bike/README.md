@@ -41,6 +41,7 @@ await bike.DisposeAsync();
 | `BikeLink.cs` | Puts it all together: devices, choosing between sources, pairing |
 | `Guard.cs` | **The safety rules.** Nothing reaches a trainer without passing here |
 | `Device.cs` | One device: connecting, finding out what it can do, reconnecting, telling it things, calibration |
+| `Tongues/` | What only one maker's devices speak, a file each; `Tongue.cs` is where they plug in and has the list |
 | `Signals/` | The bytes: sensors, trainers, controllers, and `Tape`, which writes them all down |
 | `Network/`, `Ant/`, `Windows/` | Trainers on the network; ANT+ sticks; Bluetooth |
 | `RideModel.cs`, `Feats.cs`, `Gears.cs` | Speed from power; what legs do, for skills and fights; gears for a bike with one cog |
@@ -54,6 +55,18 @@ Resistance rises at most 1.5% of slope or a quarter of one-hour power a second. 
 (`Stop()`, which wins over everything). Fixed power lets go before slow legs are ground to a halt, and comes back lighter. The rider's limits in watts, slope and pulse always hold; a lost heart strap does not lift the pulse limit.
 When the connection itself breaks nobody can tell the trainer anything: what it does then is its own affair, and we start again from flat.
 **Change `Guard.cs` only together with its tests.**
+
+## Buttons and shifters
+
+| | |
+|---|---|
+| Zwift Click, Click V2, Ride, Play | Play with old firmware too, whose messages are encrypted. The left half of Click V2 (and a Ride with firmware from 1.3) only works after it met the Zwift app that day; the right half works alone, and is restarted when nothing was pressed for 50 seconds, or it would fall asleep |
+| Shimano Di2 | Buttons that the rider gave D-Fly channels in E-TUBE: 1 and 4 easier, 2 and 3 harder |
+| CYCPLUS BC2, ThinkRider VS200, Magene Onelap Key | Up is harder, down is easier |
+| Elite Square | All twenty; the thumb buttons steer, the brake levers brake |
+| OpenBikeControl | Whatever speaks the open standard |
+
+Not in: SRAM AXS (has to be paired, and then no longer shifts the bike), JetBlack's remote (nobody has published how it talks).
 
 ## Trainers
 
@@ -74,6 +87,6 @@ The Hammer H1 has CycleOps' control but only obeys Wahoo's, which it has too, so
 The pairing screen offers older trainers by itself only when their name has one of the `Brands` in it and they say that they measure power; the others stand in the list.
 ANT+ needs a USB stick and the driver Windows fetches for it; it is tested on a make-believe stick only. Bluetooth devices are offered first.
 `Radios.All(FOLDER)` keeps what the devices said and were told in this ride and the one before (`bike.txt`, `bike before.txt`); the game keeps them in `%LOCALAPPDATA%\RS Rider\Bike`. `Rider look` says what Bluetooth sees; `Rider film-bike OUT` films the first ride with a trainer.
-Not in yet: the Elite Sterzo steering plate (needs a table of 65,536 answers); fans; the encrypted messages of the first Zwift Play controllers.
+Not in yet: the Elite Sterzo steering plate (needs a table of 65,536 answers); fans.
 
 **Nothing here has met a real trainer yet.** Messages were written from the standard and from what others found out about Wahoo's and Zwift's devices; no code was taken from anybody.

@@ -35,6 +35,8 @@ public sealed class BlueRadio : IRadio
                 foreach (var s in services) if (Array.IndexOf(Ids.Wanted, s) >= 0) ours = true;
                 // a treadmill or rower says what it is in its service data (kind 0x16), after the short name of the fitness machine
                 if (ours && !services.Contains(Ids.CyclingPower)) foreach (var d in a.Advertisement.GetSectionsByType(0x16)) if (d.Data.ToArray() is [0x26, 0x18, .. var call] && !Machine.MayBeBike(call)) return;
+                var services = a.Advertisement.ServiceUuids; var ours = Tongues.AllTongues.Knows(a.Advertisement.LocalName ?? "");
+                foreach (var s in services) if (Array.IndexOf(Ids.Wanted, s) >= 0 && Array.IndexOf(Tongues.AllTongues.Common, s) < 0) ours = true;
                 // the name comes in an answer of its own, without services: only of interest for what already showed one of ours
                 if (ours) wanted[a.BluetoothAddress] = true; else if (!wanted.ContainsKey(a.BluetoothAddress)) return;
                 if (found.Count < 500) found.Enqueue(new("ble:" + a.BluetoothAddress.ToString("X12"), a.Advertisement.LocalName ?? "", [.. services], a.RawSignalStrengthInDBm));
