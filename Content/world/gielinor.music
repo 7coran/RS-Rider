@@ -1,0 +1,112 @@
+# Which music plays where. The pieces lie outside the repository, in the folder Music beside the game or in %LOCALAPPDATA%\RS Rider\Music; a piece that isn't there is passed over.
+# track NAME | how it is unlocked         what follows belongs to it. The file is called the same, whatever its capitals, spaces, signs and leading numbers.
+# at x z within                           plays within so many metres of there (x east, z north); the smallest circle wins
+# wild from to                            in the Wilderness, so many metres past its edge
+# when menu | race | boss | fight | varrock | wilderness | anywhere       at such a moment, or on that side of the wall where nothing else does; several take turns
+# jingle EVENT | FILE                     a short piece out of Music/Jingles: level, a skill's name for its level, quest, seal
+#
+# The names and most of the places are RuneScape's own; which one of the Wilderness's plays how deep in is our choice. tools/music.py fetches everything named here.
+
+# ---- the first page, races and bosses
+track Scape Main | Unlocked from the start.
+when menu
+track Sea Shanty 2 | Unlocked in a race.
+when race
+track Barbarian Workout | Unlocked in a race.
+when race
+track Victory is Mine | Unlocked in a race.
+when race
+track Title Fight | Unlocked against a boss.
+when boss
+track Surok's Theme | Unlocked against a boss.
+when boss
+track Armageddon | Unlocked against a boss.
+when boss
+
+# ---- inside the walls
+track Adventure | Unlocked at Varrock Palace.
+at 2 46 36
+track Garden | Unlocked on Varrock's square.
+at 0 -4 32
+when varrock
+track Medieval | Unlocked in the east of Varrock.
+at 42 -4 34
+when varrock
+track Spirit | Unlocked in the west of Varrock.
+at -28 6 24
+when varrock
+track Looking Back | Unlocked at the Varrock Museum.
+at 44 22 13
+track The Trade Parade | Unlocked at the Grand Exchange.
+at -48 62 33
+
+# ---- round the city
+track Expanse | Unlocked at the stone circle south of Varrock.
+at 14 -58 30
+track Greatness | Unlocked at the Champions' Guild.
+at -22 -72 22
+track Doorways | Unlocked west of Varrock.
+at -76 6 36
+track Still Night | Unlocked east of Varrock.
+at 92 40 44
+track Barbarianism | Unlocked at Barbarian Village.
+at -132 -2 34
+track Forever | Unlocked in Edgeville.
+at -122 72 44
+track Spooky | Unlocked at Draynor Manor.
+at -104 -68 32
+track Venture | Unlocked at the Dig Site.
+at 138 -8 52
+
+# ---- the Wilderness, from the wall inwards
+track Wilderness | Unlocked at the edge of the Wilderness.
+wild 0 22
+track Crystal Sword | Unlocked in the Wilderness.
+at 100 124 40
+track Forbidden | Unlocked in the Wilderness, north of the sawmill.
+at 92 100 22
+track Moody | Unlocked in the west of the Wilderness.
+at -120 124 36
+track Dangerous | Unlocked in the Wilderness.
+wild 22 44
+track Close Quarters | Unlocked in the Wilderness.
+wild 44 66
+track Dead Can Dance | Unlocked in the west of the Wilderness.
+at -80 176 40
+track Scape Wild | Unlocked in the east of the Wilderness.
+at 128 180 42
+track Dark | Unlocked deep in the Wilderness.
+wild 66 88
+track Everlasting Fire | Unlocked at the lava in the Wilderness.
+at 32 186 40
+track Faithless | Unlocked at the Chaos Temple.
+at 28 182 16
+track Deep Wildy | Unlocked as deep in the Wilderness as the roads go.
+wild 88 400
+
+# ---- short pieces
+jingle Strength | Strength Level Up! (2-49)
+jingle Ranged | Ranged Level Up!
+jingle Magic | Magic Level Up!
+jingle Defence | Defence Level Up!
+jingle Hitpoints | Hitpoints Level Up! (2-49)
+jingle Prayer | Prayer Level Up!
+jingle Slayer | Slayer Level Up!
+jingle Agility | Agility Level Up!
+jingle Thieving | Thieving Level Up!
+jingle Mining | Mining Level Up!
+jingle Smithing | Smithing Level Up!
+jingle Woodcutting | Woodcutting Level Up!
+jingle Crafting | Crafting Level Up!
+jingle Cooking | Cooking Level Up!
+jingle Runecraft | Runecraft Level Up!
+jingle Attack | Attack Level Up!
+jingle Fishing | Fishing Level Up!
+jingle Firemaking | Firemaking Level Up!
+jingle Fletching | Fletching Level Up!
+jingle Herblore | Herblore Level Up!
+jingle Farming | Farming Level Up!
+jingle Hunter | Hunter Level Up! (Even)
+jingle Construction | Construction Level Up!
+jingle quest | Quest Complete 1
+jingle seal | Quest Complete 2

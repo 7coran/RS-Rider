@@ -160,7 +160,7 @@ sealed class View
         }
         if (Watch is { } w) (_at, _look, _round) = (w.Eye, w.Look, 0);
         if (_things != null) _things.Eye = _at; _placed?.Frame(); var camera = _eye = Renderer.Camera(_at, Vector3.Lerp(_look, r.At + Vector3.UnitY, MathF.Min(1, MathF.Abs(_round))) - _at, 58 + Math.Clamp(p.Speed - 6, 0, 8) + (_swollen = (_swollen + Swells) % 8), 0.15f, (float)p.Time); camera.Fx *= Closer; camera.Fy *= Closer; _eye = camera;
-        _hours.Rains = Wet ?? (p.Routes.Now == RouteRide.Stage.None ? Showers(p.Time) : p.Routes.Track!.Now(p.Routes.Metres).What == Luck.Rain); _hours.Frame(At ?? (p.Routes.Now == RouteRide.Stage.None ? Clock(p.Time) : p.Routes.Track!.Route.HourAt(p.Routes.Metres / p.Routes.Track.Length)), r.At, ahead, dt, _cut); _cut = false;
+        _hours.Rains = Wet ?? Daytime.Rains(p); _hours.Frame(At ?? Daytime.Now(p), r.At, ahead, dt, _cut); _cut = false;
         _way.Effects = _town != null && _hours.Wetness > 0.05f; if (_way.Effects) Rainfall.Fall(_renderer, _at, _look - _at, (float)p.Time, _hours.Wetness, _hours.Gleam, _town!.Top);
         if (Try is { } parts) { bool fine = parts > 0 && _renderer.Fine != null; (_way.Fine, _way.Interface) = (fine, !Bare); if (fine) { _way.Parts = parts; if (Mood != null) _renderer.Fine!.Mood = _renderer.Fine.Mood.With(Mood); } }
         _renderer.MustSee = _town != null ? ((_poses ? _stand.At : r.At) + Vector3.UnitY * 1.2f, 1f) : default;
@@ -184,10 +184,6 @@ sealed class View
         }
         return best;
     }
-    /// <summary>The hour when nobody rides a route: forty minutes make a day, most of it bright.</summary>
-    /// <summary>In free riding it rains for four minutes now and then, never at the same hour twice in a row.</summary>
-    static bool Showers(double seconds) => (seconds / 60 % 53) is > 16 and < 20;
-    static Hour Clock(double seconds) => (seconds / 60 % 40) switch { < 22 => Hour.Day, < 27 => Hour.Dusk, < 35 => Hour.Night, _ => Hour.Dawn };
     float _round, _roundTo; Vector3 _wish;
     /// <summary>Where the eye may stand: where it wants to be, as near as walls let it. In a narrow place it goes round the rider to the side with the most room, for right up against them it sees only their hands.</summary>
     Vector3 Clear(Vector3 head, Vector3 want, float dt, bool cut)
