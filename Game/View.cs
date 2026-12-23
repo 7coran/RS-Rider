@@ -65,6 +65,8 @@ sealed class View
     public static float Share(string? asked) => asked != null ? Math.Clamp(float.Parse(asked, System.Globalization.CultureInfo.InvariantCulture), 0.5f, 1) : MathF.Min(1, 1080f / Renderer.Height);
     /// <summary>For trials: the middle of the picture alone, this many times as large, so that a small picture shows the pixels of a large one.</summary>
     public float Closer = 1;
+    /// <summary>For trials: degrees the view widens by in every frame, as it does while a rider speeds up.</summary>
+    public float Swells; float _swollen;
 
     public Timing? Frame(float dt, IShow? to)
     {
@@ -133,7 +135,7 @@ sealed class View
         _at = _wish = _first || Vector3.Distance(_wish, eye) > 25 ? eye : Vector3.Lerp(_wish, eye, follow); _look = _first || Vector3.Distance(_look, look) > 25 ? look : Vector3.Lerp(_look, look, MathF.Min(1, dt * 10));
         _at.Y = MathF.Max(_at.Y, _land.Height(_at.X, _at.Z) + 0.8f); bool cut = _first; _first = false;
         if (_town != null) { var head = r.At + Vector3.UnitY * 1.5f; _at = Clear(head, _at, dt, cut); People(dt); _town.Folk.End(_at, _still > 2.5f ? 0 : dt); }
-        var camera = _eye = Renderer.Camera(_at, Vector3.Lerp(_look, r.At + Vector3.UnitY, MathF.Min(1, MathF.Abs(_round))) - _at, 58 + Math.Clamp(p.Speed - 6, 0, 8), 0.15f, (float)p.Time); camera.Fx *= Closer; camera.Fy *= Closer; _eye = camera;
+        var camera = _eye = Renderer.Camera(_at, Vector3.Lerp(_look, r.At + Vector3.UnitY, MathF.Min(1, MathF.Abs(_round))) - _at, 58 + Math.Clamp(p.Speed - 6, 0, 8) + (_swollen = (_swollen + Swells) % 8), 0.15f, (float)p.Time); camera.Fx *= Closer; camera.Fy *= Closer; _eye = camera;
         _hours.Frame(At ?? (p.Routes.Now == RouteRide.Stage.None ? Hour.Day : p.Routes.Track!.Route.HourAt(p.Routes.Metres / p.Routes.Track.Length)), r.At, ahead, dt, _cut); _cut = false;
         if (Try is { } parts) { bool fine = parts > 0 && _renderer.Fine != null; (_way.Fine, _way.Interface) = (fine, !Bare); if (fine) { _way.Parts = parts; if (Mood != null) _renderer.Fine!.Mood = _renderer.Fine.Mood.With(Mood); } }
         _renderer.MustSee = _town != null ? (r.At + Vector3.UnitY * 1.2f, 1f) : default;

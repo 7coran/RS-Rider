@@ -15,6 +15,8 @@ public sealed class Wants
     public int Size { get; set; } = 1; public bool Numbers { get; set; } = true; public bool Whole { get; set; } = true;
     /// <summary>The most frames a second, 0 for as many as the screen shows. On a screen with 240 a laptop would run hot for the whole ride.</summary>
     public int Frames { get; set; } = 120;
+    /// <summary>Off: a screen finer than 1080 lines gets as many pixels as those have, and the frames before fill in the rest. For the next start.</summary>
+    public bool EveryPixel { get; set; } = true;
 }
 
 /// <summary>The tabs of the side panel, thirteen in a row; Logout hides behind the cross beside the minimap.</summary>

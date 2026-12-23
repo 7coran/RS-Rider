@@ -85,6 +85,7 @@ sealed unsafe class Stream : IDisposable
         public int Thing, Shown, Number;             // Shown: -1 nothing, 0 the simple shape alone, 1 and on the steps up to that one
         public uint First, Count, Group, Groups, Flags;
         public Vector3 Lo, Hi;                       // round all that is in the lists for it
+        public float Off;                            // how far the finest shape in the lists may be from the true one, in metres
         public float RaysFrom;                       // how far away the camera was when its shapes for rays were chosen
     }
 
@@ -97,6 +98,7 @@ sealed unsafe class Stream : IDisposable
         public ulong Time;
         public RayPlace[] Rays = [];
         public Vector3 Lo, Hi;          // round what was there and what comes: far shapes may stick out of their model a little
+        public float By;                // how far what was there may have been from the true shape, in metres; 0 when it only gets coarser
     }
 
     readonly Gpu _g;
@@ -419,7 +421,7 @@ sealed unsafe class Stream : IDisposable
 
     Memory[] _slots = [];
     /// <summary>The boxes of what was switched since somebody last emptied this.</summary>
-    public readonly List<(Vector3 lo, Vector3 hi)> Switches = [];
+    public readonly List<(Vector3 lo, Vector3 hi, float by)> Switches = [];
     ulong _waited;
 
     /// <summary>Before anything is picked: switches on what has arrived. </summary>
@@ -449,7 +451,7 @@ sealed unsafe class Stream : IDisposable
             if (_g.Rays) Tell(n);
             _gone.Enqueue((frame, n));
             _next = null;
-            Switched++; if (n.Lo.X <= n.Hi.X) Switches.Add((n.Lo, n.Hi));
+            Switched++; if (n.Lo.X <= n.Hi.X) Switches.Add((n.Lo, n.Hi, n.By));
         }
         if (time > _waited)
         {
@@ -885,7 +887,10 @@ sealed unsafe class Stream : IDisposable
         foreach (ref readonly var b in on.AsSpan(0, n)) { var c = new Vector3(b.Sphere.X, b.Sphere.Y, b.Sphere.Z); var r = new Vector3(b.Sphere.W); (from, to) = (Vector3.Min(from, c - r), Vector3.Max(to, c + r)); }
         var (lo_, hi_) = it.Shown >= 0 ? (Vector3.Min(from, it.Lo), Vector3.Max(to, it.Hi)) : (from, to);
         (it.Lo, it.Hi) = (from, to);
-        _pending.Add(new() { Lo = lo_, Hi = hi_, On = on, Count = n, First = first, OffFirst = it.First, OffCount = it.Count, OffGroup = it.Group, OffGroups = it.Groups, Rays = [.. rays] });
+        float left = steps < 0 ? float.MaxValue : it.At.Widest * (parts > 0 ? a.Parts.Max(p => p.Errors[Math.Max(p.Errors.Length - parts, 0)]) : t.Far != null ? a.Far.Max(f => f.Errors[a.Middle - mids]) : 0);
+        float by = it.Shown < 0 || steps < 0 ? float.MaxValue : left < it.Off ? it.Off : 0;
+        it.Off = left;
+        _pending.Add(new() { Lo = lo_, Hi = hi_, By = by, On = on, Count = n, First = first, OffFirst = it.First, OffCount = it.Count, OffGroup = it.Group, OffGroups = it.Groups, Rays = [.. rays] });
         (it.First, it.Count, it.Group, it.Groups, it.Shown) = (first, (uint)objects, group, (uint)groups, steps);
         if (first + (uint)objects > _top) Volatile.Write(ref _top, first + (uint)objects);
         return true;
