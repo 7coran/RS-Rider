@@ -20,44 +20,55 @@ public sealed class Coach
         Hard, Steady, Easy, Sprint, Grind, Spin, Knees, Feet, Free, Same, MuchMore, More, MuchLess, Less, LetGo, Faster, Slower, EasierGear, HarderGear, KneesHigher, FeetQuicker, Right,
         Halfway, Thirty, Ten, Nearly, Three, Waits, Done, DoneFoot, ReadyStop, ReadyStand, Stop, Stand, SwerveLeft, SwerveRight, StepLeft, StepRight, Break, BreakFoot, Brace, BlowGrind, BlowKnees, BlowSpin, BlowFeet, Gust, Dodged, Struck,
         FightHard, FightSpin, FightSteady, FightKnees, FightFeet, Finish, FinishFoot, Hurt, Won, Lost, Hunted, Escaped, Caught, CloseIn, StayBehind, DontLose, NotSoClose, Line, LineFoot,
-        PlaceFirst, PlaceSecond, PlaceThird, PlaceFourth, PlaceFifth, PlaceSixth, PlaceSeventh, PlaceEighth, PlaceNinth, PlaceTenth, PlaceEleventh, PlaceTwelfth, Pulse, LetsGo, Lighter, Gone, Back, Hello,
+        PlaceFirst, PlaceSecond, PlaceThird, PlaceFourth, PlaceFifth, PlaceSixth, PlaceSeventh, PlaceEighth, PlaceNinth, PlaceTenth, PlaceEleventh, PlaceTwelfth, Pulse, LetsGo, Lighter, Gone, Back, Hello, SprintWalk, FinishWalk, LineWalk, DoneWalk,
     }
     /// <summary>What matters more, from the least on.</summary>
     enum Rank : byte { Praise, Time, Fix, Stretch, Body, Blow }
-    sealed class Clip { public string Name = "", Says = ""; public int Takes, Words; public double Last = -100; public float Long => 0.3f + 0.35f * Words; }
+    sealed class Clip
+    {
+        public string Name = ""; public readonly List<(string File, string Says, float Long)> Takes = []; public double Last = -100; int _take = -1;
+        /// <summary>Another take than the last time.</summary>
+        public (string File, string Says, float Long) Next() => Takes[_take = Takes.Count < 2 ? 0 : _take < 0 ? Random.Shared.Next(Takes.Count) : (_take + 1 + Random.Shared.Next(Takes.Count - 1)) % Takes.Count];
+    }
     /// <summary>One piece of what is asked: it changes when the rider has to do something else.</summary>
     readonly record struct Piece(byte Of, int Which, float Low = 0, int From = 0);
 
-    readonly Dictionary<string, Clip> _all = []; readonly Clip?[] _words, _watts = new Clip?[61];
+    readonly Dictionary<string, Clip> _all = []; readonly Dictionary<string, (string File, string Says, float Long)> _files = []; readonly Clip?[] _words, _watts = new Clip?[61];
     /// <summary>Lines the game may say that the list lacks, and lines of the list that nobody says.</summary>
     public readonly List<string> Missing = [], Unused;
 
     Talks _how; bool _hello;
     /// <summary>How much it says. Whoever turns it on in the middle of a ride is greeted, so they hear what it sounds like.</summary>
-    public Talks How { get => _how; set { _hello = _how == Talks.Off && value != Talks.Off && _t > 1; if (value == Talks.Off) (_later, _follow) = (null, null); _how = value; } }
-    /// <summary>Plays a line: its name without the number of a take, and whether it may cut off whatever is being said.</summary>
+    public Talks How { get => _how; set { _hello = _how == Talks.Off && value != Talks.Off && _t > 1; if (value == Talks.Off) (_later, _follow, _says) = (null, null, ""); _how = value; } }
+    /// <summary>Plays a line: the name of its file, and whether it may cut off whatever is being said.</summary>
     public Action<string, bool>? Say; /// <summary>Whether a quest is being told aloud: then only blows are called.</summary>
-    public Func<bool>? Quest;
+    public Func<bool>? Quest; /// <summary>Whether the coach can still be heard. Without it a line takes as long as its words suggest.</summary>
+    public Func<bool>? Busy;
 
-    double _t, _until, _laterTill, _since = -100, _fixed = -100, _right, _hurtAt = -100, _easedAt = -100, _goneFor, _placeAt; float _dt, _effort, _turn, _wrong, _part, _eases; Rank _laterRank; Clip? _later, _follow;
+    double _t, _until, _laterTill, _since = -100, _fixed = -100, _right, _hurtAt = -100, _easedAt = -100, _goneFor, _placeAt, _well; float _dt, _effort, _turn, _wrong, _part, _eases; Rank _laterRank; Clip? _later, _follow;
     Piece _piece; Word _kind = Word.Easy; bool _asked, _due, _owes, _long, _readied, _gone, _waited; int _wrongWay, _tries, _place, _ahead, _told; Doing _doing; Fight? _fight; Blow? _blow; double _hitAt = -10, _struckAt = -10; Bike.Training.WorkoutRun? _run;
 
     public Coach(string content)
     {
         foreach (string line in File.ReadLines(Path.Combine(content, "lines", "coach.txt")))
         {
-            string[] p = line.Split('\t'); if (line.StartsWith('#') || p.Length < 3) continue; string name = p[0].TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9'); int words = p[2].Split(' ').Length;
-            if (_all.TryGetValue(name, out var c)) { c.Takes++; c.Words = Math.Max(c.Words, words); } else _all[name] = new() { Name = name, Says = p[2], Takes = 1, Words = words };
+            string[] p = line.Split('\t'); if (line.StartsWith('#') || p.Length < 3) continue; string name = p[0].TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9'); if (!_all.TryGetValue(name, out var c)) _all[name] = c = new() { Name = name };
+            var take = (p[0], p[2], 0.3f + 0.35f * p[2].Split(' ').Length); c.Takes.Add(take); _files[p[0]] = take;
         }
         var used = new HashSet<string>(); Clip? Of(string name) { used.Add(name); if (_all.TryGetValue(name, out var c)) return c; Missing.Add(name); return null; }
         _words = [.. Enum.GetNames<Word>().Select(n => Of("Coach" + n))]; for (int i = 4; i <= 60; i++) _watts[i] = Of($"Coach{i * 10}W"); Unused = [.. _all.Keys.Where(k => !used.Contains(k))];
     }
-    /// <summary>The words of a line and about how many seconds they take, for the check and for whoever shows them.</summary>
-    public (string Says, float Long) Told(string name) => _all.TryGetValue(name, out var c) ? (c.Says, c.Long) : ("", 0);
+    /// <summary>The words of a file and about how many seconds they take.</summary>
+    public (string Says, float Long) Told(string file) => _files.TryGetValue(file, out var t) ? (t.Says, t.Long) : ("", 0);
+    /// <summary>What is being said, for a second longer than it is heard, and whether it cannot wait. Nothing otherwise.</summary>
+    public (string Says, bool Urgent)? Shown => _how != Talks.Off && _t < _until + 0.7 && _says != "" ? (_says, _urgent) : null;
+    string _says = ""; bool _urgent;
 
     // ---- one mouth
 
-    void Tell(Word w, Rank rank, float fresh = 1.5f) => Tell(_words[(int)w], rank, fresh);
+    /// <summary>Nobody who walks is told to run.</summary>
+    Word Fits(Word w) => !_walks ? w : w switch { Word.Sprint => Word.SprintWalk, Word.FinishFoot => Word.FinishWalk, Word.LineFoot => Word.LineWalk, Word.DoneFoot => Word.DoneWalk, Word.BreakFoot => Word.Break, _ => w }; bool _walks;
+    void Tell(Word w, Rank rank, float fresh = 1.5f) => Tell(_words[(int)Fits(w)], rank, fresh);
     void Tell(Clip? c, Rank rank, float fresh)
     {
         if (c == null) return;
@@ -71,15 +82,16 @@ public sealed class Coach
     {
         // a quest speaks for itself; only what is about to hit cannot wait
         if (rank != Rank.Blow && _quest) return;
-        (c.Last, _until) = (_t, _t + c.Long + 0.35f); if (rank == Rank.Fix) _fixed = _t; Say?.Invoke(c.Name, rank == Rank.Blow);
+        var take = c.Next(); (c.Last, _until, _says, _urgent, _begun) = (_t, _t + take.Long + 0.35f, take.Says, rank == Rank.Blow, _t); if (rank == Rank.Fix) _fixed = _t; Say?.Invoke(take.File, _urgent);
     }
-    bool _quest; double Rest => _how == Talks.All ? 8 : 15;
+    bool _quest; double _begun; double Rest => _how == Talks.All ? 8 : 15;
 
     /// <summary>Once a frame, after the game itself.</summary>
     public void Step(Play p, float dt)
     {
         _t += _dt = dt; if (_how == Talks.Off) return; _quest = Quest?.Invoke() ?? p.Said != null; if (_hello) { _hello = false; Tell(Word.Hello, Rank.Body, 4); }
-        var n = p.Need; var now = p.Now; var g = p.Game; bool all = _how == Talks.All, foot = now.OnFoot; float quick = MathF.Min(1, dt / 0.8f); _effort += (now.Effort - _effort) * quick; _turn += (now.Cadence - _turn) * quick;
+        if (_t < _begun + 8 && Busy?.Invoke() == true) _until = Math.Max(_until, _t + 0.3);        // the recording takes longer than its words
+        var n = p.Need; var now = p.Now; var g = p.Game; _walks = now.OnFoot && now.Walks; bool all = _how == Talks.All, foot = now.OnFoot; float quick = MathF.Min(1, dt / 0.8f); _effort += (now.Effort - _effort) * quick; _turn += (now.Cadence - _turn) * quick;
         Blows(p, n, foot, all); if (_blow != null) { _wrong = 0; _since = Math.Max(_since, _t - 1); return; }
         News(p, g, foot, all); Body(now, n);
         _due = g.Fight is { } on && on.Until < Fight.Warned + 1.6f; var piece = Of(p, g, n); if (piece != _piece || n.Must != _asked) { bool began = piece.Of != _piece.Of || !_asked; (_piece, _asked) = (piece, n.Must); New(p, g, n, foot, all, began); }
@@ -158,7 +170,7 @@ public sealed class Coach
         if (g.Doing != _doing)
         {
             if (_doing == Doing.Fighting && g.Doing == Doing.Riding && _t - _since > -1 && p.Time - p.FellAt < 1) Tell(Word.Won, Rank.Stretch, 3);
-            if (_doing == Doing.Hunted && g.Doing != Doing.Fighting) Tell(p.Time - p.TrippedAt < 1 ? Word.Caught : Word.Escaped, Rank.Stretch, 3); _doing = g.Doing; if (g.Fight == null) _fight = null;
+            if (_doing == Doing.Hunted) Tell(g.Doing == Doing.Fighting ? Word.Caught : Word.Escaped, Rank.Stretch, 3); _doing = g.Doing; if (g.Fight == null) _fight = null;
         }
         if (g.Fight is { } f && f.Food > 0 && !g.EatsAlone && f.Health < f.MaxHealth * 0.4f && _t - _hurtAt > 20) { _hurtAt = _t; Tell(Word.Hurt, Rank.Body, 4); }
         var run = p.Training.Run; if (run != _run) { if (_run is { Done: true }) Tell(foot ? Word.DoneFoot : Word.Done, Rank.Body, 4); (_run, _waited) = (run, true); }
@@ -177,14 +189,14 @@ public sealed class Coach
     /// <summary>The one thing that has been wrong for a while. Whoever rides at the very edge is left in peace, and a new stretch gives legs and trainer time to follow. Who doesn't manage it hears it less and less often: they know, and they are doing what they can.</summary>
     void Fix(in Need n, in BikeNow now, bool foot)
     {
-        if (_t - _since < 2.5 || _due) return; float room = 0.035f + (foot ? Ride.Rough : 0), low = n.Low - _effort, high = n.High >= Need.Open ? -1 : _effort - n.High;
+        if (_t - _since < 2.5 || _due) return; float room = 0.035f + new Pedal(0, 0, OnFoot: foot, Walks: now.Walks).Rough, low = n.Low - _effort, high = n.High >= Need.Open ? -1 : _effort - n.High;
         int push = low > room ? -1 : high > room ? 1 : 0, turn = n.To == 0 ? 0 : foot ? n.Legs == Legs.Heavy && now.Knees < Ride.HighKnees - 0.04f || n.Legs == Legs.Quick && _turn < Ride.QuickStrides - 3 ? -1 : 0 : _turn < n.From - 3 ? -1 : _turn > n.To + 3 ? 1 : 0;
         // easy stretches ask for little: nobody is chased through a rest
         if (push < 0 && _kind == Word.Easy && _effort > 0.05f) push = 0;
-        int way = push != 0 ? push : turn * 2; if (way == 0) { _wrong = MathF.Max(0, _wrong - 3 * _dt); if (_owes && low <= 0 && high <= 0 && (_right += _dt) > 1.2) { (_owes, _tries) = (false, 0); if (_t - _fixed < 20) Tell(Word.Right, Rank.Praise); } return; }
-        _right = 0; if (way != _wrongWay) (_wrongWay, _wrong) = (way, 0); _wrong += _dt; if (_wrong < (_how == Talks.All ? 2.5f : 5) || _t - _fixed < Rest * Math.Clamp(_tries, 1, 4) || _t < _until) return; (_wrong, _owes) = (0, true); _tries++;
+        int way = push != 0 ? push : turn * 2; if (way == 0) { _wrong = MathF.Max(0, _wrong - 3 * _dt); if ((_well += _dt) > 5) _tries = 0; if (_owes && low <= 0 && high <= 0 && (_right += _dt) > 1.2) { (_owes, _tries) = (false, 0); if (_t - _fixed < 20) Tell(Word.Right, Rank.Praise); } return; }
+        _right = _well = 0; if (way != _wrongWay) (_wrongWay, _wrong) = (way, 0); _wrong += _dt; if (_wrong < (_how == Talks.All ? 2.5f : 5) || _t - _fixed < Rest * Math.Clamp(_tries, 1, 4) || _t < _until) return; (_wrong, _owes) = (0, true); _tries++;
         if (_piece.Of == 3 && push != 0 && _piece.Which == (int)Stalk.Shadow) { Tell(n.Call == "Don't lose it" ? Word.DontLose : n.Call == "Not so close" ? Word.NotSoClose : push < 0 ? Word.More : Word.Less, Rank.Fix); return; }
-        Tell(!foot && now.Shift != 0 ? now.Shift < 0 ? Word.EasierGear : Word.HarderGear : push < 0 ? low > 0.12f ? Word.MuchMore : Word.More : push > 0 ? n.High <= 0.45f ? Word.LetGo : high > 0.12f ? Word.MuchLess : Word.Less
+        Tell(push > 0 && n.High <= 0.45f ? Word.LetGo : !foot && now.Shift != 0 ? now.Shift < 0 ? Word.EasierGear : Word.HarderGear : push < 0 ? low > 0.12f ? Word.MuchMore : Word.More : push > 0 ? high > 0.12f ? Word.MuchLess : Word.Less
             : foot ? n.Legs == Legs.Heavy ? Word.KneesHigher : Word.FeetQuicker : turn < 0 ? Word.Faster : Word.Slower, Rank.Fix);
     }
 

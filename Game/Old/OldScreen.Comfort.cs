@@ -14,4 +14,13 @@ sealed partial class OldScreen
         Pick(x, "The coach says", "", ["Nothing", "The basics", "All"], (int)_wants.Coach, 126, i => _wants.Coach = (Talks)i, i => i switch { 0 => "Nobody talks into your ride.", 1 => "When to push, when to rest and when to dodge.", _ => "The same, with your watts, the time left and more praise." }); if (_why == "") _why = "A voice for when you ride too hard to read.";
         Tick(x, "The coach's words on screen", "What the coach says stands under the push bar too, for whoever hears badly.", _wants.CoachWrites, () => _wants.CoachWrites = !_wants.CoachWrites);
     }
+
+    /// <summary>Whoever tells the legs what to do, when there is one.</summary>
+    public Coach? Coach;
+    /// <summary>The coach's words, in a box of their own under the push bar; what cannot wait is larger. Says where it ends.</summary>
+    int CoachSays(int mid, int y)
+    {
+        if (!_wants.CoachWrites || Coach?.Shown is not var (says, urgent) || P.Menu.Shown) return y; int big = urgent ? 2 : 1, w = D.Bold.Wide(says) * big + 24, h = urgent ? 36 : 22;
+        Box(mid - w / 2, y + 4, w, h); D.Middle(D.Bold, says, mid - w / 2, y + 9, w, urgent ? Tint.Yellow : Tint.White, true, big); return y + h + 4;
+    }
 }

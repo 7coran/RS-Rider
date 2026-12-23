@@ -6,7 +6,7 @@ namespace Rider.Game;
 /// <summary>
 /// `Rider listen OUT.wav -world gielinor -at square -seconds 30`: what a player would hear, written into a file; no sound device is opened. Beside it OUT.txt says which sound began when.
 /// -do rat: rides to the nearest spot of that name and begins there (a job, a foe, a talk); -skip 20: that many seconds pass unheard first, -skip there: until it begins; -effort 0.8; -still: nobody pedals;
-/// -foot; -say LINE@3,LINE@9: lines of the folder speech at these seconds; -coach LINE@5; -music, -world-sound, -bike, -deeds 0.5: loudness of each kind.
+/// -foot; -say LINE@3,LINE@9: lines of the folder speech at these seconds; -coach LINE@5, or LINE!@5 when it cannot wait; -coached Key or All: the coach as in the game; -music, -world-sound, -bike, -deeds 0.5: loudness of each kind.
 /// </summary>
 static class Listen
 {
@@ -17,7 +17,8 @@ static class Listen
         var feet = args.Contains("-foot") ? new RobotFeet(play.Bike) : null; if (args.Contains("-just")) play.JustRide();
         var wants = new Old.Wants(); wants.MusicLoud = Start.Number(args, "-music", wants.MusicLoud); wants.CityLoud = Start.Number(args, "-world-sound", 1); wants.BikeLoud = Start.Number(args, "-bike", 1); wants.DeedsLoud = Start.Number(args, "-deeds", 1);
         double heard = -1; var began = new List<string>(); using var noise = new Noise(play, Path.Combine(Start.Content, "sound")) { Started = s => { if (heard >= 0) began.Add($"{heard,7:0.00} {s}"); } }; noise.OpenForFile(); noise.Volume(wants); Thread.Sleep(1500);        // everything is read by then
-        void Step() { legs.Effort = play.Now.Effort < 0 ? 0 : effort; play.Bike.Pump(play.Time); feet?.Step(play.Time, legs, 0); play.Step(dt); noise.Frame(play.Riding.At + System.Numerics.Vector3.UnitY * 1.7f, play.Riding.Ahead, dt, false); }
+        var coach = new Coach(Start.Content) { How = Enum.Parse<Talks>(Start.Option(args, "-coached") ?? "Off", true), Say = (line, urgent) => { if (heard >= 0) began.Add($"{heard,7:0.00} coach: {line}{(noise.Say(line, Talk.Coach, urgent) ? "" : ", not heard")}"); }, Quest = () => noise.SpeakingAs(Talk.Quest) || play.Said != null, Busy = () => noise.SpeakingAs(Talk.Coach) };
+        void Step() { legs.Effort = play.Now.Effort < 0 ? 0 : effort; play.Bike.Pump(play.Time); feet?.Step(play.Time, legs, 0); play.Step(dt); coach.Step(play, dt); noise.Frame(play.Riding.At + System.Numerics.Vector3.UnitY * 1.7f, play.Riding.Ahead, dt, false); }
         if (Start.Option(args, "-do") is { } what)
         {
             var spot = play.Roads.Spots.Where(s => s.What == what || s.Id == what).MinBy(s => System.Numerics.Vector3.Distance(s.At, play.Riding.At)); if (spot == null) { Console.WriteLine($"no spot \"{what}\""); return 1; } play.Do(spot);
@@ -28,7 +29,7 @@ static class Listen
         using var file = new WaveFile(to); var piece = new float[Mixer.Rate / 60 * 2]; double most = Start.Number(args, "-seconds", 30);
         for (heard = 0; heard < most; heard += dt)
         {
-            while (lines.Count > 0 && lines[0].At <= heard) { Console.WriteLine($"{heard:0.0} {lines[0].Name}: {(noise.Say(lines[0].Name, lines[0].Who) ? "said" : "not said")}"); lines.RemoveAt(0); }
+            while (lines.Count > 0 && lines[0].At <= heard) { Console.WriteLine($"{heard:0.0} {lines[0].Name}: {(noise.Say(lines[0].Name.TrimEnd('!'), lines[0].Who, lines[0].Name.EndsWith('!')) ? "said" : "not said")}"); lines.RemoveAt(0); }
             Step(); noise.Render(piece); file.Add(piece);
         }
         File.WriteAllLines(Path.ChangeExtension(to, ".txt"), began); Console.WriteLine($"{to}: {most:0} s, {began.Count} sounds: {string.Join(", ", began.GroupBy(b => b[8..]).Select(g => $"{g.Key} {g.Count()}"))}"); return 0;

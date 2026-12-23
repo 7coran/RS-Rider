@@ -165,3 +165,7 @@ Coach570W	calm, warm	Five hundred and seventy watts.
 Coach580W	calm, warm	Five hundred and eighty watts.
 Coach590W	calm, warm	Five hundred and ninety watts.
 Coach600W	calm, warm	Six hundred watts.
+CoachSprintWalk	urgent, sharp, still clear	Quick as you can!
+CoachFinishWalk	urgent, sharp, still clear	Now! Finish it!
+CoachLineWalk	urgent, sharp, still clear	Go for the line!
+CoachDoneWalk	pleased, warm	Done. Well walked.
