@@ -20,6 +20,7 @@ return args.FirstOrDefault() switch
     "settle" => Settle.Run(args),
     "lanterns" => AfterDark.Find(args),
     "roofs" => Roofs.Find(args),
+    "shore" => Shore.Find(args),
     "pace" => Views.Pace(args),
     "people" => Look.People(args),
     "things" => Shelf.Show(args),
