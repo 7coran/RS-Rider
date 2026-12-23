@@ -37,11 +37,12 @@ public static class Ids
         SpeedCadence = Short(0x1816), SpeedCadenceData = Short(0x2A5B),
         HeartRate = Short(0x180D), HeartData = Short(0x2A37),
         Battery = Short(0x180F), BatteryLevel = Short(0x2A19),
-        About = Short(0x180A), Firmware = Short(0x2A26), Model = Short(0x2A24),
+        About = Short(0x180A), Firmware = Short(0x2A26), Model = Short(0x2A24), Serial = Short(0x2A25),
         // shifters and handlebar controllers: Zwift's own pair of services (long name, and the short one newer firmware uses), and the open standard
         Clicker = Click(1), ClickerShort = Short(0xFC82), ClickerHeard = Click(2), ClickerTold = Click(3), ClickerAnswer = Click(4),
         OpenButtons = Open(0), OpenButtonState = Open(1);
 
+    static Guid[]? wanted; // made when first asked for: the languages use the names above, whichever of the two is met first
     /// <summary>What a scan looks for.</summary>
-    public static readonly Guid[] Wanted = [.. new[] { FitnessMachine, CyclingPower, SpeedCadence, HeartRate, Clicker, ClickerShort, OpenButtons }.Concat(Tongues.AllTongues.List.Select(t => t.Service)).Distinct()];
+    public static Guid[] Wanted => wanted ??= [.. new[] { FitnessMachine, CyclingPower, SpeedCadence, HeartRate, Clicker, ClickerShort, OpenButtons }.Concat(Tongues.AllTongues.List.Select(t => t.Service)).Distinct()];
 }

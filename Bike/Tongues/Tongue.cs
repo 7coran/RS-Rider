@@ -42,7 +42,18 @@ public static class AllTongues
 {
     public static readonly (Guid Service, Func<Tongue> Make)[] List =
     [
+        (Ids.Clicker, () => new ZwiftHand()),
+        (Di2.Service, () => new Di2()),
+        (Bc2.Service, () => new Bc2()),
+        (Square.Service, () => new Square()),
+        (ThinkRider.Service, () => new ThinkRider()),
+        (OnelapKey.Service, () => new OnelapKey()),
     ];
+    /// <summary>What the names of devices begin with that don't say in a scan which services they have, or only when they feel like it.</summary>
+    static readonly string[] Names = ["CYCPLUS BC2", "SQUARE", "THINK VS", "THINKRIDER VS", "Onelap Key", "EWWU", "RDR"];
+    /// <summary>Services that are no sign of anything in a scan: a ready-made serial line in all sorts of gadgets, and one that loudspeakers have too. Those devices are found by name.</summary>
+    public static readonly Guid[] Common = [Bc2.Service, ThinkRider.Service];
+    public static bool Knows(string name) => Names.Any(n => name.StartsWith(n, StringComparison.OrdinalIgnoreCase));
     /// <summary>Makes a set for one connection.</summary>
     public static IEnumerable<Tongue> For(ILink link) => List.Select(t => t.Make()).Where(t => link.Has(t.Sign));
 }
