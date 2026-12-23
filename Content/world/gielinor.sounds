@@ -1,0 +1,235 @@
+# What the places of the map sound of. Game/WorldNoise.cs plays it, Rider listen writes down what it sounds like, the sounds come from tools/places_sound.py.
+# Metres, x east and z north, as in gielinor.world.json; the height is that of the nearest road. Loudness is what arrives from close by: 1 is a loop as loud as its file (-26 dB).
+#
+# air   NAME x z within over loud              all around, for both ears: whole within so many metres, gone after `over` more. The loudest of several circles counts.
+# wild  NAME from full loud                    all around in the Wilderness: begins so many metres past its edge and is whole at the second
+# loop  NAME x z near heard loud               from its place: whole within `near` metres, gone at `heard`
+# bank  NAME near heard loud x z x z ...       the same from the nearest point of a line: a river
+# once  NAME x z within loud every             single sounds, somewhere within so many metres of there; every 6-14 seconds while somebody is near enough, or on the full 600
+# far   NAME from full loud away every         single sounds so many metres away from the rider, on any side, that deep in the Wilderness; more seldom at its edge
+#
+# After that, in any order: when it sounds, as day dusk night dawn (none of them: always), folk (the living town: it holds its breath when nobody pedals), up 18 (metres above the road),
+# times 3/2.4 (three times, every 2.4 seconds). A name is a file or its takes in Content/sound; how far single ones carry stands in Engine/Sound/Rules/SoundSheet.cs.
+
+# ---- the air
+air AirTown 8 6 74 30 0.27 day dusk dawn
+air AirTown 8 6 74 30 0.14 night
+air AirPeople 6 2 34 34 0.25 day dusk folk
+air AirPeople 6 2 30 26 0.12 dawn folk
+air AirGarden 0 24 16 20 0.30 day dawn
+air AirGarden 30 -84 24 30 0.24 day dawn
+air AirWood -72 -22 28 30 0.36 day dusk
+air AirWood 82 -50 34 34 0.32 day dusk
+air AirWood -90 30 24 30 0.30 day dusk
+air AirWood 86 30 26 26 0.26 day dusk
+air AirDawn 0 -10 150 40 0.30 dawn
+air AirNight 0 -10 140 40 0.36 night
+air AirNight 0 -10 140 40 0.16 dusk
+air AirWaste 138 6 26 40 0.24
+wild AirWaste -10 14 0.40
+wild AirUnease 25 100 0.27
+wild AirUnease 5 70 0.30 night
+
+# ---- water, stone and fire
+loop Fountain 0 0 5 42 0.40
+bank River 8 48 0.36 -107 125 -92 112 -81 94 -83 76 -99 64 -108 51 -109 35 -108 20 -100 6 -107 -7 -105 -18 -92 -36 -78 -39 -68 -44 -62 -58 -54 -74 -41 -80 -25 -82 -9 -88 -6 -100
+bank Lapping 8 42 0.42 180 217 159 211 138 204 124 190 132 185 143 185 159 172 149 156 144 144 144 124
+loop Lapping 62 -84 7 34 0.42
+bank LavaFlow 6 62 0.40 20 204 8 196 5 188 8 176 20 168 37 161 47 172 45 185 37 196 30 204 37 196 45 185 52 196 64 204 69 220
+bank LavaBubble 5 38 0.34 20 204 8 196 5 188 8 176 20 168 37 161 47 172 45 185 37 196 30 204 37 196 45 185 52 196 64 204 69 220
+loop Frogs 62 -84 6 46 0.26 dusk night dawn
+loop Frogs -55 208 8 40 0.28
+loop LavaBubble -61 175 8 34 0.32
+loop Crickets 24 -82 14 44 0.22 dusk night
+loop Crickets -78 -26 14 44 0.22 dusk night
+loop Crickets 80 -70 14 44 0.22 dusk night
+loop Crickets 0 22 10 34 0.16 dusk night
+loop Crickets -90 36 14 44 0.20 dusk night
+once Duck -33.5 -77 5 0.7 6-15 day dusk dawn
+once Duck 60 -84 4 0.6 9-22 day dawn
+once OneDrop -31 -57 6 0.5 6-16
+once OneDrop 74 -62 7 0.5 6-16
+
+# ---- the square and the streets
+loop Market 3 5 7 40 0.17 day folk
+loop Market 3 5 6 34 0.08 dusk dawn folk
+loop Murmur -4 -3 4 24 0.26 day dusk folk
+loop Murmur 9 -14 4 22 0.24 day dusk folk
+loop Murmur 38 1 4 24 0.24 day dusk folk
+loop Murmur 27 -21 4 24 0.24 day dusk folk
+once LaughMan 6 4 9 0.36 14-34 day dusk folk
+once LaughFew 26 -22 8 0.32 18-42 day dusk folk
+once Cough 24 -21 9 0.36 12-30 folk
+once Cough -3 5 8 0.34 14-34 day dusk dawn folk
+once Sigh 15 -15 6 0.34 18-44 folk
+once HandBell 41.5 0 2 0.40 26-50 day dusk folk times 2/1.1
+once Sweep 38 2 3 0.42 8-18 day dawn folk
+once Dog -12 -28 6 0.36 45-100
+once Dog 48 -10 9 0.36 40-90
+once Dog 20 -33 6 0.36 50-110
+once Rat 78 -42 7 0.40 7-18
+once Rat 34 -40 8 0.30 9-24 dusk night
+once ImpChatter 28 -34 7 0.26 25-60
+once Shutter -6 -20 14 0.34 20-50 day dusk dawn folk up 4
+once Shutter 20 -14 14 0.34 24-60 up 4
+once Pigeons 0 6 12 0.42 22-50 day dawn folk up 6
+once Coo 0 2 14 0.36 8-20 day dawn up 7
+once Coo 34 48 10 0.36 9-22 day dawn up 9
+once Sparrow 12 -20 16 0.30 7-16 day dawn up 5
+once Sparrow 36 18 14 0.30 7-16 day dawn up 5
+once Cart 8 -8 18 0.36 45-100 day dawn folk
+once Horse 58 4 8 0.40 25-60 day dusk folk
+once Rooster 25 -38 6 0.5 8-16 dawn up 3
+once Owl 30 40 14 0.42 18-40 night up 9
+once Owl -14 -30 12 0.36 24-50 night up 9
+once Anvil 16 10 1 0.42 11-22 day dusk dawn folk
+loop Forge 16 10 4 28 0.42 day dusk dawn
+once Blades -8 -30 3 0.30 16-36 day folk
+once Blades -9 -10 2 0.26 22-50 day folk
+once Mallet 20 -4 2 0.30 16-36 day folk
+once Chop 10 -29 2 0.36 9-20 day dusk folk
+loop Tavern 12 -28 5 32 0.24 day dawn folk
+loop Mead 12 -28 6 40 0.42 dusk night folk
+once Cheers 12 -28 3 0.32 24-60 dusk night folk
+once LaughFew 12 -28 4 0.34 14-34 dusk night folk
+loop Stones 40 -26 4 24 0.26
+loop Stones -10 6 3 18 0.18
+
+# ---- palace, church, banks
+once Armour 1 35 8 0.50 5-12
+once Armour -1 -47 5 0.50 7-16
+once Armour 60 0 3 0.50 7-16
+once Armour -39 0 3 0.46 9-20
+once Flag 2 46 14 0.44 9-20 up 14
+once Flag 33 73 3 0.40 9-20 up 7
+once BirdSong 0 22 15 0.44 5-12 day dawn up 4
+loop Nave 42 52 5 30 0.34
+loop Choir 42 53 5 34 0.20 dawn dusk
+once BellParish 42 52 0 0.75 600 up 18 times 3/2.6
+once BellParish 42 52 0 0.32 45-80 dawn up 18
+once BankCoins -26 11 6 0.36 5-12 day dusk dawn folk
+once BankCoins 40 -8 3 0.36 5-12 day dusk dawn folk
+loop Murmur -26 10 5 24 0.20 day dusk folk
+
+# ---- the exchange
+loop Hall -48 60 13 52 0.42 day dusk folk
+loop Hall -48 60 12 46 0.16 night dawn folk
+once BankCoins -48 61 7 0.38 4-9 folk
+once HandBell -48 62 2 0.26 30-60 day dusk folk
+once LaughFew -48 58 12 0.34 16-38 day dusk folk
+once Cough -48 56 12 0.34 14-34 folk
+
+# ---- round about
+loop Kitchen -70 21 4 28 0.36 day dusk dawn
+once Chop -70 21 2 0.44 6-14 day dusk folk
+loop Mill -70 22 7 44 0.34
+once Hen -18 -68 4 0.5 5-12 day dusk dawn
+once Hen -100 -60 4 0.4 8-18 day dusk dawn
+once Blades -22 -70 4 0.40 12-28 day dusk folk
+once Cheers -22 -70 4 0.30 40-90 day dusk folk
+once Pickaxe 74 -62 6 0.55 5-12 day dusk dawn
+once Pickaxe -32 -56 5 0.55 5-12 day dusk dawn
+once RockFall 74 -62 7 0.40 22-50
+once RockFall -32 -56 6 0.40 22-50
+once Sheep 20 -84 12 0.45 8-20 day dusk dawn
+once Sheep 32 -82 10 0.45 10-24 day dusk dawn
+once Pig 44 -74 5 0.45 10-24 day dusk
+once Hen 45 -76 5 0.45 7-16 day dawn
+once Goose 56 -82 6 0.40 16-40 day dawn
+once Rooster 43 -73 3 0.6 9-18 dawn
+once Snort 76 -78 7 0.50 8-18
+once Snort -120 26 8 0.46 12-26
+loop Stones 14 -58 5 34 0.44
+once Growl 14 -58 3 0.20 30-60 dusk night
+loop Stones 94 46 5 34 0.44
+once Sawing 90 64 4 0.55 5-11 day folk
+once Mallet 91 63 5 0.40 9-20 day dusk folk
+loop Mead 68 70 6 38 0.34 dusk night folk
+loop Tavern 68 70 5 34 0.22 day dawn folk
+once LaughFew 68 72 5 0.36 14-32 folk
+once Cheers 68 70 4 0.32 26-60 dusk night folk
+once BirdSong -74 -20 20 0.44 5-12 day dawn up 5
+once BirdSong 80 -50 24 0.44 6-14 day dawn up 5
+once BirdSong -88 32 18 0.42 6-14 day dawn up 5
+once Owl -76 -22 16 0.5 12-28 night up 7
+once Owl 84 -40 18 0.5 12-28 night up 7
+once Bear 76 -74 5 0.30 40-90
+once Pickaxe 142 -2 16 0.45 8-20 day dusk
+once RockFall 142 0 20 0.35 25-60
+once Gust 130 0 14 0.5 10-24 up 3
+once Mallet 108 -48 8 0.36 12-30 day
+once Rat -85 58 5 0.40 8-20
+
+# ---- over the river
+once Drums -132 0 6 0.55 9-17 day dusk night folk
+loop Mead -128 24 7 42 0.40 day dusk night folk
+loop Campfire -127 -4 4 26 0.40
+once Cheers -128 4 9 0.40 14-32 day dusk folk
+once LaughMan -128 4 9 0.40 10-24 day dusk night folk
+once Mallet -134 -8 6 0.36 14-34 day
+loop Murmur -116 82 6 30 0.26 day dusk folk
+once BankCoins -116 64 3 0.34 6-14 day dusk folk
+once Hen -124 76 7 0.40 9-22 day dawn
+once Cough -116 82 6 0.34 14-34 folk
+once Armour -99 85 4 0.46 8-18
+once Dog -122 70 9 0.36 35-80
+once Rooster -124 78 4 0.5 9-18 dawn
+loop Campfire -95 46 4 30 0.46
+once LaughMan -96 46 4 0.36 12-28 folk
+once Cough -97 46 4 0.36 14-34
+once Ghost -104 -68 13 0.40 11-26
+once Ghost -100 -66 13 0.30 8-20 dusk night
+once DryCreak -100 -62 16 0.45 7-18 up 4
+loop Creaks -102 -66 14 38 0.30
+once Crow -92 -58 12 0.42 14-32 day dusk dawn up 7
+once Rat -112 -64 5 0.36 8-20
+once Bones -102 -60 5 0.26 22-50
+once Squeal -100 -66 12 0.24 24-60 dusk night up 6
+
+# ---- the fort
+once Mallet 90 126 18 0.44 8-18 day dusk folk
+once Sawing 86 122 14 0.34 18-40 day folk
+once Armour 90 104 5 0.46 8-18
+once Flag 90 104 8 0.50 4-10 up 9
+once Flag 118 128 8 0.50 5-12 up 9
+once Bones 90 140 10 0.30 16-36
+once Gust 90 128 16 0.40 14-30 up 6
+
+# ---- the Wilderness: what stands there
+loop Temple 28 182 10 60 0.30
+once Growl 28 182 14 0.30 16-34
+loop Creaks -112 174 12 46 0.36
+once DryCreak -112 174 14 0.50 6-15 up 3
+loop Creaks 74 184 12 46 0.36
+once DryCreak 74 184 15 0.50 6-15 up 3
+once Bear -118 174 7 0.42 14-30
+once Bear -32 162 5 0.36 20-44
+once Snort -108 200 18 0.50 8-18
+once Snort -88 170 14 0.44 12-28
+once Bones -110 136 10 0.40 9-22
+once Bones 40 176 9 0.36 12-28
+once Bones -104 122 8 0.36 12-28
+loop Stones -108 126 5 36 0.46
+loop Campfire -36 138 4 30 0.42
+loop Murmur -38 140 5 24 0.18 folk
+once Cough -38 142 9 0.38 12-28
+once LaughMan -40 142 9 0.28 18-44
+once Ghost 132 172 10 0.42 10-24
+once Growl 48 200 9 0.36 9-20
+once RockFall 48 200 10 0.36 14-32
+once Rat 14 102 5 0.36 8-20
+once Rat 30 98 8 0.36 8-20
+once ImpChatter 28 95 10 0.30 14-34
+
+# ---- the Wilderness: what is only heard
+far Crow 4 40 0.40 22-48 13-30 day dawn dusk
+far Owl 4 40 0.36 26-50 20-44 night
+far Gust 6 50 0.55 14-34 9-22
+far DryCreak 15 60 0.36 14-28 16-36
+far Wolf 20 80 0.42 55-85 26-60
+far Wolf 8 60 0.46 50-80 20-45 night dusk
+far ThunderFar 45 110 0.34 60-100 24-55
+far Growl 50 115 0.36 30-60 18-40
+far Bones 35 110 0.26 16-32 26-60
+far Ghost 60 115 0.26 26-46 26-60
+far Squeal 30 90 0.22 16-34 26-60 dusk night

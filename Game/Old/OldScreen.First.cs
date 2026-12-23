@@ -61,6 +61,7 @@ sealed partial class OldScreen
         if (b.At == Rider.Game.Mode.Bike && !b.HasBike && there.Name == null && offered != null) { room -= more > 0 ? 170 : 70; D.Button(lx + room + 8, sy + 6, 62, 26, "Yes", false, "Yes,", "that's my bike", () => b.Mine(true), D.Bold); if (more > 0) D.Button(lx + room + 74, sy + 6, 96, 26, $"Not mine ({more})", false, "Show", "the next one", () => b.Mine(false)); }
         // connected without a question, so there has to be a way out
         if (b.At == Rider.Game.Mode.Bike && b.Guessed != null && there.Address == b.Guessed) { room -= 104; D.Button(lx + room + 8, sy + 6, 96, 26, "Not mine", false, "Not", "my trainer", () => b.Mine(false)); }
+        if (room >= 400) { room -= 104; D.Button(lx + room + 8, sy + 6, 96, 26, "Try it out", false, "Try", "how it feels, and set it", () => TryOut()); }
         var lines = said.Split('\n').SelectMany(l => D.Plain.Break(l, room - 20)).Take(2).ToArray(); for (int i = 0; i < lines.Length; i++) D.Text(D.Plain, lines[i], lx + 12, sy + (lines.Length == 1 ? 13 : 6) + i * 14, ink);
         Weight(b, lx + In - 196, sy + 6);
         D.Middle(D.Plain, $"The keyboard always works as well: hold W. It is the slow way, {Play.Slowly(H.Total) * 100:0}% of the pace{(H.Total > 400 ? "" : " until you are strong")}.", x, y + 153, PageW, 0xB8AE96);

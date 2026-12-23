@@ -13,7 +13,7 @@ sealed partial class OldScreen
     const int AllW = 880, AllH = 500, AllLine = 37;
     static readonly (string Name, string Icon, string About)[] s_all =
     [
-        ("Bike", "icon_bike", "Your trainer, your other devices, and how hills feel."), ("Game", "orb_sword", "How hard it is, and what happens by itself."), ("Picture", "orb_globe", "How large and how fine everything is drawn."),
+        ("Bike", "icon_bike", "Your trainer, your other devices, and how hills feel."), ("On foot", "icon_foot", "Your camera, and how your steps are taken."), ("Game", "orb_sword", "How hard it is, and what happens by itself."), ("Picture", "orb_globe", "How large and how fine everything is drawn."),
         ("Sound", "sound_on", "How loud each kind of sound is."), ("Comfort", "tab_rider", "Colours, contrast and a voice that tells you what to do."), ("Help", "tab_quests", "All keys, and a report for whoever gave you the game."),
     ];
     int _all; bool _fromAll, _walksFirst; string? _why; int _ay;
@@ -21,7 +21,7 @@ sealed partial class OldScreen
     /// <summary>Opens the window, on the first page as well.</summary>
     public void AllOptions(int page = -1) { if (page >= 0) _all = page; (Pane, _fromAll) = (Pane.Options, false); D.Forget(); _painted = -1; }
     /// <summary>One window of ours lies over the first page, and has the keys and the bars.</summary>
-    public bool OverFirst => First is { Open: true } && Pane is Pane.Options or Pane.Trainer or Pane.Statistics;
+    public bool OverFirst => First is { Open: true } && Pane is Pane.Options or Pane.Trainer or Pane.Statistics or Pane.Try;
     /// <summary>A key or a button of the bike on the first page or on a window over it. False when it is for the page itself.</summary>
     public bool PressFirst(Bike.Press press)
     {
@@ -35,7 +35,7 @@ sealed partial class OldScreen
     void PaintOverFirst()
     {
         D.Walks = _walksFirst; D.Begin(_hand, _clock); _dim += ((First!.Ready ? 0.5f : 1) - _dim) * 0.04f; C.Fill(0, 0, W, Tall, 0x0A0704, (int)(_dim * 255));
-        if (Pane == Pane.Options) All((W - AllW) / 2, (Tall - AllH) / 2); else if (Pane == Pane.Statistics) StatisticsPage((W - AllW) / 2, (Tall - AllH) / 2); else Trainer((W - AllW) / 2, (Tall - AllH) / 2);
+        if (Pane == Pane.Options) All((W - AllW) / 2, (Tall - AllH) / 2); else if (Pane == Pane.Try) TryPage((W - AllW) / 2, (Tall - AllH) / 2); else if (Pane == Pane.Statistics) StatisticsPage((W - AllW) / 2, (Tall - AllH) / 2); else Trainer((W - AllW) / 2, (Tall - AllH) / 2);
         C.Whole(); D.End(); if (D.Clicked) _painted = -1;
     }
 
@@ -47,8 +47,9 @@ sealed partial class OldScreen
             int n = i, by = y + 56 + i * 56; Knob(x + 14, by, 168, 50, i == _all); C.Mid(Art[s_all[i].Icon], x + 18, by, 40, 50); D.Text(D.Bold, s_all[i].Name, x + 64, by + 11, i == _all ? Tint.White : Tint.Orange, true, 2);
             D.Place(x + 14, by, 168, 50, new Option("Open", s_all[i].Name, () => { _all = n; }));
         }
+        D.Raised(x + 14, y + AllH - 64, 168, 50, D.Over(x + 14, y + AllH - 64, 168, 50)); D.Middle(D.Bold, "Try it out", x + 14, y + AllH - 53, 168, Tint.Yellow, true, 2); D.Place(x + 14, y + AllH - 64, 168, 50, new Option("Try", "how it all feels", () => TryOut(_all switch { 0 => Bench.With.Bike, 1 => Bench.With.Feet, _ => null })));
         (_why, _ay) = (null, y + 56);
-        switch (_all) { case 0: BikeOptions(x + 194); break; case 1: GameOptions(x + 194); break; case 2: PictureOptions(x + 194); break; case 3: SoundOptions(x + 194); break; case 4: ComfortOptions(x + 194); break; default: Help(x + 194); break; }
+        switch (_all) { case 0: BikeOptions(x + 194); break; case 1: FeetOptions(x + 194); break; case 2: GameOptions(x + 194); break; case 3: PictureOptions(x + 194); break; case 4: SoundOptions(x + 194); break; case 5: ComfortOptions(x + 194); break; default: Help(x + 194); break; }
         int hy = y + AllH - 72; D.Sunk(x + 194, hy, AllW - 208, 58); var lines = D.Plain.Break(_why ?? s_all[_all].About, (AllW - 228) / 2); for (int i = 0; i < Math.Min(2, lines.Count); i++) D.Text(D.Plain, lines[i], x + 204, hy + (lines.Count == 1 ? 14 : 1) + i * 26, _why == null ? 0xD8D0B0 : Tint.Yellow, true, 2);
         Cross(x, y);
     }
