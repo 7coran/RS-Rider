@@ -10,6 +10,7 @@ return args.FirstOrDefault() switch
     "try" => Trial.Run(args),
     "keys" => Trial.Keys(args),
     "swap" => SwapTrial.Run(args),
+    "weight" => WeightTrial.Run(args),
     "train" => Trial.Train(args),
     "feel" => Feel.Run(args),
     "routes" => RouteTrial.Run(args),

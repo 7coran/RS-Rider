@@ -88,21 +88,15 @@ public sealed partial class Play
         if (_voices.Step(this, dt) is { } heard) Passing(heard); Reads(dt);
 
         bool stands = Game.Doing == Doing.Working || Sheet && Game.Doing == Doing.Riding && !Now.Pedalling;
-        Routes.Steer();
+        Routes.Steer(); Routes.Feel(dt);
         var ask = Training.Ask(Ask());
         // the one-minute check has the trainer to itself, until something in the world wants the legs
         if (Check is { Done: false } check) { if (Game.Doing != Doing.Riding || ByKeys) Check = null; else { check.Step(dt, Now); if (!check.Done) ask = check.Ask; } }
         if (Bike.WantsCalibration && !_reminded) { _reminded = true; Put("Your trainer is warm and wasn't calibrated for a while. Rider tab, Devices, Calibrate: it takes a minute.", Channel.Game, "", 0x0000B0); }
         Bike.Ask(ask);
-        // whoever turns the pedals gets somewhere, however tired and however steep
-        Speed = stands ? MathF.Max(0, Speed - dt * 6) : MathF.Max(Moves(dt), Now.Pedalling && Now.Brake < 0.1f ? 1.4f : 0);
-        // without legs nobody rolls away down a hill while something is read
-        if (ByKeys && Now.Cadence < 1 && Unmoved().Effort == 0) Speed = MathF.Max(0, Speed - dt * 6);
-        // the sign shows early enough to stop for it, so the first pushes carry the rider right up to the rocks
-        if (Game.Work != null && Bench is { } bench && Now.Pedalling && Vector3.Distance(bench.At, Riding.At) is > 3 and var left && Vector3.Dot(bench.At - Riding.At, Riding.Ahead) > 0.5f * left) Speed = MathF.Max(Speed, MathF.Min(4, left - 2));
-        float metres = Speed * dt * Hero.Roll * Quick, y = Riding.At.Y;
-        Turned += Now.Cadence / 60 * MathF.Tau * dt * Quick; Wheel += (stands ? Now.Cadence / 60 * 2.6f : Speed / 2.1f) * MathF.Tau * dt * Quick;
+        var from = Riding.At; float metres = Moves(dt, stands), y = from.Y;
         Riding.Move(metres * Pace, Choices.Length > 0 || Menu.Shown || Sheet ? 0 : Now.Steer, dt);
+        Turns(dt, MathF.Min(Vector3.Distance(from, Riding.At), metres * Pace * 1.5f), stands);
         Menu.Lean(Now.Steer);
         if (Sheet && MathF.Abs(Now.Steer) > 0.6f) { if ((_leant -= dt) <= 0) { _leant = 0.28f; Page?.Invoke(Now.Steer < 0 ? Press.Left : Press.Right); } } else _leant = 0;
         // metres up count wherever they come from: the legs lifted them
@@ -119,7 +113,7 @@ public sealed partial class Play
             foreach (var e in Game.News.ToArray()) Hear(e);
         }
         Need = Asked();
-        FoeAt += ((Game.Fight != null ? 5.5f : 16) - FoeAt) * MathF.Min(1, dt * 2);
+        FoeAt += ((Game.Fight != null ? 5.5f : 16) - FoeAt) * (1 - MathF.Exp(-dt * 2));
         Around(); Tour.Step(dt); Led(dt);
         if (Time - _goalAt > 1) { _goalAt = Time; Aims(); }
         if (Time > _placeAt) { _placeAt = Time + 0.5; Places(); }
@@ -129,7 +123,6 @@ public sealed partial class Play
     /// <summary>The trainer is being tried out.</summary>
     public Tryout? Check;
     readonly Voices _voices;
-    float Moves(float dt) => Routes.Legs.Step(Speed, dt, Now.Watts / Bike.Rider.FtpInUse, Routes.Feels(Track.Under(Roads, Riding.At), Game.Fight != null ? 0.5f : 0, 0), Now.Brake);
 
     void Presses()
     {
