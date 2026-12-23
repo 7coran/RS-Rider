@@ -5,7 +5,7 @@ namespace Rider.Game.Old;
 sealed partial class OldScreen
 {
     public Begin? First; float _dim = 1; readonly byte[][] _fires = [new byte[FireW * FireH], new byte[FireW * FireH]]; uint _spark = 7; bool _lit; const int FireW = 96, FireH = 200;
-    static readonly (string Name, string Icon, string About)[] s_modes = [("Bike", "slot_wheels", "A smart trainer over Bluetooth, the network or an ANT+ stick."), ("On foot", "foot", "Run on the spot in front of a camera. Its picture stays on this computer and is never stored."), ("Keyboard", "keys", "To look around: W is more, S less, Space a sprint, A and D steer.")];
+    static readonly (string Name, string Icon, string About)[] s_modes = [("Bike", "slot_wheels", "A smart trainer over Bluetooth, the network or an ANT+ stick."), ("On foot", "foot", "Jog or walk on the spot in front of a camera. Its picture stays on this computer and is never stored."), ("Keyboard", "keys", "To look around: W is more, S less, Space a sprint, A and D steer.")];
 
     double _dimmed;
     void FirstPage(Begin b)

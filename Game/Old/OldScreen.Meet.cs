@@ -51,7 +51,7 @@ sealed partial class OldScreen
     {
         var (x, y) = Wide(); const int w = AllW; bool bike = b.At == Mode.Bike, has = b.HasBike; var there = b.Paired.FirstOrDefault(); var offered = b.Offered;
         var (lx, ly) = Sheet(b, x, y, w, AllH, "How do you want to ride?", bike && !has && offered != null ? "That's my bike" : "Next", !bike || has || offered != null);
-        string[] about = ["A smart trainer: hills get heavy, fights are sprints.", "You jog on the spot, a camera watches your steps.", "To look round. Slow going until you're strong."];
+        string[] about = ["A smart trainer: hills get heavy, fights are sprints.", "Jog or walk on the spot. A camera watches your steps.", "To look round. Slow going until you're strong."];
         for (int i = 0; i < 3; i++)
         {
             int n = i, bx = lx + i * 283; bool on = i == (int)b.At, over = D.Place(bx, ly, 274, 142, new Option("Choose", s_modes[i].Name, () => b.Choose((Mode)n))); D.Raised(bx, ly, 274, 142, over); if (on) C.Fill(bx + 2, ly + 2, 270, 138, 0x8A1E10, 130);
@@ -80,7 +80,7 @@ sealed partial class OldScreen
     void PlaysPage(Begin b)
     {
         var (x, y) = Wide(); const int w = AllW; bool wait = b.Waiting || !b.Ready; var (lx, ly) = Sheet(b, x, y, w, AllH, $"That's all, {H.Name}", wait ? "One moment" + Dots : "Ride", !wait);
-        string go = b.At switch { Mode.Bike => "Pedal and you move. Push harder and you mine, chop and hit harder.", Mode.Foot => "Jog and you move. Faster steps mine, chop and hit harder.", _ => "Hold W to move, Space to sprint. Mining and fighting go by themselves." };
+        string go = b.At switch { Mode.Bike => "Pedal and you move. Push harder and you mine, chop and hit harder.", Mode.Foot => "Jog or walk and you move. Faster steps mine, chop and hit harder.", _ => "Hold W to move, Space to sprint. Mining and fighting go by themselves." };
         string turn = b.At == Mode.Keys ? "A and D choose a road. Click anything on the map or in a list and you are led there." : "The way is found for you. Click a place, or press R for routes, and just ride.";
         (string Name, string Says)[] all = [("Go", go), ("Follow", turn), ("Do", "Signs tell what a place is for. Enter does it, Backspace leaves it."), ("Help", "F1 to F12 open everything. The wrench has the options, Esc brings you out.")];
         for (int i = 0; i < all.Length; i++) { int py = ly + i * 86; D.Sunk(lx, py, w - 40, 80); D.Text(D.Large, all[i].Name, lx + 16, py + 22, Tint.Orange); var lines = D.Plain.Break(all[i].Says, (w - 190) / 2); for (int l = 0; l < lines.Count; l++) D.Text(D.Plain, lines[l], lx + 130, py + (lines.Count > 1 ? 8 : 23) + l * 32, Tint.White, true, 2); }
