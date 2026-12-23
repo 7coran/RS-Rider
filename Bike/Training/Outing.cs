@@ -55,6 +55,8 @@ public sealed record Outing
     public Power? Power { get; init; } public Lines? Lines { get; init; } public Earned Earned { get; init; } = new();
     /// <summary>The ride's own file, for other programs.</summary>
     public string File { get; init; } = "";
+    /// <summary>What was run or walked has a file of its own: no site takes both in one.</summary>
+    public string FootFile { get; init; } = "";
 
     public Went? this[Way w] => w switch { Way.Bike => Bike, Way.Foot => Foot, _ => Keys };
     /// <summary>What it mostly was. Riding and running come before the keyboard, however short.</summary>
