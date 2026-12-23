@@ -46,24 +46,28 @@ readonly record struct Outfit(Style Style, int Body, int Helm, int Weapon, int C
         return [.. kinds.SelectMany(kind => Directory.EnumerateFileSystemEntries(at, kind + "*").Select(e => Path.GetFileNameWithoutExtension(e)!).Distinct().Where(Whole).Order(StringComparer.Ordinal))];
     }
 
-    /// <summary>Tiers one to three share a shape, then four to six, then the last two.</summary>
-    static int Shape(int tier) => tier < 3 ? 1 : tier < 6 ? 2 : 3;
+    /// <summary>Each tier has a shape of its own, numbered from 10; where it is missing, or with -old-gear, one of the three of before: tiers one to three share it, then four to six, then the last two.</summary>
+    static string Shape(string kind, int tier) => s_shapes.TryGetValue((kind, tier), out var known) ? known : s_shapes[(kind, tier)] = !s_old && There("gear", kind + (10 + tier)).Contains(kind + (10 + tier)) ? kind + (10 + tier) : kind + (tier < 3 ? 1 : tier < 6 ? 2 : 3);
+    static readonly Dictionary<(string, int), string> s_shapes = []; static readonly bool s_old = Environment.GetCommandLineArgs().Contains("-old-gear");
+    /// <summary>What goes on the head and leaves a chin with a beard free.</summary>
+    static readonly string[] s_open = ["helm1", "hood1"];
     static readonly string[] s_body = ["plate", "hide", "robe"], s_helm = ["helm", "hood", "hat"], s_weapon = ["sword", "bow", "staff"];
     public (string, int)[] Pieces(Guise kind, Looks? look = null)
     {
         var all = new List<(string, int)>(); int s = (int)Style;
-        if (Hat != null) all.Add((Hat, 0)); else if (Helm >= 0) all.Add((s_helm[s] + Shape(Helm), Helm)); else if (kind.Haired(look?.Hair ?? 0) is { Length: > 0 } hair) all.Add((hair, 0));
+        if (Hat != null) all.Add((Hat, 0)); else if (Helm >= 0) all.Add((Shape(s_helm[s], Helm), Helm)); else if (kind.Haired(look?.Hair ?? 0) is { Length: > 0 } hair) all.Add((hair, 0));
         // its tip would show under a deep hood, and nobody sees it behind a visor
-        if (kind.Beard && (look?.Beard ?? kind.Bearded) && (Hat != null || Helm < 0 || Style == Style.Magic || Shape(Helm) == 1)) all.Add(("beard", 0));
-        if (Body < 0) all.AddRange([("top", 0), ("legs", 0), ("hands", 0), ("shoes", 0)]); else all.Add((s_body[s] + Shape(Body), Body));
+        if (kind.Beard && (look?.Beard ?? kind.Bearded) && (Hat != null || Helm < 0 || Style == Style.Magic || s_open.Contains(Shape(s_helm[s], Helm)))) all.Add(("beard", 0));
+        if (Body < 0) all.AddRange([("top", 0), ("legs", 0), ("hands", 0), ("shoes", 0)]); else all.Add((Shape(s_body[s], Body), Body));
         if (Cloak != null) all.Add((Cloak, 0)); else if (Cape >= 0) all.Add(("cape", Cape));
         // nothing fits on a back that carries a picture or a storm
         if (Weapon < 0 || Cloak != null && How == Carries.Back) return [.. all];
         // a cape lies over what is on the back, and a hidden sword is better than one that sticks out of it
-        all.Add((s_weapon[s] + Shape(Weapon) + How switch { Carries.Back => "_back", Carries.Drawn when Style == Style.Ranged => "_drawn", _ => "" }, Weapon));
+        all.Add((Shape(s_weapon[s], Weapon) + How switch { Carries.Back => "_back", Carries.Drawn when Style == Style.Ranged => "_drawn", _ => "" }, Weapon));
         if (Style == Style.Ranged && How != Carries.Back) all.Add(("quiver", Weapon));
         return [.. all];
     }
+    static IEnumerable<string> Shapes(string kind) => Enumerable.Range(0, 8).Select(t => Shape(kind, t)).Distinct();
     /// <summary>Every piece there is.</summary>
-    public static IEnumerable<string> All => s_body.Concat(s_helm).Concat(s_weapon).SelectMany(n => new[] { n + 1, n + 2, n + 3 }).Concat(s_weapon.SelectMany(n => new[] { n + "1_back", n + "2_back", n + "3_back" })).Concat(["bow1_drawn", "bow2_drawn", "bow3_drawn", "quiver", "cape", "beard", .. Guise.All.SelectMany(k => k.Hair ?? []).Where(h => h != "").Distinct(), "top", "legs", "hands", "shoes", .. Trophies]);
+    public static IEnumerable<string> All => s_body.Concat(s_helm).Concat(s_weapon).SelectMany(Shapes).Concat(s_weapon.SelectMany(Shapes).Select(n => n + "_back")).Concat(Shapes("bow").Select(n => n + "_drawn")).Concat(["quiver", "hat1", "cape", "beard", .. Guise.All.SelectMany(k => k.Hair ?? []).Where(h => h != "").Distinct(), "top", "legs", "hands", "shoes", .. Trophies]);
 }
