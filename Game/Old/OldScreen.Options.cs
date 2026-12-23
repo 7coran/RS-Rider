@@ -133,7 +133,10 @@ sealed partial class OldScreen
     {
         void Loud(string name, string why, float now, Action<float> set) => Set(x, name, why, now <= 0 ? "off" : $"{now * 100:0}%", d => set(Math.Clamp(MathF.Round(now * 10 + d) / 10, 0, 1)));
         Loud("Everything", "All of the sounds together.", _wants.Volume, v => _wants.Volume = v);
-        Loud("The city", "Its people, its air and its bell.", _wants.CityLoud, v => _wants.CityLoud = v);
+        Loud("Music", "It changes with the place. The Music tab has all of it.", _wants.MusicLoud, v => _wants.MusicLoud = v);
+        Loud("Voices", "Everybody who has something to say to you.", _wants.VoiceLoud, v => _wants.VoiceLoud = v);
+        Loud("Coach", "The voice that says when to push and when to dodge.", _wants.CoachLoud, v => _wants.CoachLoud = v);
+        Loud("The world", "People, animals, water, wind and bells.", _wants.CityLoud, v => _wants.CityLoud = v);
         Loud("Bike and feet", "The chain, the tyres and your steps.", _wants.BikeLoud, v => _wants.BikeLoud = v);
         Loud("Fights and work", "Blows, spells, anvils and coins.", _wants.DeedsLoud, v => _wants.DeedsLoud = v);
         Loud("Warnings", "The tones that tell you to dodge or push without looking. Better left on.", _wants.WarnLoud, v => _wants.WarnLoud = v);
@@ -142,12 +145,12 @@ sealed partial class OldScreen
     static readonly (string Key, string Does)[] s_allKeys =
     [
         ("W, S", "pedal more, less"), ("Space, C", "sprint, coast"), ("A, D", "steer and choose"), ("B", "brake"), ("Enter", "yes, do it"), ("N", "what next?"), ("Back", "leave, go back"), ("Down", "turn round"), ("Up", "how you fight"), ("F", "eat"),
-        ("1, 2, 3", "answers"), ("Tab", "into the panel"), ("Esc", "close, then leave"), ("F1 to F12", "the tabs"), ("R", "routes"), ("T", "statistics"), ("L", "steer by leaning"), ("Right click", "all choices"), ("Wheel", "scroll"),
+        ("1, 2, 3", "answers"), ("Tab", "into the panel"), ("Esc", "close, then leave"), ("F1 to F12", "the tabs"), ("R", "routes"), ("J", "go on foot"), ("K", "walk or jog"), ("L", "steer by leaning"), ("T", "statistics"), ("Right click", "all choices"),
     ];
     void Help(int x)
     {
-        int half = (AllW - 208) / 2, rows = (s_allKeys.Length + 1) / 2; D.Sunk(x, _ay, AllW - 208, rows * 30 + 10);
-        for (int i = 0; i < s_allKeys.Length; i++) { int kx = x + 12 + i / rows * half, ky = _ay + 5 + i % rows * 30; D.Text(D.Plain, s_allKeys[i].Key, kx, ky, Tint.Yellow, true, 2); D.Text(D.Plain, s_allKeys[i].Does, kx + 122, ky, Tint.White, true, 2); }
-        _ay += rows * 30 + 14; if (Reports != null) Go(x, "Something went wrong?", _reported ?? "Puts one file on your desktop: what the game and the trainer did, never your name. Send it to whoever gave you the game.", "", Tint.White, "Report", SaveReport); if (_reported != null) _why = _reported;
+        int half = (AllW - 208) / 2, rows = s_allKeys.Length / 2; D.Sunk(x, _ay, AllW - 208, rows * 32 + 10);
+        for (int i = 0; i < s_allKeys.Length; i++) { int kx = x + 12 + i / rows * half, ky = _ay + 6 + i % rows * 32; D.Text(D.Plain, s_allKeys[i].Key, kx, ky, Tint.Yellow, true, 2); D.Text(D.Plain, s_allKeys[i].Does, kx + 122, ky, Tint.White, true, 2); }
+        _ay += rows * 32 + 16; if (Reports != null) Go(x, "Something went wrong?", _reported ?? "Puts one file on your desktop: what the game and the trainer did, never your name. Send it to whoever gave you the game.", "", Tint.White, "Report", SaveReport); if (_reported != null) _why = _reported;
     }
 }

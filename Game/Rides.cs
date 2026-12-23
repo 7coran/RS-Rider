@@ -226,6 +226,8 @@ static class Rides
             if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_J)) { if (Down(SDL_Scancode.SDL_SCANCODE_LSHIFT)) foot.Again(); else foot.Toggle(); }
             if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_N)) screen.Next();
             if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_G)) play.Change();
+            if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_K)) foot.Swap();
+            foot.Jogger.Free = !play.Need.Must;
             if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_L)) foot.ToggleLean();
             if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_T)) screen.ToggleStatistics();
             bool asks = foot.Asks;

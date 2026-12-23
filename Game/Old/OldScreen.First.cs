@@ -78,7 +78,7 @@ sealed partial class OldScreen
             var it = all[row]; bool deeds = i == 1, on = D.Place(bx, by, Half - 12, 42, new Option("Start", it.Name, () => b.Go(deeds, it))); D.Raised(bx, by, Half - 12, 42, on); C.Mid(Art[it.Icon], bx + 4, by, 36, 42); D.Text(D.Bold, it.Name, bx + 46, by + 7, on ? Tint.White : Tint.Orange); D.Text(D.Plain, it.Line, bx + 46, by + 23, 0xD8D0B0);
         }
 
-        int ly = y + PageH - 60; D.Button(lx, ly, 96, 30, "Your look", false, "Change", "your look", b.Mirror, D.Bold);
+        int ly = y + PageH - 60; D.Button(lx, ly, 96, 30, "Your look", false, "Change", "your look", b.Mirror, D.Bold); D.Button(lx + 104, ly, 96, 30, "Statistics", false, "Open", "every ride so far", () => AllStatistics(), D.Bold);
         D.Right(D.Plain, "How hard", lx + In - 4 * 92 - 6, ly + 9, 0xD8D0B0); for (int i = 0; i < 4; i++) { var g = Grade.All[i]; D.Button(lx + In - (4 - i) * 92 + 4, ly, 88, 30, g.Name, _wants.Level == g.Is, "Choose", g.Name, () => { b.Level(g.Is); Changed?.Invoke(); }, D.Bold); }
         D.Right(D.Plain, Pays(Grade.Of(_wants.Level), true), lx + In, ly + 35, 0xB8AE96);
     }

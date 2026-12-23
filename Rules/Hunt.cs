@@ -46,7 +46,7 @@ public sealed class Hunt(Job prey, int own, float need)
         const float dt = Ride.Dt;
         News = null;
         if (p.Effort < 0.05f && Phase != Stalk.Rest) { In = false; return; }        // standing still, it stands and looks
-        float rough = (p.OnFoot ? Ride.Rough : 0) + Wider;
+        float rough = p.Rough + Wider;
         var (low, high) = Band; bool fits = p.Effort >= low - rough && p.Effort <= high + rough;
         Time += dt; _for += dt;
         float faster = (worth - Ride.Worth(Strength)) * 9 * dt;
