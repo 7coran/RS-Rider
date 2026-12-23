@@ -9,6 +9,10 @@ public sealed record Quick(string Name, string Line, string Icon, Action Go)
 {
     /// <summary>A little more about it, for whoever has room: what it brings, in a sentence or two.</summary>
     public string More { get; init; } = "";
+    /// <summary>Why it is the best thing now, in one short line.</summary>
+    public string Why { get; init; } = "";
+    /// <summary>How much it brings the rider on just now, against the others: the list is in this order.</summary>
+    public int Worth { get; init; }
     /// <summary>The stops it rides to, or none when they are chosen as it begins.</summary>
     public Stop[] Stops { get; init; } = [];
 }
