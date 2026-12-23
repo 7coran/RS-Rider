@@ -50,7 +50,7 @@ sealed class View
             // the light the place was made for
             _renderer.PlainSun = Town.Sun;
             _way.Fill = true; uint parts = Fine.Play; string level_ = play.Level!;
-            if (!play.Plain && Settled.Open(play.Light ?? Path.Combine(level_, play.Roads.Name + ".light")) is var ahead && (ahead != null || gpu.Rays)) { if (ahead != null) parts = Fine.Still; _renderer.UseFine(ahead, ahead == null || play.Rays && gpu.Rays); (_way.Fine, _way.HalfCorners, _way.Parts) = (true, true, parts); _renderer.Fine!.Beyond = _town.Beyond; }
+            if (!play.Plain && Settled.Open(play.Light ?? Path.Combine(level_, play.Roads.Name + ".light")) is var ahead && (ahead != null || gpu.Rays)) { if (ahead != null) { parts = Fine.Still; Fine.Roofs = _town.Tops; } _renderer.UseFine(ahead, ahead == null || play.Rays && gpu.Rays); (_way.Fine, _way.HalfCorners, _way.Parts) = (true, true, parts); _renderer.Fine!.Beyond = _town.Beyond; }
         }
         _hours = new(_renderer, _way, play.Roads);
         // loading leaves four times as much behind as the ride needs: handed back now, while nobody rides yet
@@ -59,7 +59,7 @@ sealed class View
     }
 
     /// <summary>For trials of the picture (<see cref="Views"/>): the finer light's parts, 0 for the plain light; changes of its mood; no interface.</summary>
-    public Hour? At; public uint? Try; public string? Mood; public bool Bare; public Fine.Ways Does { set { if (_renderer.Fine is { } fine) fine.Does = value; if (_town != null) _town.Wider = value.HasFlag(Fine.Ways.Beyond); _renderer.Blow = value.HasFlag(Fine.Ways.Wind) ? 1 : 0; } }
+    public Hour? At; public bool? Wet; public uint? Try; public string? Mood; public bool Bare; public Fine.Ways Does { set { if (_renderer.Fine is { } fine) fine.Does = value; if (_town != null) _town.Wider = value.HasFlag(Fine.Ways.Beyond); _renderer.Blow = value.HasFlag(Fine.Ways.Wind) ? 1 : 0; } }
     /// <summary>What the last frame drew, in words; and what each step of the finer light took on average since <see cref="Restart"/>.</summary>
     public string Work => $"{_renderer.Finish().Counts.Triangles} triangles, {_scene.Stream?.State}"; public string Means => Fine.Means(_way.Fine ? _renderer.Fine : null); public void Restart() => _renderer.Fine?.Restart();
     /// <summary>What the finer light's steps took in the newest frame the card has told of, in milliseconds; and how many bytes of pictures have come so far, and how many were changed for another size.</summary>
@@ -146,7 +146,8 @@ sealed class View
         _at.Y = MathF.Max(_at.Y, _land.Height(_at.X, _at.Z) + 0.8f); bool cut = _first; _first = false;
         if (_town != null) { var head = r.At + Vector3.UnitY * 1.5f; _at = Clear(head, _at, dt, cut); People(dt); _town.Folk.End(_at, _still > 2.5f ? 0 : dt); }
         if (_things != null) _things.Eye = _at; var camera = _eye = Renderer.Camera(_at, Vector3.Lerp(_look, r.At + Vector3.UnitY, MathF.Min(1, MathF.Abs(_round))) - _at, 58 + Math.Clamp(p.Speed - 6, 0, 8) + (_swollen = (_swollen + Swells) % 8), 0.15f, (float)p.Time); camera.Fx *= Closer; camera.Fy *= Closer; _eye = camera;
-        _hours.Frame(At ?? (p.Routes.Now == RouteRide.Stage.None ? Hour.Day : p.Routes.Track!.Route.HourAt(p.Routes.Metres / p.Routes.Track.Length)), r.At, ahead, dt, _cut); _cut = false;
+        _hours.Rains = Wet ?? p.Routes.Track?.Now(p.Routes.Metres).What == Luck.Rain; _hours.Frame(At ?? (p.Routes.Now == RouteRide.Stage.None ? Hour.Day : p.Routes.Track!.Route.HourAt(p.Routes.Metres / p.Routes.Track.Length)), r.At, ahead, dt, _cut); _cut = false;
+        _way.Effects = _town != null && _hours.Wetness > 0.05f; if (_way.Effects) Rainfall.Fall(_renderer, _at, _look - _at, (float)p.Time, _hours.Wetness, _hours.Gleam, _town!.Top);
         if (Try is { } parts) { bool fine = parts > 0 && _renderer.Fine != null; (_way.Fine, _way.Interface) = (fine, !Bare); if (fine) { _way.Parts = parts; if (Mood != null) _renderer.Fine!.Mood = _renderer.Fine.Mood.With(Mood); } }
         _renderer.MustSee = _town != null ? (r.At + Vector3.UnitY * 1.2f, 1f) : default;
         _screen.Foe = g.Fight is { } now ? (_foeAt, Folk.Tall(now.Foe.Id)) : null; if (_moved != p.Moved) { _moved = p.Moved; Cut(); }

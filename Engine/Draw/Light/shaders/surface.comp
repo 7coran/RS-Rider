@@ -255,11 +255,12 @@ void main()
     if (kind == M_POLISHED) rough = 0.22;
     if (kind == M_WINDOW) rough = 0.12;
     if (kind == M_GLASS) { rough = 0.12; if (dot(normal, place) > 0) normal = -normal; }
-    if ((KINDS & 1024) != 0 && g.wet > 0 && kind != M_GLASS && kind != M_BARE && kind != M_FLAME && kind != M_WINDOW)
+    if (g.wet > 0 && kind != M_GLASS && kind != M_BARE && kind != M_FLAME && kind != M_WINDOW)
     {
         // rain: whatever the sky can see soaks and darkens, flat ground gathers puddles
         float up = max(normal.y, 0), soak = g.wet * smoothstep(-0.35, 0.3, normal.y);
-        if (soak > 0.02 && Blocked(world + face * 0.02, normalize(vec3(0.12, 1, 0.07)), 120, SOLID)) soak = 0;
+        if ((KINDS & 1024) == 0) soak *= Rained(world + face * 0.35);
+        else if (soak > 0.02 && Blocked(world + face * 0.02, normalize(vec3(0.12, 1, 0.07)), 120, SOLID)) soak = 0;
         float low = Grain(world * vec3(0.35, 0.35, 0.35)) * 0.6 + Grain(world * vec3(1.3)) * 0.28 + Grain(world * 5.0) * 0.12;
         float pool = soak * (o.body != NONE ? 0 : smoothstep(0.94, 0.99, face.y)) * smoothstep(0.62 - 0.2 * g.wet, 0.70 - 0.2 * g.wet, low);
         float drinks = clamp((rough - 0.25) / 0.5, 0, 1) * (1 - metal);

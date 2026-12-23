@@ -21,7 +21,9 @@ static class Views
     /// <summary>One kind of light: "plain", "still" (worked out ahead), "fine", "exact" (hundreds of rays a pixel) or a number of Fine's parts, an hour, "still@dusk", then changes of the mood: "fine+Haze=2".</summary>
     static void Light(View view, string kind)
     {
-        string[] part = kind.Split('+', 2), hour = part[0].Split('@'); part[0] = hour[0]; view.At = hour.Length > 1 ? Enum.Parse<Hour>(hour[1], true) : null;
+        string[] part = kind.Split('+', 2), hour = part[0].Split('@'); part[0] = hour[0]; view.At = null; view.Wet = false;
+        // "still@night-rain", "still@rain"
+        foreach (string word in hour.Skip(1).SelectMany(h => h.Split('-'))) if (word == "rain") view.Wet = true; else view.At = Enum.Parse<Hour>(word, true);
         // "still-calm": without the calm places; "still-side": with steps side by side, which are off as a rule
         string[] turns = part[0].Split('-'); part[0] = turns[0]; view.Does = turns.Skip(1).Aggregate(Fine.Usual, (all, t) => all ^ Enum.Parse<Fine.Ways>(t, true));
         view.Try = part[0] switch { "plain" => 0, "still" => Fine.Still, "fine" => Fine.Play, "exact" => Fine.Truth, var n => uint.Parse(n) };

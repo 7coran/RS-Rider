@@ -46,12 +46,21 @@ sealed class Town : Ground, IDisposable
         Array.Fill(_ground, float.NaN); Array.Fill(_wall, float.NegativeInfinity);
         Parallel.ForEach(grounds.GroupBy(g => g.At), square => { foreach (var (model, at) in square) Read(packs, model, at); });
         // where a square is missing its neighbour stands in, turned over: see Again
-        int cells = (int)(side / Cell);
+        Tops = Roofs.Of(world, _ground.Length); int cells = (int)(side / Cell);
         for (int k = 0; k * cells < _nz - 1; k++) for (int i = 1; i * cells < _nx - 1; i++) if (!_squares.Contains((i, k)))
-            for (int z = k * cells; z <= (k + 1) * cells; z++) for (int x = i * cells + 1; x <= (i + 1) * cells; x++) if (float.IsNaN(_ground[z * _nx + x])) _ground[z * _nx + x] = _ground[z * _nx + 2 * i * cells - x];
+            for (int z = k * cells; z <= (k + 1) * cells; z++) for (int x = i * cells + 1; x <= (i + 1) * cells; x++) { int here = z * _nx + x, there = z * _nx + 2 * i * cells - x; if (float.IsNaN(_ground[here])) _ground[here] = _ground[there]; if (Tops is { } tops && tops[here] < -99) tops[here] = tops[there]; }
         Folk = new(scene, packs, text.RootElement.GetProperty("places"), this);
         static Vector3 V(JsonElement e) => new(e[0].GetSingle(), e[1].GetSingle(), e[2].GetSingle());
     }
+
+    /// <summary>The highest thing over a place: a roof, or the ground.</summary>
+    public float Top(float x, float z)
+    {
+        float ground = Height(x, z); if (Tops == null) return ground; int i = (int)((x - _x0) / Cell + 0.5f), k = (int)((z - _z0) / Cell + 0.5f);
+        return i < 0 || k < 0 || i >= _nx || k >= _nz ? ground : MathF.Max(ground, Tops[k * _nx + i]);
+    }
+    /// <summary>For each cell of the ground (<see cref="Roofs"/>); null without the file.</summary>
+    public float[]? Tops { get; private set; }
 
     /// <summary>The corners of the ground, x and z.</summary>
     public (Vector2 Lo, Vector2 Hi) Edges => (new(_x0, _z0), new(_x0 + (_nx - 1) * Cell, _z0 + (_nz - 1) * Cell));
