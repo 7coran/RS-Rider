@@ -19,6 +19,21 @@ A cycling role-playing game on our own engine: ride a smart trainer, jog in fron
 
 The models of Varrock are on the branch `level` of this repository. Without them the game runs on plain shapes, so everything but the look can be worked on.
 
+## Adding something without touching what others write in
+
+Many people work on this game at once, so everything that all of them would have to touch finds itself. `Rider extras` lists it and fails when two want the same key, verb or place.
+
+| You add | In a file of your own |
+| --- | --- |
+| a verb of the command line | `[Verb("film-photos")]` on a `static int Run(string[] args)` |
+| keys, or anything that runs beside the ride | a class derived from `Extra` (`Game/Extras.cs`): its keys, `Opened`, `Frame`, `Rode` when a ride is over, `Close`. `S` is the running game. One that fails is left out and the ride goes on. `Game/RideKeys.cs` is an example |
+| lines in the options | `[Section("Picture", 30, "Weather")]` on a `void X(int x)` in `Game/Old/OldScreen.Weather.cs`; nine lines at most, made with `Tick`, `Set`, `Pick` and `Go`. More of them on one page become names in its first line |
+| a window | `[Sheet("album")]` on a `void X(int x, int y)` there, from `Sheet2` to `Cross`; `Screen.OpenSheet("album")` opens it, over the first page too |
+| something to remember | `public sealed partial class Wants` in a file of your own, namespace `Rider.Game.Old`, with a value that suits whoever never sets it |
+| words about it | a file of your own in `Docs/`, and nothing in this one |
+
+The first page (`OldScreen.First.cs`), the names of the pages of the options and the order of a frame (`Rides.Window`, `View.Frame`) are the lead thread's: ask there.
+
 ## Build and look
 
 Needs .NET 10. Without a window, on any Linux machine:

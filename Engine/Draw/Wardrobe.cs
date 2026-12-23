@@ -194,6 +194,7 @@ sealed unsafe class Wardrobe : IDisposable
         (VertexRoom, ClusterRoom, CornerRoom, TriangleRoom) = ((uint)(v * share), (uint)(c * share * 1.1), (uint)(k2 * share * 1.1), (uint)(tr * share * 1.05));
         (_vertices, _clusters, _corners, _triangles) = (new(VertexRoom), new(ClusterRoom), new(CornerRoom), new(TriangleRoom));
         _thread = new(Work) { IsBackground = true, Name = "Wardrobe", Priority = ThreadPriority.BelowNormal };
+        gpu.Closing += Dispose;
     }
 
     public bool Dresses(PersonModel model) => _bodies.ContainsKey(model);
