@@ -3,7 +3,7 @@ name: Body on Windows
 on:
   workflow_dispatch:
   push:
-    paths: ["Body/Eyes/**", "Body/Rider.Body.csproj", ".github/workflows/body.yml"]
+    paths: ["Body/Eyes/**", "Body/Windows/**", "Body/Rider.Body.csproj", ".github/workflows/body.yml"]
 permissions:
   contents: read
 jobs:
@@ -16,3 +16,23 @@ jobs:
         with: { dotnet-version: "10.0.x" }
       - run: dotnet run -c Release --project Tests/Body -- cameras
       - run: dotnet run -c Release --project Tests/Body
+      - run: dotnet run -c Release --project Body/Windows
+  # the real OBS with its virtual camera on: the game has to read its picture
+  obs:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "10.0.x" }
+      - run: dotnet build -c Release Tests/Body -o t
+      - run: choco install obs-studio -y --no-progress
+      - shell: pwsh
+        run: |
+          $c = "$env:APPDATA/obs-studio"; New-Item -ItemType Directory -Force "$c/basic/profiles/Untitled","$c/basic/scenes" | Out-Null
+          "[General]`nFirstRun=true`nLastVersion=536870912`nInfoIncrement=99`nEnableAutoUpdates=false`n" | Set-Content "$c/global.ini"; Copy-Item "$c/global.ini" "$c/user.ini"
+          $p = Start-Process "C:/Program Files/obs-studio/bin/64bit/obs64.exe" -WorkingDirectory "C:/Program Files/obs-studio/bin/64bit" -ArgumentList "--startvirtualcam","--minimize-to-tray","--disable-shutdown-check","--multi","--disable-updater" -PassThru
+          dotnet t/Body.dll obs 60; $r = $LASTEXITCODE
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          Get-ChildItem "$c/logs" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 60 }
+          exit $r

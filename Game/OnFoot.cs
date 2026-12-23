@@ -29,7 +29,7 @@ public sealed class OnFoot : IDisposable
     /// <param name="open">Makes the camera of this name; tests and pictures give a made-up one.</param>
     public OnFoot(BikeLink bike, string file, Func<string, ICamera>? open = null)
     {
-        (_bike, _file, _nets, _open) = (bike, file, Path.Combine(AppContext.BaseDirectory, "Content", "body"), open ?? (n => new SdlCamera(n)));
+        (_bike, _file, _nets, _open) = (bike, file, Path.Combine(AppContext.BaseDirectory, "Content", "body"), open ?? (n => new AnyCamera(n)));
         Jogger = new(JogStore.Load(file), bike.Press);
     }
 

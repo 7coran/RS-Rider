@@ -10,7 +10,11 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
+  <!-- the camera's picture can be reached by the eyes, the Windows part and the tests alone: no page of the game can draw, save or send it -->
   <ItemGroup>
+    <InternalsVisibleTo Include="Rider.Body.Windows;Body" />
+    <Compile Remove="Windows/**" />
+    <None Remove="Windows/**" />
     <ProjectReference Include="../Bike/Rider.Bike.csproj" />
     <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
     <PackageReference Include="System.Numerics.Tensors" Version="10.0.0" />
