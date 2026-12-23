@@ -67,6 +67,7 @@ The notes on the right are only for this page: a file has none, they would be re
 
 ## The voice
 
+- Every line is also said aloud. A line that was changed is only read until it has been recorded again: `tools/voices/README.md`, "After changing the words of a quest".
 - Start from something a player of Varrock and the Wilderness knows, then leave. No names, plots or lines of real quests.
 - Adult, dry, fast. Swearing is salt. The joke is on vanity, power, greed and the player, never on what somebody is. No real people. Nothing sexual near children, no sexual violence.
 - Two to five lines a step, most under 14 words, none over 24: it is read at 90 rpm. Whatever a rider must know stands in the short goal.

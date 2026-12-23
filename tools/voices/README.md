@@ -5,6 +5,16 @@ Every quest line, choice and passer-by's call is spoken by a voice model and shi
 - `lines.py` reads what is said from `Content/quests` and `Content/lines/passers.txt`. A clip's name is a sum of who says it and the words, so a changed line has no clip until it is made again, and is silent until then.
 - `cast/*.json`: who sounds how. Voices are made up from a written description. Never clone, copy or train on a real person's recording, and never use Jagex's audio.
 - `acting/<quest>.tsv`: how each line is said.
+- `refs/*.ogg`: everybody's voice, made up once from `cast/` by Breeze TTS 2. All their lines are acted from this one sample by Drama 3 (Fish Audio), so a line added next year sounds like the same person. Never make a sample again unless the person is to sound different.
+- `make.py` plans what is missing, picks the best take of each line and finishes it; `machine/` is what runs on a rented graphics card (about 4 takes a second on 48 GB). `listen.py QUEST OUT.mp3` puts a quest into one file.
+
+## After changing the words of a quest
+
+1. `python cast.py` lists lines without a note and notes without a line. Mend `acting/<quest>.tsv`.
+2. `python make.py plan OUT`, run `machine/README.md` with it, `python make.py pick OUT` (twice: the first time it lists in `bring.txt` which takes to fetch).
+3. `python make.py tidy` removes what nobody says any more. Commit `Content/sound/speech`. Clips of unchanged lines are never made or encoded again.
+
+A line without a clip is no fault: it stays as long as it takes to read. `Tests/Rules` says how many there are.
 
 ## A voice (`cast/*.json`)
 

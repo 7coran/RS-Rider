@@ -1,12 +1,12 @@
 """From the words to the finished clips in Content/sound/speech. Only what has no clip yet is made; the models run on a machine with a big graphics card (machine/README.md).
 
-    python make.py plan OUT [--quest NAME] [--takes 3] [--round 0] [--only FILE]   writes jobs.json and asks.json
+    python make.py plan OUT [--quest NAME] [--takes 3] [--round 0] [--only FILE]   writes jobs.json, asks.json and refs/
     python make.py pick OUT...                                          takes the best take of every line and finishes it
     python make.py tidy                                                 removes the clips of lines that nobody says any more
 
 OUT holds jobs.json, asks.json, marks*.json (from machine/ears.py) and out/c/*.wav (from machine/drama.py).
 """
-import argparse, collections, json, pathlib, re
+import argparse, collections, json, pathlib, re, subprocess
 import cast
 from lines import ROOT
 
@@ -71,6 +71,10 @@ def plan(a):
             asks.append(dict(id=i, words=c['words'], ref=ref, ask=[question(c)]))
     out = pathlib.Path(a.out[0]); out.mkdir(parents=True, exist_ok=True)
     (out / 'jobs.json').write_text(json.dumps(jobs)); (out / 'asks.json').write_text(json.dumps(asks))
+    # what the machine needs: everybody's own recorded sample, as waves
+    (out / 'refs').mkdir(exist_ok=True)
+    for ref in sorted({j['ref'] for j in jobs}):
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(cast.HERE / 'refs' / (pathlib.Path(ref).stem + '.ogg')), str(out / ref)], check=True)
     print(len(want), 'clips,', len(jobs), 'takes')
 
 

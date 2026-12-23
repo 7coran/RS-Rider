@@ -1,7 +1,24 @@
 """python ears.py ASKS.json OUT.json : [{id, words, ask:[..questions answered 1 to 9..]}]; writes {id: {heard, wrong, seconds, marks:[..]}} from wavs in /w/io/out"""
 import sys, json, re, os, numpy as np, torch, soundfile as sf, librosa
 sys.path.insert(0, '/w/MOSS-Audio')
-asks = json.load(open(sys.argv[1])); outp = sys.argv[2]; res = json.load(open(outp)) if os.path.exists(outp) else {}
+part, parts = (int(sys.argv[3]), int(sys.argv[4])) if len(sys.argv) > 4 else (0, 1)
+import zlib
+asks = [a for a in json.load(open(sys.argv[1])) if zlib.crc32(a['id'].rsplit('_', 1)[0].encode()) % parts == part]; outp = sys.argv[2] + (f'.{part}' if parts > 1 else ''); res = json.load(open(outp)) if os.path.exists(outp) else {}
+if os.environ.get('FROM'):
+    # the takes lie on the machine that made them
+    import urllib.request, time, concurrent.futures as cf
+    def fetch(i):
+        p = f'/w/io/out/{i}.wav'
+        if os.path.exists(p): return
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        for k in range(4):
+            try:
+                d = urllib.request.urlopen(urllib.request.Request(f"{os.environ['FROM']}/out/{i}.wav", headers={'X-T': os.environ['KEY'], 'User-Agent': 'curl/8'}), timeout=60).read(); open(f'{p}.{part}', 'wb').write(d); os.rename(f'{p}.{part}', p); return
+            except Exception as e:
+                if getattr(e, 'code', 0) == 404: return
+                time.sleep(1 + k)
+    with cf.ThreadPoolExecutor(24) as pool: list(pool.map(fetch, {a['id'] for a in asks} | {a['ref'].removeprefix('out/').removesuffix('.wav') for a in asks if a.get('ref')}))
+    print('fetched', flush=True)
 asks = [a for a in asks if a['id'] not in res and os.path.exists(f"/w/io/out/{a['id']}.wav")]
 def wav(i, sr):
     x, r = sf.read(f'/w/io/out/{i}.wav', dtype='float32', always_2d=True); return librosa.resample(x.mean(1), orig_sr=r, target_sr=sr)
@@ -33,6 +50,13 @@ if any(a.get('ref') for a in asks):
         res[a['id']]['same'] = round(float(face(a['id']) @ known[r]), 3)
     del e; torch.cuda.empty_cache(); print('people done', flush=True)
     json.dump(res, open(outp, 'w'))
+if os.environ.get('CONTESTED'):
+    low = {}
+    for a in asks: k = a['id'].rsplit('_', 1)[0]; low[k] = min(low.get(k, 9), res[a['id']]['wrong'])
+    good = [a for a in asks if res[a['id']]['wrong'] <= low[a['id'].rsplit('_', 1)[0]] + 0.001 and res[a['id']].get('same', 1) > 0.3]
+    many = {}
+    for a in good: k = a['id'].rsplit('_', 1)[0]; many[k] = many.get(k, 0) + 1
+    asks = [a for a in good if many[a['id'].rsplit('_', 1)[0]] > 1]; print('contested', len(asks), flush=True)
 if any(a.get('ask') for a in asks):
     from src.modeling_moss_audio import MossAudioModel
     from src.processing_moss_audio import MossAudioProcessor

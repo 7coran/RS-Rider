@@ -101,6 +101,7 @@ The level is small, so its bounced light is worked out ahead instead of being tr
 ## Sound
 
 - `Game/Noise.cs` is the mix: how loud each kind is (`Wants`, Options > Sound), what steps back under a voice, warnings, and the news of the rules. `Game/RideNoise.cs` is the bike, the wind and the own feet.
+- The quests' voices: `tools/voices/README.md`; `Game/Speech.cs` says each line as it comes up.
 - Speech: `noise.Say(LINE)` says `Content/sound/speech/**/LINE.ogg` (any sample rate), `Talk.Coach` for the coach, `Ready` reads ahead, `Speaking` is true meanwhile. Music goes to 35 %, the town to 50 %; warnings never step back.
 - Never play sound on somebody's computer to try it: `Rider listen` writes a file, `Rider try -sound` counts.
 
