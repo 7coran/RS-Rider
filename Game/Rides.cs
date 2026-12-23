@@ -118,16 +118,16 @@ static class Rides
         return 0;
     }
 
-    /// <summary>`Rider film OUT -lean`: the pages of steering by leaning, and a made-up rider who does it, without any camera. Fails when leaning doesn't turn.</summary>
+    /// <summary>`Rider film OUT -lean [-unclear]`: the pages of steering by leaning, and a made-up rider who does it, without any camera. Fails when leaning doesn't turn.</summary>
     static int FilmLean(string dir, string[] args)
     {
         using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0); var legs = new KeyLegs(); File.Delete(Path.Combine(dir, "jog.json"));
-        var play = Start.Game(args, legs, null); using var foot = new OnFoot(play.Bike, Path.Combine(dir, "jog.json")); var view = new View(gpu, play, 0, foot); view.Screen.Leans = () => foot.Leans; view.Screen.Lean = foot.ToggleLean; using var note = Start.Option(args, "-note") is { } to ? new FootNote(to, foot, play.Bike) : null;
+        var play = Start.Game(args, legs, null); using var foot = new OnFoot(play.Bike, Path.Combine(dir, "jog.json")); var view = new View(gpu, play, 0, foot, null, new() { Size = int.Parse(Start.Option(args, "-ui") ?? "1") }); view.Screen.Leans = () => foot.Leans; view.Screen.Lean = foot.ToggleLean; using var note = Start.Option(args, "-note") is { } to ? new FootNote(to, foot, play.Bike) : null;
         var body = new Rider.Body.Sim.MadeUpRider(3, new(0.25f, 1.3f, 2.2f)); double t = 0; const float dt = 1 / 30f; bool Is(Rider.Body.LeanPart p) => foot.Leaner.Try?.Part == p && foot.Leaner.Try.Progress > 0.5f;
-        var shots = new Queue<(string Name, Func<bool> When)>([("settings", () => t > 1), ("ask", () => foot.Now == OnFoot.Page.LeanAsk), ("left", () => Is(Rider.Body.LeanPart.Left)), ("right", () => Is(Rider.Body.LeanPart.Right)), ("turn", () => play.Now.Steer > 0.5f), ("lost", () => t > 60 && foot.Advice.Contains("can't see"))]); legs.More = true;
+        var shots = new Queue<(string Name, Func<bool> When)>([("settings", () => t > 1), ("ask", () => foot.Now == OnFoot.Page.LeanAsk), ("left", () => Is(Rider.Body.LeanPart.Left)), ("right", () => Is(Rider.Body.LeanPart.Right)), ("turn", () => play.Now.Steer > 0.5f), ("lost", () => t > 60 && foot.Advice.Contains("can't see"))]); if (args.Contains("-unclear")) shots = new([("ask", () => foot.Now == OnFoot.Page.LeanAsk), ("unclear", () => foot.Leaner.Try is { Unclear: true })]); legs.More = true; bool lefts = args.Contains("-unclear"); if (lefts) foot.ToggleLean();
         while (shots.Count > 0 && t < 120)
         {
-            t += dt; body.Cadence = Math.Max(60, play.Now.Cadence); body.Over = foot.Leaner.Try?.Part switch { Rider.Body.LeanPart.Left => -0.27f, Rider.Body.LeanPart.Right => 0.27f, null when shots.Peek().Name == "turn" && t % 8 > 5 => 0.27f, _ => 0 };
+            t += dt; body.Cadence = Math.Max(60, play.Now.Cadence); body.Over = lefts ? foot.Leaner.Try?.Part is Rider.Body.LeanPart.Left or Rider.Body.LeanPart.Right ? -0.27f : 0 : foot.Leaner.Try?.Part switch { Rider.Body.LeanPart.Left => -0.27f, Rider.Body.LeanPart.Right => 0.27f, null when shots.Peek().Name == "turn" && t % 8 > 5 => 0.27f, _ => 0 };
             if (foot.Leans && foot.Now != OnFoot.Page.LeanAsk) foot.Leaner.Pretend(body.Step(t, dt), 640, 480, shots.Peek().Name == "lost" && t > 55 ? Rider.Body.Eyes.Sight.Nobody : Rider.Body.Eyes.Sight.Good);
             play.Bike.Pump(t); foot.Step(dt); play.Step(dt); note?.Frame(dt); if (shots.Peek().Name == "settings") view.Screen.Open(Old.Tab.Settings); if (!shots.Peek().When()) continue;
             string name = shots.Dequeue().Name; view.Cut(); for (int i = 0; i < 6; i++) view.Frame(dt, null);
@@ -136,21 +136,21 @@ static class Rides
         return shots.Count == 0 ? 0 : 1;
     }
 
-    /// <summary>`Rider film OUT -foot`: the pages of jogging and somebody made up who runs, without any camera.</summary>
+    /// <summary>`Rider film OUT -foot [-walk]`: the pages of going on foot and somebody made up who runs or walks, without any camera.</summary>
     static int FilmFeet(string dir, string[] args)
     {
         using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0);
-        var play = Start.Game(args, null, null); using var foot = new OnFoot(play.Bike, Path.Combine(dir, "jog.json")); foot.Jogger.Who = new(); var view = new View(gpu, play, 0, foot); var body = new Rider.Body.Sim.MadeUp { Middle = new(320, 215), PixelsAMetre = 190 }; using var note = Start.Option(args, "-note") is { } to ? new FootNote(to, foot, play.Bike) : null;
-        double t = 0; const float dt = 1 / 30f; var shots = new Queue<(string Name, Func<bool> When)>([("ask", () => t > 1), ("stand", () => foot.Jogger.Setup is { Part: Rider.Body.Part.Stand, Progress: > 0.5f }), ("jog", () => foot.Jogger.Setup is { Part: Rider.Body.Part.Jog, Progress: > 0.6f }), ("aside", () => foot.Jogger.Setup is { Part: Rider.Body.Part.Aside } && body.Aside > 0.1f), ("run", () => foot.Now == OnFoot.Page.None && play.Speed > 5), ("lost", () => !play.Now.Connected && t > 70)]);
+        var play = Start.Game(args, null, null); using var foot = new OnFoot(play.Bike, Path.Combine(dir, "jog.json")); foot.Jogger.Who = new(); var view = new View(gpu, play, 0, foot, null, new() { Size = int.Parse(Start.Option(args, "-ui") ?? "1") }); var body = new Rider.Body.Sim.MadeUp { Middle = new(320, 215), PixelsAMetre = 190 }; using var note = Start.Option(args, "-note") is { } to ? new FootNote(to, foot, play.Bike) : null;
+        double t = 0; const float dt = 1 / 30f; var shots = new Queue<(string Name, Func<bool> When)>([("ask", () => t > 1), ("place", () => foot.Jogger.Setup is { Part: Rider.Body.Part.Place } && t > 3), ("stand", () => foot.Jogger.Setup is { Part: Rider.Body.Part.Stand, Progress: > 0.5f }), ("jog", () => foot.Jogger.Setup is { Part: Rider.Body.Part.Jog, Progress: > 0.6f }), ("aside", () => foot.Jogger.Setup is { Part: Rider.Body.Part.Aside } && body.Aside > 0.1f), ("sprint", () => foot.Jogger.Setup is { Part: Rider.Body.Part.Sprint, Progress: > 0.5f }), ("run", () => foot.Now == OnFoot.Page.None && play.Speed > (args.Contains("-walk") ? 2 : 5)), ("lost", () => !play.Now.Connected && t > 70)]);
         foot.Toggle();
         while (shots.Count > 0 && t < 200)
         {
-            t += dt; var u = foot.Jogger.Setup; bool lose = shots.Peek().Name == "lost";
-            body.Rate = u == null ? foot.Now == OnFoot.Page.None ? 162 : 0 : u.Part is Rider.Body.Part.Jog or Rider.Body.Part.Aside ? 155 : u.Part == Rider.Body.Part.Sprint ? 220 : 0; body.Aside = u?.Part == Rider.Body.Part.Aside ? MathF.Min(0.5f, body.Aside + dt * 0.3f) : MathF.Max(0, body.Aside - dt);
+            t += dt; var u = foot.Jogger.Setup; bool lose = shots.Peek().Name is "lost" or "place"; bool walks = args.Contains("-walk");
+            body.Rate = u == null ? foot.Now == OnFoot.Page.None ? walks ? 105 : 162 : 0 : u.Part is Rider.Body.Part.Jog or Rider.Body.Part.Aside ? walks ? 105 : 155 : u.Part == Rider.Body.Part.Sprint ? walks ? 135 : 220 : 0; body.Aside = u?.Part == Rider.Body.Part.Aside ? MathF.Min(0.5f, body.Aside + dt * 0.3f) : MathF.Max(0, body.Aside - dt);
             if (foot.Now != OnFoot.Page.Ask) foot.Jogger.Pretend(body.Step(t, dt), 640, 480, lose ? Rider.Body.Eyes.Sight.LegsHidden : Rider.Body.Eyes.Sight.Good);
             play.Bike.Pump(t); foot.Step(dt); play.Step(dt); note?.Frame(dt); if (!shots.Peek().When()) continue;
             string name = shots.Dequeue().Name; view.Cut(); for (int i = 0; i < 6; i++) view.Frame(dt, null);
-            Save(Path.Combine(dir, "foot-" + name + ".png"), view.Picture()); Console.WriteLine($"{t:0} s {name}"); if (name == "ask") foot.Pretend();
+            Save(Path.Combine(dir, "foot-" + name + ".png"), view.Picture()); Console.WriteLine($"{t:0} s {name}"); if (name == "ask") foot.Pretend(walks);
         }
         return shots.Count == 0 ? 0 : 1;
     }
