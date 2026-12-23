@@ -209,8 +209,8 @@ static class Rides
         if (wants.JustRide) play.JustRide(); play.Doors = () => { wants.JustRide = play.JustRiding; Remember(); };
         void Leave() { if (!screen.Sums()) Finish(); }
         void Finish() { screen.Pane = Old.Pane.None; play.Sheet = play.Reading = false; play.Training.End(); play.Anew(); play.Keep(); Remember(); foot.StopLean(); foot.Leave(); begin.Show(); }
-        bool asked = wants.Whole; void Want() { noise.Volume(wants); if (wants.Whole != asked) window.Full = asked = wants.Whole; (play.Game.Grade, play.Game.EatsAlone, play.BanksAlone) = (Grade.Of(wants.Level), wants.EatsAlone, wants.BanksAlone); }
-        Want(); screen.Changed = () => { Want(); Remember(); }; (screen.Leaves, screen.Finished) = (Leave, Finish); screen.Reports = () => Report.Save(play.Bike); (screen.Leans, screen.Lean) = (() => foot.Leans, foot.ToggleLean);
+        bool asked = wants.Whole; void Want() { noise.Volume(wants); if (wants.Whole != asked) window.Full = asked = wants.Whole; (play.Game.Grade, play.Game.EatsAlone, play.BanksAlone) = (Grade.Of(wants.Level), wants.EatsAlone, wants.BanksAlone); (play.SteerBike, play.SteerFoot, play.SteerKeys) = (wants.SteerBike, wants.SteerFoot, wants.SteerKeys); play.Travel(wants.AutoTravel, false); }
+        play.Guided = false; play.Travelled = () => { wants.AutoTravel = play.Travels; Remember(); }; Want(); screen.Changed = () => { Want(); Remember(); }; (screen.Leaves, screen.Finished) = (Leave, Finish); screen.Reports = () => Report.Save(play.Bike); (screen.Leans, screen.Lean) = (() => foot.Leans, foot.ToggleLean);
         begin.Swapped = to => { play.Swap(to); Remember(); };
         var clock = Stopwatch.StartNew(); double was = 0, told = 0; bool sent = false; int drawn = 0;
         var fit = new Fit(wants, $"{gpu.Name} {Renderer.Width}x{Renderer.Height}", Start.Option(args, "-drawn") != null || Nvidia.Dlss || !view.Fills);
@@ -226,6 +226,7 @@ static class Rides
             if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_J)) { if (Down(SDL_Scancode.SDL_SCANCODE_LSHIFT)) foot.Again(); else foot.Toggle(); }
             if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_N)) screen.Next();
             if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_G)) play.Change();
+            if (begin.Began && !begin.Open && !play.JustRiding && Hit(SDL_Scancode.SDL_SCANCODE_V)) play.Travel(!play.Travels);
             if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_K)) foot.Swap();
             foot.Jogger.Free = !play.Need.Must;
             if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_L)) foot.ToggleLean();

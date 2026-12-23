@@ -97,9 +97,10 @@ sealed partial class OldScreen
     {
         Pick(x, "Difficulty", "", [.. Grade.All.Select(g => g.Name)], Array.FindIndex(Grade.All, g => g.Is == _wants.Level), 96, i => Choose(Grade.All[i]), i => Pays(Grade.All[i]).Replace("\n", ". ").Replace("..", ".")); if (_why == "") _why = Pays(Grade.Of(_wants.Level), true) + ".";
         Tick(x, "Eats by itself", "Takes a bite whenever your health runs low in a fight.", _wants.EatsAlone, () => _wants.EatsAlone = G.EatsAlone = !_wants.EatsAlone);
-        Tick(x, "Banks by itself", "Rides to the bank when the bags are full, and back again.", _wants.BanksAlone, () => _wants.BanksAlone = !_wants.BanksAlone);
+        Tick(x, "Banks by itself", "Leads to the bank when the bags are full, puts it all away, and leads back again.", _wants.BanksAlone, () => _wants.BanksAlone = !_wants.BanksAlone);
         Tick(x, "The bag sorts itself", "Things of a kind lie together.", _wants.Sorts, () => { _wants.Sorts = !_wants.Sorts; _sorted = 0; });
         if (Leans != null && Rides) Tick(x, "Steer by leaning", "A camera sees your body lean to the left or right. Its picture is never stored.", Leans(), () => Lean?.Invoke());
+        SteerOptions(x);
     }
 
     static readonly int[] s_frames = [60, 120, 0];
@@ -130,7 +131,7 @@ sealed partial class OldScreen
     static readonly (string Key, string Does)[] s_allKeys =
     [
         ("W, S", "pedal more, less"), ("Space, C", "sprint, coast"), ("A, D", "steer and choose"), ("B", "brake"), ("Enter", "yes, do it"), ("N", "what next?"), ("Back", "leave, go back"), ("Down", "turn round"), ("Up", "how you fight"), ("F", "eat"),
-        ("1, 2, 3", "answers"), ("Tab", "into the panel"), ("Esc", "close, then leave"), ("F1 to F12", "the tabs"), ("R", "routes"), ("J", "go on foot"), ("K", "walk or jog"), ("L", "steer by leaning"), ("T", "statistics"), ("Right click", "all choices"),
+        ("1, 2, 3", "answers"), ("Tab", "into the panel"), ("Esc", "close, then leave"), ("F1 to F12", "the tabs"), ("R", "routes"), ("G", "ride, adventure"), ("V", "auto-travel"), ("J", "go on foot"), ("K", "walk or jog"), ("L", "steer by leaning"), ("T", "statistics"), ("Right click", "all choices"),
     ];
     void Help(int x)
     {
