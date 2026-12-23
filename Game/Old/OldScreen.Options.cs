@@ -141,13 +141,13 @@ sealed partial class OldScreen
 
     static readonly (string Key, string Does)[] s_allKeys =
     [
-        ("W, S", "pedal more, less"), ("Space, C", "sprint, coast"), ("A, D", "steer and choose"), ("B", "brake"), ("Enter", "yes, do it"), ("Back", "leave, go back"), ("Down", "turn round"), ("Up", "how you fight"), ("F", "eat"),
-        ("1, 2, 3", "answers"), ("Tab", "into the panel"), ("Esc", "close, then leave"), ("F1 to F12", "the tabs"), ("R", "routes"), ("J, L", "jog, lean by camera"), ("T", "statistics"), ("Right click", "all choices"), ("Wheel", "scroll"),
+        ("W, S", "pedal more, less"), ("Space, C", "sprint, coast"), ("A, D", "steer and choose"), ("B", "brake"), ("Enter", "yes, do it"), ("N", "what next?"), ("Back", "leave, go back"), ("Down", "turn round"), ("Up", "how you fight"), ("F", "eat"),
+        ("1, 2, 3", "answers"), ("Tab", "into the panel"), ("Esc", "close, then leave"), ("F1 to F12", "the tabs"), ("R", "routes"), ("T", "statistics"), ("L", "steer by leaning"), ("Right click", "all choices"), ("Wheel", "scroll"),
     ];
     void Help(int x)
     {
-        int half = (AllW - 208) / 2, rows = s_allKeys.Length / 2; D.Sunk(x, _ay, AllW - 208, rows * 32 + 10);
-        for (int i = 0; i < s_allKeys.Length; i++) { int kx = x + 12 + i / rows * half, ky = _ay + 6 + i % rows * 32; D.Text(D.Plain, s_allKeys[i].Key, kx, ky, Tint.Yellow, true, 2); D.Text(D.Plain, s_allKeys[i].Does, kx + 122, ky, Tint.White, true, 2); }
-        _ay += rows * 32 + 16; if (Reports != null) Go(x, "Something went wrong?", _reported ?? "Puts one file on your desktop: what the game and the trainer did, never your name. Send it to whoever gave you the game.", "", Tint.White, "Report", SaveReport); if (_reported != null) _why = _reported;
+        int half = (AllW - 208) / 2, rows = (s_allKeys.Length + 1) / 2; D.Sunk(x, _ay, AllW - 208, rows * 30 + 10);
+        for (int i = 0; i < s_allKeys.Length; i++) { int kx = x + 12 + i / rows * half, ky = _ay + 5 + i % rows * 30; D.Text(D.Plain, s_allKeys[i].Key, kx, ky, Tint.Yellow, true, 2); D.Text(D.Plain, s_allKeys[i].Does, kx + 122, ky, Tint.White, true, 2); }
+        _ay += rows * 30 + 14; if (Reports != null) Go(x, "Something went wrong?", _reported ?? "Puts one file on your desktop: what the game and the trainer did, never your name. Send it to whoever gave you the game.", "", Tint.White, "Report", SaveReport); if (_reported != null) _why = _reported;
     }
 }

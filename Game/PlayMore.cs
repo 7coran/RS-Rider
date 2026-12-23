@@ -37,7 +37,7 @@ public sealed partial class Play
         // the skill at hand, or the one that lags behind the most
         var open = Enum.GetValues<Skill>().Where(s => Hero[s] < Levels.Most).OrderByDescending(s => Hero.Points[(int)s]).ToArray(); if (open.Length < 2) return;
         Skill a = _learnt is { } l && open.Contains(l) ? l : open[0], b = open.Last(s => s != a);
-        Choices = [new($"{a} +{Lamps.Points(Hero, lamp, a):N0}", "", []), new($"{b} +{Lamps.Points(Hero, lamp, b):N0}", "", [])]; _chooseFor = 14; Shout(Lamps.Names[lamp] + ": rub it for", 5);
+        Choices = [new($"{a} +{Lamps.Points(Hero, lamp, a):N0}", "", []), new($"{b} +{Lamps.Points(Hero, lamp, b):N0}", "", [])]; _chooseFor = 14; Shout(Lamps.Names[lamp] + ": choose a skill", 5);
         _picks = i => { Game.News.Clear(); if (Game.Rub(lamp, i == 0 ? a : b)) Tell($"{Lamps.Names[lamp]}: {(i == 0 ? a : b)}", 2); foreach (var e in Game.News.ToArray()) Hear(e); Game.News.Clear(); };
     }
     Skill? _learnt;
@@ -118,9 +118,9 @@ public sealed partial class Play
             case What.Casket: ChestAt = Time; Shout("The casket opens!", 4); Keep(); break;
             case What.Find: Tell($"Found: {Items.Of(e.Who).Name}. It opens at a bank", 2); break;
             case What.Pet: Shout($"{Items.Of(e.Who).Name} follows you home", 5); Tell("A pet: " + Items.Of(e.Who).Name, 2); Keep(); break;
-            case What.Logged: if (Time > 5) Tell($"New in the log: {Log.Of(e.Who).Name} ({e.Count} of {Log.All})", 1); break;
-            case What.Rank: Shout(e.Who, 4); Tell($"Collector's rank {e.Count}: {e.Who}, and a lamp", 2); break;
-            case What.Errand: Tell("Diary: " + e.Who, 2); break;
+            case What.Logged: if (Time > 5) Tell($"New for your collection: {Log.Of(e.Who).Name} ({e.Count} of {Log.All})", 1); break;
+            case What.Rank: Shout("New rank: " + e.Who, 4); Tell($"Collector's rank {e.Count}: {e.Who}, and a lamp", 2); break;
+            case What.Errand: Tell("Diary done: " + e.Who, 2); break;
             case What.Page: Shout("Diary page done: " + e.Who, 4); Keep(); break;
             case What.Ripe: Tell(Roads.Spots.FirstOrDefault(s => s.Kind == "patch" && s.What == e.Who) is { } bed ? bed.Say + " is ready to harvest" : "Something at home is ripe", 2); break;
             case What.Built: Shout($"{Home.Of(e.Who).Name} {e.Count}", 4); Tell(Home.Does(e.Who, e.Count), 2); Keep(); break;

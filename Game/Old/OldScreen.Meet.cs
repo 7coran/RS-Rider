@@ -53,7 +53,7 @@ sealed partial class OldScreen
         }
         D.Middle(D.Plain, "The game learns your strength as you ride and never asks for more than you have. All of this can be changed at any time.", lx, ly + 160, In, 0xD8D0B0);
         string go = b.At == Mode.Foot ? "Walk or jog and you move. Faster steps mine, chop and hit harder." : "Pedal and you move. Push harder and you mine, chop and hit harder.";
-        (string Icon, string Says)[] all = [(b.At == Mode.Foot ? "icon_foot" : "icon_bike", go), ("map_route", "The way is found for you. Click a place, or press R for routes."), ("tick", "Signs tell what a place is for. Enter does it, Backspace leaves it.")];
+        (string Icon, string Says)[] all = [(b.At == Mode.Foot ? "icon_foot" : "icon_bike", go), ("map_route", "The way is found for you. Click a place, or press R for routes."), ("tick", "Signs tell what a place is for, and Enter does it. N, or Back on the bike, shows what to do next.")];
         for (int i = 0; i < all.Length; i++) { int py = ly + 184 + i * 42; D.Sunk(lx, py, In, 38); C.Mid(Art[all[i].Icon], lx + 6, py, 40, 38); D.Text(D.Bold, all[i].Says, lx + 56, py + 13, Tint.White); }
     }
 }

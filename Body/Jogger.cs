@@ -14,7 +14,7 @@ public readonly record struct Shown(Skeleton Skeleton, int Wide, int High, Sight
 public sealed class Jogger : IBody, IDisposable
 {
     readonly Lock gate = new(); readonly Action<Press>? pressed;
-    readonly Steps steps = new(); readonly Lean lean = new(); readonly Hands hands = new(); readonly Smooth delay = new(2);
+    readonly Whole whole = new(); readonly Steps steps = new(); readonly Lean lean = new(); readonly Hands hands = new(); readonly Smooth delay = new(2);
     Fitness fitness; BodyNow now; Shown shown; readonly Gaze gaze = new(); volatile bool pretends;
     double seenAt = -10, last = double.NaN; float lift, work, pace, pulse, gap; int counted; volatile Setup? setup; volatile bool changed;
 
@@ -64,23 +64,24 @@ public sealed class Jogger : IBody, IDisposable
     /// <summary>Somebody made up in place of a camera, for pictures of the game and for trying it: nothing is opened, but everything after the eyes is real.</summary>
     public void Pretend(in Skeleton s, int wide, int high, Sight sight = Sight.Good)
     {
-        pretends = true; var press = See(sight == Sight.Good, s, s.Time);
-        lock (gate) shown = new(sight == Sight.Good ? s : default, wide, high, sight, 1, .5f, hands.Filling);
+        pretends = true; var ok = sight.Works(); var press = See(ok, s, s.Time);
+        lock (gate) shown = new(ok ? s : default, wide, high, sight, 1, .5f, hands.Filling);
         setup?.See(this, sight, s.Time); if (press != Press.None) { if (setup is { } u) u.Pressed(press); else pressed?.Invoke(press); }
     }
 
     /// <summary>One picture's worth of thinking. Tests call it with joints they made up.</summary>
     /// <param name="clock">The camera's clock at the end of looking.</param>
-    public Press See(bool ok, in Skeleton s, double clock)
+    public Press See(bool ok, in Skeleton joints, double clock)
     {
         lock (gate)
         {
+            var s = ok ? whole.See(joints) : joints;
             var press = Press.None; var at = ok ? s.Time : clock; var dt = double.IsNaN(last) ? 0 : (float)Math.Clamp(at - last, 0, .5); last = at;
             if (ok)
             {
                 seenAt = s.Time; gap += (dt - gap) * .1f;
                 steps.See(s); lean.See(s, steps.Trunk); press = hands.See(s, steps.Trunk);
-                while (steps.TryStep(out var step)) { counted++; lift += (step.Lift - lift) * .5f; }
+                while (steps.TryStep(out var step)) { counted++; lift += ((step.Lift < 0 ? Hidden : step.Lift) - lift) * .5f; }
                 delay.Step((float)(clock - s.Time) + gap / 2, dt);
             }
             else lean.Fade(dt);
@@ -93,6 +94,8 @@ public sealed class Jogger : IBody, IDisposable
             return press;
         }
     }
+    // no leg in the picture: this player's own easy lift, and more of it when the body bobs more than usual
+    float Hidden => (fitness.Who.Lift > 0 ? fitness.Who.Lift : .3f) * steps.Livelier;
     internal float Aside { get { lock (gate) return lean.Aside; } }
     internal bool Going { get { lock (gate) return work > 0; } }
     internal void Centre() { lock (gate) lean.Centre(); }

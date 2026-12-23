@@ -148,7 +148,7 @@ public sealed partial class Play
             switch (press)
             {
                 case Press.Ok: if (Game.Doing is Doing.Fighting) _ok = true; else if (Said != null) _saidFor = 0; else if (Finished != null) Finished = null; else if (Offer != null) { if (Time - _hushed > 0.8) Use(); } else if (Grown != null) Read(); else if (Tour.Held) Tour.GoOn(); break;
-                case Press.Back: if (Sheet) Sheet = false; else if (Said != null) { _lines.Clear(); Said = null; Choices = _after; _after = []; _chooseFor = 10; } else if (Game.Doing is Doing.Working or Doing.Fighting or Doing.Hunting) { _left = Here; Game.Leave(); } else if (Game.Doing == Doing.Riding) Menu.Open(); break;
+                case Press.Back: if (Sheet) Sheet = false; else if (Said != null) { _lines.Clear(); Said = null; Choices = _after; _after = []; _chooseFor = 10; } else if (Game.Doing is Doing.Working or Doing.Fighting or Doing.Hunting) { _left = Here; Game.Leave(); } else if (Game.Doing == Doing.Riding) { if (Routes.Now != RouteRide.Stage.None) Menu.Open(); else { Sheet = true; Opens?.Invoke("next"); } } break;
                 case Press.Action3: Menu.Open(); break;
                 case Press.UTurn or Press.Down: if (Game.Doing != Doing.Working) { Riding.Around(); if (Riding.Goal != null && Riding.GoalBehind) Tour.Hold(); } break;
                 case Press.Up or Press.Action1: if (Game.Fight?.Spirit >= 1) _special = true; else if (Game.Doing == Doing.Riding) { Hero.Style = (Style)(((int)Hero.Style + 1) % 3); Tell($"{Hero.Style}: {StyleHow(Hero.Style)}", 1); } break;
@@ -190,14 +190,20 @@ public sealed partial class Play
         if (Game.Doing != Doing.Riding) return;
         // nobody chats or banks in the middle of a race
         if (Routes is { Race: not null, Now: RouteRide.Stage.On }) return;
-        if (_again is { } f && Time < _againUntil) { Offer = $"Fight another {Low(f)}"; }
+        // whoever is led somewhere isn't asked about everything on the way: only the place itself answers, unless they stop for something
+        _stood = Speed < 1.5f ? _stood == 0 ? Time : _stood : 0; bool led = (Wish != null || Tour.Goes || Routes.Now is RouteRide.Stage.On or RouteRide.Stage.ToStart) && !(_stood > 0 && Time - _stood > Stands); var to = Wish ?? Goal;
+        // before the first quest nobody is lured away from it by whatever stands beside the start; a click still does anything
+        _rolled |= Speed > 3; if (Hero.Quests.Count == 0 && !_rolled && Goal != null) led = true;
+        // on a route the only other thing is what a quest wants on its way
+        if (led && Wish == null && Routes.Now != RouteRide.Stage.None && !Game.Journal.Running.Any(r => r.Item1.Name == GoalName)) to = null;
+        if (_again is { } f && Time < _againUntil && (!led || to is { Kind: "foe" } && to.What == f.Id)) { Offer = $"Fight another {Low(f)}"; }
         Spot? near = null; float best = float.MaxValue;
         foreach (var s in Roads.Spots)
         {
             float d = Vector3.Distance(s.At, Riding.At);
             // a bank that was left behind opens again, also in streets where something else is always near
             if (d >= s.Reach) { if (s.Id == _banked) _banked = null; continue; }
-            d += s == Goal ? -1000 : s.Kind == "bank" && _banked != s.Id ? -500 : s == _left || Offered(s) == null ? 500 : 0;
+            d += s == to ? -1000 : s.Kind == "bank" && _banked != s.Id ? -500 : s == _left || Offered(s) == null ? 500 : 0;
             if (d < best) (near, best) = (s, d);
         }
         if (Goal is { Kind: "route" } off && Routes.Now == RouteRide.Stage.None && Vector3.Distance(off.At, Riding.At) < off.Reach) near = off;
@@ -215,9 +221,11 @@ public sealed partial class Play
             return;
         }
         if (near == Goal && near.Kind != "foe") (_again, Offer) = (null, null);   // who is waited for comes before another round
-        if (Offer != null || near == _left) return;
+        if (Offer != null || near == _left || led && near != to) return;
         Offer = Offered(near);
     }
+    /// <summary>Seconds of standing still that say: I mean this place, not the one I was led to.</summary>
+    const double Stands = 3; double _stood; bool _rolled;
     bool _detour;
     string? Offered(Spot s) => s.Kind switch
     {
@@ -307,14 +315,14 @@ public sealed partial class Play
             case What.Ran_Out: Tell("Nothing left to work with", 1); _left = Here; break;
             case What.Full: _left = Here; if (!ToBank() && !_full) Tell("The bags are full. Find a bank", 1); _full = true; break;
             case What.Won: var foe = Foes.Of(e.Who); if (e.Count > 0) Put($"{Foes.Better(foe).Name} is down. Look at all that.", Channel.Clan); _beaten = 0; FellAt = Time; Fallen.Clear(); if (foe.Boss) ChestAt = Time; Tell($"{foe.Name} is down", 1); _again = foe.Boss ? null : foe; _againUntil = Time + 12; break;
-            case What.Lost: TrippedAt = Time; _beaten++; Shout("You're down. Easy legs", 4); Tell("Beaten by " + Low(Foes.Of(e.Who)), 1); break;
+            case What.Lost: TrippedAt = Time; _beaten++; Shout($"{Foes.Of(e.Who).Name} beat you", 4); Tell("Beaten by " + Low(Foes.Of(e.Who)), 1); break;
             case What.Seal: Shout("Seal " + e.Count + " is yours", 4); Tell("Better gear can be worn now", 2); Keep(); break;
             case What.Hunted: Shout("Somebody's behind you. Ride!", 3); break;
             case What.Escaped: Shout("Lost them"); break;
             case What.Caught: TrippedAt = Time; Shout("Caught!"); break;
             case What.Contract: Tell(e.Count > 0 ? $"Contract: {e.Count} times {Low(Foes.Of(e.Who))}" : "Contract done", 2); break;
             case What.Enough: Tell("That was plenty for today. Easy riding still counts", 2); break;
-            case What.Blow: if (e.Told == Told.Struck) StruckAt = TrippedAt = Time; if (e.Told == Told.Shielded) Put($"The big one lands and does nothing. {(Game.Fight!.Shields > 0 ? "You can do that again." : "That was the last of those.")}"); if (e.Told is Told.Dodged or Told.Broke) HitAt = Time; break;
+            case What.Blow: if (e.Told == Told.Ate) Put($"You eat something and feel better. {Game.Fight?.Food ?? 0} more in your bags."); if (e.Told == Told.Struck) StruckAt = TrippedAt = Time; if (e.Told == Told.Shielded) Put($"The big one lands and does nothing. {(Game.Fight!.Shields > 0 ? "You can do that again." : "That was the last of those.")}"); if (e.Told is Told.Dodged or Told.Broke) HitAt = Time; break;
             case What.QuestStep or What.QuestDone:
                 bool told = e.Step!.Aim is Aim.Talk or Aim.Bring;
                 // people talk when they are met; for everything else they have a word on the way there
@@ -361,7 +369,7 @@ public sealed partial class Play
         }
         _want = null;
         // whoever keeps being beaten is better dressed first, whatever the quest says
-        if (Wish == null && _beaten >= 2 && Lacking() is { } gear && ToGet(gear, Find) is { } way) (GoalName, GoalText, Goal) = way;
+        if (Wish == null && _beaten >= 2 && Lacking() is { } gear && ToGet(gear, Find) is { } way) (GoalName, GoalText, Goal) = ("Too strong for now", $"You lost {_beaten} times, so better gear first. {way.Item2}", way.Item3);
         if (GoalName == "" && Wish == null) (GoalName, GoalText, Goal) = After(Find);
         _full &= Hero.Load > Hero.Room * 0.6f;
         if (_full && Wish == null && Find("bank", "") is { } bank) (GoalName, GoalText, Goal) = ("Bags full", "Put it all in the bank", bank);
@@ -413,7 +421,7 @@ public sealed partial class Play
     }
     (string, string, Spot?)? Gather(string item, int n, string why, Func<string, string, Spot?> find, int deep)
     {
-        string text = $"{why}: {Hero.Has(item)} of {n} {Items.Of(item).Name.ToLowerInvariant()}{(item.StartsWith("bar") || item.StartsWith("rune") || item.StartsWith("log") ? "s" : "")}";
+        string text = $"For your {why.ToLowerInvariant()}: {Hero.Has(item)} of {n} {Items.Of(item).Name.ToLowerInvariant()}{(item.StartsWith("bar") || item.StartsWith("rune") || item.StartsWith("log") ? "s" : "")}";
         if (Jobs.Making(item) is { } job)
         {
             if (Hero[job.Skill] < job.Level) return deep < 3 ? Learns(job.Skill, job.Level, Items.Of(item).Name.ToLowerInvariant(), find, deep + 1) : null;

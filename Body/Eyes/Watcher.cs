@@ -5,6 +5,12 @@ namespace Rider.Body.Eyes;
 /// <summary>Why the player can't be followed, in the order in which it should be told.</summary>
 public enum Sight : byte { Good, Nobody, TooDark, TooClose, TooFar, LegsHidden, SomebodyInTheWay }
 
+public static class Sights
+{
+    /// <summary>Steps can be told: without the legs too, by head and shoulders.</summary>
+    public static bool Works(this Sight s) => s is Sight.Good or Sight.LegsHidden;
+}
+
 /// <summary>
 /// Follows one person from picture to picture and stays with them when others walk by. The joints of the last picture say where to look in the next, so the finder only runs at the start,
 /// after losing somebody, and a little more than once a second to see who else is there.
@@ -34,19 +40,26 @@ public sealed class Watcher : IDisposable
             if (!due) return false;
             if (!Choose(p)) { Sight = Light < .06f ? Sight.TooDark : Sight.Nobody; return false; }
         }
-        s = pose.Look(p, box);
-        var next = s.Around(); float sure = (s[Joint.ShoulderL].Z + s[Joint.ShoulderR].Z + s[Joint.HipL].Z + s[Joint.HipR].Z) / 4; if (Seated) sure = (s[Joint.ShoulderL].Z + s[Joint.ShoulderR].Z) / 2;
+        s = pose.Look(p, box); if (!Seated) Edge(p, ref s);
+        var next = s.Around(); float sure = (s[Joint.ShoulderL].Z + s[Joint.ShoulderR].Z + s[Joint.HipL].Z + s[Joint.HipR].Z) / 4; var top = (s[Joint.ShoulderL].Z + s[Joint.ShoulderR].Z) / 2; if (Seated) sure = top;
+        // whoever stands so close that the picture ends at the chest is still there
+        var hips = s.Has(Joint.HipL, Joint.HipR); if (!Seated && !hips && s.Has(Joint.Nose)) sure = Math.Max(sure, top);
         if (next.Empty || sure < .3f) return Lose(p, Light < .06f ? Sight.TooDark : Sight.Nobody);
         // guessed hips jump about, so a seated rider is measured by the box
-        var t = Seated ? next.Size.Length() * .4f : (s.Shoulders - s.Hips).Length();
+        var t = Seated ? next.Size.Length() * .4f : hips ? (s.Shoulders - s.Hips).Length() : (s.Point(Joint.ShoulderL) - s.Point(Joint.ShoulderR)).Length() * Gait.Whole.Usual;
         // somebody walked in front: the joints jump to another body, of another size or at another place, faster than anybody moves
         var gap = Math.Max(1 / 60f, (float)(p.Time - sawAt));
         if (sawAt > 0 && gap < .5f && trunk > 0 && (next.Middle.X - box.Middle.X is var dx && MathF.Abs(dx) > trunk * (.35f + 4 * gap) || !Seated && t > trunk * 1.8f)) return Lose(p, Sight.SomebodyInTheWay);
         trunk = trunk <= 0 ? t : trunk + (t - trunk) * Math.Min(1, gap * 3); sawAt = p.Time; box = next;
         home = home.Empty ? next : new(Vector2.Lerp(home.A, next.A, gap * .3f), Vector2.Lerp(home.B, next.B, gap * .3f));
         if (due && Stranger(next)) return Lose(p, Sight.SomebodyInTheWay);
+        // legs that come back into the picture are outside the box of the joints: the finder knows
+        if (due && !Seated) foreach (var (b, _) in people) if (b.Shared(next) > next.Area * .8f && b.Size.Y > next.Size.Y * 1.2f && b.Size.X < next.Size.X * 1.8f) { box = new(Vector2.Min(b.A, next.A), Vector2.Max(b.B, next.B)); break; }
         Sight = Judge(p, s); return true;
     }
+
+    /// <summary>What lies below the picture is guessed to be at its edge, and quite surely so. Those joints are not seen.</summary>
+    static void Edge(Picture p, ref Skeleton s) { for (var j = Joint.ShoulderL; j <= Joint.AnkleR; j++) if (s[j].Y > p.High * .985f) s[j] = s[j] with { Z = Math.Min(s[j].Z, .2f) }; }
 
     /// <summary>The finder sees a person, but not where the joints are: the joints hang on a chair or a coat.</summary>
     bool Stranger(Box mine) => people.Count > 0 && people[0].Sure > .6f && people.All(o => o.Box.Shared(mine) < mine.Area * .25f);
@@ -76,9 +89,9 @@ public sealed class Watcher : IDisposable
     Sight Judge(Picture p, in Skeleton s)
     {
         if (Seated) return Sight.Good;
-        var b = box; var trunkShare = trunk / p.High;
-        if (s.Has(Joint.KneeL, Joint.KneeR)) return trunkShare < .085f ? Sight.TooFar : Sight.Good;
-        return trunkShare > .45f || b.Size.Y > p.High * .93f ? Sight.TooClose : Sight.LegsHidden;
+        if (s.Has(Joint.KneeL, Joint.KneeR)) return trunk / p.High < .085f ? Sight.TooFar : Sight.Good;
+        // the head has to fit, and room to step aside
+        return (s.Point(Joint.ShoulderL) - s.Point(Joint.ShoulderR)).Length() > p.Wide * .55f ? Sight.TooClose : Sight.LegsHidden;
     }
     public void Dispose() { pose.Dispose(); person.Dispose(); }
 }

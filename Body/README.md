@@ -14,6 +14,7 @@ link.Body = jogger;                                        // link.Body = null a
 | `Eyes/Watcher.cs` | follows one person, stays with them when others walk by, says why it can't see |
 | `Eyes/PoseNet.cs` | the two nets: RTMPose-s (17 joints) and RTMDet-nano (who is there), on the processor |
 | `Gait/Steps.cs` | counts steps from how far one leg is above the other |
+| `Gait/Beat.cs`, `Gait/Whole.cs` | steps from head and shoulders when the legs are out of the picture; hips put where they must be |
 | `Gait/Work.cs` | work, effort, what is kept of a player, getting fitter |
 | `Leaner.cs`, `LeanTry.cs`, `Gait/BikeLean.cs` | steering by leaning while the bike gives the watts, see below |
 | `Eyes/Gaze.cs` | the camera's own thread, for both |
@@ -36,6 +37,10 @@ RTMPose-s 12 ms, 99.5 %; RTMPose-m 32 ms, 99.7 %; DWPose-t 14 ms, 88 %; DWPose-s
 Made-up people do every skill and see only their bar (`Tests/Body play`), beside a cyclist with the same reactions. Share of the time that counts, all skills together, before and after: cyclist 84 % both times, joggers 79 to 81, marcher 54 to 68, walker of 100 steps 38 to 73, very slow walker 42 to 55. High knees alone: joggers 56 to 72, marcher 34 to 45, walker 5 to 56. Quick feet: joggers 78 to 82, marcher 6 to 74, walker 3 to 58. Weak still: quick feet for whoever hardly lifts them. These people are guesses: compare before with after, not with real legs.
 
 **Dark rooms.** A dark piece of the picture is lifted by a curve and each spot is the mean of nine before the nets look; costs 3 ms a picture and only when it is dark. Nineteen clips of real workouts darkened by hand, 565 steps when light: dim 471 found before, 522 now; very dark 352 before, 477 now. No more false steps in 26 clips of other exercises. Tried and worse: a plain factor, the curve without the mean.
+
+**Legs out of the picture.** Feet that show are believed, also when they stand still. Otherwise knees count as long as they keep up, and `Beat` listens to head and shoulders: they rise with every step and sway over and back with every second one. It needs about two seconds to be sure, and forgets within one. Measured on: 21 clips of real people running on the spot, cut off by hand (565 steps in the whole picture), and recorded motion of real people drawn as joints with a tracker's trembling (31 quiet walks on the spot, 519 steps; 491 clips of people who stand and gesture, about an hour in all).
+Steps found before and now, clips cut off at the shins 529, 554; thighs 327, 437; hips 452, 428; waist 132, 432; chest 7, 374 (much of the rest is the two seconds at the start of each ten second clip). Quiet walks: knees shown 447, 506; hips 322, 461; chest 4, 470. Taken for walking by mistake: 3 % of the time that people gesture, mostly dancing, flapping and swaying; jumping jacks and rope skipping count with the legs hidden, and that is meant to be.
+How high the knees come can't be seen then: the player's own easy lift counts, more of it when the body bobs more than of late, or the knee itself when it comes up into the picture. That part is a guess.
 
 **Known limits.** Feet that hardly leave the floor (under about three centimetres) are not steps. A slow walk (75 steps) counts from about four centimetres on. In the dark some steps are still lost, see above. Skipping with both feet together, squats and jumping jacks are not steps either; puddle jumps and mountain climbers are taken for steps. Never tried yet: a real camera on a real PC, see `SdlCamera`.
 

@@ -177,7 +177,7 @@ sealed partial class OldScreen
     void RouteList(int x, int y)
     {
         var r = P.Routes; List<(string, int, Option[], string?)> all = [];
-        all.Add(("Plan a trip", Tint.Orange, [new("Open", "Trip", () => Pane = Pane.Trip)], P.Tour.On ? "on" : null)); all.Add(("Your best times", Tint.Orange, [new("Open", "Best times", () => Pane = Pane.Times)], null));
+        all.Add(("What next?", Tint.Orange, [new("Open", "What next?", Next)], "N")); all.Add(("Plan a trip", Tint.Orange, [new("Open", "Trip", () => Pane = Pane.Trip)], P.Tour.On ? "on" : null)); all.Add(("Your best times", Tint.Orange, [new("Open", "Best times", () => Pane = Pane.Times)], null));
         foreach (var route in r.All.Where(a => a.Of == null || r.Finishes(a.Of) > 0))
         {
             int medal = r.Medal(route.Id); bool open = r.Open(route), now = r.Now != RouteRide.Stage.None && r.Track!.Route == route;
@@ -370,7 +370,7 @@ sealed partial class OldScreen
     }
     void Choose(Grade g) { _wants.Level = g.Is; G.Grade = g; Changed?.Invoke(); P.Put($"Difficulty: {g.Name}. {Pays(g, true)}."); }
     /// <summary>What a difficulty asks and gives, against Easy.</summary>
-    static string Pays(Grade g, bool brief = false) => (brief ? "" : $"{g.Says}\nAsks for {g.Asks * 100:0}% of the full power.\n") + (g.More == 0 ? "Plain experience and drops" : $"+{g.More * 100:0}% XP and coins, rare drops x{g.Finds:0.##}") + (brief || g.Superior == 0 ? "" : $"\nOne foe in {1 / g.Superior:0} is a superior one with\nbetter drops, and bosses leave more.");
+    static string Pays(Grade g, bool brief = false) => (brief ? "" : $"{g.Says}\nAsks for {g.Asks * 100:0}% of the full power.\n") + (g.More == 0 ? "Normal experience and drops" : $"+{g.More * 100:0}% XP and coins, rare drops x{g.Finds:0.##}") + (brief || g.Superior == 0 ? "" : $"\nOne foe in {1 / g.Superior:0} is a superior one with\nbetter drops, and bosses leave more.");
     static readonly string[] s_emotes = ["yes", "no", "bow", "angry", "think", "wave", "shrug", "cheer", "beckon", "laugh", "jump", "yawn", "dance", "clap", "cry", "salute", "bell", "wheelie"];
     void Emotes(int x, int y)
     {

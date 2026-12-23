@@ -62,6 +62,35 @@ public static class MovementTests
     {
         var t = new Try(); t.Body.Feet = t.Body.Knees = .1f; t.Body.Rate = 160; t.Body.Bounce = .1f; t.For(40); Near(t.Jogger.Count, t.Body.Taken, 8, "steps by the bounce");
     }
+    public static void HeadAndShouldersAreEnough()
+    {
+        // a quiet walk, a brisk one and a jog, with the picture ending at the thighs and at the chest
+        foreach (var hips in new[] { .8f, .1f })
+            foreach (var (rate, bounce, sway) in new[] { (95f, .03f, .025f), (120, .035f, .02f), (165, .08f, .012f) })
+            {
+                var t = new Try(4); (t.Body.Feet, t.Body.Knees, t.Body.Hips) = (.1f, .1f, hips); t.For(4); That(t.Jogger.Count == 0, "standing first");
+                (t.Body.Rate, t.Body.Bounce, t.Body.Sway) = (rate, bounce, sway); var from = t.Time; while (t.For(.1).Effort < .1f && t.Time < from + 9) { } That(t.Time - from < 3, $"{rate} steps: noticed after {t.Time - from:0.0} s");
+                var now = t.For(40); Near(t.Jogger.Count, t.Body.Taken, t.Body.Taken * .08 + 3, $"{rate} steps, hips {hips}"); Near(now.Cadence, rate / 2, rate * .05, "strides"); That(MathF.Abs(now.Steer) < .1f, "walking steers nothing");
+                t.Body.Aside = .4f; That(t.For(.5).Steer > .5f, "a side step steers"); t.Body.Aside = 0; t.For(3); t.Body.Rate = 0; t.For(1.2); That(t.For(.1).Effort < .1f, "standing again");
+            }
+    }
+    public static void HeadAndShouldersAloneAreNotFooled()
+    {
+        foreach (var arms in new[] { MadeUp.Arms.Down, MadeUp.Arms.Wave, MadeUp.Arms.Jacks }) { var t = new Try(6); t.Body.Hands = arms; t.Body.Feet = t.Body.Knees = t.Body.Hips = .1f; t.For(60); That(t.Jogger.Count == 0, $"{arms} counted {t.Jogger.Count}"); }
+        var s = new Try(7); s.Body.Feet = s.Body.Knees = s.Body.Hips = .1f; for (var i = 0; i < 1800; i++) { s.Body.Over = .25f * MathF.Sin(i * .1f); s.Body.Aside = .1f * MathF.Sin(i * .037f); s.For(1 / 30.0); } That(s.Jogger.Count == 0, $"leaning about counted {s.Jogger.Count}");
+        s = new(8); s.Body.Feet = s.Body.Knees = .1f; for (var i = 0; i < 1800; i++) { s.Body.Squat = (1 - MathF.Cos(i * .1f)) / 2; s.For(1 / 30.0); } That(s.Jogger.Count == 0, $"squats counted {s.Jogger.Count}");
+    }
+    public static void LegsMayComeAndGo()
+    {
+        var t = new Try(9); t.Body.Rate = 110; t.Body.Bounce = .035f; t.Body.Lift = .3f; for (var i = 0; i < 20; i++) { (t.Body.Feet, t.Body.Knees, t.Body.Hips) = (i % 4) switch { 0 => (.8f, .8f, .8f), 1 => (.1f, .8f, .8f), 2 => (.1f, .1f, .8f), _ => (.1f, .1f, .1f) }; t.For(5); That(MathF.Abs(t.Jogger.Step(0).Steer) < .15f, "nothing steers"); }
+        Near(t.Jogger.Count, t.Body.Taken, t.Body.Taken * .1, "steps while the legs come and go");
+    }
+    public static void TheSetupWorksWithoutLegs()
+    {
+        var j = new Jogger(new()); var u = new Setup(true); j.Setup = u; var b = new MadeUp { Feet = .1f, Knees = .1f, Hips = .1f, Bounce = .035f }; double t = 0;
+        while (!u.Done && t < 200) { t += 1 / 30.0; b.Rate = u.Part is Part.Jog or Part.Aside ? 100 : u.Part == Part.Sprint ? 130 : 0; b.Aside = u.Part == Part.Aside ? .4f : 0; j.See(true, b.Step(t, 1 / 30f), t); u.See(j, Sight.LegsHidden, t); }
+        That(u.Done && t < 110 && j.Who.Chat > 0, $"the setup took {t:0} s and is in {u.Part}");
+    }
     public static void StoppingIsSeenWithinASecond()
     {
         foreach (var rate in new[] { 110f, 150, 180 })

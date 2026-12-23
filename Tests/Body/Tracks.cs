@@ -21,7 +21,7 @@ static class Tracks
     public static int Run(string[] files)
     {
         var times = files.FirstOrDefault() == "-times"; if (times) files = files[1..];
-        foreach (var f in files) { var steps = new Steps(); var at = new List<string>(); foreach (var s in Read(f)) { steps.See(s); while (steps.TryStep(out var x)) at.Add($"{x.Time:0.00}"); } Console.WriteLine($"{Path.GetFileNameWithoutExtension(f)} {(times ? string.Join(",", at) : steps.Count)}"); }
+        foreach (var f in files) { var steps = new Steps(); var whole = new Whole(); var at = new List<string>(); foreach (var s in Read(f)) { steps.See(whole.See(s)); while (steps.TryStep(out var x)) at.Add($"{x.Time:0.00}"); } Console.WriteLine($"{Path.GetFileNameWithoutExtension(f)} {(times ? string.Join(",", at) : steps.Count)}"); }
         return 0;
     }
 }

@@ -38,7 +38,11 @@ public sealed class Wants
 
 /// <summary>The tabs of the side panel, thirteen in a row; Logout hides behind the cross beside the minimap.</summary>
 public enum Tab { Combat, Skills, Quests, Inventory, Worn, Prayer, Magic, Company, People, Rider, Logout, Settings, Emotes, Workouts }
+<<<<<<< HEAD
 public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, Prices, Routes, Bounties, Map, Workout, Times, Trip, Lamp, Trainer, Loot, Options, Statistics, Summary }
+=======
+public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, Prices, Routes, Bounties, Map, Workout, Times, Trip, Lamp, Trainer, Loot, Options, Next }
+>>>>>>> 4b31a931145f1d61a4f0f9f63ed106ed587016bb
 
 /// <summary>
 /// The whole interface over the ride, built and working as Old School RuneScape's today, in its "Resizable, modern" shape: one row of tabs at the bottom right with
@@ -82,7 +86,7 @@ sealed partial class OldScreen
         };
         (D, _glass) = _sizes[Lines] = _make(Lines); (C, _lines) = (D.C, Lines);
         foreach (var s in play.Roads.Spots) _stand[s] = land.Beside(s).At + Vector3.UnitY * land.Tall(s);
-        play.Page = Press; play.Opens = k => { if (k == "trip") { Pane = Pane.Trip; D.Forget(); return; } Pane = k == "bank" ? Pane.Bank : Pane.Shop; (Tab, _scroll) = (Tab.Inventory, 0); };
+        play.Page = Press; play.Opens = k => { if (k == "next") { Next(); return; } _walksFirst = true; if (k == "trip") { Pane = Pane.Trip; D.Forget(); return; } Pane = k == "bank" ? Pane.Bank : Pane.Shop; (Tab, _scroll) = (Tab.Inventory, 0); };
         Roads2();
         play.Put("Welcome to RS Rider.");
     }
@@ -99,8 +103,12 @@ sealed partial class OldScreen
             case Bike.Press.Down or Bike.Press.UTurn: D.Step(0, 1); break;
             case Bike.Press.Ok: D.Take(); break;
             case Bike.Press.Map when Pane == Pane.Options: _all = (_all + 1) % s_all.Length; D.Forget(); break;
+<<<<<<< HEAD
             case Bike.Press.Map when Pane == Pane.Statistics: (_stat, _ride, _brought, _listAt) = ((_stat + 1) % s_pages.Length, null, false, 0); _known.Clear(); _stands = true; break;
             case Bike.Press.Map when OverFirst || Pane == Pane.Summary: break;
+=======
+            case Bike.Press.Map when OverFirst: break; case Bike.Press.Map when Pane == Pane.Next: Shut(); break;
+>>>>>>> 4b31a931145f1d61a4f0f9f63ed106ed587016bb
             case Bike.Press.Map: Pane = Pane.None; Open(s_row[(Array.IndexOf(s_row, Tab) + 1) % s_row.Length]); break;
             case Bike.Press.Back: if (Pane == Pane.None) return false; Shut(); break;
             default: return false;
@@ -110,7 +118,7 @@ sealed partial class OldScreen
     /// <summary>One window straight away, for a picture of it.</summary>
     public void Show(Pane pane, string? which)
     {
-        _scroll = 0; if (pane == Pane.Routes) P.Menu.Open(); if (pane == Pane.Guide && which != null) _skill = Enum.Parse<Skill>(which, true); if (pane == Pane.Journal) _quest = which ?? G.Journal.Running.Select(r => r.Item1.Id).FirstOrDefault(""); if (pane == Pane.Diary) _chapter = which ?? G.Diaries!.All[0].Id; if (pane == Pane.Shop && which != null) _shopTab = int.Parse(which); if (pane == Pane.Workout) _workout = 6; if (pane == Pane.Loot && which != null) _foe = which; if (pane == Pane.Options) _all = int.Parse(which ?? "0"); if (pane == Pane.Lamp) _lamp = Math.Max(0, Array.FindIndex(H.Lamps, n => n > 0));
+        _scroll = 0; if (pane == Pane.Next) { if (Pane != pane) Next(); return; } if (pane == Pane.Routes) P.Menu.Open(); if (pane == Pane.Guide && which != null) _skill = Enum.Parse<Skill>(which, true); if (pane == Pane.Journal) _quest = which ?? G.Journal.Running.Select(r => r.Item1.Id).FirstOrDefault(""); if (pane == Pane.Diary) _chapter = which ?? G.Diaries!.All[0].Id; if (pane == Pane.Shop && which != null) _shopTab = int.Parse(which); if (pane == Pane.Workout) _workout = 6; if (pane == Pane.Loot && which != null) _foe = which; if (pane == Pane.Options) _all = int.Parse(which ?? "0"); if (pane == Pane.Lamp) _lamp = Math.Max(0, Array.FindIndex(H.Lamps, n => n > 0));
         (Pane, _posed) = (pane, true);
     }
     bool _posed;
@@ -139,9 +147,15 @@ sealed partial class OldScreen
     {
         if (P.Menu.Shown) Pane = Pane.Routes; else if (Pane == Pane.Routes) Pane = Pane.None;
         if (Pane is Pane.Bank or Pane.Shop && P.Here?.Kind is not ("bank" or "exchange") && P.Speed > 1 && !_posed) Pane = Pane.None;
+<<<<<<< HEAD
         P.Reading = Pane is Pane.Statistics or Pane.Summary;
         D.Walks = P.Reading ? _walksFirst : (P.Sheet || P.Menu.Shown) && G.Doing is Doing.Riding or Doing.Working && !P.Menu.Shown;
         if (P.Sheet && !P.JustRiding || Pane is Pane.Bank or Pane.Shop) { if (_away) Open(Tab); }
+=======
+        D.Walks = (P.Sheet || P.Menu.Shown) && (Pane == Pane.None || _walksFirst) && G.Doing is Doing.Riding or Doing.Working && !P.Menu.Shown;
+        if (Pane == Pane.Next && !P.Sheet) Shut();
+        if (P.Sheet && !P.JustRiding && Pane != Pane.Next || Pane is Pane.Bank or Pane.Shop) { if (_away) Open(Tab); }
+>>>>>>> 4b31a931145f1d61a4f0f9f63ed106ed587016bb
         D.Begin(_hand, _clock);
         D.Aside = true;
         bool rides = Rides1(); if (!rides) { World(); Over(); Round(); Chat(); }
