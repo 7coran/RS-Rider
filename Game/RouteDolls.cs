@@ -163,7 +163,7 @@ sealed class Hours(Renderer renderer, Sapien.Engine.Way way, Roads roads)
     public bool Rains; float _wet; public float Wetness => _wet;
     /// <summary>What drops in the air shine with.</summary>
     public Vector3 Gleam => _now.Sky * 2;
-    static Mood Rainy(Mood m) => m with { Wet = 1, Clouds = MathF.Max(m.Clouds, 0.97f), SunPower = m.SunPower * 0.30f, SkyTint = m.SkyTint * new Vector3(0.95f, 0.82f, 0.64f), Saturation = m.Saturation * 0.97f, Exposure = m.Exposure * 0.86f, FogThick = m.FogThick + 0.0012f, FogColour = new(0.86f, 0.92f, 1) };
+    static Mood Rainy(Mood m) => m with { Wet = 1, Clouds = MathF.Max(m.Clouds, 0.97f), SunPower = m.SunPower * 0.30f, SkyTint = m.SkyTint * new Vector3(0.95f, 0.82f, 0.64f), Saturation = m.Saturation * 0.97f, Exposure = m.Exposure * 0.84f, Contrast = m.Contrast * 1.08f, FogThick = m.FogThick + 0.0008f, FogColour = new(0.86f, 0.92f, 1) };
     float _wild = -1, _wetWas = -1; Mood? _wildOf, _seen;
     static Mood Grim(Mood m) => m with { SkyTint = m.SkyTint * new Vector3(0.80f, 0.66f, 0.58f), SunPower = m.SunPower * 0.72f, Clouds = MathF.Max(m.Clouds, 0.72f), Saturation = m.Saturation * 0.92f, FogThick = m.FogThick + 0.0022f, FogColour = new(0.92f, 0.84f, 0.80f) };
     const float Wander = 8; Mood? _from, _to; float _since = Wander;

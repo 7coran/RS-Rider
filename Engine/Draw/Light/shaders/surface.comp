@@ -264,8 +264,8 @@ void main()
         float low = Grain(world * vec3(0.35, 0.35, 0.35)) * 0.6 + Grain(world * vec3(1.3)) * 0.28 + Grain(world * 5.0) * 0.12;
         float pool = soak * (o.body != NONE ? 0 : smoothstep(0.94, 0.99, face.y)) * smoothstep(0.62 - 0.14 * g.wet, 0.66 - 0.14 * g.wet, low);
         float drinks = clamp((rough - 0.25) / 0.5, 0, 1) * (1 - metal);
-        albedo *= mix(1, mix(1, 0.5, drinks), soak); rough = mix(rough, max(0.22, rough * 0.55), soak * (0.5 + 0.5 * up));
-        rough = mix(rough, 0.05, pool); normal = normalize(mix(normal, vec3(0, 1, 0), pool)); albedo *= 1 - 0.15 * pool; metal *= 1 - pool;
+        albedo *= mix(1, mix(1, 0.5, drinks), soak); rough = mix(rough, max(0.18, rough * 0.42), soak * (0.4 + 0.6 * up));
+        rough = mix(rough, 0.05, pool); normal = normalize(mix(normal, vec3(0, 1, 0), pool)); albedo *= 1 + 0.12 * pool; metal *= 1 - pool;
     }
     // facing that changes within a pixel would sparkle: count it as roughness (Kaplanyan and others, 2016)
     if (dot(normal, place) > 0 && dot(face, normal) < 0) normal = normalize(normal - 2 * dot(normal, face) * face);

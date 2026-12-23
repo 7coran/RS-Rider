@@ -72,7 +72,7 @@ sealed class Town : Ground, IDisposable
     // ---- beyond the edges
 
     /// <summary>
-    /// The level ends as if cut off, so beyond each edge it stands again, turned over as in a mirror: ground, water and trees meet without a gap, and it takes no memory of its own. The further out, the coarser.
+    /// The level ends as if cut off, so beyond each edge it stands again, turned over as in a mirror: ground, water and trees meet without a gap, and it takes no memory of its own. The further out, the coarser, but for the ground, whose squares would no longer meet.
     /// The first turn lies as flat as the level; the next two lean outwards, a rising valley side that hides where it all ends. x: how wide a turn is; y, z, w: how steep the three are.
     /// </summary>
     public Vector4 Beyond => new(_side, 0, 0.12f, 0.35f);
@@ -101,7 +101,7 @@ sealed class Town : Ground, IDisposable
             var x = Turn(i, nx, _x0, _side, beyond); var z = Turn(k, nz, _z0, _side, beyond); bool there = _squares.Contains((x.Of, z.Of));
             if (at != (there ? x.Of : x.Of - 1, z.Of) || there && i == x.Of && k == z.Of || kind == "water" && (x.Rise != 0 || z.Rise != 0)) continue;
             Pose by = new(new(x.Hand, x.Rise, 0), Vector3.UnitY, new(0, z.Rise, z.Hand), new(x.Move, x.Up + z.Up, z.Move));
-            yield return (there ? by : by.Then(new(-Vector3.UnitX, Vector3.UnitY, Vector3.UnitZ, new(2 * (_x0 + x.Of * _side), 0, 0))), Math.Max(Out(i, nx), Out(k, nz)) switch { 0 => 1, 1 => 1.5f, 2 => 3, _ => 5 });
+            yield return (there ? by : by.Then(new(-Vector3.UnitX, Vector3.UnitY, Vector3.UnitZ, new(2 * (_x0 + x.Of * _side), 0, 0))), Math.Max(Out(i, nx), Out(k, nz)) switch { 0 => 1, _ when kind == "ground" => 0.2f, 1 => 1.5f, 2 => 3, _ => 5 });
         }
     }
 
