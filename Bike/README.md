@@ -42,6 +42,7 @@ await bike.DisposeAsync();
 | `Guard.cs` | **The safety rules.** Nothing reaches a trainer without passing here |
 | `Device.cs` | One device: connecting, finding out what it can do, reconnecting, telling it things, calibration |
 | `Tongues/` | What only one maker's devices speak, a file each; `Tongue.cs` is where they plug in and has the list |
+| `Tongues/` | Languages of a single maker, one file each: fans, steering, climb units |
 | `Signals/` | The bytes: sensors, trainers, controllers, and `Tape`, which writes them all down |
 | `Network/`, `Ant/`, `Windows/` | Trainers on the network; ANT+ sticks; Bluetooth |
 | `RideModel.cs`, `Feats.cs`, `Gears.cs` | Speed from power; what legs do, for skills and fights; gears for a bike with one cog |
@@ -88,5 +89,15 @@ The pairing screen offers older trainers by itself only when their name has one 
 ANT+ needs a USB stick and the driver Windows fetches for it; it is tested on a make-believe stick only. Bluetooth devices are offered first.
 `Radios.All(FOLDER)` keeps what the devices said and were told in this ride and the one before (`bike.txt`, `bike before.txt`); the game keeps them in `%LOCALAPPDATA%\RS Rider\Bike`. `Rider look` says what Bluetooth sees; `Rider film-bike OUT` films the first ride with a trainer.
 Not in yet: the Elite Sterzo steering plate (needs a table of 65,536 answers); fans.
+Not in yet: the encrypted messages of the first Zwift Play controllers.
+
+## Fans, climb units, steering
+
+| | |
+|---|---|
+| Wahoo KICKR HEADWIND, Elite Aria | `BikeSettings.Fan` and `FanMost`. Blows only while there is speed or work. A press on the fan itself takes it from the game until it is connected anew. Says only its name when it is looked for, hence `AllTongues.Names` |
+| Wahoo KICKR CLIMB | Needs nothing from us and is not paired here: it is paired with the KICKR (middle button for two seconds) and follows the slope the KICKR is told, in either language. Its lock must be open. No slope is sent while the trainer holds a power, so it does not follow the road then |
+| Elite Sterzo Smart, Rizer | Right is positive, straight on within 2 degrees, all the way at 30. The plate's question is answered by a sum, `Sterzo.Answer`, not by a table |
+| Elite Rizer's lift | Tilts by the slope the pedals feel, -10 to 20%, flat whenever they are light. Known from a single source, so the first to be doubted |
 
 **Nothing here has met a real trainer yet.** Messages were written from the standard and from what others found out about Wahoo's and Zwift's devices; no code was taken from anybody.

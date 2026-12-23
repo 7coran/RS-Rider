@@ -32,6 +32,7 @@ public sealed class BlueRadio : IRadio
                     if (callers.Hear(a.BluetoothAddress, [(byte)m.CompanyId, (byte)(m.CompanyId >> 8), .. m.Data.ToArray()], a.Advertisement.LocalName ?? "", a.RawSignalStrengthInDBm) is { } caller) { if (scanning && found.Count < 500) found.Enqueue(caller); return; }
                 if (!scanning) return; // looking goes on for the sake of a bike that only calls out
                 var services = a.Advertisement.ServiceUuids; var ours = false;
+                var services = a.Advertisement.ServiceUuids; var ours = Tongues.AllTongues.Named(a.Advertisement.LocalName);
                 foreach (var s in services) if (Array.IndexOf(Ids.Wanted, s) >= 0) ours = true;
                 // a treadmill or rower says what it is in its service data (kind 0x16), after the short name of the fitness machine
                 if (ours && !services.Contains(Ids.CyclingPower)) foreach (var d in a.Advertisement.GetSectionsByType(0x16)) if (d.Data.ToArray() is [0x26, 0x18, .. var call] && !Machine.MayBeBike(call)) return;

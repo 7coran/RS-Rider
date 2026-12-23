@@ -63,6 +63,14 @@ public static class AllTongues
     /// <summary>Services that are no sign of anything in a scan: a ready-made serial line in all sorts of gadgets, and one that loudspeakers have too. Those devices are found by name.</summary>
     public static readonly Guid[] Common = [Bc2.Service, ThinkRider.Service];
     public static bool Knows(string name) => Names.Any(n => name.StartsWith(n, StringComparison.OrdinalIgnoreCase));
+        (Headwind.Service, () => new Headwind()),
+        (Elite.Service, () => new Aria()),
+        (Elite.Service, () => new Sterzo()),
+        (Elite.Service, () => new Rizer()),
+    ];
+    /// <summary>What the names of devices begin with that don't tell their services when they are looked for.</summary>
+    public static readonly string[] Names = ["HEADWIND", "ARIA", "STERZO", "RIZER"];
+    public static bool Named(string? name) => name != null && Names.Any(n => name.StartsWith(n, StringComparison.OrdinalIgnoreCase));
     /// <summary>Makes a set for one connection.</summary>
     public static IEnumerable<Tongue> For(ILink link) => List.Select(t => t.Make()).Where(t => link.Has(t.Sign));
 }
