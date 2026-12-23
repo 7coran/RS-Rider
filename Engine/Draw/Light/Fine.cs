@@ -127,6 +127,8 @@ sealed unsafe class Fine
     readonly double[] _sum = new double[Steps.Length], _last = new double[Steps.Length]; int _summed; SlowFrames? _slow;       // only a measured run asks for the slow ones
     /// <summary>Taken as the mean over everything drawn since the last call, not only over the last frames.</summary>
     public void Restart() { Array.Clear(_sum); _summed = 0; (_slow ??= new(Steps.Length)).Clear(); }
+    /// <summary>The same for the newest frame the card has told of, in milliseconds.</summary>
+    public double[] Newest => _last;
     double Mean(int step) => _sum[step] / Math.Max(_summed, 1);
     /// <summary>For the tables of a measured run: the steps' names, and what each took on average, in millionths of a second.</summary>
     public static string Columns => string.Join(",", Steps.Select(s => "fine_" + s.Replace(' ', '_') + "_us")) + "," + SlowFrames.Columns(Steps.Select(s => "fine " + s));

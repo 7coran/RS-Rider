@@ -69,7 +69,8 @@ static class Views
         return 0;
     }
 
-    /// <summary>`-seconds N` (60) for the whole way, `-light plain,fine`, `-rounds N` (2), `-size 1920x1080`, `-drawn 1` every pixel on a fine screen, `-rest N` seconds for the card to cool between rides, `-race ID` a race instead of the way through the level.</summary>
+    /// <summary>`-seconds N` (60) for the whole way, `-light plain,fine`, `-rounds N` (2), `-size 1920x1080`, `-drawn 1` every pixel on a fine screen, `-rest N` seconds for the card to cool between rides, `-race ID` a race instead of the way through the level.
+    /// Beside the csv stands NAME.frames.csv with every single frame, to see what the slow ones have in common.</summary>
     public static int Pace(string[] args)
     {
         string file = args[1]; string[] lights = (Start.Option(args, "-light") ?? "fine").Split(','); double seconds = double.Parse(Start.Option(args, "-seconds") ?? "60"); int rest = int.Parse(Start.Option(args, "-rest") ?? "0");
@@ -87,6 +88,7 @@ static class Views
         {
             if (rest > 0) Thread.Sleep(rest * 1000);
             Light(view, light); var frames = new List<double>(200000); var at = new List<(double Took, string Where)>(200000); var steps = new double[Renderer.Steps.Length]; double cpu = 0, card = 0, sent = 0; int timed = 0;
+            var each = new List<string>(200000); long came = 0; int turned = 0;
             if (race == null) Go(0); view.Cut(); view.Frame(0.016f, null); view.Load(); GC.Collect(); long begin = Stopwatch.GetTimestamp(), before = begin; const double Warm = 2;
             while (true)
             {
@@ -96,7 +98,10 @@ static class Views
                 var time = view.Frame((float)Math.Clamp(took, 1e-4, 0.1), null); if (now < 0) continue;
                 if (frames.Count == 0) view.Restart(); frames.Add(took); at.Add((took, where));
                 if (time is { } k) { cpu += k.Cpu; card += k.Gpu; sent += k.Counts.Triangles; for (int i = 0; i < steps.Length; i++) steps[i] += k.Steps[i]; timed++; }
+                // the card's times are those of a frame or two earlier, the finer light's of four
+                var (nowCame, nowTurned) = view.Pictures; each.Add(string.Create(CultureInfo.InvariantCulture, $"{light},{round},{frames.Count},{where},{took * 1e6:0},{time?.Cpu * 1000 ?? 0:0},{time?.Gpu * 1000 ?? 0:0},{time?.Counts.Triangles ?? 0},{(nowCame - came) >> 10},{nowTurned - turned},{GC.CollectionCount(0)},{string.Join(",", steps.Select((_, i) => ((time?.Steps[i] ?? 0) * 1000).ToString("0")))},{string.Join(",", view.Steps.Select(s => (s * 1000).ToString("0")))}")); (came, turned) = (nowCame, nowTurned);
             }
+            string all = Path.ChangeExtension(file, ".frames.csv"); if (!File.Exists(all)) File.WriteAllText(all, "light,round,frame,where,took_us,cpu_us,gpu_us,triangles,pictures_kb,pictures_turned,gc," + string.Join(",", Renderer.Steps.Concat(Fine.Steps.Select(s => "fine " + s)).Select(s => s.Replace(' ', '_') + "_us")) + "\n"); File.AppendAllLines(all, each);
             view.Finish(); frames.Sort(); double fps = frames.Count / frames.Sum(), low = Slowest(frames); timed = Math.Max(timed, 1);
             File.AppendAllText(file, string.Create(CultureInfo.InvariantCulture, $"{light},{round},{fps:0},{low:0},{1 / frames[^1]:0},{cpu / timed * 1000:0},{card / timed * 1000:0},{sent / timed:0},{string.Join(",", steps.Select(s => (s / timed * 1000).ToString("0")))},{view.Means}\n"));
             Console.WriteLine($"{light}: {fps:0} FPS, slowest 1% {low:0}, slowest frame {1 / frames[^1]:0}; the slow ones: {string.Join(", ", at.OrderByDescending(a => a.Took).Take(Math.Max(1, at.Count / 100)).GroupBy(a => a.Where).OrderByDescending(g => g.Count()).Take(4).Select(g => $"{g.Key} {g.Count()}"))}");

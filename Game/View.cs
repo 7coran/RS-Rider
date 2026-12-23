@@ -58,6 +58,8 @@ sealed class View
     public Hour? At; public uint? Try; public string? Mood; public bool Bare;
     /// <summary>What the last frame drew, in words; and what each step of the finer light took on average since <see cref="Restart"/>.</summary>
     public string Work => $"{_renderer.Finish().Counts.Triangles} triangles, {_scene.Stream?.State}"; public string Means => Fine.Means(_way.Fine ? _renderer.Fine : null); public void Restart() => _renderer.Fine?.Restart();
+    /// <summary>What the finer light's steps took in the newest frame the card has told of, in milliseconds; and how many bytes of pictures have come so far, and how many were changed for another size.</summary>
+    public double[] Steps => _renderer.Fine?.Newest ?? []; public (long Came, int Turned) Pictures => (_renderer.Pictures?.Read ?? 0, _renderer.Pictures?.Switched ?? 0);
     /// <summary>The next frame starts from nothing, with everything where it is.</summary>
     public void Fresh() { _cut = true; _renderer.Cut(); }
 

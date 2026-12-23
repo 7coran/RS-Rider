@@ -9,13 +9,16 @@ namespace Sapien.Engine;
 /// The pictures of baked models at the size the screen needs. Every picture is there up to 64 pixels from the start and stays. The shader that colours the
 /// screen notes for each material how fine a picture it could use (<see cref="Note"/>); a thread reads the finer sizes, the card's copy queue brings them over,
 /// and the frame points the materials at the new picture once it has arrived. What was not looked at for longest makes room; when even what is looked at
-/// does not fit, all of it is taken one size coarser.
+/// does not fit, all of it is taken one size coarser. A level whose pictures all fit gets them ahead of need, before anybody rides up to them, and what
+/// comes while frames are drawn comes in pieces, one a frame: a large picture in one go holds up the frame beside it.
 /// </summary>
 sealed unsafe class PictureStream : IDisposable
 {
     const uint Page = 64 << 10, Block = 64 << 20;
     /// <summary>Frames after which a picture that is not looked at may go, and after which it may get coarser.</summary>
     const ulong Forget = 120, Settle = 60;
+    /// <summary>Bytes that may cross to the card beside one frame, and the largest a picture may be to come ahead of need: finer sizes wait until somebody is close.</summary>
+    const long Piece = 1 << 20, Ahead = 4 << 20;
 
     /// <summary>One picture on the card, with its sizes from some size down.</summary>
     sealed class Copy { public Image Image; public ImageView View; public int Pool = -1; public uint At, Pages, Slot; public int Top; }
@@ -30,6 +33,7 @@ sealed unsafe class PictureStream : IDisposable
         public int Next; public readonly uint[] Votes = new uint[8]; public bool Busy;
         public long Bytes(int top) { long n = 0; for (int l = top; l < Note.Levels; l++) n += Size(Note, l); return n; }
         /// <summary>The finest size worth having.</summary>
+        public int Early { get { int top = 0; while (top < Note.TailFrom && Bytes(top) > Ahead) top++; return top; } }
         public int Best(int coarser) => Want == 0 ? Note.TailFrom : Math.Clamp(Note.Levels - 1 - Want + coarser, 0, Note.TailFrom);
     }
 
@@ -50,7 +54,8 @@ sealed unsafe class PictureStream : IDisposable
     public readonly Memory Seen;
     public int Materials { get; }
     /// <summary>While somebody waits for the picture to be finished, every pixel says what it needs, not one in sixteen.</summary>
-    public bool Hurry;
+    public bool Hurry { get => Volatile.Read(ref _hurry); set => Volatile.Write(ref _hurry, value); }
+    bool _hurry;
     public int Switched { get; private set; }
     public int Coarser { get; private set; }
     public long Read { get; private set; }
@@ -185,8 +190,9 @@ sealed unsafe class PictureStream : IDisposable
             {
                 while (_gone.TryPeek(out var g) && g.frame < Volatile.Read(ref _done)) { _gone.TryDequeue(out g); Drop(g.old); _under--; }
                 if (Round()) { Volatile.Write(ref _idle, 0); continue; }
+                bool more = Early();        // nobody waits for these
                 if (Volatile.Read(ref _frame) >= _from) Volatile.Write(ref _idle, _idle + 1);
-                _look.WaitOne(20);
+                if (!more) _look.WaitOne(20);
             }
         }
         catch (Exception e) { _failed = e; Log.Fail("Loading pictures: " + e); }
@@ -224,6 +230,20 @@ sealed unsafe class PictureStream : IDisposable
         }
         return _held > _budget * 9 / 10 && Clear(now, coarser);
     }
+
+    /// <summary>With nothing else to do: a picture nobody has asked for yet. False when all are there, or when they would take more than half the room.</summary>
+    bool Early()
+    {
+        if (_early >= _all.Length) return false;
+        var e = _all[_early]; int top = e.Early;
+        if (Volatile.Read(ref e.Busy)) return false;
+        if (e.Now.Top <= top) { _early++; return true; }
+        if (_slots.Count < 64 || _held + Round64(e.Bytes(top)) > _budget / 2) { _early = _all.Length; return false; }
+        if (Bring(e, top) is not { } made) return false;
+        _slots.TryDequeue(out made.Slot); Hand(e, made); _early++;
+        return true;
+    }
+    int _early;
 
     static long Round64(long n) => (n + Page - 1) / Page * Page;
 
@@ -283,26 +303,45 @@ sealed unsafe class PictureStream : IDisposable
             pack.Read("tail", new Span<byte>((byte*)_staging.Mapped + at, tail)); at += (ulong)tail;
         }
         Read += (long)at;
-        var begin = new CommandBufferBeginInfo { SType = StructureType.CommandBufferBeginInfo, Flags = CommandBufferUsageFlags.OneTimeSubmitBit };
-        Gpu.Check(_vk.BeginCommandBuffer(_commands, &begin));
-        var ready = new ImageMemoryBarrier2
+        var parts = new List<BufferImageCopy>(); long filled = 0;
+        void Send(bool first)
         {
-            SType = StructureType.ImageMemoryBarrier2, SrcStageMask = PipelineStageFlags2.None, DstStageMask = PipelineStageFlags2.AllCommandsBit, DstAccessMask = AccessFlags2.TransferWriteBit,
-            OldLayout = ImageLayout.Undefined, NewLayout = ImageLayout.General, Image = image, SubresourceRange = new(ImageAspectFlags.ColorBit, 0, levels, 0, 1),
-        };
-        var turn = new DependencyInfo { SType = StructureType.DependencyInfo, ImageMemoryBarrierCount = 1, PImageMemoryBarriers = &ready };
-        _vk.CmdPipelineBarrier2(_commands, &turn);
-        at = 0;
+            var begin = new CommandBufferBeginInfo { SType = StructureType.CommandBufferBeginInfo, Flags = CommandBufferUsageFlags.OneTimeSubmitBit };
+            Gpu.Check(_vk.BeginCommandBuffer(_commands, &begin));
+            if (first)
+            {
+                var ready = new ImageMemoryBarrier2
+                {
+                    SType = StructureType.ImageMemoryBarrier2, SrcStageMask = PipelineStageFlags2.None, DstStageMask = PipelineStageFlags2.AllCommandsBit, DstAccessMask = AccessFlags2.TransferWriteBit,
+                    OldLayout = ImageLayout.Undefined, NewLayout = ImageLayout.General, Image = image, SubresourceRange = new(ImageAspectFlags.ColorBit, 0, levels, 0, 1),
+                };
+                var turn = new DependencyInfo { SType = StructureType.DependencyInfo, ImageMemoryBarrierCount = 1, PImageMemoryBarriers = &ready };
+                _vk.CmdPipelineBarrier2(_commands, &turn);
+            }
+            fixed (BufferImageCopy* all = CollectionsMarshal.AsSpan(parts)) _vk.CmdCopyBufferToImage(_commands, _staging.Buffer, image, ImageLayout.General, (uint)parts.Count, all);
+            Gpu.Check(_vk.EndCommandBuffer(_commands));
+            var clock = _clock; ulong time = ++_time; var commands = _commands;
+            var value = new TimelineSemaphoreSubmitInfo { SType = StructureType.TimelineSemaphoreSubmitInfo, SignalSemaphoreValueCount = 1, PSignalSemaphoreValues = &time };
+            _g.SubmitCopy(new SubmitInfo { SType = StructureType.SubmitInfo, PNext = &value, CommandBufferCount = 1, PCommandBuffers = &commands, SignalSemaphoreCount = 1, PSignalSemaphores = &clock });
+            parts.Clear(); filled = 0;
+        }
+        bool sent = false; at = 0;
+        // whole rows of blocks, small enough to go beside a frame
         for (int l = top; l < n.Levels; l++)
         {
-            var copy = new BufferImageCopy { BufferOffset = at, ImageSubresource = new(ImageAspectFlags.ColorBit, (uint)(l - top), 0, 1), ImageExtent = new((uint)Math.Max(n.Width >> l, 1), (uint)Math.Max(n.Height >> l, 1), 1) };
-            _vk.CmdCopyBufferToImage(_commands, _staging.Buffer, image, ImageLayout.General, 1, &copy);
+            uint wide = (uint)Math.Max(n.Width >> l, 1), high = (uint)Math.Max(n.Height >> l, 1), rows = (high + 3) / 4; long row = (wide + 3) / 4 * 16;
+            for (uint from = 0; from < rows;)
+            {
+                uint some = (uint)Math.Clamp((Piece - filled) / row, 1, rows - from);
+                parts.Add(new() { BufferOffset = at + (ulong)(from * row), ImageSubresource = new(ImageAspectFlags.ColorBit, (uint)(l - top), 0, 1), ImageOffset = new(0, (int)from * 4, 0), ImageExtent = new(wide, Math.Min(some * 4, high - from * 4), 1) });
+                from += some; filled += some * row;
+                if (filled < Piece || l == n.Levels - 1 && from == rows) continue;
+                Send(!sent); sent = true; Await(_time); NextFrame();
+            }
             at += (ulong)Size(n, l);
         }
-        Gpu.Check(_vk.EndCommandBuffer(_commands));
-        var clock = _clock; ulong time = ++_time; var commands = _commands;
-        var value = new TimelineSemaphoreSubmitInfo { SType = StructureType.TimelineSemaphoreSubmitInfo, SignalSemaphoreValueCount = 1, PSignalSemaphoreValues = &time };
-        _g.SubmitCopy(new SubmitInfo { SType = StructureType.SubmitInfo, PNext = &value, CommandBufferCount = 1, PCommandBuffers = &commands, SignalSemaphoreCount = 1, PSignalSemaphores = &clock });
+        Send(!sent);
+        NextFrame();
         return made;
     }
 
@@ -337,6 +376,14 @@ sealed unsafe class PictureStream : IDisposable
         _blocks[p.Pool].room.Give(p.At, p.Pages);
         Interlocked.Add(ref _held, -(long)p.Pages * Page);
         _slots.Enqueue(p.Slot);
+    }
+
+    /// <summary>Lets a frame go by after each piece, unless somebody waits behind a loading screen or no frames are drawn.</summary>
+    void NextFrame()
+    {
+        if (_thread == null || Hurry) return;
+        ulong now = Volatile.Read(ref _frame);
+        for (long since = System.Diagnostics.Stopwatch.GetTimestamp(); !_stop && !Hurry && Volatile.Read(ref _frame) == now && System.Diagnostics.Stopwatch.GetElapsedTime(since).TotalMilliseconds < 50;) _look.WaitOne(5);
     }
 
     void Await(ulong time)
