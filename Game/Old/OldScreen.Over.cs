@@ -126,7 +126,7 @@ sealed partial class OldScreen
         // what is called out in a fight, and other big words
         int wy = Math.Max(112, top + 6);
         if (f != null && P.Time - P.HitAt < 0.9) D.Middle(D.Large, "Dodged!", mid - 150, wy, 300, Tint.Green); else if (f != null && P.Time - P.StruckAt < 0.9) D.Middle(D.Large, "Ouch!", mid - 150, wy, 300, 0xFF3020);
-        else if (G.Doing == Doing.Down) { D.Middle(D.Large, "Oh dear, you are dead tired!", mid - 200, wy, 400, 0xFF3020); D.Middle(D.Bold, $"Easy legs for {(int)G.Down + 1} seconds", mid - 200, wy + 28, 400, Tint.Yellow); }
+        else if (G.Doing == Doing.Down) { D.Middle(D.Large, "Oh dear, you are dead tired!", mid - 200, wy, 400, 0xFF3020); D.Middle(D.Bold, $"You were beaten. Go easy for {(int)G.Down + 1} seconds, then you get up", mid - 200, wy + 28, 400, Tint.Yellow); }
         else if (P.Time < P.BigUntil && P.Big != "") D.Middle(D.Large, P.Big, mid - 250, wy, 500, Tint.Orange); else if (P.Time < P.Routes.WordUntil && !P.Menu.Shown) D.Middle(D.Large, P.Routes.Word, mid - 250, wy, 500, Tint.Yellow);
 
         // the one thing Enter does now
@@ -152,6 +152,8 @@ sealed partial class OldScreen
         if (p.Goal is { } goal && G.Doing == Doing.Riding && p.Routes.Now == RouteRide.Stage.None && D.Over(4, y, w, h)) { D.Cover(4, y, w, h); C.Edge(4, y, w, h, Tint.Yellow); D.Place(4, y, w, h, new Option("Go", Called(goal), () => p.Do(goal), Tint.Object)); D.Tip("Ride there and do it"); }
         int ly = y + 5; foreach (string l in head) { D.Text(D.Bold, l, 11, ly, Tint.Orange); ly += 14; } foreach (string l in body) { D.Text(D.Plain, l, 11, ly, Tint.White); ly += 14; } if (far != "") { D.Text(D.Plain, far, 11, ly + 1, p.Riding.GoalBehind ? 0xFF6040 : Tint.Green); ly += 16; }
         if (riddle.Count > 0) { D.Text(D.Bold, "Clue scroll", 11, ly + 4, Tint.Orange); ly += 19; foreach (string l in riddle) { D.Text(D.Plain, l, 11, ly, 0xE8DCB8); ly += 13; } }
+        // and always, under it, what else there is
+        if (G.Doing != Doing.Riding || p.Routes.Now != RouteRide.Stage.None) return; bool on = D.Over(4, y + h + 3, w, 20); D.Cover(4, y + h + 3, w, 20); Box(4, y + h + 3, w, 20); if (on) C.Edge(4, y + h + 3, w, 20, Tint.Yellow); D.Text(D.Plain, "What next?", 11, y + h + 7, on ? Tint.White : Tint.Orange); D.Right(D.Plain, p.ByKeys ? "N" : "Back button", w - 3, y + h + 7, 0xB8B0A0); D.Place(4, y + h + 3, w, 20, new Option("Open", "What next?", Next));
     }
 
     int FoeBar(int mid, string name, float part, string numbers, string under)

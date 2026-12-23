@@ -70,7 +70,7 @@ sealed partial class OldScreen
 
     void LegsPage(Begin b)
     {
-        var (x, y) = Wide(); const int w = AllW; var (lx, ly) = Sheet(b, x, y, w, AllH, "How strong are you?", "Next"); var g = Grade.Of(_wants.Level);
+        var (x, y) = Wide(); const int w = AllW; var (lx, ly) = Sheet(b, x, y, w, AllH, "How hard should it be?", "Next"); var g = Grade.Of(_wants.Level);
         D.Text(D.Bold, "You weigh", lx + 170, ly + 10, Tint.Orange, true, 2); Large(lx + 350, ly, 60, "-", () => b.Press(Bike.Press.Down)); D.Middle(D.Bold, $"{b.Kilograms:0} kg", lx + 414, ly + 10, 130, Tint.White, true, 2); Large(lx + 548, ly, 60, "+", () => b.Press(Bike.Press.Up));
         Words("It decides how hills feel. Nobody else sees it.", x, ly + 54, w, 0xD8D0B0); ly += 100;
         for (int i = 0; i < 4; i++) { var o = Grade.All[i]; int bx = lx + i * 211; bool on = _wants.Level == o.Is; Knob(bx, ly, 206, 50, on); D.Middle(D.Bold, o.Name, bx, ly + 11, 206, on ? Tint.White : Tint.Orange, true, 2); D.Place(bx, ly, 206, 50, new Option("Choose", o.Name, () => { _wants.Level = o.Is; Changed?.Invoke(); })); }
@@ -81,9 +81,9 @@ sealed partial class OldScreen
     void PlaysPage(Begin b)
     {
         var (x, y) = Wide(); const int w = AllW; bool wait = b.Waiting || !b.Ready; var (lx, ly) = Sheet(b, x, y, w, AllH, $"That's all, {H.Name}", wait ? "One moment" + Dots : "Ride", !wait);
-        string go = b.At switch { Mode.Bike => "Pedal and you move. Push harder and you mine, chop and hit harder.", Mode.Foot => "Jog or walk and you move. Faster steps mine, chop and hit harder.", _ => "Hold W to move, Space to sprint. Mining and fighting go by themselves." };
+        string go = b.At switch { Mode.Bike => "Pedal and you move. Push harder and you mine, chop and hit harder.", Mode.Foot => "Jog or walk and you move. Faster steps mine, chop and hit harder.", _ => "Hold W to move, Space to sprint. Work and fights go by themselves, but dodge the big blows." };
         string turn = b.At == Mode.Keys ? "A and D choose a road. Click anything on the map or in a list and you are led there." : "The way is found for you. Click a place, or press R for routes, and just ride.";
-        (string Name, string Says)[] all = [("Go", go), ("Follow", turn), ("Do", "Signs tell what a place is for. Enter does it, Backspace leaves it."), ("Help", "F1 to F12 open everything. The wrench has the options, Esc brings you out.")];
+        (string Name, string Says)[] all = [("Go", go), ("Follow", turn), ("Do", "Signs tell what a place is for. Enter does it, Backspace leaves it."), ("Help", "N, or Back while you ride, shows what to do next. The wrench has the options, Esc brings you out.")];
         for (int i = 0; i < all.Length; i++) { int py = ly + i * 86; D.Sunk(lx, py, w - 40, 80); D.Text(D.Large, all[i].Name, lx + 16, py + 22, Tint.Orange); var lines = D.Plain.Break(all[i].Says, (w - 190) / 2); for (int l = 0; l < lines.Count; l++) D.Text(D.Plain, lines[l], lx + 130, py + (lines.Count > 1 ? 8 : 23) + l * 32, Tint.White, true, 2); }
     }
 }

@@ -42,7 +42,7 @@ public static class Ways
 {
     /// <summary>Slow and heavy, then a pry.</summary>
     public static readonly Way Mine = new(Skill.Mining, "The grind", "Big gear, slow legs, stay seated. Then a pry to crack the seam.",
-        [new(20, 0.70f, 0.90f, 50, 72, "Grind it out", "Knees up"), new(6, 0.45f, 0.70f, 0, 0, "Shift your grip"), new(20, 0.72f, 0.92f, 50, 72, "And again", "Knees up"), new(10, 1.00f, 1.30f, 0, 0, "Pry it loose"), new(20, 0.35f, 0.65f, 0, 0, "Shake it off")],
+        [new(20, 0.70f, 0.90f, 50, 72, "Grind it out", "Knees up"), new(6, 0.45f, 0.70f, 0, 0, "Shift your grip"), new(20, 0.72f, 0.92f, 50, 72, "And again", "Knees up"), new(10, 1.00f, 1.30f, 0, 0, "Pry it loose"), new(20, 0.35f, 0.65f, 0, 0, "Rest your legs")],
         "High knees, slow and strong. Then a burst to crack the seam.");
     /// <summary>Swing and lift.</summary>
     public static readonly Way Chop = new(Skill.Woodcutting, "The swing", "Ten seconds on, ten off, like an axe.",
