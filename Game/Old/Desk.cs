@@ -59,7 +59,9 @@ public sealed class Desk
             if (_cells.Count > 0)
             {
                 Vector2 Mid((int X, int Y, int W, int H) c) => new(c.X + c.W / 2, c.Y + c.H / 2);
-                int at = _cells.FindIndex(c => _walker.X >= c.X && _walker.X < c.X + c.W && _walker.Y >= c.Y && _walker.Y < c.Y + c.H); if (at < 0) at = Math.Min(_first, _cells.Count - 1);
+                int at = _cells.FindIndex(c => _walker.X >= c.X && _walker.X < c.X + c.W && _walker.Y >= c.Y && _walker.Y < c.Y + c.H); 
+                // nobody walks yet; or the page has moved a little, and the walker goes along with it
+                if (at < 0) at = _walker.X < 0 ? Math.Min(_first, _cells.Count - 1) : Enumerable.Range(0, _cells.Count).MinBy(i => Vector2.DistanceSquared(Mid(_cells[i]), _walker));
                 foreach (var s in _steps)
                 {
                     if (s.X != 0) at = (at + s.X + _cells.Count) % _cells.Count;
