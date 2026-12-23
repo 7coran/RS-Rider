@@ -14,7 +14,8 @@ sealed class Folk
 
     const float Far = 110, Wide = 0.95f;
     /// <summary>Bodies for foes, hunters and other riders; the first is the rider's own.</summary>
-    public const int Players = 3; const int Foes_ = 12, Moving = Players + Foes_;
+    /// <summary>Bodies for others in a race; those who are nearest have one.</summary>
+    public const int Racing = 10; public const int Players = 3 + Racing; const int Foes_ = 12, Moving = Players + Foes_;
     /// <summary>Which model plays a foe, how big, and whether it walks on two legs.</summary>
     static readonly Dictionary<string, (string Model, float Size, bool Legs)> s_foes = new()
     {
@@ -59,6 +60,7 @@ sealed class Folk
         foreach (string model in s_foes.Values.Select(f => f.Model).Append(rider).Distinct())
             if ((_beasts[model] = _people.Animal(packs, "creatures/" + model)).Beast!.Find("walk") < 0) Puppet(model);
         Puppet(rider);
+        foreach (string m in Racer.All.Select(r => r.Model).Distinct()) if (!_puppets.ContainsKey(m)) { if (File.Exists(Path.Combine(packs, "creatures", m + ".pack"))) Puppet(m); else _puppets[m] = Puppet(rider); }
         _people.Ready(scene.Material(Scene.Plain, Scene.Srgb(0.12f, 0.12f, 0.13f), Scene.None, Scene.None, 0.3f, Scene.None));
         for (int i = 0; i < _all.Length; i++) { var a = _all[i]; _people.Dress(a.Number, _models[i], a.Size); a.At.Y = MathF.Abs(ground.Height(a.At.X, a.At.Z) - a.At.Y) < 0.6f ? ground.Height(a.At.X, a.At.Z) : a.At.Y; }
         // the rider, and two who only ride along: their own best time and the pace asked for
@@ -120,13 +122,14 @@ sealed class Folk
     public Person? Near(Vector3 at, float within) => _all.Where(p => !p.Gone && p.Busy <= 0 && Vector3.DistanceSquared(p.At, at) < within * within).MinBy(p => Vector3.DistanceSquared(p.At, at));
 
     /// <summary>The rider; <paramref name="tilt"/> is how the bike under them stands, in their own axes.</summary>
-    public void Rides(in Puppet.Pose pose, Vector3 at, float yaw, Quaternion tilt, int who = 0)
+    public void Rides(in Puppet.Pose pose, Vector3 at, float yaw, Quaternion tilt, int who = 0, Puppet? body = null)
     {
-        var rows = Body.Set(pose); Span<Rows> all = stackalloc Rows[rows.Length]; var m = Matrix4x4.CreateFromQuaternion(tilt);
+        body ??= Body; _people.Dress(who, body.Model); var rows = body.Set(pose); Span<Rows> all = stackalloc Rows[rows.Length]; var m = Matrix4x4.CreateFromQuaternion(tilt);
         Vector4 x = new(m.M11, m.M21, m.M31, 0), y = new(m.M12, m.M22, m.M32, 0), z = new(m.M13, m.M23, m.M33, 0);
         for (int k = 0; k < rows.Length; k++) { var r = rows[k]; all[k] = new() { X = r.X * x.X + r.Y * x.Y + r.Z * x.Z, Y = r.X * y.X + r.Y * y.Y + r.Z * y.Z, Z = r.X * z.X + r.Y * z.Y + r.Z * z.Z }; }
         _people.Show(who, all, at, yaw * 180 / MathF.PI);
     }
+    public Puppet Racer1(string model) => _puppets.GetValueOrDefault(model, Body);
     /// <summary>One of those who are not really there: a single tone from head to foot.</summary>
     public void Ghost(int who, uint tone) => _people.Paint(who, tone);
     public void Gone(int who) => _people.Hide(who);

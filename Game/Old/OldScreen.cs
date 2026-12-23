@@ -17,7 +17,7 @@ public sealed class Wants
 
 /// <summary>The tabs of the side panel, thirteen in a row; Logout hides behind the cross beside the minimap.</summary>
 public enum Tab { Combat, Skills, Quests, Inventory, Worn, Prayer, Magic, Company, People, Rider, Logout, Settings, Emotes, Workouts }
-public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, Prices, Routes, Bounties, Map, Workout, Lamp, Trainer, Loot }
+public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, Prices, Routes, Bounties, Map, Workout, Times, Trip, Lamp, Trainer, Loot }
 
 /// <summary>
 /// The whole interface over the ride, built and working as Old School RuneScape's today, in its "Resizable, modern" shape: one row of tabs at the bottom right with
@@ -59,7 +59,7 @@ sealed partial class OldScreen
         };
         (D, _glass) = _sizes[Lines] = _make(Lines); (C, _lines) = (D.C, Lines);
         foreach (var s in play.Roads.Spots) _stand[s] = land.Beside(s).At + Vector3.UnitY * land.Tall(s);
-        play.Page = Press; play.Opens = k => { Pane = k == "bank" ? Pane.Bank : Pane.Shop; (Tab, _scroll) = (Tab.Inventory, 0); };
+        play.Page = Press; play.Opens = k => { if (k == "trip") { Pane = Pane.Trip; D.Forget(); return; } Pane = k == "bank" ? Pane.Bank : Pane.Shop; (Tab, _scroll) = (Tab.Inventory, 0); };
         Roads2();
         play.Put("Welcome to RS Rider.");
     }

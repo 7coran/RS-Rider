@@ -54,7 +54,7 @@ public sealed partial class Play
         int at = Array.IndexOf(roads.Nodes, hero.At);
         Riding = new(roads, at >= 0 ? at : roads.Start);
         Routes = new(this, roads, RouteText.For(roads, roads.RouteFile), saveTo == null ? null : saveTo + ".routes", (int)(DateTime.Today - new DateTime(2026, 1, 1)).TotalDays, seed);
-        Menu = new(Routes); Training = new(this, rides);
+        Menu = new(Routes); Training = new(this, rides); Tour = new(this, saveTo == null ? null : saveTo + ".trip");
     }
     public readonly Training Training;
 
@@ -116,7 +116,7 @@ public sealed partial class Play
         }
         Need = Asked();
         FoeAt += ((Game.Fight != null ? 5.5f : 16) - FoeAt) * MathF.Min(1, dt * 2);
-        Around(); Led(dt);
+        Around(); Tour.Step(dt); Led(dt);
         if (Time - _goalAt > 1) { _goalAt = Time; Aims(); }
         if (Time > _placeAt) { _placeAt = Time + 0.5; Places(); }
         if (Time - _saved > 60) Keep();
@@ -133,15 +133,17 @@ public sealed partial class Play
         {
             // the derailleur is heard, and may choose in windows for whoever wants that; on the road it only changes gear
             if (press is Press.ShiftUp or Press.ShiftDown) { if (!Bike.Settings.LeversChoose || !(Choices.Length > 0 || Sheet || Menu.Shown)) continue; press = press == Press.ShiftUp ? Press.Right : Press.Left; }
+            // the same button twice: from the routes on to the trip, and there the bars go through the window
+            if (Menu.Shown && press is Press.Action3) { Menu.Close(); Sheet = true; Opens?.Invoke("trip"); continue; }
             if (Choices.Length == 0 && Menu.Press(press)) continue;
             if (Choices.Length > 0 && press is Press.Left or Press.Right or Press.Ok) { Pick(press == Press.Right ? Choices.Length - 1 : 0); continue; }
             if (Sheet && Game.Doing is Doing.Riding or Doing.Working && Page?.Invoke(press) == true) continue;
             switch (press)
             {
-                case Press.Ok: if (Game.Doing is Doing.Fighting) _ok = true; else if (Said != null) _saidFor = 0; else if (Finished != null) Finished = null; else if (Offer != null) Use(); else if (Grown != null) Read(); break;
+                case Press.Ok: if (Game.Doing is Doing.Fighting) _ok = true; else if (Said != null) _saidFor = 0; else if (Finished != null) Finished = null; else if (Offer != null) Use(); else if (Grown != null) Read(); else if (Tour.Held) Tour.GoOn(); break;
                 case Press.Back: if (Sheet) Sheet = false; else if (Said != null) { _lines.Clear(); Said = null; Choices = _after; _after = []; _chooseFor = 10; } else if (Game.Doing is Doing.Working or Doing.Fighting or Doing.Hunting) { _left = Here; Game.Leave(); } else if (Game.Doing == Doing.Riding) Menu.Open(); break;
                 case Press.Action3: Menu.Open(); break;
-                case Press.UTurn or Press.Down: if (Game.Doing != Doing.Working) Riding.Around(); break;
+                case Press.UTurn or Press.Down: if (Game.Doing != Doing.Working) { Riding.Around(); if (Riding.Goal != null && Riding.GoalBehind) Tour.Hold(); } break;
                 case Press.Up or Press.Action1: if (Game.Fight?.Spirit >= 1) _special = true; else if (Game.Doing == Doing.Riding) { Hero.Style = (Style)(((int)Hero.Style + 1) % 3); Tell($"{Hero.Style}: {StyleHow(Hero.Style)}", 1); } break;
                 case Press.Action2: _eat = true; break;
                 case Press.Map: Sheet = !Sheet; break;
@@ -177,6 +179,8 @@ public sealed partial class Play
     {
         Offer = null; Here = null;
         if (Game.Doing != Doing.Riding) return;
+        // nobody chats or banks in the middle of a race
+        if (Routes is { Race: not null, Now: RouteRide.Stage.On }) return;
         if (_again is { } f && Time < _againUntil) { Offer = $"Fight another {Low(f)}"; }
         Spot? near = null; float best = float.MaxValue;
         foreach (var s in Roads.Spots)
@@ -271,7 +275,7 @@ public sealed partial class Play
     public Action<Event>? Heard;
     void Hear(Event e)
     {
-        Heard?.Invoke(e);
+        Heard?.Invoke(e); Tour.Hear(e);
         switch (e.What)
         {
             case What.Made: if (e.Who != "coins" || e.Count > 0) Put(Worked(e.Who, e.Count)); break;
@@ -320,7 +324,7 @@ public sealed partial class Play
             return Roads.Spots.Where(at => at.Kind == "job" && ready.Any(j => j.Id.StartsWith(at.What))).MinBy(at => Vector3.Distance(at.At, Riding.At))
                 ?? can.OrderByDescending(j => j.Level).SelectMany(j => j.In).Select(i => Source(i.Item)).FirstOrDefault(at => at != null);
         }
-        foreach (var (q, s, n) in Game.Journal.Running)
+        foreach (var (q, s, n) in Tour.Quest is { Length: > 0 } first ? Game.Journal.Running.OrderByDescending(r => r.Item1.Id == first) : Game.Journal.Running)
         {
             string name = GoalName, text = GoalText;
             GoalName = q.Name;
@@ -342,8 +346,8 @@ public sealed partial class Play
         _full &= Hero.Load > Hero.Room * 0.6f;
         if (_full && Wish == null && Find("bank", "") is { } bank) (GoalName, GoalText, Goal) = ("Bags full", "Put it all in the bank", bank);
         if (Wish != null) (GoalName, GoalText, Goal) = ("Way to", Wish.Say, Wish);
+        string aim = GoalName + Game.Journal.Running.Select(r => r.Item2.Short).FirstOrDefault(); if (Tour.On) (GoalName, GoalText) = Tour.Sign();
         // whoever is wanted again for something new is spoken to at once, not only after riding off and coming back
-        string aim = GoalName + Game.Journal.Running.Select(r => r.Item2.Short).FirstOrDefault();
         if (aim != _aim || Goal != was) { _aim = aim; if (_left == Goal) _left = null; }
         if (Routes.Now != RouteRide.Stage.None) return;      // a route leads by itself
         if (Goal != was || Riding.Goal == null != (Goal == null)) Riding.Lead(Goal?.At);
@@ -422,7 +426,7 @@ public sealed partial class Play
 
     public void Keep()
     {
-        _saved = Time; Routes.Keep();
+        _saved = Time; Routes.Keep(); Tour.Write();
         if (SaveTo != null) Save.Write(SaveTo, Hero);
     }
 }

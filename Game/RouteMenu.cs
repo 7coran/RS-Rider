@@ -20,6 +20,8 @@ public sealed class RouteMenu(RouteRide routes)
         At = Math.Max(0, List.FindIndex(r => r.Id == want)); Shown = true; _leant = true;
         if (_for != routes.Legs) { _for = routes.Legs; _told.Clear(); }
     }
+    /// <summary>Opens it at one route.</summary>
+    public void Find(Route r) { Open(); int at = List.IndexOf(r); if (at >= 0) At = at; }
     public void Close() => Shown = false;
     /// <returns>Whether the button was meant for the list.</returns>
     public bool Press(Press p)

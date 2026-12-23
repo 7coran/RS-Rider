@@ -94,7 +94,7 @@ unsafe struct FineFrame
     public Vector3 SunWay; public float Haze; public Vector3 SunPower; public float Stars; public Vector3 MoonWay; public float Adapt; public Vector3 MoonPower; public uint Steady; public Vector2 Wind, ShadeAt; public float Clouds, Wet; public uint SureSun, SteadyFrom; public uint WholeW, WholeH;
     public ulong ProbeRays, ProbeStates, Expose, RayParts, Bodies;
     public Vector4 GlassNextX0, GlassNextX1, GlassNextY0, GlassNextY1;
-    public Vector4 AheadBox, AheadSize; public uint AheadHour;
+    public Vector4 AheadBox, AheadSize; public uint AheadHour, AheadWas; public float AheadPart;
 }
 
 /// <summary>
@@ -147,7 +147,7 @@ sealed unsafe class Fine
     public bool Flashes;
     /// <summary>Rays a pixel of the half-size gather, probes looked at in a frame, rays of each, and the longest memory: more for a still picture.</summary>
     public uint GatherRays = 1, ProbesNow = 1728, ProbeRays = 32, Memory = 32, TruthStep = 1;
-    FineFrame _f;
+    FineFrame _f = new() { AheadPart = 1 };
     readonly Picture[] _smooth; readonly Picture?[] _sheets;
     uint _n, _first, _nearBefore;
     // the pictures of coloured sun, near and far: the way of the sun and the place each shows, and the same for the one in the making; how many of its bands are done
@@ -267,7 +267,9 @@ sealed unsafe class Fine
 
     Action<uint, ImageView> _aheadIn = null!; string[] _aheadHours = [];
     /// <summary>Which hour of the light worked out ahead is to be seen: one of its names. Another name leaves the last.</summary>
-    public string AheadHour { set { int i = Array.IndexOf(_aheadHours, value); if (i >= 0) _f.AheadHour = (uint)i; } }
+    public string AheadHour { set { int i = Array.IndexOf(_aheadHours, value); if (i >= 0 && i != _f.AheadHour) (_f.AheadWas, _f.AheadHour) = (_f.AheadHour, (uint)i); } }
+    /// <summary>How much of it is there already, 0 to 1; the rest is still the hour before.</summary>
+    public float AheadPart { set => _f.AheadPart = value; }
     /// <summary>Hands over what was worked out for a level, at most four hours of it; from then on <see cref="Ahead"/> among the parts takes it.</summary>
     void UseAhead(Settled of)
     {

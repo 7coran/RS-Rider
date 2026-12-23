@@ -9,6 +9,7 @@ sealed class RouteDolls(Scene scene, Dolls dolls, Ground land, Moved moved, Folk
 {
     static uint Tone(Scene s, float r, float g, float b, float shine = 0.1f) => s.Material(Scene.Plain, Scene.Srgb(r, g, b), Scene.None, Scene.None, shine, Scene.None);
     readonly RouteThings _things = new(scene, moved); readonly Bicycle[] _bikes = folk == null ? [] : [new(scene, moved, dolls.Tiers), new(scene, moved, dolls.Tiers)]; readonly bool[] _there = new bool[2];
+    readonly Bicycle[] _field = folk == null ? [] : [.. Enumerable.Range(0, Folk.Racing).Select(_ => new Bicycle(scene, moved, dolls.Tiers))]; readonly Rival?[] _on = new Rival?[Folk.Racing];
     readonly uint _mine = Tone(scene, 0.45f, 0.75f, 0.98f, 0.4f), _pacer = Tone(scene, 0.98f, 0.84f, 0.42f, 0.4f), _air = Tone(scene, 0.92f, 0.95f, 0.97f);
     readonly uint[] _steep = [Tone(scene, 0.66f, 0.64f, 0.30f), Tone(scene, 0.86f, 0.64f, 0.22f), Tone(scene, 0.90f, 0.44f, 0.16f), Tone(scene, 0.84f, 0.20f, 0.14f)]; readonly uint _down = Tone(scene, 0.30f, 0.56f, 0.70f);
 
@@ -36,7 +37,23 @@ sealed class RouteDolls(Scene scene, Dolls dolls, Ground land, Moved moved, Folk
     {
         _things.Begin(); bool cart = false, mine = false, pacer = false; Draw(b, p, ref cart, ref mine, ref pacer); _things.End(cart);
         Gone(0, mine); Gone(1, pacer);
+        Field(b, p);
         void Gone(int i, bool there) { if (!there && _there[i]) { _bikes[i].Hide(); folk!.Gone(1 + i); } _there[i] = there && folk != null; }
+    }
+
+    /// <summary>The others of a race: those nearest have bodies, and each keeps theirs while they are near.</summary>
+    void Field(Boxes b, Play p)
+    {
+        var r = p.Routes; var near = r is { Race: { } race, Now: not RouteRide.Stage.None, Track: not null } && p.Game.Fight == null && Vector3.Distance(r.Track.At(r.Metres).At, p.Riding.At) < 40 ? race.Field.Where(o => (o.Done == null || o.Metres - r.Metres > 3) && o.Metres > r.Metres - 6 && o.Metres < r.Metres + 120).OrderBy(o => MathF.Abs(o.Metres - r.Metres)).Take(Folk.Racing).ToArray() : [];
+        for (int i = 0; i < _on.Length; i++) if (_on[i] is { } o && !near.Contains(o)) { _on[i] = null; if (folk != null) { _field[i].Hide(); folk.Gone(3 + i); } }
+        foreach (var o in near)
+        {
+            int i = Array.IndexOf(_on, o); if (i < 0) _on[i = Array.IndexOf(_on, null)] = o; var (at, ahead) = r.Track!.At(o.Metres, o.Across); float yaw = Yaw(ahead), push = Math.Clamp(o.Effort - 0.5f, 0, 1);
+            if (folk == null) { if (p.Now.OnFoot) dolls.Runner(b, On(at), yaw, 0, o.Turned, 0.8f, p.Hero, _steep[o.Number % 4]); else dolls.Bike(b, On(at), yaw, 0, 0, o.Turned, o.Metres / 0.34f, push, p.Hero, _steep[o.Number % 4]); continue; }
+            var body = folk.Racer1(o.Who.Model); if (p.Now.OnFoot) { folk.Rides(body.Walk(o.Turned, 0.8f, (float)p.Time + i), On(at, 0), yaw, Quaternion.Identity, 3 + i, body); continue; }
+            var flat = Vector3.Normalize(ahead with { Y = 0 }); float front = On(at + flat * 0.55f, 0).Y, back = On(at - flat * 0.4f, 0).Y; var tilt = Quaternion.CreateFromAxisAngle(Vector3.UnitX, -MathF.Atan((front - back) / 0.95f)); at.Y = back + (front - back) * 0.42f;
+            _field[i].Put(Pose.Turned(Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw) * tilt, at), o.Turned, o.Metres * Play.Pace / 0.31f, dolls.Tiers[o.Number % dolls.Tiers.Length]); folk.Rides(Bicycle.Sit(body, o.Turned, push, (float)p.Time + i), at, yaw, tilt, 3 + i, body);
+        }
     }
 
     void Draw(Boxes b, Play p, ref bool pulls, ref bool mine, ref bool pacer)
@@ -87,10 +104,16 @@ sealed class RouteDolls(Scene scene, Dolls dolls, Ground land, Moved moved, Folk
             _things.Cart(On(ride.At - Vector3.Normalize(way with { Y = 0 }) * far, high), way, kilos, p.Wheel, at => On(at, 0).Y);
         }
 
-        float wind = t.Route.Wind.Speed;
+        var luck = t.Now(r.Metres);
+        if (luck.What == Luck.Rain) for (int i = 0; i < 90; i++)
+        {
+            float at = time * 1.7f + i * 0.618f, part = at - MathF.Floor(at), seed = MathF.Floor(at) * 13 + i; var side = new Vector3(way.Z, 0, -way.X);
+            var c = ride.At + way * (MathF.Abs(MathF.Sin(seed * 12.9f)) * 14 - 2) + side * (MathF.Sin(seed * 7.7f) * 8) + Vector3.UnitY * (4.6f - part * 4.8f); b.Stick(c, c + new Vector3(0.03f, -0.42f, 0.02f), 0.006f, _air);
+        }
+        float wind = luck.Wind.Speed;
         if (wind > 0)
         {
-            float from = t.Route.Wind.From * MathF.PI / 180; var blows = -new Vector3(MathF.Sin(from), 0, MathF.Cos(from));
+            float from = luck.Wind.From * MathF.PI / 180; var blows = -new Vector3(MathF.Sin(from), 0, MathF.Cos(from));
             for (int i = 0; i < 16; i++)
             {
                 // each streak crosses the view, vanishes and begins again somewhere else
@@ -131,8 +154,8 @@ sealed class Hours(Renderer renderer, Sapien.Engine.Way way, Roads roads)
     {
         // brighter, clearer and more colourful than our engine's own weather: RuneScape's days are blue and gold
         Hour.Day => Bright(made),
-        Hour.Dawn => Bright(made) with { SunWay = Towards(80, 9), Haze = 1.6f, FogThick = 0.005f, FogColour = new(1, 0.95f, 0.92f), Clouds = 0.35f },
-        Hour.Dusk => Bright(made) with { SunWay = Towards(-75, 6), Haze = 2, FogThick = 0.003f, FogColour = new(1, 0.93f, 0.86f), Clouds = 0.5f },
+        Hour.Dawn => Bright(made) with { SunWay = Towards(80, 13), Haze = 1.4f, FogThick = 0.003f, FogColour = new(1, 0.95f, 0.92f), Clouds = 0.35f },
+        Hour.Dusk => Bright(made) with { SunWay = Towards(-75, 11), Haze = 1.8f, FogThick = 0.002f, FogColour = new(1, 0.93f, 0.86f), Clouds = 0.35f },
         // bright enough to see the road by the moon alone, dark enough that a lamp is worth riding to
         Hour.Night => made with { SunWay = Towards(150, -35), MoonWay = Towards(-30, 48), MoonPower = new(0.30f, 0.38f, 0.58f), Stars = 0.5f, NightGlow = new(0.010f, 0.014f, 0.028f), Clouds = 0.2f, ExposeHigh = 5 },
         _ => made,
@@ -140,14 +163,32 @@ sealed class Hours(Renderer renderer, Sapien.Engine.Way way, Roads roads)
 
     static Mood Bright(Mood m) => m with { SkyTint = new(1.05f, 1.2f, 1.55f), Exposure = 1.35f, Saturation = 1.22f, Contrast = 1.15f, Haze = 0.5f, FogThick = 0.0006f, Wind = new(4, 0, 2) };
 
+    const float Wander = 8; Mood? _from, _to; float _since = Wander;
+    static readonly System.Reflection.FieldInfo[] s_parts = typeof(Mood).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+    static Mood Between(Mood a, Mood b, float t)
+    {
+        var m = b with { };
+        foreach (var f in s_parts) if (f.GetValue(a) is var x && f.GetValue(b) is var y && !Equals(x, y)) { if (x is float p && y is float q) f.SetValue(m, p + (q - p) * t); else if (x is Vector3 v && y is Vector3 w) f.SetValue(m, Vector3.Lerp(v, w, t)); }
+        return m;
+    }
+
     /// <summary>Hands the light over at once at a cut, otherwise within some seconds.</summary>
     public void Frame(Hour hour, Vector3 rider, Vector3 ahead, float dt, bool cut)
     {
         var want = hour switch { Hour.Dawn => s_dawn, Hour.Dusk => s_dusk, Hour.Night => s_night, _ => _day }; float part = !_set || cut ? 1 : MathF.Min(1, dt * 0.5f);
         if (!_set) _now = want;
-        // the sun itself jumps while it is hardly to be seen changing: a wandering one would have every shadow drawn anew each frame
-        if (hour != _was || !_set) { _was = hour; _now = _now with { Sun = want.Sun }; if (_made != null) _mood = Fine(_made, hour); renderer.SunChanged(); }
-        if (_mood != null) { renderer.Fine!.Mood = _mood; renderer.Fine.AheadHour = hour.ToString().ToLowerInvariant(); }
+        if (hour != _was || !_set)
+        {
+            (_from, _was, _since) = (_mood, hour, _set && !cut ? 0 : Wander); _now = _now with { Sun = want.Sun }; if (_made != null) _to = _mood = Fine(_made, hour); renderer.SunChanged();
+            if (renderer.Fine is { } fine) fine.AheadHour = hour.ToString().ToLowerInvariant();
+        }
+        // on the way from one hour to the next the sun walks over the sky; for these few seconds every shadow is drawn anew in each frame
+        if (_since < Wander && _from != null)
+        {
+            _since += dt; float t = Math.Clamp(_since / Wander, 0, 1); t = t * t * (3 - 2 * t); _mood = Between(_from, _to!, t); renderer.SunChanged(); renderer.Fine!.AheadPart = t;
+        }
+        else if (renderer.Fine != null) renderer.Fine.AheadPart = 1;
+        if (_mood != null) renderer.Fine!.Mood = _mood;
         _set = true;
         _now = new(_now.Sun, Vector3.Lerp(_now.SunColour, want.SunColour, part), Vector3.Lerp(_now.Around, want.Around, part), Vector3.Lerp(_now.Sky, want.Sky, part), _now.Lamps + (want.Lamps - _now.Lamps) * part);
         renderer.PlainLight(_now.Sun, _now.SunColour, _now.Around, _now.Sky);

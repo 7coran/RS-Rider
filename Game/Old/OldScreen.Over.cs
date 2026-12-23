@@ -37,7 +37,7 @@ sealed partial class OldScreen
         {
             if (Vector3.DistanceSquared(at, P.Riding.At) > 70 * 70 || !On(at, out int x, out int y, out float far)) continue; float tall = _land.Tall(s); int h = (int)Math.Clamp(tall * _eye.Fy * Tall / 2 / MathF.Max(far, 1), 14, 240), w = Math.Max(16, h / 2);
             if (D.X < x - w / 2 || D.X > x + w / 2 || D.Y < y - 6 || D.Y > y + h) continue; var spot = s; bool here = P.Here == s && P.Offer != null;
-            all.Insert(here ? 0 : all.Count, new(Verb(s), Named(s), () => { if (P.Here == spot && spot.Kind is "bank" or "exchange") P.Opens?.Invoke(spot.Kind); else P.Do(spot); }, s.Kind is "talk" or "contract" or "foe" ? Tint.Person : Tint.Object)); all.Add(new("Lead me to", Named(s), () => P.Lead(spot), s.Kind is "talk" or "foe" ? Tint.Person : Tint.Object)); if (s.Kind == "foe") all.Add(new("Drops", Named(s), () => { (_foe, _scroll) = (spot.What, 0); Pane = Pane.Loot; }, Tint.Person)); all.Add(new("Examine", Named(s), () => P.Put(Look(spot)), s.Kind is "talk" or "foe" ? Tint.Person : Tint.Object));
+            all.Insert(here ? 0 : all.Count, new(Verb(s), Named(s), () => { if (P.Here == spot && spot.Kind is "bank" or "exchange") P.Opens?.Invoke(spot.Kind); else P.Do(spot); }, s.Kind is "talk" or "contract" or "foe" ? Tint.Person : Tint.Object)); all.Add(new("Lead me to", Named(s), () => P.Lead(spot), s.Kind is "talk" or "foe" ? Tint.Person : Tint.Object)); all.Add(AddTo(spot)); if (s.Kind == "foe") all.Add(new("Drops", Named(s), () => { (_foe, _scroll) = (spot.What, 0); Pane = Pane.Loot; }, Tint.Person)); all.Add(new("Examine", Named(s), () => P.Put(Look(spot)), s.Kind is "talk" or "foe" ? Tint.Person : Tint.Object));
         }
         if (down < -0.03f) all.Add(new("Ride here", "", () => { P.Lead(ground); }));
         if (all.Count > 0 && _spell == null) D.Place(0, 0, W, Tall, all.ToArray()); else D.Place(0, 0, W, Tall);
@@ -51,6 +51,7 @@ sealed partial class OldScreen
             int wide = Math.Max(20, D.Small.Wide(name)); if (Under(x, y, wide) || taken.Any(t => Math.Abs(t.X - x) < (t.W + wide) / 2 + 4 && Math.Abs(t.Y - y) < 24)) continue; tags++; taken.Add((x, y, wide)); string sign = Sign(s) ?? ""; if (sign != "" && s.Kind != "foe") C.Show(Art[sign], x - 8, y - 28, 255); D.Middle(D.Small, name, x - 80, y - 11, 160, s.Kind is "talk" or "contract" or "foe" ? Tint.Yellow : Tint.Object);
             if (goal || _gives.Contains(s.What) && s.Kind == "talk") C.Show(Art["hint_arrow"], x - 7, y - (sign != "" ? 50 : 34) + (int)(MathF.Sin((float)_clock * 5) * 3));
         }
+        RaceNames();
         if (P.Called is { } said && P.Time < P.CalledUntil)
         {
             // over the head of whoever stands nearest, or low in the picture when nobody does
@@ -102,7 +103,7 @@ sealed partial class OldScreen
             Box(4, y, 132, all.Count * 15 + 26); for (int i = 0; i < all.Count; i++) { D.Text(D.Plain, all[i].Item1, 10, y + 5 + i * 15, Tint.White); D.Right(i == 0 ? D.Bold : D.Plain, all[i].Item2, 130, y + 5 + i * 15, i == 0 ? Tint.Yellow : Tint.White); }
             int by = y + all.Count * 15 + 8; float e = now.Effort; int zone = e < 0.55f ? 0x8A8A8A : e < 0.76f ? 0x3E7BD0 : e < 0.91f ? 0x35A045 : e < 1.06f ? 0xE0C020 : e < 1.21f ? 0xE07A20 : 0xD02A20; D.Bar(9, by, 122, 10, e / 1.6f, zone, 0x23201B); C.Fill(9 + (int)(122 / 1.6f), by, 1, 10, Tint.White, 160); y += all.Count * 15 + 30;
         }
-        if (Pane == Pane.None && !P.Menu.Shown) Goal(y);
+        if (Pane == Pane.None && !P.Menu.Shown) { if (P.Routes is { Race: not null, Now: RouteRide.Stage.On or RouteRide.Stage.Waits }) RaceBoard(y); else Goal(y); }
         int top = 6; var f = G.Fight;
         if (f != null) top = FoeBar(mid, f.Foe.Name, f.FoeHealth / f.Foe.Health, $"{MathF.Ceiling(f.FoeHealth * H[Skill.Hitpoints] / f.MaxHealth):0} / {f.Foe.Health * H[Skill.Hitpoints] / f.MaxHealth:0}", f.Foe.Boss ? f.Foe.Says : f.Foe.Superior ? "A superior foe. Better drops!" : "");
         else if (G.Doing == Doing.Hunted && G.Chase is { } c) top = FoeBar(mid, "Somebody wants your bags", c.Gap / Chase.Away, $"{(int)c.Gap} m behind you", "");
@@ -178,7 +179,7 @@ sealed partial class OldScreen
             else
             {
                 float next = float.MaxValue; string says = ""; void Soon(float at, string what) { if (at > me && at < next && at < me + 400) (next, says) = (at, what); }
-                foreach (var q in t.Route.Parts) if (q.What is Lies.Hill or Lies.Mud) Soon(q.From * t.Length, q.Name); foreach (var (q, a, _) in t.Asks) Soon(a, q.What == Lies.Foe ? Foes.Of(q.Name).Name : q.Name); float wind = t.Wind(P.Riding.Ahead) * 3.6f;
+                foreach (var q in t.Route.Parts) if (q.What is Lies.Hill or Lies.Mud) Soon(q.From * t.Length, q.Name); foreach (var (q, a, _) in t.Asks) Soon(a, q.What == Lies.Foe ? Foes.Of(q.Name).Name : q.Name); float wind = t.Wind(me, P.Riding.Ahead) * 3.6f;
                 said += says != "" ? $"In {(int)((next - me) / 10) * 10} m: {says}" : MathF.Abs(wind) > 7 ? $"Wind {MathF.Abs(wind):0} km/h {(wind > 0 ? "in your face" : "at your back")}" : t.On(Lies.Cart, me) is { } cart ? $"{cart.Name}: {cart.Much[0]:0} kg behind you" : "";
             }
         }

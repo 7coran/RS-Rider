@@ -111,6 +111,13 @@ public sealed partial class Play
             Need Part(float low, float high, int from, int to, Legs legs, string call) => new() { Low = low, High = high, From = from, To = to, Legs = legs, Call = call, For = $"{part.Name}, {far}", Must = true, Done = Routes.AskGoes };
             if (part.What == Lies.Sprint) return Part(1.05f, 9, 0, 0, Legs.Any, "Sprint!"); if (part.What == Lies.Spin) return Part(0.4f, 9, 92, 140, Legs.Quick, foot ? "Quick light feet" : "Light gear, spin"); if (part.What == Lies.Grind) return Part(0.65f, 9, 30, 72, Legs.Heavy, foot ? "High knees" : "Big gear, grind"); if (part.What == Lies.Steady) return Part(0.62f, 0.82f, 0, 0, Legs.Any, "Even, no surges");
         }
+        if (Routes is { Now: RouteRide.Stage.On, Race: { } race } && Game.Doing == Doing.Riding)
+        {
+            // what wins it is what gold asks for over this time; the last stretch is all that is left
+            float left = Routes.Track!.Length - Routes.Metres, hold = Routes.Hold; string place = $"{Race.Ordinal(race.Place)} of {race.Field.Length + 1}"; var next = race.Field.Where(r => r.Done == null && r.Metres > Routes.Metres).MinBy(r => r.Metres);
+            if (left < 200) return new() { Low = hold * 1.15f, High = 9, Call = foot ? "Run for the line!" : "Sprint for the line!", For = place, Must = true, Done = -1 };
+            return new() { Low = hold * 0.93f, High = hold * 1.06f, Call = place, For = next == null ? "Nobody ahead" : $"{next.Who.Name} {MathF.Max(1, next.Metres - Routes.Metres):0} m ahead", Must = true, Done = -1 };
+        }
         return new() { Low = 0.55f, High = 0.76f, Call = "", For = "", Done = -1 };
     }
     /// <summary>What a way of fighting wants between two blows.</summary>

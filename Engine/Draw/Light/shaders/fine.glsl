@@ -31,7 +31,7 @@ layout(set = 1, binding = 0, scalar) buffer Fine
     vec3 sunWay; float haze; vec3 sunPower; float stars; vec3 moonWay; float adapt; vec3 moonPower; uint steady; vec2 wind, shadeAt; float clouds, wet; uint sureSun, steadyFrom; uvec2 whole;       // before the air takes its share; steady: the first so many lamps always burn, and those after steadyFrom
     Vec4s probeRays, probeStates; Exposure expose; Uints rayParts; uvec2 bodies;
     vec4 glassNextX[2], glassNextY[2];   // the pictures of coloured sun that are in the making (S_GLASS_NEXT)
-    vec4 aheadBox, aheadSize; uint aheadHour;        // the light worked out ahead: x and z of its first spot, metres between two, how high it goes; how many spots, how far the lowest lie under the ground
+    vec4 aheadBox, aheadSize; uint aheadHour, aheadWas; float aheadPart;        // the light worked out ahead: x and z of its first spot, metres between two, how high it goes; how many spots, how far the lowest lie under the ground
 } g;
 // what the scene can show (Scene.Surfaces): 16 the style street, 32 finished buildings, 64 things from the bake, 128 the player's own hands, 256 the nave's stone; the rest is left out of every program.
 // 2048: bounced light comes from what was worked out ahead (ahead.glsl), not from probes and rays.

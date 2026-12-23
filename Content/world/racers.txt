@@ -1,0 +1,24 @@
+# Who rides races. name | body in the level | temper | strength 0 to 1 | said when they are passed | said when they pass somebody
+# Tempers: Steady rides even, Climber waits for hills, Sprinter for the last corner, Attacker goes again and again, Wheel sits behind others, Hothead starts too fast.
+Romeo | rs_romeo | Hothead | 0.55 | Tell Juliet I was winning! | I do this for love. And for the cameras.
+Baraek | rs_baraek | Steady | 0.45 | The fur slows me down. | Out of the way, I have warm hats to sell!
+Captain Rovin | rs_captain_rovin | Climber | 0.8 | That's speeding, that is. | Official business. Probably.
+Charlie | rs_charlie_the_tramp | Wheel | 0.35 | Spare a gear, mate? | I found this bike. In a sense.
+Horvik | rs_horvik | Sprinter | 0.65 | My frame is forty kilos of steel. | Forty kilos of steel, coming through!
+Lowe | rs_lowe | Attacker | 0.7 | My quiver caught the wind. | Straight as an arrow!
+Benny | rs_benny | Hothead | 0.3 | Extra! Extra! I'm being passed! | Read all about it, from behind!
+Gunthor | rs_gunthor_the_brave | Hothead | 0.9 | You ride well, for an outlander. | FREMENNIK! I mean, on your left!
+Gertrude | rs_gertrude | Steady | 0.6 | I left the cat in the oven! | Seven children, dear. This is my rest day.
+The Head Chef | rs_head_chef | Wheel | 0.5 | You're all undercooked! | Something smells like losing.
+Farmer Jed | rs_master_farmer | Climber | 0.55 | It's the wheat in my chain. | Uphill's just a field with ambition.
+Treznor | rs_treznor | Attacker | 0.4 | I only joined for the free water. | I've been saving that all week.
+Zaff | rs_zaff | Sprinter | 0.75 | No refunds on that one. | It isn't magic. It's a bit of magic.
+Wilough | rs_wilough | Hothead | 0.2 | My brother pushed me! | We're not supposed to be here!
+Shilop | rs_shilop | Hothead | 0.25 | Wilough pushed me! | Don't tell our mum!
+Sergeant Cog | rs_guard | Steady | 0.7 | Halt! Please halt. | Move along. Slower.
+Bones | rs_skeleton | Climber | 0.85 | No lungs, no excuse. | I weigh nothing. It's unfair, really.
+A Thug | rs_thug | Attacker | 0.6 | I'll remember your wheel. | Nice bike. Shame if somebody passed it.
+Mad Marge | rs_warrior_woman | Sprinter | 0.95 | Again. Now. Again! | I trained for this in prison.
+The Thief | rs_thief | Wheel | 0.8 | You never saw me. | I'll be taking third place. And your bell.
+Hill Barbarian | rs_barbarian | Climber | 0.4 | Hills supposed to be friend. | Barbarian go up!
+Tired Bob | rs_man | Steady | 0.1 | Going at my own pace, thanks. | Wait. Did I pass somebody?

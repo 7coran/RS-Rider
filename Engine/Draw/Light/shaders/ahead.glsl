@@ -11,6 +11,10 @@ void AheadAt(vec3 at, vec3 n)
     float low = 0.35, h = max(at.y - textureLod(cloud[C_GROUND], vec3((flat_ + 0.5) / size, 0.5), 0).r + g.aheadSize.w, 0) / g.aheadBox.w, t = (sqrt(low * low + 4 * (1 - low) * h) - low) / (2 * (1 - low));
     vec3 q = (vec3(flat_.x, t * (g.aheadSize.y - 1), flat_.y) + 0.5) / g.aheadSize.xyz; int k = C_AHEAD + int(g.aheadHour) * 4;
     aheadAll = textureLod(cloud[nonuniformEXT(k)], q, 0).rgb; aheadR = textureLod(cloud[nonuniformEXT(k + 1)], q, 0).xyz; aheadG = textureLod(cloud[nonuniformEXT(k + 2)], q, 0).xyz; aheadB = textureLod(cloud[nonuniformEXT(k + 3)], q, 0).xyz;
+    if (g.aheadPart >= 1) return;
+    // while one hour becomes the next
+    int o = C_AHEAD + int(g.aheadWas) * 4; float t_ = g.aheadPart;
+    aheadAll = mix(textureLod(cloud[nonuniformEXT(o)], q, 0).rgb, aheadAll, t_); aheadR = mix(textureLod(cloud[nonuniformEXT(o + 1)], q, 0).xyz, aheadR, t_); aheadG = mix(textureLod(cloud[nonuniformEXT(o + 2)], q, 0).xyz, aheadG, t_); aheadB = mix(textureLod(cloud[nonuniformEXT(o + 3)], q, 0).xyz, aheadB, t_);
 }
 // never below nothing, and close to the truth for light from one side (Geomerics)
 float AheadFalls(float all_, vec3 way, vec3 n)
