@@ -95,6 +95,8 @@ The level is small, so its bounced light is worked out ahead instead of being tr
 
 - `Game/Noise.cs` is the mix: how loud each kind is (`Wants`, Options > Sound), what steps back under a voice, warnings, and the news of the rules. `Game/RideNoise.cs` is the bike, the wind and the own feet.
 - Speech: `noise.Say(LINE)` says `Content/sound/speech/**/LINE.ogg` (any sample rate), `Talk.Coach` for the coach, `Ready` reads ahead, `Speaking` is true meanwhile. Music goes to 35 %, the town to 50 %; warnings never step back.
+- Places: `Content/world/NAME.sounds` lists what sounds where, how loud and at which hour, one line each; the format is explained at its top. `Game/WorldNoise.cs` plays it, looking around four times a second: at most eleven loops, one single sound at a time. `Rider listen OUT.wav -world gielinor -at north_gate -by ditch,ash_mid -hour night -just -music 0` rides past places at an hour.
+- `tools/places_sound.py [part of a name]` makes `Content/sound/places` from CC0 recordings (`tools/places_sources.tsv`, `-fetch` gets them), from arithmetic, and from files made for Sapien; `-check` measures length, loudness and the seams of loops. No sound of another game is ever used.
 - Never play sound on somebody's computer to try it: `Rider listen` writes a file, `Rider try -sound` counts.
 
 ## What was here before

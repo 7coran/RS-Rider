@@ -159,7 +159,7 @@ sealed class View
             _look = stand + Vector3.UnitY * (1.0f + 0.4f * _near) + new Vector3(front.Z, 0, -front.X) * (0.85f - 0.43f * _near); _at = stand + front * (3.1f - 1.5f * _near) + Vector3.UnitY * (1.35f + 0.25f * _near) + (_look - stand) with { Y = 0 } * 0.6f; _round = 0;
         }
         if (_things != null) _things.Eye = _at; var camera = _eye = Renderer.Camera(_at, Vector3.Lerp(_look, r.At + Vector3.UnitY, MathF.Min(1, MathF.Abs(_round))) - _at, 58 + Math.Clamp(p.Speed - 6, 0, 8) + (_swollen = (_swollen + Swells) % 8), 0.15f, (float)p.Time); camera.Fx *= Closer; camera.Fy *= Closer; _eye = camera;
-        _hours.Frame(At ?? (p.Routes.Now == RouteRide.Stage.None ? Clock(p.Time) : p.Routes.Track!.Route.HourAt(p.Routes.Metres / p.Routes.Track.Length)), r.At, ahead, dt, _cut); _cut = false;
+        _hours.Frame(At ?? Daytime.Now(p), r.At, ahead, dt, _cut); _cut = false;
         if (Try is { } parts) { bool fine = parts > 0 && _renderer.Fine != null; (_way.Fine, _way.Interface) = (fine, !Bare); if (fine) { _way.Parts = parts; if (Mood != null) _renderer.Fine!.Mood = _renderer.Fine.Mood.With(Mood); } }
         _renderer.MustSee = _town != null ? ((_poses ? _stand.At : r.At) + Vector3.UnitY * 1.2f, 1f) : default;
         _screen.Foe = g.Fight is { } now ? (_foeAt, Folk.Tall(now.Foe.Id)) : null; if (_moved != p.Moved) { _moved = p.Moved; Cut(); }
@@ -182,8 +182,6 @@ sealed class View
         }
         return best;
     }
-    /// <summary>The hour when nobody rides a route: forty minutes make a day, most of it bright.</summary>
-    static Hour Clock(double seconds) => (seconds / 60 % 40) switch { < 22 => Hour.Day, < 27 => Hour.Dusk, < 35 => Hour.Night, _ => Hour.Dawn };
     float _round, _roundTo; Vector3 _wish;
     /// <summary>Where the eye may stand: where it wants to be, as near as walls let it. In a narrow place it goes round the rider to the side with the most room, for right up against them it sees only their hands.</summary>
     Vector3 Clear(Vector3 head, Vector3 want, float dt, bool cut)

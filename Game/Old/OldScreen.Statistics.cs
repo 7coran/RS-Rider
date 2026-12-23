@@ -246,7 +246,7 @@ sealed partial class OldScreen
             One("Farthest run", Way.Foot, l => l.Metres, l => Km(l.Metres)); One("Longest run", Way.Foot, l => l.Seconds, l => Clock(l.Seconds)); One("Highest run", Way.Foot, l => Math.Floor(l.Climbed), l => $"{l.Climbed:N0} m");
             if (!any) Words("After the first ride or run its marks stand here, waiting to be beaten.", x + 60, y + 130, StatW - 120, Soft); return;
         }
-        var routes = Known("routes", () => { var r = P.Routes; return r.All.Where(a => r.Finishes(a.Id) > 0).SelectMany(a => { var t = r.Lay(a); return new[] { false, true }.Select(foot => (Route: a, Foot: foot, Rows: r.Book.Table(t, foot))); }).Where(a => a.Rows.Count > 0 || !a.Foot).OrderBy(a => a.Foot).ThenBy(a => a.Route.Km).ToArray(); });
+        var routes = Known("routes", () => { var r = P.Routes; return r.All.Where(a => r.Finishes(a.Id) > 0).SelectMany(a => { var t = r.Lay(a); return new[] { Gait.Wheels, Gait.Jog, Gait.Walk }.Select(gait => (Route: a, Foot: gait != Gait.Wheels, Rows: r.Book.Table(t, gait))); }).Where(a => a.Rows.Count > 0 || !a.Foot).OrderBy(a => a.Foot).ThenBy(a => a.Route.Km).ToArray(); });
         if (routes.Length == 0) { Words("Finish a route, and it stands here with how often and how fast.", x + 60, y + 130, StatW - 120, Soft); return; }
         Head("Route", "Times", "Best", "Day"); int from = D.Scroll("records", ref _listAt, x + 2, ly, StatW - 4, y + h - ly - 2, routes.Length * 34 + 4), top = ly; C.Clip(x + 2, top, StatW - 20, y + h - top - 2);
         for (int i = 0; i < routes.Length; i++)
