@@ -50,9 +50,9 @@ sealed partial class OldScreen
     static string FoeName(string id) { var f = Foes.List.FirstOrDefault(f => f.Id == id); return f == null ? id : f.Name; }
     static readonly string s_dots = "...";
     /// <summary>One line, cut at a word when it is too long.</summary>
-    void Short(Face f, string s, int x, int y, int w, int ink)
+    void Short(Face f, string s, int x, int y, int w, int ink, int big = 2)
     {
-        if (f.Wide(s) * 2 > w) { while (s.Contains(' ') && f.Wide(s + s_dots) * 2 > w) s = s[..s.LastIndexOf(' ')].TrimEnd(',', '.', ':'); s += s_dots; } D.Text(f, s, x, y, ink, true, 2);
+        if (f.Wide(s) * big > w) { while (s.Contains(' ') && f.Wide(s + s_dots) * big > w) s = s[..s.LastIndexOf(' ')].TrimEnd(',', '.', ':'); s += s_dots; } D.Text(f, s, x, y, ink, true, big);
     }
     void Said(string s, int x, ref int y, int w, int ink, Face? f = null) { foreach (string l in (f ?? D.Plain).Break(s, w / 2)) { D.Text(f ?? D.Plain, l, x, y, ink, true, 2); y += 27; } }
     void Choice(int x, int y, int w, string name, bool on, Action does) { Knob(x, y, w, 32, on); D.Middle(D.Plain, name, x, y + 2, w, on ? Tint.White : Tint.Orange, true, 2); D.Place(x, y, w, 32, new Option("Show", name, () => { does(); _known.Clear(); })); }
@@ -246,13 +246,13 @@ sealed partial class OldScreen
             One("Farthest run", Way.Foot, l => l.Metres, l => Km(l.Metres)); One("Longest run", Way.Foot, l => l.Seconds, l => Clock(l.Seconds)); One("Highest run", Way.Foot, l => Math.Floor(l.Climbed), l => $"{l.Climbed:N0} m");
             if (!any) Words("After the first ride or run its marks stand here, waiting to be beaten.", x + 60, y + 130, StatW - 120, Soft); return;
         }
-        var routes = Known("routes", () => { var r = P.Routes; return r.All.Where(a => r.Finishes(a.Id) > 0).SelectMany(a => { var t = r.Lay(a); return new[] { Gait.Wheels, Gait.Jog, Gait.Walk }.Select(by => (Route: a, By: by, Rows: r.Book.Table(t, by))); }).Where(a => a.Rows.Count > 0 || a.By == Gait.Wheels).OrderBy(a => a.By).ThenBy(a => a.Route.Km).ToArray(); });
+        var routes = Known("routes", () => { var r = P.Routes; return r.All.Where(a => r.Finishes(a.Id) > 0).SelectMany(a => { var t = r.Lay(a); return new[] { Gait.Wheels, Gait.Jog, Gait.Walk }.Select(gait => (Route: a, Foot: gait != Gait.Wheels, Rows: r.Book.Table(t, gait), Name: a.Name + (gait == Gait.Walk ? ", walking" : ""))); }).Where(a => a.Rows.Count > 0 || !a.Foot).OrderBy(a => a.Foot).ThenBy(a => a.Route.Km).ToArray(); });
         if (routes.Length == 0) { Words("Finish a route, and it stands here with how often and how fast.", x + 60, y + 130, StatW - 120, Soft); return; }
         Head("Route", "Times", "Best", "Day"); int from = D.Scroll("records", ref _listAt, x + 2, ly, StatW - 4, y + h - ly - 2, routes.Length * 34 + 4), top = ly; C.Clip(x + 2, top, StatW - 20, y + h - top - 2);
         for (int i = 0; i < routes.Length; i++)
         {
-            var (route, by, rows) = routes[i]; bool foot = by != Gait.Wheels; int ry = top + 4 + i * 34 - from, medal = P.Routes.Medal(route.Id); if (ry < top - 34 || ry > y + h) continue; if (medal > 0 && !foot) C.Mid(Art["medal_" + Low(s_medals[medal])], x + 6, ry - 2, 28, 30); if (foot) C.Mid(Art["icon_foot"], x + 6, ry - 2, 28, 30);
-            Short(D.Plain, route.Name + (by == Gait.Walk ? " (walk)" : ""), x + 38, ry, 226, Tint.Orange); if (!foot) D.Right(D.Plain, $"{P.Routes.Finishes(route.Id)}", x + 330, ry, Tint.White, true, 2); D.Right(rows.Count > 0 ? D.Bold : D.Plain, rows.Count > 0 ? Clock(rows[0].Seconds) : "with stops", x + 490, ry, rows.Count > 0 ? Tint.Green : Tint.Grey, true, 2); if (rows.Count > 0) D.Right(D.Plain, When(rows[0].Day, rows[0].Day.Year == DateTime.Today.Year ? "d MMM" : "MMM yyyy"), x + StatW - 26, ry, Tint.Grey, true, 2);
+            var (route, foot, rows, name) = routes[i]; int ry = top + 4 + i * 34 - from, medal = P.Routes.Medal(route.Id); if (ry < top - 34 || ry > y + h) continue; if (medal > 0 && !foot) C.Mid(Art["medal_" + Low(s_medals[medal])], x + 6, ry - 2, 28, 30); if (foot) C.Mid(Art["icon_foot"], x + 6, ry - 2, 28, 30);
+            Short(D.Plain, name, x + 38, ry, 226, Tint.Orange); if (!foot) D.Right(D.Plain, $"{P.Routes.Finishes(route.Id)}", x + 330, ry, Tint.White, true, 2); D.Right(rows.Count > 0 ? D.Bold : D.Plain, rows.Count > 0 ? Clock(rows[0].Seconds) : "with stops", x + 490, ry, rows.Count > 0 ? Tint.Green : Tint.Grey, true, 2); if (rows.Count > 0) D.Right(D.Plain, When(rows[0].Day, rows[0].Day.Year == DateTime.Today.Year ? "d MMM" : "MMM yyyy"), x + StatW - 26, ry, Tint.Grey, true, 2);
         }
         C.Whole();
     }
