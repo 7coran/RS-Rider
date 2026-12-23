@@ -1,0 +1,191 @@
+{
+ "You/m": {
+  "voice": "Male, early thirties, light East Midlands English accent with short flat vowels. Medium-pitched, warm, slightly husky and close to the microphone. Easy conversational pace, breath steady, dry as toast, with a smile he keeps to himself.",
+  "manner": "Dry, friendly, unhurried; mildly baffled and going along with it anyway",
+  "sample": "I only came in to ask the way to the bank. Now I've got a bucket, a warrant and somebody's goat. It's fine. I like the goat.",
+  "why": "The adventurer who agrees to any errand and answers drily. RuneScape 3 leaves the player unvoiced in quests, so this is ours."
+ },
+ "You/f": {
+  "voice": "Female, early thirties, light East Midlands English accent with short flat vowels. Medium-low, warm, a little grain at the ends of sentences, close to the microphone. Easy conversational pace, steady breath, deadpan, amused underneath.",
+  "manner": "Dry, friendly, unhurried; mildly baffled and going along with it anyway",
+  "sample": "I said I'd be ten minutes. That was before the bridge, the bees and the second bridge. Anyway, here's your parcel. It was ticking earlier.",
+  "why": "The same rider as You/m, same humour and region. RuneScape 3 leaves the player unvoiced in quests, so this is ours."
+ },
+ "Lawrence": {
+  "voice": "Male, mid sixties, soft old-fashioned Lancashire accent. Round, woolly mid-low voice with a wine-warmed crackle and a comfortable wheeze. Slow and wandering, consonants slightly loosened by drink, never slurred. Kindly, serene, hopelessly unbothered.",
+  "manner": "Gentle pulpit rhythm that drifts off, then remembers there's a point",
+  "sample": "Come in, come in, mind the bucket. We were just about to pray, or have lunch. One of the two. Sit anywhere that isn't damp.",
+  "why": "Father Lawrence of Varrock church, examined as a religious man and occasional drunk, preaching to two sleeping parishioners."
+ },
+ "Reldo": {
+  "voice": "Male, mid forties, educated Edinburgh Scottish accent, crisp and light. Highish thin tenor, dry and papery, hardly any chest. Quick, exact, neat consonants, tiny pauses before the precise word. Quietly thrilled by facts, polite and faintly teasing.",
+  "manner": "Precise and hushed, as if someone nearby is reading",
+  "sample": "There are three books on the subject. One is wrong, one is missing, and one was written by the man who stole it. That's the good one.",
+  "why": "The palace librarian: polite, bookish, dry, fond of his own small jokes and always with work to do."
+ },
+ "Gertrude": {
+  "voice": "Female, late fifties, broad Yorkshire Dales accent. Full, soft, middle-pitched voice, cosy and slightly breathy, with a rising lilt on gossip. Comfortable steady pace, never raised. Motherly and sweet, with something completely ruthless tucked underneath.",
+  "manner": "Cosy over-the-fence chat; delivers terrible things as household tips",
+  "sample": "You look perished, dear. Sit down, I'll fetch you some stew. Don't mind the boys, they only bite when they're bored. What's she gone and done now?",
+  "why": "Varrock's busy housewife: poor, kind, worn out by her boys, soft on cats and too lenient. The gossip is from our quests."
+ },
+ "Cook": {
+  "voice": "Male, about forty, Liverpool accent. Bright, slightly nasal tenor that leaps upwards when upset and cracks near the top. Fast, breathless, tumbling phrases with sudden hushed halts. Warm, proud, emotional, forever one minute from disaster or applause.",
+  "manner": "Flustered and tender about food, chatty, swings from panic to pride",
+  "sample": "Don't open that oven! Sorry, friend. Sorry. It's just that it's a sponge, and it can hear you. Pass me the eggs. Gently. They've had a day.",
+  "why": "Lumbridge's Cook: calls you friend, warm, chatty and permanently in a flap over a cake. The Duke and the rats are ours."
+ },
+ "Roald": {
+  "voice": "Male, late fifties, old-fashioned upper-class English accent. Big, plummy, resonant baritone from the chest, polished and fruity. Expansive pace with sudden boyish leaps in pitch. Delighted with himself, generous, and childishly lost whenever he goes quiet.",
+  "manner": "Addresses one person as if from a balcony, thrilled with everything",
+  "sample": "Splendid! Somebody bring this person a chair. No, not that one, that one's mine. They're all mine, come to think of it. Isn't that marvellous?",
+  "why": "King Roald III: pampered, feast-giving, well liked, quick to temper and quick to forgive."
+ },
+ "Colin": {
+  "voice": "Male, early sixties, gentle Birmingham accent with falling, slightly nasal vowels. Light, tired, middle-pitched voice, dry in the throat, recorded near in a small quiet room. Slow, patient, fussy about details. Brave little cheerfulness over old loneliness.",
+  "manner": "Mild and matter-of-fact, like a man minding an important machine",
+  "sample": "Bit of a draught today. I've oiled the chain twice, and I've had my sandwich. You did well on that hill. We did. It's mostly the knees.",
+  "why": "Our own: he believes he pedals the rider from a small room, and has always known better. Nothing in RuneScape."
+ },
+ "Charlie": {
+  "voice": "Male, about sixty, old East London accent with dropped aitches and glottal stops. Low, rough, gravelly voice, smoke and cold mornings in it, a small cough never far off. Unhurried. Wry, shrewd, courteous, keeps his dignity.",
+  "manner": "Leisurely park-bench philosopher; talks business, expects nothing, misses nothing",
+  "sample": "Afternoon. Don't get up on my account. I had an office once, with a door and everything. Lovely view of another office. You got any bread?",
+  "why": "Charlie the Tramp, 'Looks down on his luck': Charles E. Trampin', well mannered and always with an errand. The past in finance is ours."
+ },
+ "Aris": {
+  "voice": "Female, mid seventies, soft Bristol accent with warm rounded Rs. Deep, smoky, velvety contralto with a slow creak at the bottom. Unhurried, long knowing pauses, then a brisk everyday drop. Mysterious by trade, amused, seen everything twice.",
+  "manner": "Grand and hushed for prophecy, then plain as a bus queue",
+  "sample": "Give me your hand, love. Oh, that's a long line. No, that's gravy. Sit still. I see a journey, a stranger, and you owing me a coin.",
+  "why": "Varrock's old fortune teller: 'young one', palms crossed with silver, centuries old by her own hint, magical and mischievous."
+ },
+ "Clerk": {
+  "voice": "Female, late fifties, soft County Down Northern Irish accent. Lowish, cool, clear voice with a dry matte texture. Level, economical pace, sentences set down like stamped papers. Deadpan and unimpressed, with real tenderness and an old hurt well filed away.",
+  "manner": "Flat official calm; the kindness only shows at the ends",
+  "sample": "Take a ticket. No, the other machine. Right, love, what's the trouble? Is it loud, is it wet, or is it your brother? I've a form for each.",
+  "why": "An information clerk in body, but the complaints window and Jean are ours. The voice must not hint who she is."
+ },
+ "Jean": {
+  "same": "Clerk"
+ },
+ "Banker": {
+  "voice": "Female, late twenties, Leeds accent smoothed by customer service training. Bright, clear, fairly high voice, clean and shiny, every sentence lifting at the end. Brisk, even, cheerful pace. Relentlessly helpful, with pure worry leaking through the polish.",
+  "manner": "Trained sunny helpfulness, identical for a greeting, a fee or a robbery",
+  "sample": "Good morning, and thanks for waiting! I can see you've got one onion with us. Would you like to hear about some exciting things we could do with it?",
+  "why": "RuneScape's bankers: the same polite greeting to everybody, whatever has happened, bank boxes and all."
+ },
+ "Harlow": {
+  "voice": "Male, late sixties, educated Suffolk accent gone to seed. Very rough, deep, cracked voice, spirits and sleepless nights in it, breath rasping. Lurching pace: slow, loose consonants, then suddenly sharp and sober. Gallows-humoured, boastful, haunted.",
+  "manner": "Growls and mumbles through drink, then one frighteningly clear sentence",
+  "sample": "Sit down, don't touch the bottles, they're in order. I've had my arm in things you wouldn't put on a map. Now then. Where does it hurt?",
+  "why": "Dr Harlow at the Blue Moon: slurring retired vampyre slayer after a drink, instantly sober when killing them is mentioned."
+ },
+ "Treznor": {
+  "voice": "Male, early fifties, flat Berkshire commuter accent. Thin, reedy, nasal voice in a narrow mid range, dry as an old envelope. Metronome pace with no emphasis at all, small sniffs of satisfaction. Deadly serious, mildly wounded, devoted to procedure.",
+  "manner": "Monotone, reads life out like the minutes of a meeting",
+  "sample": "I've brought the figures. They're in two folders, one for good news. That one's just the folder. If you'd initial each page, we can begin being disappointed.",
+  "why": "The palace servant of Varrock (kitchen boy in the census), here risen to run all paperwork. The official is our own."
+ },
+ "Barman": {
+  "voice": "Male, late forties, Newcastle accent. Very deep, broad, smooth bass with a slow rolling lilt, warm as a cellar. Lazy, comfortable pace, plenty of air between sentences. Unshockable, sly and hospitable, chuckling low without ever opening his mouth.",
+  "manner": "Leans on the bar, takes his time, always has odds on it",
+  "sample": "Evening. Usual seat's free, the leg's nearly mended. I'd not have the pie. I'd not say why, either. Have a pint, and stand clear of the darts.",
+  "why": "Bartender of the Blue Moon Inn: easygoing host with a tip for every adventurer. The betting is ours."
+ },
+ "Romeo": {
+  "voice": "Male, about twenty, comfortable Surrey accent, slightly posh. Light, airy, high tenor with an eager wobble and an almost-crack. Rushes in, trails off, starts again. Lovesick, vain, sweet and slow on the uptake, sighing at his own sentences.",
+  "manner": "Swoons in earnest, loses his thread, admires himself on the way back",
+  "sample": "I've written her another one. It rhymes in several places. Do you think she'd like it better if I read it from the garden? She's asked me not to.",
+  "why": "Romeo of Varrock: minor noble, dim, chatty, wandering the square lovelorn and handing his errands to strangers."
+ },
+ "Rovin": {
+  "voice": "Male, early fifties, Glasgow accent. Hard, hoarse, powerful low-mid voice, scraped raw by years of shouting orders. Clipped, stamping pace, short phrases, strong rolled Rs. Proud, short of patience, a decent man standing very straight inside an idiotic world.",
+  "manner": "Barks, bites off words, then sighs like a tired father",
+  "sample": "Stand up straight. You're late, your boots are filthy, and that is not how a sword goes in. Right. Who's left the gate with the baker?",
+  "why": "Captain Rovin of the palace guard in Demon Slayer: gruff, proud, dismissive, and quick to laugh at a fool."
+ },
+ "Town Crier": {
+  "voice": "Male, mid forties, North Wales accent with singing vowels. Ringing, brassy high baritone, trained to cross a square, each phrase climbing like a bell. Stately pace, stretched words. Showman loud by habit; off duty suddenly small, soft and shy.",
+  "manner": "Proclaims everything to the back row, tiny voice when nobody's listening",
+  "sample": "Hear ye, hear ye! A hat has been found by the fountain! It is a brown hat! The owner is asked to come forward, and explain himself!",
+  "why": "RuneScape's town crier hands out tips and odd warnings about squirrels; the census calls Varrock's Gryff Aldock, hence Wales."
+ },
+ "Brugsen": {
+  "voice": "Male, mid fifties, light Dutch accent in excellent English, crisp Ts and clear bright vowels. Medium tenor, clean and springy. Quick, confident, bouncing pace, numbers said with relish. A salesman-scholar, thrilled by every price, terrified by silence.",
+  "manner": "Eager lecturer and salesman; every sentence is an opportunity",
+  "sample": "Welcome, welcome! You are looking at a cabbage, yes? No! You are looking at next month's cabbage. Today it is cheap. Tomorrow, who knows? I do. It is cheap.",
+  "why": "Brugsen Bursen, who sells everyone on the Grand Exchange as the best trading spot in the land. The accent follows the name."
+ },
+ "Black Knight": {
+  "voice": "Male, late thirties, Essex accent. Thick, blunt, throaty lower-mid voice with a slight closed-in boom, as from inside a helmet. Punchy workmanlike pace, dropped Ts. Loud menace that collapses at once into the aggrieved tone of an underpaid contractor.",
+  "manner": "Threatens for a living, grumbles about conditions for pleasure",
+  "sample": "Your village is doomed! Sorry, is this number twelve? They've sent me to the wrong one again. I'm not paid for the walk, you know. Nobody asks.",
+  "why": "RuneScape's stock armoured villains, more numerous than dangerous. The agency work is ours."
+ },
+ "Horvik": {
+  "voice": "Male, early fifties, Cumbrian accent. Large, slow, dark bass-baritone with an iron grain, breath like bellows. Heavy, careful pace, each word lifted and put down. Gentle, literal and bashful, turning intense and almost reverent when anything can be weighed.",
+  "manner": "Few words, long thought, soft for such a big man",
+  "sample": "That's a good hammer, that. My dad's. It's had four new handles and two new heads. I don't let folk hold it. Go on, then. Just the once.",
+  "why": "Horvik the armourer: plain working smith of Varrock, seriously ill in One Small Favour. The weighing and trimming are ours."
+ },
+ "Man": {
+  "voice": "Male, mid thirties, neutral soft Cambridgeshire accent, almost no region. Plain, light, middle-pitched voice, clear and slightly hollow, easily overlooked. Even pace with small hopeful pauses. Mild, open and curious, as though each sentence is the first he's been given.",
+  "manner": "Blank politeness with wonder behind it; surprised to be asked",
+  "sample": "Hello. Lovely weather. I've stood here since the market opened, and a duck looked at me. Properly looked. I thought about it all afternoon.",
+  "why": "RuneScape's level two Man: many identical townsfolk with small talk, killed for practice by everybody. His inner life is ours."
+ },
+ "Understudy": {
+  "same": "Man",
+  "manner": "More awake than Man; quick, warm, copies the rider's dry timing"
+ },
+ "{name}": {
+  "same": "Man",
+  "manner": "The rider's rhythm worn proudly, breath short, close to tears underneath"
+ },
+ "Gary": {
+  "same": "Man",
+  "manner": "Settled and easy, speaks as himself, quietly delighted by small things"
+ },
+ "Man as the King": {
+  "same": "Man",
+  "manner": "Amateur-dramatics king: chest out, big vowels, his own voice peeping through"
+ },
+ "Man as You": {
+  "same": "Man",
+  "manner": "Plays the rider: flat, dry, too casual, cues a beat early"
+ },
+ "Man as the Cook": {
+  "same": "Man",
+  "manner": "Reads the cook's panic stiffly off a card, stage directions included"
+ },
+ "Curator": {
+  "voice": "Male, early sixties, very cultivated old-fashioned Oxford accent. Light, high, fluting voice with a delicate tremble and wet, relishing consonants. Rushes in excited flurries, then breathes one word in awe. Charming, snobbish, shameless, easily scandalised.",
+  "manner": "Coos over objects, dismisses people, forever on the edge of rapture",
+  "sample": "Do come through! Don't lean on that, it's priceless. We think it's a hat. It may be a pie. Either way, I've written nine hundred pages on it.",
+  "why": "Curator Haig Halen of Varrock Museum: courteous, scholarly, lost for words at each find and generous with praise."
+ },
+ "Gunthor": {
+  "voice": "Male, mid fifties, Icelandic-tinged Scandinavian accent, rolled Rs, full unshortened words. Enormous, deep, resonant bass with a rumble under it. Slow, ceremonial pace, heavy stresses. A war chief of total sincerity, speaking of feelings as of battles.",
+  "manner": "Solemn as an oath, no contractions, never sees the joke",
+  "sample": "Sit by our fire. My grandfather killed a bear on this spot. Then he was sorry, and he sang to it. We still sing. You will take the low part.",
+  "why": "Chieftain Gunthor, heavily built, with an air of authority: 'We are the freemen of the ice.' Ancestors, tradition and a hidden soft heart."
+ },
+ "Katrine": {
+  "voice": "Female, late thirties, Manchester accent. Low, cool, slightly nasal alto with a hard, smooth edge like a drawn blade. Quick, level and quiet; never needs volume. Bored sarcasm and corporate briskness, a threat resting under every pleasantry.",
+  "manner": "Clipped and unimpressed; menace delivered in the tone of a staff meeting",
+  "sample": "You're the new one? Shut the door. Rule one, nobody's seen you. Rule two, neither have I. There's biscuits. Touch the pink ones, and we'll have a chat.",
+  "why": "Katrine of the Black Arm gang: curt, sarcastic, darkly funny threats, a leader who stands her ground."
+ },
+ "Apothecary": {
+  "voice": "Male, early forties, soft County Cork Irish accent, very musical, swooping up and down. Light, silky, slightly breathy tenor. Quick, confiding pace, half giggle, half whisper. Charming, inventive, guilty of nearly everything and optimistic about the rest.",
+  "manner": "Confides cheerfully across a counter, passing disasters off as product news",
+  "sample": "Now, two drops at night, and none at all near a horse. If you turn green, that's grand, that's it working. If you turn blue, we've never met.",
+  "why": "Varrock's Apothecary, brewer of strength and cadava potions from whatever you bring him. The slippery salesmanship is ours."
+ },
+ "Prysin": {
+  "voice": "Male, mid forties, languid aristocratic English drawl. Smooth, velvety, middle-low voice, slightly bored, sliding down at the ends of phrases. Leisurely pace with elegant stops, Rs softened. Vain, unembarrassable, gracious, impeccably polite about anything whatsoever.",
+  "manner": "Lounging confidence; mentions the shocking as one mentions the weather",
+  "sample": "Sir Prysin. You'll have heard of me, I expect. Do sit. The sword? Oh, it's about somewhere. One had it at breakfast. We were cutting a melon.",
+  "why": "Sir Prysin, 'a bold and famous knight of the realm' by his own account: vain, formal, careless with Silverlight and its keys."
+ }
+}
