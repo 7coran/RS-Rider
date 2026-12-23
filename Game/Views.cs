@@ -15,7 +15,7 @@ static class Views
     static readonly (string Name, string From, string To)[] Places =
     [
         ("square", "palace", "square"), ("palace", "square", "palace"), ("street", "smithy", "square"), ("gate", "crossroads", "east_gate"), ("woods", "woods", "west_gate"), ("river", "barbarians", "lum_bridge"),
-        ("farm", "farm", "farmhouse"), ("wild", "ditch", "ash_mid"), ("lava", "lava_w", "fork1"), ("alley", "alley", "runes"),
+        ("farm", "farm", "farmhouse"), ("wild", "ditch", "ash_mid"), ("lava", "lava_w", "fork1"), ("alley", "alley", "runes"), ("bridge", "lum_bridge", "barbarians"),
     ];
 
     /// <summary>One kind of light: "plain", "still" (worked out ahead), "fine", "exact" (hundreds of rays a pixel) or a number of Fine's parts, an hour, "still@dusk", then changes of the mood: "fine+Haze=2".</summary>
