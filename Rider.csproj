@@ -22,6 +22,8 @@
   <ItemGroup>
     <ShaderSource Include="Engine/Draw/**/*.comp;Engine/Draw/**/*.vert;Engine/Draw/**/*.mesh;Engine/Draw/**/*.frag" />
     <ShaderShared Include="Engine/Draw/**/*.glsl" />
+    <!-- the finer light once more without rays, for cards that know none: fine.glsl -->
+    <StillSource Include="Engine/Draw/Light/shaders/*.comp" Exclude="Engine/Draw/Light/shaders/gather.comp;Engine/Draw/Light/shaders/truth.comp;Engine/Draw/Light/shaders/glassmap.comp;Engine/Draw/Light/shaders/probe*.comp" />
     <Content Include="Content/**/*" Exclude="Content/look/**" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Content/look/**" Link="look/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
@@ -29,7 +31,11 @@
     <MakeDir Directories="$(IntermediateOutputPath)shaders" />
     <Exec Command="glslangValidator --quiet --target-env vulkan1.3 &quot;-I$(MSBuildProjectDirectory)/Engine/Draw/shaders&quot; -o &quot;$(IntermediateOutputPath)shaders/%(ShaderSource.Filename)%(ShaderSource.Extension).spv&quot; &quot;%(ShaderSource.FullPath)&quot;" />
   </Target>
-  <Target Name="ShaderFiles" AfterTargets="CompileShaders" BeforeTargets="AssignTargetPaths">
-    <ItemGroup><Content Include="@(ShaderSource->'$(IntermediateOutputPath)shaders/%(Filename)%(Extension).spv')" Link="shaders/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" TargetPath="shaders/%(Filename)%(Extension).spv" /></ItemGroup>
+  <Target Name="CompileStill" AfterTargets="CompileShaders" Inputs="%(StillSource.FullPath);@(ShaderShared->'%(FullPath)')" Outputs="$(IntermediateOutputPath)shaders/%(StillSource.Filename).still.comp.spv">
+    <Exec Command="glslangValidator --quiet --target-env vulkan1.3 -DNO_RAYS &quot;-I$(MSBuildProjectDirectory)/Engine/Draw/shaders&quot; -o &quot;$(IntermediateOutputPath)shaders/%(StillSource.Filename).still.comp.spv&quot; &quot;%(StillSource.FullPath)&quot;" />
+  </Target>
+  <Target Name="ShaderFiles" AfterTargets="CompileStill" BeforeTargets="AssignTargetPaths">
+    <ItemGroup><Content Include="@(ShaderSource->'$(IntermediateOutputPath)shaders/%(Filename)%(Extension).spv')" Link="shaders/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" TargetPath="shaders/%(Filename)%(Extension).spv" />
+      <Content Include="@(StillSource->'$(IntermediateOutputPath)shaders/%(Filename).still.comp.spv')" Link="shaders/%(Filename).still.comp" CopyToOutputDirectory="PreserveNewest" TargetPath="shaders/%(Filename).still.comp.spv" /></ItemGroup>
   </Target>
 </Project>

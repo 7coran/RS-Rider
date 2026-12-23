@@ -50,7 +50,7 @@ sealed class View
             // the light the place was made for
             _renderer.PlainSun = Town.Sun;
             _way.Fill = true; uint parts = Fine.Play; string level_ = play.Level!;
-            if (gpu.Rays && !play.Plain) { var ahead = Settled.Open(play.Light ?? Path.Combine(level_, play.Roads.Name + ".light")); if (ahead != null) parts = Fine.Still; _renderer.UseFine(ahead, ahead == null || play.Rays); (_way.Fine, _way.HalfCorners, _way.Parts) = (true, true, parts); }
+            if (!play.Plain && Settled.Open(play.Light ?? Path.Combine(level_, play.Roads.Name + ".light")) is var ahead && (ahead != null || gpu.Rays)) { if (ahead != null) parts = Fine.Still; _renderer.UseFine(ahead, ahead == null || play.Rays && gpu.Rays); (_way.Fine, _way.HalfCorners, _way.Parts) = (true, true, parts); }
         }
         _hours = new(_renderer, _way, play.Roads);
         Console.WriteLine($"{play.Roads.Name}: {_scene.Objects.Count} objects, {(_town != null ? "the finished level" : "plain shapes")}, {(_way.Fine ? "fine" : "plain")} light");

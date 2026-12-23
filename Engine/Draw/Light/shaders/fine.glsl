@@ -1,5 +1,8 @@
 // Shared by the finer lighting (Light/Fine.cs): its own pictures, the scene for rays, the light probes, and what a ray sees.
+// NO_RAYS: every program is also made without a single ray in it (NAME.still.comp), for cards that know none and wherever the bounced light was worked out ahead
+#ifndef NO_RAYS
 #extension GL_EXT_ray_query : require
+#endif
 #extension GL_EXT_texture_shadow_lod : require
 #extension GL_EXT_shader_image_load_formatted : enable
 #include "common.glsl"
@@ -45,7 +48,9 @@ layout(constant_id = 0) const uint KINDS = 0;
 const bool WITHOUT_SOFT = (KINDS & 1u << 20) != 0, WITHOUT_RIVER = (KINDS & 1u << 21) != 0, WITHOUT_BONES = (KINDS & 1u << 22) != 0, WITHOUT_RIDES = (KINDS & 1u << 23) != 0;
 const uint LOOK = KINDS >> 16 & 15;         // the look on trial (shaders/looks), 0: none
 const uint OPT_GATHER = 1, OPT_MIRROR = 2, OPT_FOG = 4, OPT_GLASS = 8, OPT_SMOOTH = 16, OPT_CHEAPER = 128, OPT_BODIES = 256;
+#ifndef NO_RAYS
 layout(set = 1, binding = 1) uniform accelerationStructureEXT world_;
+#endif
 layout(set = 1, binding = 2) uniform writeonly image2D paper[50];
 layout(set = 1, binding = 3) uniform sampler2D sheet[50];
 layout(set = 1, binding = 4) uniform writeonly image3D cloudOut[4];
@@ -183,6 +188,7 @@ float Shade(vec3 at)
 }
 vec3 Between(vec3 at) { return GlassAt(at) * Shade(at); }
 float blockedAt = 0;
+#ifndef NO_RAYS
 rayQueryEXT q_;       // one for all rays: each one of its own costs a card room in every thread
 bool Blocked(vec3 from, vec3 way, float most, uint kinds)
 {
@@ -192,10 +198,14 @@ bool Blocked(vec3 from, vec3 way, float most, uint kinds)
     blockedAt = rayQueryGetIntersectionTEXT(q_, true);
     return true;
 }
+#else
+bool Blocked(vec3 from, vec3 way, float most, uint kinds) { return false; }
+#endif
 
 // ---- what a ray meets
 
 struct Hit { float t; vec3 at, n, albedo, glow; uint kind; bool back, dark; };        // dark: a window seen from outside
+#ifndef NO_RAYS
 bool Trace(vec3 from, vec3 way, float most, uint kinds, float level, out Hit h)
 {
     rayQueryInitializeEXT(q_, world_, gl_RayFlagsOpaqueEXT, kinds, from, 0.0, way, most);
@@ -244,6 +254,9 @@ bool Trace(vec3 from, vec3 way, float most, uint kinds, float level, out Hit h)
     }
     return true;
 }
+#else
+bool Trace(vec3 from, vec3 way, float most, uint kinds, float level, out Hit h) { h.t = most; h.kind = M_PLAIN; h.back = h.dark = false; h.n = -way; h.albedo = h.glow = vec3(0); h.at = from + way * most; return false; }
+#endif
 
 // ---- light probes: each keeps the light that reaches it from every side, and how far away things are
 

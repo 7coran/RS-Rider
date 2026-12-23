@@ -52,7 +52,7 @@ sealed class Town : Ground, IDisposable
     public (Vector2 Lo, Vector2 Hi) Edges => (new(_x0, _z0), new(_x0 + (_nx - 1) * Cell, _z0 + (_nz - 1) * Cell));
     /// <summary>Everything of our own is in the scene: from here the level comes round the camera.</summary>
     /// <summary>The whole level at its finest is 2.9 GB. A card with 8 GB holds that, now that no ray trees lie beside it; a smaller one makes do with coarser shapes far off.</summary>
-    static long Roomy(Gpu gpu) => (gpu.Whole >= 7L << 30 ? 3200L : gpu.Whole >= 5L << 30 ? 2048 : 1536) << 20;
+    static long Roomy(Gpu gpu) => (gpu.Whole >= 7L << 30 ? 3200L : gpu.Whole >= 5L << 30 ? 2048 : gpu.Whole >= 7L << 29 ? 1536 : 1024) << 20;
     public void Open(Gpu gpu, Scene scene) { scene.Stream = _stream = new(gpu, scene, _packs, [new("levels/" + _world)], Roomy(gpu)); scene.SunReach = 600; }
 
     void Read(string packs, string name, Vector3 at)
