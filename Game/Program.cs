@@ -26,6 +26,7 @@ return args.FirstOrDefault() switch
     "things" => Shelf.Show(args),
     "film-bike" => FilmBike.Run(args),
     "film-meet" => FilmMeet.Run(args),
+    "film-ride" => FilmRide.Run(args),
     "film-options" => FilmOptions.Run(args),
     "look" => Rider.Bike.Radios.Look(Console.Out),
     null or "ride" => Report.Safely(args, Rides.Window),

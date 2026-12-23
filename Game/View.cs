@@ -167,8 +167,10 @@ sealed class View
         // the first page goes once everything near stands; a slow disk doesn't hold it for more than a minute
         if (_begin is { Ready: false }) _begin.Ready = (_loading += dt) > 1 && (_scene.Stream is not { Settled: false } || _loading > 60);
         _stage.Frame(dt, (int)Renderer.Width, (int)Renderer.Height);
-        return _renderer.Draw(camera, _way, to);
+        return Dry ? null : _renderer.Draw(camera, _way, to);
     }
+    /// <summary>For trials: everything moves, nothing is drawn. And what the last frame showed: the eye, and where the bike was, its heading and lean.</summary>
+    public bool Dry; public Eye Sees => _eye; public (Vector3 At, float Yaw, float Lean) Bike => (_play.Riding.At, _play.Riding.Yaw, _play.Riding.Lean);
     bool _poses; float _pose, _turns, _near; (Vector3 At, Vector3 Ahead) _stand;
     /// <summary>Where somebody new is looked at: on the road nearest to the square with nothing in the way of the camera, on the sides or ahead.</summary>
     (Vector3, Vector3) Mirror()

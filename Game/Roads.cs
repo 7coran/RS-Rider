@@ -190,7 +190,9 @@ public sealed class Riding
     /// <summary>Metres to the right of the middle.</summary>
     public float Across;
     public Vector3 At, Ahead; public float Slope, Lean;
-    float _yaw; bool _first = true;
+    float _yaw; bool _first = true; readonly Course _line;
+    /// <summary>How sharply the way bends to the right here, radians a metre.</summary>
+    public float Bend => _line.Bend;
     public float Yaw => _yaw;
     /// <summary>The way that will be taken at the junction ahead.</summary>
     public Turn Next; public float ToNext;
@@ -242,7 +244,7 @@ public sealed class Riding
 
     public Riding(Roads roads, int node)
     {
-        _roads = roads;
+        _roads = roads; _line = new(roads);
         Road = Array.FindIndex(roads.All, r => r.From == node || r.To == node);
         Forward = roads.All[Road].From == node;
         Along = Forward ? 0 : roads.All[Road].Length;
@@ -295,15 +297,10 @@ public sealed class Riding
         var (left, right) = road.Room(Along); if (!Forward) (left, right) = (right, left);
         Across = Math.Clamp(Across + steer * 3.2f * dt * MathF.Min(1, metres / MathF.Max(dt, 1e-3f) / 2), -left, right);
         if (MathF.Abs(steer) < 0.1f) Across += (MathF.Min(Mine, right) - Across) * dt * 0.25f;
-        var (at, ahead) = road.Where(Along); if (!Forward) ahead = -ahead;
-        float yaw = MathF.Atan2(ahead.X, ahead.Z), turn = _first ? 0 : MathF.IEEERemainder(yaw - _yaw, 2 * MathF.PI);
-        if (_first) _yaw = yaw; else _yaw += turn * MathF.Min(1, dt * 5);
-        _first = false;
-        Lean += (Math.Clamp(turn * 0.5f + steer * 0.22f, -0.45f, 0.45f) - Lean) * MathF.Min(1, dt * 4);
-        Slope += (road.Slope(Along) * (Forward ? 1 : -1) - Slope) * MathF.Min(1, dt * 2);
-        Ahead = new(MathF.Sin(_yaw), 0, MathF.Cos(_yaw));
-        var to = at + new Vector3(ahead.Z, 0, -ahead.X) * Across;
-        At = Vector3.Distance(At, to) > 30 || metres == 0 ? to : Vector3.Lerp(At, to, MathF.Min(1, dt * 12));
+        if (_first || metres == 0 && dt > 0.04f) _line.Forget();
+        _line.Step(new(Road, Forward), new(Next.Road, Next.Forward), Forward ? Along : road.Length - Along, Across, metres, dt);
+        Slope += (road.Slope(Along) * (Forward ? 1 : -1) - Slope) * (_first ? 1 : 1 - MathF.Exp(-dt * 2)); _first = false;
+        (At, _yaw, Lean) = (_line.At, _line.Yaw, _line.Lean); Ahead = new(MathF.Sin(_yaw), 0, MathF.Cos(_yaw));
     }
 
     public Spot? Near() { Spot? best = null; float near = float.MaxValue; foreach (var s in _roads.Spots) { float d = Vector3.Distance(s.At, At); if (d < s.Reach && d < near) (best, near) = (s, d); } return best; }
