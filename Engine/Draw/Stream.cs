@@ -365,6 +365,7 @@ sealed unsafe class Stream : IDisposable
         (_objects0, _groups0) = ((uint)scene.Objects.Count, (uint)scene.Groups.Count);
         Log.Say($"{level}: {_items.Length} items of {_things.Length} models, {all / (1 << 20):0} MB of geometry in all ({v * 28 >> 20} corners, {c * 48 >> 20} clusters, {k2 * 4 >> 20} their corners, {tr * 16 >> 20} triangles), room for {Bytes >> 20} MB");
         _thread = new(Work) { IsBackground = true, Name = "Loading", Priority = ThreadPriority.BelowNormal };
+        gpu.Closing += Dispose;
     }
 
     // ---- what the game shows and hides; one thread

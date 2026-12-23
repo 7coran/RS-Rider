@@ -444,9 +444,13 @@ sealed unsafe partial class Gpu : IDisposable
         }
     }
 
+    /// <summary>What still works beside the frames stops here, before the card goes.</summary>
+    public event Action? Closing;
+
     public void Dispose()
     {
-        // the process ends right after, and the driver takes everything back
+        // threads that still load would write into memory that is going; the process ends right after, and the driver takes the rest back
+        Closing?.Invoke();
         Vk.DeviceWaitIdle(Device);
         Nvidia.Close();
     }
