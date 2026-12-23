@@ -128,8 +128,8 @@ public static class HandTests
 
     public static void FoundByName()
     {
-        foreach (var n in new[] { "CYCPLUS BC2 1A2B", "SQUARE", "THINK VS01-0000285", "Onelap Key_12224", "EWWU111", "RDR8150" }) Check.That(AllTongues.Knows(n), n);
-        Check.That(!AllTongues.Knows("") && !AllTongues.Knows("Living room"), "not everybody"); Check.That(AllTongues.List.All(t => Ids.Wanted.Contains(t.Service)), "all are looked into");
+        foreach (var n in new[] { "CYCPLUS BC2 1A2B", "SQUARE", "THINK VS01-0000285", "Onelap Key_12224", "EWWU111", "RDR8150" }) Check.That((AllTongues.Kind(n) != null), n);
+        Check.That(!(AllTongues.Kind("") != null) && !(AllTongues.Kind("Living room") != null), "not everybody"); Check.That(AllTongues.List.All(t => Ids.Wanted.Contains(t.Service)), "all are looked into");
     }
     public static void AnyBytesAreSafeInAnyHand()
     {

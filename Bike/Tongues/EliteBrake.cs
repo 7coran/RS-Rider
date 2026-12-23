@@ -7,7 +7,7 @@ namespace Rider.Bike.Tongues;
 /// Elite's trainers from before the standard (Direto, Qubo, Rampa, Drivo and others). What they measure comes as an ordinary power meter's; only the brake has a language of its own.
 /// Its messages carry the same numbers in the same steps as an ANT+ trainer's pages for road and wind. Elite's steering plates, climb units and fans have the same service, but not this characteristic, and no power.
 /// </summary>
-public sealed class Elite : Tongue
+public sealed class EliteBrake : Tongue
 {
     static Guid Id(string n) => new($"347b{n}-7635-408b-8918-8ff3949ce592");
     public static readonly Guid Service = Id("0001"), Brake = Id("0010");

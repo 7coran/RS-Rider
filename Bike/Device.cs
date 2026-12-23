@@ -315,6 +315,8 @@ sealed class Device(string address, string name, IRadio radio) : IDisposable
                     if (telling is { } t) await t.WaitAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
                 }
                 catch { }
+            // a fan loses what comes right on the heels of another letter, and then blows on in an empty room
+            if (following is { } f) { try { await f.WaitAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false); } catch { } if (tongues.Length > 0) await Task.Delay(200).ConfigureAwait(false); }
             foreach (var t in tongues) if (l.Up && t.Leave(Reach) is { } last) try { await l.Tell(last.To, last.Data).WaitAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false); } catch { }
             if (control && own == null && l.Up)
                 try { await l.Tell(wahoo ? Ids.WahooControl : Ids.MachineControl, wahoo ? Wahoo.Slope(0) : Reach.Slope ? Machine.Slope(0) : Reach.Level ? Machine.Strength(Reach.LeastLevel) : [Machine.Reset]).WaitAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false); } catch { }

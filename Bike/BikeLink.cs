@@ -151,7 +151,7 @@ public sealed class BikeLink : IAsyncDisposable
     }
     public bool Calibrate() { lock (gate) return Boss()?.Calibrate(clock) ?? false; }
 
-    static bool IsTrainer(Found f) => f.Services.Contains(Ids.FitnessMachine) || f.Services.Contains(Ids.CyclingPower) && Brands.Any(b => f.Name.Contains(b, StringComparison.OrdinalIgnoreCase));
+    static bool IsTrainer(Found f) => f.Services.Contains(Ids.FitnessMachine) || AllTongues.Brakes(f) || f.Services.Contains(Ids.CyclingPower) && Brands.Any(b => f.Name.Contains(b, StringComparison.OrdinalIgnoreCase));
     /// <summary>Trainers whose older firmware does not say it is a fitness machine.</summary>
     static readonly string[] Brands = ["KICKR", "Wahoo", "Tacx", "Elite", "Saris", "Hammer", "JetBlack", "Zwift Hub"];
 
@@ -268,7 +268,7 @@ public sealed class BikeLink : IAsyncDisposable
     /// <summary>How hard a fan blows, 0 to 1. Still whenever the rider stands or stopped everything.</summary>
     float Blow(float speed, float effort, float beat)
     {
-        if (stopped) return 0;
+        if (stopped || speed <= 0 && effort <= 0) return 0;
         var most = RideModel.Clean(Settings.FanMost, 0, 1);
         return most * Settings.Fan switch
         {

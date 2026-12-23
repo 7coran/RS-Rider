@@ -45,6 +45,5 @@ public static class Ids
 
     static Guid[]? wanted; // made when first asked for: the languages use the names above, whichever of the two is met first
     /// <summary>What a scan looks for.</summary>
-    public static readonly Guid[] Wanted = [.. new[] { FitnessMachine, CyclingPower, SpeedCadence, HeartRate, Clicker, ClickerShort, OpenButtons }.Concat(Tongues.AllTongues.List.Select(t => t.Service)).Concat(Tongues.AllTongues.Called).Distinct()];
-    public static Guid[] Wanted => wanted ??= [.. new[] { FitnessMachine, CyclingPower, SpeedCadence, HeartRate, Clicker, ClickerShort, OpenButtons }.Concat(Tongues.AllTongues.List.Select(t => t.Service)).Distinct()];
+    public static Guid[] Wanted => wanted ??= [.. new[] { FitnessMachine, CyclingPower, SpeedCadence, HeartRate, Clicker, ClickerShort, OpenButtons }.Concat(Tongues.AllTongues.List.Select(t => t.Service)).Concat(Tongues.AllTongues.Called).Distinct()];
 }

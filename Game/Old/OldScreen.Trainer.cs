@@ -67,8 +67,8 @@ sealed partial class OldScreen
         foreach (var f in around.Take(3)) Row(f.Name, Kind(f), 0xD8D0B0, "Add", () => b.Pair(f));
         Large(lx + w / 2 - 140, y + AllH - 62, 280, _fromAll ? "Back" : "The trainer", () => { if (_fromAll) Shut(); else _others = false; }); Cross(x, y);
 
-        static string Does(Parts can) => string.Join(", ", new[] { (Parts.Slope, "hills"), (Parts.Power, "power"), (Parts.Cadence, "legs"), (Parts.Heart, "heart"), (Parts.Steering, "steering"), (Parts.Buttons, "buttons") }.Where(p => (can & p.Item1) != 0).Select(p => p.Item2));
-        static string Kind(Found f) => f.Services.Contains(Ids.FitnessMachine) ? "a trainer" : f.Services.Contains(Ids.CyclingPower) ? "tells power" : f.Services.Contains(Ids.HeartRate) ? "a heart strap or watch" : f.Services.Contains(Ids.SpeedCadence) ? "tells speed or legs" : "a controller with buttons";
+        static string Does(Parts can) => string.Join(", ", new[] { (Parts.Slope, "hills"), (Parts.Power, "power"), (Parts.Cadence, "legs"), (Parts.Heart, "heart"), (Parts.Steering, "steering"), (Parts.Buttons, "buttons"), (Parts.Fan, "wind"), (Parts.Tilt, "tilts") }.Where(p => (can & p.Item1) != 0).Select(p => p.Item2));
+        static string Kind(Found f) => Rider.Bike.Tongues.AllTongues.Kind(f.Name) is { } special ? special : f.Services.Contains(Ids.FitnessMachine) || Rider.Bike.Tongues.AllTongues.Brakes(f) ? "a trainer" : f.Services.Contains(Ids.CyclingPower) ? "tells power" : f.Services.Contains(Ids.HeartRate) ? "a heart strap or watch" : f.Services.Contains(Ids.SpeedCadence) ? "tells speed or legs" : "a controller with buttons";
     }
 
     // ---- what they leave

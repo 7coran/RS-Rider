@@ -137,6 +137,6 @@ public static class AirAndSteeringTests
         var g = new Gathering(new(), wind, plate, lift, aria, t) { Wish = BikeAsk.Road(.10f) with { Speed = 5 } }; g.Go(20);
         Check.That(wind.Speed == 40 && aria.Speed == 40 && g.Link.Now.Steer == -1 && lift.Asked > 4, $"{wind.Speed} {aria.Speed} {g.Link.Now.Steer} {lift.Asked}"); Check.Near(t.Now.Slope, .05, .001, "the trainer among them is still the trainer");
         g.Link.Look(true); g.Go(2); foreach (var d in g.Link.Devices.Take(4)) Check.That((d.Can & (Parts.Slope | Parts.FixedPower | Parts.Power)) == 0, d.Name + " is no trainer: " + d.Can);
-        Check.That(AllTongues.Named("HEADWIND 1A2B") && AllTongues.Named("Aria") && !AllTongues.Named("KICKR CLIMB 0001") && !AllTongues.Named("") && !AllTongues.Named(null), "found by name where a device keeps its service to itself");
+        Check.That((AllTongues.Kind("HEADWIND 1A2B") != null) && (AllTongues.Kind("Aria") != null) && !(AllTongues.Kind("KICKR CLIMB 0001") != null) && !(AllTongues.Kind("") != null) && !(AllTongues.Kind(null) != null), "found by name where a device keeps its service to itself");
     }
 }

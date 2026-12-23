@@ -102,7 +102,7 @@ public static class TrainerTongueTests
 
     public static void ASteeringPlateIsNoTrainer()
     {
-        var t = new SimPlate("sim:1"); var g = new Gathering(new(), t); g.Go(10); Check.That(t.Told.All(m => m.To != Elite.Brake) && !g.Link.Now.Live.HasFlag(Parts.Slope) && !g.Link.Now.Live.HasFlag(Parts.FixedPower), "is not told to brake");
+        var t = new SimPlate("sim:1"); var g = new Gathering(new(), t); g.Go(10); Check.That(t.Told.All(m => m.To != EliteBrake.Brake) && !g.Link.Now.Live.HasFlag(Parts.Slope) && !g.Link.Now.Live.HasFlag(Parts.FixedPower), "is not told to brake");
     }
 
     public static void CycleOpsIsNotHurried()

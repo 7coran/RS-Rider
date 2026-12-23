@@ -44,33 +44,28 @@ public static class AllTongues
 {
     public static readonly (Guid Service, Func<Tongue> Make)[] List =
     [
-        (KickrGear.Service, () => new KickrGear()), (KickrGear.Service, () => new KickrButtons()),
-        (Echelon.Service, () => new Echelon()),
-        (Keiser.Service, () => new Keiser()),
-        (Tacx.Service, () => new Tacx()), (Elite.Service, () => new Elite()), (CycleOps.Service, () => new CycleOps()), (Kinetic.Service, () => new Kinetic()),
+        // trainers and bikes
+        (KickrGear.Service, () => new KickrGear()), (KickrGear.Service, () => new KickrButtons()), (Echelon.Service, () => new Echelon()), (Keiser.Service, () => new Keiser()),
+        (Tacx.Service, () => new Tacx()), (EliteBrake.Service, () => new EliteBrake()), (CycleOps.Service, () => new CycleOps()), (Kinetic.Service, () => new Kinetic()),
+        // buttons
+        (Ids.Clicker, () => new ZwiftHand()), (Di2.Service, () => new Di2()), (Bc2.Service, () => new Bc2()), (Square.Service, () => new Square()), (ThinkRider.Service, () => new ThinkRider()), (OnelapKey.Service, () => new OnelapKey()),
+        // fans, steering, climb units
+        (Headwind.Service, () => new Headwind()), (EliteBrake.Service, () => new Aria()), (EliteBrake.Service, () => new Sterzo()), (EliteBrake.Service, () => new Rizer()),
     ];
     /// <summary>For devices that are found by another service than the one they talk on.</summary>
     public static readonly Guid[] Called = [Echelon.Called];
-        (Ids.Clicker, () => new ZwiftHand()),
-        (Di2.Service, () => new Di2()),
-        (Bc2.Service, () => new Bc2()),
-        (Square.Service, () => new Square()),
-        (ThinkRider.Service, () => new ThinkRider()),
-        (OnelapKey.Service, () => new OnelapKey()),
+    /// <summary>What the names of devices begin with that don't say in a scan which services they have, or only when they feel like it, and what each is.</summary>
+    static readonly (string Name, string What)[] Names =
+    [
+        ("HEADWIND", "a fan"), ("ARIA", "a fan"), ("STERZO", "steers"), ("RIZER", "tilts the bike and steers"),
+        ("CYCPLUS BC2", "buttons"), ("SQUARE", "buttons"), ("THINK VS", "buttons"), ("THINKRIDER VS", "buttons"), ("Onelap Key", "buttons"), ("EWWU", "gear levers"), ("RDR", "gear levers"),
     ];
-    /// <summary>What the names of devices begin with that don't say in a scan which services they have, or only when they feel like it.</summary>
-    static readonly string[] Names = ["CYCPLUS BC2", "SQUARE", "THINK VS", "THINKRIDER VS", "Onelap Key", "EWWU", "RDR"];
     /// <summary>Services that are no sign of anything in a scan: a ready-made serial line in all sorts of gadgets, and one that loudspeakers have too. Those devices are found by name.</summary>
     public static readonly Guid[] Common = [Bc2.Service, ThinkRider.Service];
-    public static bool Knows(string name) => Names.Any(n => name.StartsWith(n, StringComparison.OrdinalIgnoreCase));
-        (Headwind.Service, () => new Headwind()),
-        (Elite.Service, () => new Aria()),
-        (Elite.Service, () => new Sterzo()),
-        (Elite.Service, () => new Rizer()),
-    ];
-    /// <summary>What the names of devices begin with that don't tell their services when they are looked for.</summary>
-    public static readonly string[] Names = ["HEADWIND", "ARIA", "STERZO", "RIZER"];
-    public static bool Named(string? name) => name != null && Names.Any(n => name.StartsWith(n, StringComparison.OrdinalIgnoreCase));
+    /// <summary>What a device of this name is, in the rider's words, or null when the name says nothing to us.</summary>
+    public static string? Kind(string? name) => name == null ? null : Names.FirstOrDefault(n => name.StartsWith(n.Name, StringComparison.OrdinalIgnoreCase)).What;
+    /// <summary>A trainer by its maker's own service. Elite's fans and steering plates have the same one as its trainers, but don't measure power.</summary>
+    public static bool Brakes(Found f) => f.Services.Any(s => s == Tacx.Service || s == CycleOps.Service || s == Kinetic.Service) || f.Services.Contains(EliteBrake.Service) && f.Services.Contains(Ids.CyclingPower);
     /// <summary>Makes a set for one connection.</summary>
     public static IEnumerable<Tongue> For(ILink link) => List.Select(t => t.Make()).Where(t => link.Has(t.Sign));
 }
