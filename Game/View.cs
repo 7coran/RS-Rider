@@ -83,9 +83,10 @@ sealed class View
         else _dolls.Bike(_boxes, r.At + Vector3.UnitY * 0.06f, yaw, r.Slope, g.Work == null ? r.Lean : 0, p.Turned, p.Wheel, Math.Clamp(p.Now.Effort - 0.4f, 0, 1), p.Hero);
         if (g.Fight is { } f)
         {
+            if (_town != null) (_town.Folk.Fights, _town.Folk.Heading) = (Bosses.Moment.Of(f, false), yaw);
             float until = f.Until, strike = until < 1 ? 1 - until : until > f.Foe.Every * 0.6f ? 0 : 0;
             var at = r.At + ahead * (p.FoeAt - 2.2f * MathF.Max(0, strike - 0.5f) * 2) - right * (r.Across + 0.3f); at.Y = OnRoad(at);
-            Foe(f.Foe.Id, 0, at, yaw + MathF.PI * (until < 1.6f || p.FoeAt > 9 || p.Speed < 0.5f ? 1 : 0), (float)p.Time * (4 + p.Speed), p.FoeAt > 9 ? 0 : p.Speed, strike, p.Time - p.HitAt < 0.25);
+            Foe(f.Foe.Id, 0, at, yaw + MathF.PI * (until < (f.Foe.Boss ? 4.4f : 1.6f) || p.FoeAt > 9 || p.Speed < 0.5f ? 1 : 0), (float)p.Time * (4 + p.Speed), p.FoeAt > 9 ? 0 : p.Speed, strike, p.Time - p.HitAt < 0.25);
             (_foe, _foeAt, _foeYaw) = (f.Foe.Id, at, yaw + MathF.PI);
             if (until < Fight.Warned && f.Next is Blow.SweepLeft or Blow.SweepRight && until < Fight.Warned)
             {
@@ -93,7 +94,7 @@ sealed class View
                 for (int i = 0; i < 6; i++) { var q = r.At + ahead * (1 + i * 0.9f) + right * (side * 1.1f - r.Across * 0); q.Y = OnRoad(q) + 0.1f; _boxes.Put(Pose.Yaw(yaw * 180 / MathF.PI, q), new(1.5f, 0.03f, 0.35f), _dolls.Danger); }
             }
         }
-        else foreach (var s in p.Roads.Spots)
+        else { if (_town != null) _town.Folk.Fights = null; foreach (var s in p.Roads.Spots)
         {
             _spot++;
             if (s.Kind != "foe" || Vector3.Distance(s.At, r.At) > 90 || _town?.Folk.Stands(s.What, s.At, 14) == true) continue;
@@ -103,6 +104,7 @@ sealed class View
                 float a = i * 2.1f + walk * 0.15f; var q = at + new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * (i == 0 ? 0.3f : 2.2f); q.Y = _land.Height(q.X, q.Z);
                 Foe(s.What, _spot * 4 + i, q, a + MathF.PI / 2, walk * 3 + i, i == 0 ? 0 : 0.33f, 0, false);
             }
+        }
         }
         // whoever was beaten falls where they stood; whoever won is simply left behind
         if (g.Fight == null && _foe != null && _town != null)

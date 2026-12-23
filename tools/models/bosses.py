@@ -21,13 +21,14 @@ def painted(g, b, name, tone, pieces, marks=None, size=1024):
     return lambda M: [part(cv, M.material(f'{name}_{i}', kind='plain', rough=.62, colour_map=pic), cv.piece) for i, (cv, pic) in enumerate(done)] + [part(ey, M.material(f'{name}_eyes', kind='plain', rough=.25, colour_map=f), ey)]
 class Suit(gear.Suit):
     """clothes that show an inside at their openings, instead of nothing"""
+    reach = .055
     def fit(self, p, mat, trim=None, tint=1.0):
         for ring in p.loops():
             if len(ring) > 8 and p.W is not None:
                 for _ in range(4): p.at[ring] = .5 * p.at[ring] + .25 * (p.at[np.roll(ring, 1)] + p.at[np.roll(ring, -1)])
         super().fit(p, mat, trim, tint); rings = [q for q in p.loops() if len(q) > 5]
         if not rings: return self
-        d = cKDTree(p.at[np.concatenate(rings)]).query(p.at)[0]; f = p.quads[(d[p.quads] < .055).any(1)]; c = np.concatenate([f[:, [0, 1, 2]].ravel(), f[:, [0, 2, 3]].ravel()]); P = p.at - p.normals() * .0012
+        d = cKDTree(p.at[np.concatenate(rings)]).query(p.at)[0]; f = p.quads[(d < np.asarray(self.reach))[p.quads].any(1)]; c = np.concatenate([f[:, [0, 1, 2]].ravel(), f[:, [0, 2, 3]].ravel()]); P = p.at - p.normals() * .0012
         return self.add(P[c], P[c][:, :2] * 4, np.arange(len(c)).reshape(-1, 3), mat, .55, False, p.W[c])
 gear.__dict__['Suit'], PLAIN = Suit, gear.Suit
 def vest(g, b, mat, arm=.5, low=-.03, push=.0035):
@@ -40,8 +41,13 @@ def who(name, man=True, **k): b = Body(**k); b.who, b.man = name, man; return b
 
 def coat(g, b, mat, trim, low=.05, push=.012, seed=2, collar=.006, open_=0):
     J = b.joints; hip = J[0][1]; p = trunk(b, hip + low, J[3][1] + .002, push, relax=50, folds=.003, seed=seed); edge(b, p, .003, .010, .008, collar); g.fit(p, mat, trim); return p
-def on_front(p): return lambda y, x: p.at[np.argmin(np.hypot(p.at[:, 0] - x, p.at[:, 1] - y) - p.at[:, 2] * .5)]
-def on_back(p): return lambda y, x: p.at[np.argmin(np.hypot(p.at[:, 0] - x, p.at[:, 1] - y) + p.at[:, 2] * .5)]
+def on_side(p, way):
+    """the point of a piece ahead of (or behind) a place x, y, evened out over its neighbours"""
+    N = p.normals(); P = p.at[N[:, 2] * way > .12]; tree = cKDTree(P[:, :2])
+    def at(y, x): d, i = tree.query((x, y), 5); w = 1 / (d + .004); return V(x, y, (P[i, 2] * w).sum() / w.sum())
+    return at
+def on_front(p): return on_side(p, 1)
+def on_back(p): return on_side(p, -1)
 def sleeves(g, b, mat, cuff, push=.010, end=.90):
     g.fit(sleeve(b, 'UpperArm', .04, .99, push, 12, .002, .004, hard=False, folds=.0025), mat, mat); g.fit(sleeve(b, 'LowerArm', -.02 + .04, end, push * .9, 12, .003, .016, (0, .004), hard=False, folds=.002), mat, cuff)
 def trousers(g, b, mat, end=.86, push=.0085, high=.07):
@@ -146,10 +152,14 @@ def gate3():
     b = who('gate3', tall=1.66, head=.96, hands=1.25, male=1., old=.18, muscle=1., weight=.66, **{'torso/torso-vshape': 1., 'torso/torso-scale-horiz': .9, 'torso/torso-scale-depth': .7, 'arms/lr-upperarm-muscle': 1., 'arms/lr-upperarm-shoulder-muscle': 1., 'arms/lr-lowerarm-muscle': 1., 'arms/lr-upperarm-scale-horiz': .8, 'arms/lr-upperarm-scale-depth': .8, 'legs/lr-upperleg-muscle': -1., 'legs/lr-lowerleg-muscle': -1., 'legs/lr-upperleg-fat': -1., 'legs/lr-lowerleg-fat': -1., 'legs/lr-upperleg-scale-horiz': -.8, 'legs/lr-upperleg-scale-depth': -.8, 'legs/lr-lowerleg-scale-horiz': -.9, 'legs/lr-lowerleg-scale-depth': -.9, 'chin/chin-width': .9, 'chin/chin-prominent': .5, 'head/head-square': .8, 'neck/neck-scale-horiz': .9}); b = bulk(b, 1.32, 1.30, 1.32, .84); J = b.joints; hip, chest = J[0][1], J[2][1]; t = tone((.80, .47, .30), (.20, .13, .09), (.30, .22, .14))
     g = Suit(b); red = 'cloth#C62D22'; x, y, z = b.at.T; pants(g, b, 'cloth#22252E', .42)
     # a vest that is mostly holes
-    a = np.abs(x); w = b.weight('UpperArm.L', 'UpperArm.R'); sh = abs(J[B['UpperArm.L']][0]); strap = np.where(y > chest + .045, .024 - np.abs(a - .118), sh * .86 - .55 * np.maximum(0, y - chest + .11) - a); q = b.cut(strap, y - hip - .02, J[3][1] + .012 - .3 * (z - J[3][2]) - y, .1 - w); q.relax(8, .5); q.push(.0065); outside(b, q, .004); [q.rim(r, [V(0, 0, 0)], 1) for r in q.loops() if len(r) > 6]; g.fit(q, red, 'cloth#F3EFE4'); f = on_front(q); g.hang(W(Chest=.7, Spine=.3))
+    a = np.abs(x); w = b.weight('UpperArm.L', 'UpperArm.R', 'LowerArm.L', 'LowerArm.R', 'Hand.L', 'Hand.R'); ribs = chest - .015; q = b.cut(ribs - .10 * np.maximum(0, .10 - a) + .25 * np.maximum(0, a - .13) * (z < J[2][2]) - y, y - hip - .02, .1 - w); q.relax(14, .5); q.push(.0065); outside(b, q, .004); [q.rim(r, [V(0, 0, 0), V(0, .006, 0), -unit((q.at[r] - q.at[r].mean(0)) * [1, 0, 1]) * .008], 1) for r in q.loops() if len(r) > 6]; g.fit(q, red, 'cloth#F3EFE4'); f = on_front(q)
+    top = b.piece((w < .35) & (b.weight('Head') < .3) & (y > hip)); fr_, bk = on_front(top), on_back(top); crest = lambda xx: top.at[np.argmax(top.at[:, 1] - 8 * np.abs(top.at[:, 0] - xx))]
+    for s in (-1, 1):
+        c = crest(s * .125) + UP * .010; ys = np.linspace(ribs - .03, c[1] - .035, 9); xs = s * np.linspace(.100, .122, 9); way = curve([fr_(yy, xx) + V(0, 0, .010) for yy, xx in zip(ys, xs)] + [c + V(0, -.002, .018), c + V(0, -.002, -.018)] + [bk(yy, xx) - V(0, 0, .010) for yy, xx in zip(ys[::-1], xs[::-1])], 2)
+        for wide, mat, up in ((.052, 'cloth#F3EFE4', 0), (.040, red, .0018)): n = np.gradient(np.array(way), axis=0); g.hang('Chest'); g.sweep([p + unit(np.cross(V(1, 0, 0), t_)) * up for p, t_ in zip(way, n)], SQUARE(.2), (wide, .006), mat, side=(1, 0, 0))
     band(g, b, hip + .055, .070, .014, 'leather#2A2420', .012, w=W(Hips=.5, Spine=.5)); band(g, b, hip + .055, .030, .022, 'leather#B8862B', .006, w=W(Hips=.5, Spine=.5)); g.hang(W(Hips=.5, Spine=.5)); buckle(g, b, hip + .055, .032, 'gold', (.080, .062))
     for s in 'LR':
-        for f_, wd in ((.86, .050),): ringed(g, b, 'LowerArm.' + s, f_, .008, wd, 'cloth#F3EFE4'); g.hang('LowerArm.' + s)
+        for f_, wd in ((.86, .050),): g.hang('LowerArm.' + s); ringed(g, b, 'LowerArm.' + s, f_, .008, wd, 'cloth#F3EFE4')
     for bone, f0, wd, m in (('LowerLeg', .48, .012, red), ('LowerLeg', .42, .012, red)): [(g.hang(f'{bone}.{s}'), ringed(g, b, f'{bone}.{s}', f0, .0075, wd, m)) for s in 'LR']
     g.fit(sleeve(b, 'LowerLeg', .36, .92, .0055, 6, .0025, .006, hard=False), 'cloth#F3EFE4'); boots(g, b, 'cloth#EDEDED', .006, 'cloth#C62D22')
     h, yy, e, R = eyes_(b); g.hang('Head'); rows = [h.ring(yy + e * v, .008, 32) for v in (2.0, 2.8, 3.6)]; shell(g, rows, red, .006); wig(g, b, 'cloth#2B1D14', .010, None, .004)
@@ -201,7 +211,7 @@ def gate4():
     [M.sweep([(0, .118 + .010 * math.sin(i), -.09 + i * .035), (0, .146 + .012 * math.sin(i * 1.1), -.11 + i * .035)], ROUND(6), [.018, .002], 'bone', side=None) for i in range(5)]; g.put(M, None, c - V(0, .012, 0)); label(g, c + V(X * 1.02, .010, .0), turn(UP, 60))
     wig(g, b, 'cloth#D8D4CA', .012, y + e * 3.0, .006); spectacles(g, b, 'brass', .026, .005); tash(g, b, 'cloth#D8D4CA', .034, .012, .012)
     # his weapon: the post and rope that say so far and no further
-    s = Shape(); s.sweep([(0, -.52, 0), (0, .72, 0)], ROUND(14), .034, 'brass', side=(1, 0, 0)); s.lathe([(.020, .03), (.030, .05), (.030, .085), (.026, .10), (.040, .125), (.030, .15), (0, .16)], (0, .66, 0), UP, 20, 'gold'); s.lathe([(0, -.035), (.150, -.035), (.158, -.026), (.150, -.012), (.060, .012), (.030, .030), (.018, .032)], (0, -.52, 0), UP, 28, 'brass'); s.sweep(curve([(0, .71, .02), (0, .62, .10), (0, .30, .20), (0, -.02, .22), (0, -.22, .16)], 6), ROUND(10), .034, 'cloth#9E1F2E', side=(1, 0, 0)); s.lathe([(.012, -.02), (.024, -.012), (.024, .018), (.010, .026)], (0, -.225, .158), unit(V(0, 1, .4)), 12, 'gold'); held(g, b, s, 'R')
+    s = Shape(); s.sweep([(0, -.52, 0), (0, .72, 0)], ROUND(14), .034, 'brass', side=(1, 0, 0)); s.lathe([(.020, .03), (.030, .05), (.030, .085), (.026, .10), (.040, .125), (.030, .15), (0, .16)], (0, .66, 0), UP, 20, 'gold'); s.lathe([(0, -.035), (.150, -.035), (.158, -.026), (.150, -.012), (.060, .012), (.030, .030), (.018, .032)], (0, -.52, 0), UP, 28, 'brass'); s.sweep(curve([(0, .71, .02), (0, .62, .10), (0, .30, .20), (0, -.02, .22), (0, -.22, .16)], 6), ROUND(10), .034, 'cloth#9E1F2E', side=(1, 0, 0)); s.lathe([(0, -.02), (.024, -.012), (.024, .018), (0, .026)], (0, -.225, .158), unit(V(0, 1, .4)), 12, 'gold'); held(g, b, s, 'R')
     return b, g, t, dict(head=headpiece(b)), None
 def label(g, at, m=None): m = np.eye(3) if m is None else m; g.box((.044, .030, .002), np.asarray(at) - UP * .020, 'paper', m, .0004); [g.box((.030, .0024, .0008), np.asarray(at) - UP * (.013 + i * .006) + m @ V(0, 0, .0014), 'ink', m, .0002) for i in range(3)]; g.tube(np.asarray(at), np.asarray(at) - UP * .008, .002, 'string', n=4)
 
@@ -240,8 +250,8 @@ def gate5():
 # ---- 6. Bruin, off his meds: enormous, and sorry about it
 
 def gate6():
-    b = who('gate6', tall=1.70, head=1.0, hands=1.5, male=1., old=.3, muscle=.85, weight=1.0, **{'torso/torso-scale-depth': .8, 'torso/torso-scale-horiz': .8, 'stomach/stomach-tone': -1., 'arms/lr-upperarm-fat': 1., 'arms/lr-lowerarm-fat': 1., 'legs/lr-lowerleg-fat': 1., 'neck/neck-scale-horiz': 1.}); b = bulk(b, 1.18, 1.18, 1.30, 1.16); J = b.joints; hip, chest = J[0][1], J[2][1]; g = Suit(b); x, y, z = b.at.T; fur, pale, dark = 'fur#6B4427', 'fur#A47A4E', 'fur#3D2718'; foot = b.weight('Foot.L', 'Foot.R', 'Toe.L', 'Toe.R')
-    p = b.cut(J[3][1] + .10 - y, .55 - b.finger, np.where(foot > .3, .4, .4) - foot); p.relax(22, .6); n = scatter(p.at / [1, 1.6, 1], 3, .035) + .6 * scatter(p.at, 4, .018); p.push(.026 + .0075 * n); g.fit(p, fur, None, .92 + .10 * np.clip(n, -1, 1))
+    b = who('gate6', tall=1.70, head=1.0, hands=1.5, male=1., old=.3, muscle=.85, weight=1.0, **{'torso/torso-scale-depth': .8, 'torso/torso-scale-horiz': .8, 'stomach/stomach-tone': -1., 'arms/lr-upperarm-fat': 1., 'arms/lr-lowerarm-fat': 1., 'legs/lr-lowerleg-fat': 1., 'neck/neck-scale-horiz': 1.}); b = bulk(b, 1.18, 1.18, 1.30, 1.16); J = b.joints; hip, chest = J[0][1], J[2][1]; g = Suit(b); g.reach = .16; x, y, z = b.at.T; fur, pale, dark = 'fur#6B4427', 'fur#A47A4E', 'fur#3D2718'; foot = b.weight('Foot.L', 'Foot.R', 'Toe.L', 'Toe.R')
+    p = b.cut(J[3][1] + .10 - y, .55 - b.finger, np.where(foot > .3, .4, .4) - foot); p.relax(22, .6); n = scatter(p.at / [1, 1.6, 1], 3, .035) + .6 * scatter(p.at, 4, .018); p.push(.026 + .0075 * n); pit = np.min([np.linalg.norm(p.at - J[B['UpperArm.' + s_]] + [0, .12, 0], axis=1) for s_ in 'LR'], 0) < .19; g.reach = np.where(pit, 9, .05); g.fit(p, fur, None, .92 + .10 * np.clip(n, -1, 1)); g.reach = .16
     # tufts at the shoulders, elbows and shins
     r_ = np.random.default_rng(6); P, N = p.at, p.normals(); arm_ = p.W[:, [B['UpperArm.L'], B['UpperArm.R'], B['LowerArm.L'], B['LowerArm.R'], B['LowerLeg.L'], B['LowerLeg.R'], B['Shoulder.L'], B['Shoulder.R']]].sum(1); pick = r_.choice(np.nonzero(arm_ > .6)[0], 150, False)
     for i in pick: g.hang(p.W[i]); d = unit(N[i] * .55 + V(0, -1, 0)); g.sweep([P[i] - N[i] * .012, P[i] + d * .030 + N[i] * .004, P[i] + d * .068], SQUARE(.4), [(.026, .016), (.022, .012), (.002, .002)], fur, side=np.cross(d, N[i]), tint=.80 + .3 * r_.random())
@@ -269,7 +279,7 @@ def gate6():
     g.box((.095, .060, .003), f(chest + .06, .085) + V(0, 0, .012), 'paper', bevel=.0008); letters(g, 'SORRI'[:4] + 'I', f(chest + .06, .085) + V(0, 0, .009), .022, 'black', FRONT, .002) if False else [g.box((.070 - .018 * i, .004, .001), f(chest + .06, .085) + V(0, .014 - i * .012, .009), 'ink', bevel=.0002) for i in range(3)]
     g.hang('LowerArm.L'); ringed(g, b, 'LowerArm.L', .84, .036, .034, 'plain#F4F2EA'); g.hang(W(Hips=.8, Spine=.2)); q = round_at(b, hip + .03, .085, 72)[9]; g.lathe([(0, -.050), (.030, -.050), (.032, -.046), (.032, .030), (.024, .038), (.024, .042)], q, UP, 18, 'plain#D9772B'); g.lathe([(.029, .040), (.030, .046), (.030, .064), (0, .064)], q, UP, 18, 'plain#F4F2EA'); g.lathe([(.0326, -.030), (.0326, .016)], q, UP, 18, 'paper')
     # a lamp post, pulled up on the way here
-    s = Shape(); s.sweep([(0, -.60, 0), (0, .95, 0)], ROUND(12), .050, 'plain#2F4238', side=(1, 0, 0)); [s.lathe([(.024, -.030), (.040, -.020), (.040, .020), (.024, .030)], (0, yy, 0), UP, 14, 'plain#2F4238') for yy in (-.52, -.14, .14, .80)]; s.lathe([(0, -.05), (.05, -.05), (.095, -.02), (.080, .03), (.040, .05), (.026, .09)], (0, -.60, 0), UP, 14, 'field_stone'); s.lathe([(.030, 0), (.070, .02), (.080, .03), (.080, .04)], (0, .95, 0), UP, 6, 'plain#2F4238'); s.lathe([(.062, 0), (.092, .152)], (0, .99, 0), UP, 6, 'plain#FFE6A0'); s.lathe([(0, 0), (.110, .0), (.106, .015), (.050, .075), (.016, .090), (.020, .110), (0, .125)], (0, 1.14, 0), UP, 6, 'plain#2F4238'); [s.tube((math.cos(a) * .064, .985, math.sin(a) * .064), (math.cos(a) * .096, 1.145, math.sin(a) * .096), .010, 'plain#2F4238', n=5) for a in np.arange(6) * math.pi / 3]
+    s = Shape(); s.sweep([(0, -.60, 0), (0, .95, 0)], ROUND(12), .050, 'plain#2F4238', side=(1, 0, 0)); [s.lathe([(.024, -.030), (.040, -.020), (.040, .020), (.024, .030)], (0, yy, 0), UP, 14, 'plain#2F4238') for yy in (-.52, -.14, .14, .80)]; s.lathe([(0, -.05), (.05, -.05), (.095, -.02), (.080, .03), (.040, .05), (.026, .09)], (0, -.60, 0), UP, 14, 'field_stone'); s.lathe([(.030, 0), (.070, .02), (.080, .03), (.080, .04), (0, .04)], (0, .95, 0), UP, 6, 'plain#2F4238'); s.lathe([(.062, 0), (.092, .152)], (0, .99, 0), UP, 6, 'plain#FFE6A0'); s.lathe([(0, 0), (.110, .0), (.106, .015), (.050, .075), (.016, .090), (.020, .110), (0, .125)], (0, 1.14, 0), UP, 6, 'plain#2F4238'); [s.tube((math.cos(a) * .064, .985, math.sin(a) * .064), (math.cos(a) * .096, 1.145, math.sin(a) * .096), .010, 'plain#2F4238', n=5) for a in np.arange(6) * math.pi / 3]
     held(g, b, s, 'R'); return b, g, None, None, None
 
 # ---- 7. The Triplets: three brothers, one bike, one mother
@@ -277,10 +287,10 @@ def gate6():
 def brother(k):
     b = who('gate7' + 'abc'[k - 1], tall=1.44, head=1.20, hands=1.14, male=1., old=.0, muscle=.42, weight=(.55, .85, .30)[k - 1], **{'nose/nose-scale-horiz': .6, 'nose/nose-scale-vert': -.4, 'ears/lr-ear-scale': 1., 'ears/lr-ear-wing': 1., 'head/head-round': .6, 'cheek/lr-cheek-volume': .5, 'chin/chin-prominent': -.4, 'eyes/lr-eye-scale': .6}); J = b.joints; hip, chest = J[0][1], J[2][1]; t = tone((.87, .66, .55), (.68, .32, .12), (.28, .40, .22)); g = Suit(b); c, d = (('cloth#C8352C', 'cloth#F2E8D2'), ('cloth#2D62A8', 'cloth#F2E8D2'), ('cloth#3F8A46', 'cloth#F2E8D2'))[k - 1]
     top_ = J[3][1]; vest(g, b, c)
-    pants(g, b, 'cloth#5A4632', .80, .012); p = coat(g, b, c, d, .01, .009, collar=.004); f, r_ = on_front(p), on_back(p); g.fit(sleeve(b, 'UpperArm', .04, .72, .009, 10, .003, .010, (0, .003), hard=False, folds=.002), c, d); g.hang(W(Chest=.6, Spine=.4)); P = p.at
+    pants(g, b, 'cloth#5A4632', .80, .012); p = coat(g, b, c, d, .01, .009, collar=.004); f, r_ = on_front(p), on_back(p); g.fit(sleeve(b, 'UpperArm', .04, .72, .009, 10, .003, .010, (0, .003), hard=False, folds=.002), c, d); g.hang(W(Chest=.6, Spine=.4)); band(g, b, hip + .050, .050, .020, 'cloth#4E3C2A', .004, w=W(Hips=.6, Spine=.4))
     for yy in (top_ - .245, top_ - .300): R_ = round_at(b, yy, .0135, 40); band(g, b, yy, .026, .0125, d, .003, w=W(Chest=.6, Spine=.4)) if R_ is not None else None
-    for back in (False, True): q = (r_ if back else f)(top_ - .150, 0); g.plate([(math.cos(a) * .056, math.sin(a) * .056) for a in np.arange(20) * math.pi / 10], .004, d, None if not back else turn(UP, 180), q + V(0, 0, -.004 if back else .004), .001); letters(g, str(k), q + V(0, 0, -.009 if back else .009), .066, 'black', np.eye(3) if back else FRONT, .004)
-    for s, sx in (('L', -1), ('R', 1)): g.hang(W(Chest=.7, Spine=.3)); way = [f(yy, sx * .072) + V(0, 0, .0075) for yy in np.linspace(hip + .05, top_ - .055, 9)]; g.sweep(way + [r_(yy, sx * .066) + V(0, 0, -.0075) for yy in np.linspace(top_ - .040, hip + .05, 9)], SQUARE(.2), (.020, .005), 'leather', side=(1, 0, 0)); buttons(g, f, (hip + .075,), .062, 'brass', .012)
+    for back in (False, True): q = (r_ if back else f)(top_ - .150, 0); g.plate([(math.cos(a) * .056, math.sin(a) * .056) for a in np.arange(20) * math.pi / 10], .004, d, None if not back else turn(UP, 180), q + V(0, 0, -.009 if back else .009), .001); letters(g, str(k), q + V(0, 0, -.014 if back else .014), .066, 'black', np.eye(3) if back else FRONT, .004)
+    for s, sx in (('L', -1), ('R', 1)): g.hang(W(Chest=.7, Spine=.3)); way = [f(yy, sx * .072) + V(0, 0, .0075) for yy in np.linspace(hip + .05, top_ - .055, 9)]; g.sweep(way + [r_(yy, sx * .066) + V(0, 0, -.0075) for yy in np.linspace(top_ - .040, hip + .05, 9)], SQUARE(.2), (.020, .005), 'leather', side=(1, 0, 0)); buttons(g, f, (hip + .062,), .072, 'brass', .012)
     g.fit(sleeve(b, 'LowerLeg', .45, .92, .0055, 6, .003, .008, hard=False), d, c); boots(g, b, 'leather'); wig(g, b, 'cloth#A8501F', .010, None, .006)
     h, y, e, R = eyes_(b); g.hang('Head'); y0 = y + e * 3.0; rows = [[V(q[0] * f_, yy, h.z + (q[2] - h.z) * f_) for q in h.ring(y0, .016, 36)] for yy, f_ in ((y0, 1), (y0 + .028, .99), (y0 + .055, .88), (y0 + .076, .62), (y0 + .085, .30))]
     for i in range(6): sec = [r[i * 6:i * 6 + 7] for r in rows]; shell(g, sec, (c, d)[i % 2], .005, closed=False, top=V(0, y0 + .088, h.z))
@@ -289,7 +299,7 @@ def brother(k):
     if k == 1: s = Shape(); s.sweep([(0, -.10, 0), (0, .10, 0), (0, .34, 0), (0, .60, 0), (0, .66, 0)], ROUND(14), [.030, .034, .056, .066, .050], 'light_wood', side=(1, 0, 0)); s.ball((0, -.105, 0), .022, 'light_wood', n=10); held(g, b, s, 'R')
     elif k == 2: s = Shape(); s.sweep([(0, -.09, 0), (0, .34, 0)], ROUND(10), .024, 'dark_wood', side=(1, 0, 0)); [s.ball((0, .46, 0), (.125, .125, .125), 'plain#C8352C', n=18)]; s.lathe([(.030, -.02), (.050, -.01), (.060, .02)], (0, .345, 0), UP, 14, 'brass'); [s.sweep(curve([V(math.sin(a) * .126 * math.cos(u), .46 + .126 * math.sin(u), math.cos(a) * .126 * math.cos(u)) for u in np.linspace(-1.4, 1.4, 7)], 2), ROUND(5), .010, d, side=None) for a in np.arange(6) * math.pi / 3]; held(g, b, s, 'R')
     else: s = Shape(); s.sweep([(0, -.10, 0), (0, .06, 0)], ROUND(10), .030, 'dark_wood', side=(1, 0, 0)); [s.sweep(curve([(0, .06, 0), (0, .10, q * .035), (0, .16, q * .062), (0, .23, q * .070)], 4), ROUND(8), [.028, .026, .024, .022], 'dark_wood', side=None) for q in (-1, 1)]; [s.tube((0, .222, q * .070), (0, .13, -.085 + .0 * q), .007, 'plain#B8512F', n=5) for q in (-1, 1)]; s.box((.030, .024, .012), (0, .128, -.088), 'leather', bevel=.003); held(g, b, s, 'R')
-    x_, y_, z_ = b.at.T; al = np.where(x_ < 0, b.along('UpperArm.L'), b.along('UpperArm.R')); arms = b.piece((b.weight('UpperArm.L', 'UpperArm.R', 'LowerArm.L', 'LowerArm.R', 'Hand.L', 'Hand.R') > .5) & (al > .58)); lg = b.piece((b.weight('LowerLeg.L', 'LowerLeg.R', 'UpperLeg.L', 'UpperLeg.R') > .5) & (y_ < J[B['LowerLeg.L']][1] + .06) & (y_ > .08)); lg.push(.002)
+    x_, y_, z_ = b.at.T; al = np.where(x_ < 0, b.along('UpperArm.L'), b.along('UpperArm.R')); arms = b.piece((b.weight('UpperArm.L', 'UpperArm.R', 'LowerArm.L', 'LowerArm.R', 'Hand.L', 'Hand.R') > .5) & (al > .58)); lg = b.piece((b.weight('LowerLeg.L', 'LowerLeg.R', 'UpperLeg.L', 'UpperLeg.R') > .5) & (y_ < J[B['LowerLeg.L']][1] + .17) & (y_ > .08)); lg.push(.002)
     def freckles(cv, col):
         P_ = cv.P; r2 = np.random.default_rng(1); eye = R
         for _ in range(60): q = V(r2.normal() * .030, y - e * 2.2 + r2.normal() * .012, 0); m = np.hypot(P_[:, 0] - q[0], P_[:, 1] - q[1]) < r2.uniform(.0008, .0017); col[m & (P_[:, 2] > h.z)] *= [.80, .66, .58]

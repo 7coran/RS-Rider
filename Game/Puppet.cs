@@ -212,6 +212,10 @@ sealed class Puppet
         if (!holds) p.HandR = Vector3.Lerp(p.HandR, Shoulder(p, 1) + new Vector3(style == Rules.Style.Magic ? -0.05f : -0.03f, style == Rules.Style.Magic ? -0.06f : -0.15f, 0.19f) * Tall, all);
         return p;
     }
+    public Vector3 Waist => _waist; public Vector3 Joint(int bone) => _bones!.Joints[bone];
+    public Vector3 Moves(in Rows r, Vector3 v) { var w = new Vector4(v, 1); return new(Vector4.Dot(r.X, w), Vector4.Dot(r.Y, w), Vector4.Dot(r.Z, w)); }
+    /// <summary>Where the shoulders are in a pose.</summary>
+    public (Vector3 L, Vector3 R) Shoulders(in Pose p) { Set(p); return (_limb[(int)Limb.ArmL].To, _limb[(int)Limb.ArmR].To); }
     Vector3 Shoulder(in Pose p, int side) { Set(p); return _limb[(int)(side == 0 ? Limb.ArmL : Limb.ArmR)].To; }
     Pose Draws(Pose p, Vector3 draws, Vector3 bows, float t, float all)
     {

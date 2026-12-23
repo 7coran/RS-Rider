@@ -58,6 +58,20 @@ static class Look
                 for (int k = 0; k * 6 < foes.Length; k++) { int n = k; Take("foes" + k, new(0, 2.2f, 9.5f), new(0, 1.1f, 0), () => { for (int i = 0; i < 6 && n * 6 + i < foes.Length; i++) folk.Foe(foes[n * 6 + i], i, new(i * 1.7f - 4.2f, 0, 0), i % 2 == 0 ? 0.6f : 0, i < 2 ? 1.5f + 3 * i : 0, i is 2 or 3 ? 0.5f : 0, i == 4, time, i == 5 ? 1.4f : -1); }); }
                 continue;
             }
+            if (args.Contains("-bosses"))
+            {
+                // each at rest, going, and through both halves of a blow: seen from the rider's place and from the side
+                bike.Hide(); string only = Start.Option(args, "-only") ?? "gate1,gate2,gate3,gate4,gate5,gate6,gate7,gate8"; string what = Start.Option(args, "-blows") ?? "Ease,SweepLeft,SweepRight"; float clock = 0;
+                foreach (string id in only.Split(','))
+                {
+                    float h = Folk.Tall(id); bool rides = Bosses.Rides(id);
+                    void Shot(string name, Bosses.Moment? m, bool side, float speed, float fallen = -1) { float up = 0; Take($"{id}-{name}", side ? new(h * 1.6f, h * 0.8f, -h * 0.9f) : new(0.6f, h * 0.75f + 0.5f, -h * 2.2f), new(0, h * 0.5f, 0), () => { clock += 1 / 60f; up += 1 / 60f; folk.Heading = 0; folk.Fights = m; folk.Foe(id, 0, default, m is { Until: < 4.4f } && !rides || speed == 0 ? MathF.PI : 0, speed, 0, m?.Hurt == true, clock, fallen); }); }
+                    Shot("still", null, true, 0); Shot("goes", Bosses.Moment.Peace with { Until = 8 }, true, 5);
+                    foreach (string b in what.Split(',')) { var blow = Enum.Parse<Blow>(b); Shot(b + "1", new(blow, 1.2f, 1, false), false, 4); Shot(b + "2", new(blow, 0.02f, 1, false), false, 4); }
+                    Shot("hurt", new(Blow.Ease, 8, 0.9f, true), true, 3); Shot("dead", null, true, 0, 1.5f);
+                }
+                folk.Fights = null; continue;
+            }
             if (args.Contains("-gear"))
             {
                 // every tier of the three styles, from ahead and from behind, in the saddle and on foot; and the blows, six moments of each

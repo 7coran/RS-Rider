@@ -64,9 +64,10 @@ sealed class Folk
         if (own) foreach (string body in s_bodies.Where(Dresser.Has)) { _puppets[body] = new(_dresser.Wearing(body, Outfit.Plain.Pieces())); _mine[body] = new(_puppets[body].Model); foreach (string piece in Outfit.All) _dresser.Ready(body, piece); }
         foreach (string model in s_foes.Values.Select(f => f.Model).Append(own ? "rs_man" : rider).Distinct())
             if ((_beasts[model] = _people.Animal(packs, "creatures/" + model)).Beast!.Find("walk") < 0) Puppet(model);
+        if (own) _bosses = new(_dresser);
         if (!own) Puppet(rider); else _dresser.Room();
         foreach (string m in Racer.All.Select(r => r.Model).Distinct()) if (!_puppets.ContainsKey(m)) { if (File.Exists(Path.Combine(packs, "creatures", m + ".pack"))) Puppet(m); else _puppets[m] = Puppet(rider); }
-        _people.Ready(scene.Material(Scene.Plain, Scene.Srgb(0.12f, 0.12f, 0.13f), Scene.None, Scene.None, 0.3f, Scene.None));
+        _people.Ready(scene.Material(Scene.Plain, Scene.Srgb(0.12f, 0.12f, 0.13f), Scene.None, Scene.None, 0.3f, Scene.None)); _bosses?.Bikes(scene);
         for (int i = 0; i < _all.Length; i++) { var a = _all[i]; _people.Dress(a.Number, _models[i], a.Size); a.At.Y = MathF.Abs(ground.Height(a.At.X, a.At.Z) - a.At.Y) < 0.6f ? ground.Height(a.At.X, a.At.Z) : a.At.Y; }
         // the rider, and two who only ride along: their own best time and the pace asked for
         for (int i = 0; i < Players; i++) _people.Dress(i, Puppet(rider).Model);
@@ -76,7 +77,9 @@ sealed class Folk
     }
 
     static readonly string[] s_bodies = ["rider_m", "rider_f"];
-    readonly Dresser _dresser;
+    readonly Dresser _dresser; readonly Bosses? _bosses;
+    /// <summary>The fight as it stands, for whoever in it moves by it.</summary>
+    public Bosses.Moment? Fights;
     Puppet Puppet(string model) => _puppets.TryGetValue(model, out var p) ? p : _puppets[model] = new(_people, _packs, "creatures/" + model);
     /// <summary>The rider's own body, apart from everybody else's: what they wear changes while playing.</summary>
     readonly Dictionary<string, Puppet> _mine = []; Outfit _worn = Outfit.Plain; string? _wornBy;
@@ -94,7 +97,7 @@ sealed class Folk
         return _of[spot] = best != null && Vector3.Distance(best.At, spot.At) < 45 ? best : null;
     }
 
-    public void Begin() { for (int i = 0; i < Moving; i++) _slots[i].Used = false; }
+    public void Begin() { for (int i = 0; i < Moving; i++) _slots[i].Used = false; _bosses?.Begin(); }
 
     /// <summary>Who comes by and how fast: the feet, and the way with its metres a second.</summary>
     public (Vector3 At, Vector3 Way) Passes;
@@ -168,9 +171,8 @@ sealed class Folk
     public bool Foe(string id, int key, Vector3 at, float yaw, float speed, float strike, bool hurt, float time, float fallen = -1)
     {
         if (!s_foes.TryGetValue(id, out var f)) return false;
-        string name = id + key; int i = Array.FindIndex(_slots, Players, s => s.Key == name);
-        if (i < 0) i = Array.FindIndex(_slots, Players, s => !s.Used && s.Key == null);
-        if (i < 0) return false;
+        if (_bosses?.Has(id) == true) return Boss(id, key, at, yaw, speed, hurt, time, fallen);
+        string name = id + key; int i = Slot(name); if (i < 0) return false;
         ref var act = ref _slots[i]; float degrees = yaw * 180 / MathF.PI;
         if (act.Key == null) act = new() { Key = name, Doing = -1, Yaw = degrees };
         act.Used = true; act.Yaw += MathF.IEEERemainder(degrees - act.Yaw, 360) * MathF.Min(1, _dt * 9);
@@ -202,7 +204,24 @@ sealed class Folk
         _people.ShowAnimal(i, new() { At = at, Yaw = act.Yaw, Speed = act.Left > 0 ? 0 : speed, Doing = act.Doing });
         return true;
     }
-    public static float Tall(string id) => s_foes.TryGetValue(id, out var f) ? f.Size * (f.Model.Contains("rat") || f.Model.Contains("imp") ? 0.75f : f.Model.Contains("giant") ? 2.6f : f.Model.Contains("bear") ? 1.45f : 1.75f) : 1.7f;
+    int Slot(string name) { int i = Array.FindIndex(_slots, Players, s => s.Key == name); return i >= 0 ? i : Array.FindIndex(_slots, Players, s => !s.Used && s.Key == null); }
+    float _heading; 
+    bool Boss(string id, int key, Vector3 at, float yaw, float speed, bool hurt, float time, float fallen)
+    {
+        // in a fight the way they go is the rider's; whoever only stands about faces where they go
+        var m = fallen < 0 && key == 0 && Fights is { } f ? f with { Hurt = hurt } : Bosses.Moment.Peace; if (fallen < 0) _heading = Fights != null && key == 0 ? Heading : yaw; float heading = _heading;
+        int first = Slot(id + key + "." + 0); if (first < 0) return false; ref var act = ref _slots[first]; float degrees = yaw * 180 / MathF.PI; if (act.Key == null) act.Yaw = degrees; act.Yaw += MathF.IEEERemainder(degrees - act.Yaw, 360) * MathF.Min(1, _dt * 7);
+        float faces = Bosses.Rides(id) ? heading * 180 / MathF.PI : act.Yaw; var way = new Vector3(MathF.Sin(heading), 0, MathF.Cos(heading)); float slope = Bosses.Rides(id) ? MathF.Atan(Math.Clamp((_ground.Height(at.X + way.X * 0.6f, at.Z + way.Z * 0.6f) - _ground.Height(at.X - way.X * 0.5f, at.Z - way.Z * 0.5f)) / 1.1f, -0.4f, 0.4f)) : 0;
+        if (fallen > 4) at.Y -= (fallen - 4) * 0.6f;
+        _bosses!.Put(id, at, faces * MathF.PI / 180, heading, speed, slope, m, fallen, time, _dt, (body, who, rows) =>
+        {
+            int i = Slot(id + key + "." + body); if (i < 0) return; _slots[i].Key = id + key + "." + body; _slots[i].Used = true; _people.Dress(i, who.Model); _people.Show(i, rows, at, faces);
+        });
+        return fallen < 6;
+    }
+    /// <summary>Radians the rider goes, and with them whoever they fight.</summary>
+    public float Heading;
+    public static float Tall(string id) => Bosses.Tall(id) is > 0 and var tall && Dresser.Has(id == "gate7" ? "gate7a" : id) ? tall : s_foes.TryGetValue(id, out var f) ? f.Size * (f.Model.Contains("rat") || f.Model.Contains("imp") ? 0.75f : f.Model.Contains("giant") ? 2.6f : f.Model.Contains("bear") ? 1.45f : 1.75f) : 1.7f;
 
     /// <summary>Ends the frame: whoever stands near the eye is drawn.</summary>
     public void End(Vector3 eye, float dt, bool all = false)
