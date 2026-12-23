@@ -20,15 +20,16 @@ sealed class Moved(Scene scene)
 }
 
 /// <summary>
-/// The rider's bike until a modelled one arrives: round tubes, tyres, spokes and a chain, worked out here. Frame, wheels and drivetrain each take the colour of what is worn.
-/// Built for the people of the level, who are small: 0.9 of a grown-up's.
+/// A bike of four shapes, one for each two tiers, in the metal of what is worn: frame, wheels and drivetrain each their own. The shapes are made by tools/models/bike.py, which
+/// knows the same points as this. Built for the people of the level, who are small: 0.9 of a grown-up's.
 /// </summary>
 sealed class Bicycle
 {
     const float R = 0.31f, Crank = 0.15f;
-    static readonly Vector3 s_bottom = new(0, 0.265f, -0.02f), s_rear = new(0, R, -0.40f), s_front = new(0, R, 0.55f), s_saddle = new(0, 0.845f, -0.20f), s_seat = new(0, 0.70f, -0.155f), s_head = new(0, 0.735f, 0.385f), s_neck = new(0, 0.62f, 0.425f), s_bars = new(0, 0.815f, 0.44f);
-    readonly Moved _moved; readonly int _frame, _fork, _dark, _bright, _chain; readonly int[] _tyre = new int[2], _rim = new int[2], _spokes = new int[2], _arm = new int[2], _pedal = new int[2];
-    readonly uint[] _tones; readonly uint _black, _steel, _rubber, _grey;
+    static readonly Vector3 s_bottom = new(0, 0.265f, -0.02f), s_rear = new(0, R, -0.40f), s_front = new(0, R, 0.55f), s_saddle = new(0, 0.845f, -0.20f), s_head = new(0, 0.735f, 0.385f), s_neck = new(0, 0.62f, 0.425f), s_bars = new(0, 0.815f, 0.44f);
+    static readonly string[] s_parts = ["frame", "fork", "chain", "front", "rear", "sprockets", "ring", "arm", "pedal", "pedal"];
+    enum Part { Frame, Fork, Chain, Front, Rear, Sprockets, Ring, Arm, PedalR, PedalL }
+    readonly Things.Made[][] _made; readonly Things.Thing[] _at;
 
     internal sealed class Mesh
     {
@@ -57,58 +58,10 @@ sealed class Bicycle
         public Mesh Ring(Vector3 at, float radius, float thick, int round = 48, int sides = 8, float flat = 1) => Tube([.. Enumerable.Range(0, round).Select(i => at + new Vector3(0, MathF.Cos(i * MathF.Tau / round), MathF.Sin(i * MathF.Tau / round)) * radius)], [thick], sides, true, flat);
         public Raw Made => new([.. _at], [.. _normal], new Vector2[_at.Count], [.. _tris]);
     }
-    static Vector3 Smooth(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float t) => 0.5f * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
-    static Vector3[] Curve(params Vector3[] p)
+    public Bicycle(Scene scene)
     {
-        var all = new List<Vector3>();
-        for (int i = 0; i + 1 < p.Length; i++) for (int k = 0; k < 6; k++) all.Add(Smooth(p[Math.Max(i - 1, 0)], p[i], p[i + 1], p[Math.Min(i + 2, p.Length - 1)], k / 6f));
-        all.Add(p[^1]); return [.. all];
-    }
-
-    public Bicycle(Scene scene, Moved moved, uint[] tiers)
-    {
-        _moved = moved;
-        uint T(float r, float g, float b, float shine) => scene.Material(Scene.Plain, Scene.Srgb(r, g, b), Scene.None, Scene.None, shine, Scene.None);
-        (_black, _steel, _rubber, _grey) = (T(0.10f, 0.10f, 0.11f, 0.45f), T(0.74f, 0.75f, 0.77f, 0.8f), T(0.07f, 0.07f, 0.075f, 0.15f), T(0.30f, 0.31f, 0.33f, 0.5f));
-        _tones = tiers;
-        int Add(Mesh m, uint tone) => moved.Add(scene.Add(m.Made), tone);
-
-        var frame = new Mesh().Tube(s_bottom, s_neck + new Vector3(0, 0.02f, -0.01f), 0.052f, 0.056f).Tube(s_bottom, s_seat + new Vector3(0, 0.03f, -0.012f), 0.040f, 0.034f).Tube(s_seat, s_head, 0.034f, 0.042f)
-            .Tube(s_neck - new Vector3(0, 0.02f, -0.008f), s_head + new Vector3(0, 0.02f, -0.006f), 0.054f, 0.048f).Tube([s_bottom - new Vector3(0.042f, 0, 0), s_bottom + new Vector3(0.042f, 0, 0)], [0.056f]);
-        foreach (float x in new[] { -1f, 1f }) frame.Tube(Curve(s_bottom + new Vector3(x * 0.025f, 0, -0.02f), s_bottom + new Vector3(x * 0.045f, 0.02f, -0.18f), s_rear + new Vector3(x * 0.062f, 0, 0)), [0.026f, 0.024f, 0.022f, 0.018f]).Tube(Curve(s_seat + new Vector3(x * 0.012f, -0.03f, -0.01f), s_seat + new Vector3(x * 0.045f, -0.16f, -0.09f), s_rear + new Vector3(x * 0.062f, 0, 0)), [0.020f, 0.018f, 0.016f]);
-        _frame = Add(frame, _tones[0]);
-        var fork = new Mesh();
-        foreach (float x in new[] { -1f, 1f }) fork.Tube(Curve(s_neck + new Vector3(0, -0.015f, 0.006f), s_neck + new Vector3(x * 0.045f, -0.07f, 0.024f), s_front + new Vector3(x * 0.052f, 0.12f, -0.055f), s_front + new Vector3(x * 0.052f, 0, 0)), [0.040f, 0.036f, 0.034f, 0.032f, 0.030f, 0.028f, 0.026f, 0.024f, 0.022f, 0.020f]);
-        _fork = Add(fork, _tones[0]);
-        // saddle, post, bars with drops, tape and hoods
-        var dark = new Mesh().Tube(s_seat, s_saddle - new Vector3(0, 0.03f, 0), 0.026f)
-            .Tube([s_saddle + new Vector3(0, 0.002f, -0.115f), s_saddle + new Vector3(0, 0.006f, -0.085f), s_saddle + new Vector3(0, 0, -0.03f), s_saddle + new Vector3(0, -0.004f, 0.04f), s_saddle + new Vector3(0, -0.006f, 0.11f), s_saddle + new Vector3(0, -0.014f, 0.128f)], [0.07f, 0.13f, 0.11f, 0.055f, 0.038f, 0.012f], 12, false, 1);
-        dark.Tube(s_head + new Vector3(0, 0.01f, -0.004f), s_bars - new Vector3(0, 0.0f, 0.075f), 0.036f, 0.03f).Tube(s_bars - new Vector3(0, 0, 0.075f), s_bars, 0.032f);
-        dark.Tube(Curve(s_bars + new Vector3(-0.17f, 0, 0), s_bars, s_bars + new Vector3(0.17f, 0, 0)), [0.028f]);
-        foreach (float x in new[] { -1f, 1f })
-        {
-            Vector3 B(float a, float y, float z) => s_bars + new Vector3(x * a, y, z);
-            dark.Tube(Curve(B(0.165f, 0, 0), B(0.185f, -0.004f, 0.02f), B(0.19f, -0.012f, 0.075f), B(0.192f, -0.055f, 0.10f), B(0.195f, -0.105f, 0.065f), B(0.198f, -0.115f, -0.01f)), [0.030f]);
-            dark.Tube(Curve(B(0.19f, -0.004f, 0.065f), B(0.19f, 0.018f, 0.10f), B(0.19f, 0.045f, 0.125f)), [0.034f, 0.036f, 0.034f, 0.026f]).Tube(Curve(B(0.19f, 0.0f, 0.118f), B(0.192f, -0.05f, 0.135f), B(0.194f, -0.10f, 0.115f)), [0.014f, 0.012f, 0.01f]);
-        }
-        _dark = Add(dark, _black);
-        // the things that shine: chainring, cassette, bottle cage, brakes
-        var bright = new Mesh().Ring(s_bottom + new Vector3(0.045f, 0, 0), 0.078f, 0.010f, 40, 6).Ring(s_bottom + new Vector3(0.045f, 0, 0), 0.052f, 0.010f, 32, 6);
-        for (int i = 0; i < 5; i++) { float a = i * MathF.Tau / 5; bright.Tube(s_bottom + new Vector3(0.045f, 0, 0), s_bottom + new Vector3(0.045f, MathF.Cos(a) * 0.078f, MathF.Sin(a) * 0.078f), 0.014f, 0.010f, 6); }
-        for (int i = 0; i < 5; i++) bright.Ring(s_rear + new Vector3(0.028f + i * 0.006f, 0, 0), 0.045f - i * 0.006f, 0.006f, 24, 5);
-        bright.Tube([s_front - new Vector3(0.06f, 0, 0), s_front + new Vector3(0.06f, 0, 0)], [0.018f]).Tube([s_rear - new Vector3(0.068f, 0, 0), s_rear + new Vector3(0.068f, 0, 0)], [0.018f]);
-        _bright = Add(bright, _steel);
-        var chain = new Mesh(); Vector3 c0 = s_bottom + new Vector3(0.045f, 0, 0), c1 = s_rear + new Vector3(0.045f, 0, 0), jockey = s_rear + new Vector3(0.045f, -0.13f, 0.02f);
-        chain.Tube(c0 + new Vector3(0, 0.078f, -0.01f), c1 + new Vector3(0, 0.036f, 0), 0.009f, 0, 6).Tube(c0 + new Vector3(0, -0.078f, -0.01f), jockey, 0.009f, 0, 6).Tube(c1 + new Vector3(0.006f, -0.03f, 0), jockey + new Vector3(0.006f, 0, 0), 0.022f, 0.016f, 6).Ring(jockey, 0.02f, 0.01f, 16, 5).Ring(c1 + new Vector3(0, -0.075f, 0.02f), 0.02f, 0.01f, 16, 5);
-        _chain = Add(chain, _grey);
-
-        var tyre = scene.Add(new Mesh().Ring(default, R - 0.013f, 0.028f, 64, 10).Made); var rim = scene.Add(new Mesh().Ring(default, R - 0.040f, 0.032f, 64, 8, 0.62f).Made);
-        var spokes = new Mesh().Tube([new(-0.03f, 0, 0), new(0.03f, 0, 0)], [0.034f]);
-        for (int i = 0; i < 20; i++) { float a = i * MathF.Tau / 20, b = a + (i % 4 < 2 ? 0.55f : -0.55f), x = i % 2 == 0 ? 0.024f : -0.024f; spokes.Tube(new(x, MathF.Cos(b) * 0.017f, MathF.Sin(b) * 0.017f), new(x * 0.1f, MathF.Cos(a) * (R - 0.05f), MathF.Sin(a) * (R - 0.05f)), 0.0045f, 0, 4); }
-        var turning = scene.Add(spokes.Made);
-        for (int i = 0; i < 2; i++) { _tyre[i] = moved.Add(tyre, _rubber); _rim[i] = moved.Add(rim, _black); _spokes[i] = moved.Add(turning, _steel); }
-        var arm = scene.Add(new Mesh().Tube([new(0, 0, 0), new(0, -Crank * 0.5f, 0), new(0, -Crank, 0)], [0.034f, 0.024f, 0.026f], 8, false, 0.6f).Made); var pedal = scene.Add(new Mesh().Tube([new(0.045f, 0, 0), new(0.045f, 0, 0)], [0.022f], 6).Tube([new(0, 0, -0.045f), new(0, 0, 0.045f)], [0.05f], 6, false, 1.5f).Made);
-        for (int i = 0; i < 2; i++) { _arm[i] = moved.Add(arm, _black); _pedal[i] = moved.Add(pedal, _grey); }
+        var things = Things.Of(scene) ?? throw new FileNotFoundException("The bike's models are missing: Content/models");
+        _made = [.. s_parts.Select(p => Enumerable.Range(1, 4).Select(k => things.Get($"bike/{p}_{k}")).ToArray())]; _at = [.. _made.Select(m => things.Place(m))];
     }
 
     static Quaternion About(float a) => Quaternion.CreateFromAxisAngle(Vector3.UnitX, a);
@@ -117,38 +70,22 @@ sealed class Bicycle
 
     /// <param name="pose">Where the bike stands: x to its right, z ahead, the ground at 0.</param>
     /// <param name="ghost">One tone for all of it, for a rider who is not really there.</param>
-    public void Put(in Pose pose, float turn, float wheel, Hero h, uint? ghost = null)
+    /// <param name="steer">Radians the bars are turned, to the right.</param>
+    public void Put(in Pose pose, float turn, float wheel, Hero h, uint? ghost = null, float steer = 0)
     {
-        if (ghost is { } g)
-        {
-            foreach (int i in (int[])[_frame, _fork, _dark, _bright, _chain]) _moved.Put(i, pose, g);
-            for (int i = 0; i < 2; i++)
-            {
-                var at = Turned(pose, i == 0 ? s_rear : s_front, wheel); foreach (int k in (int[])[_tyre[i], _rim[i], _spokes[i]]) _moved.Put(k, at, g);
-                _moved.Put(_arm[i], Turned(pose, s_bottom + new Vector3((i == 0 ? 1 : -1) * 0.058f, 0, 0), turn + (i == 0 ? MathF.PI : 0)), g); _moved.Put(_pedal[i], Turned(pose, Pedal(i, turn), 0), g);
-            }
-            return;
-        }
         int Tier(Slot s) => h.Worn[0, (int)s]?.Tier ?? 0;
-        _moved.Put(_frame, pose, _tones[Tier(Slot.Frame)]); _moved.Put(_fork, pose, _tones[Tier(Slot.Frame)]); _moved.Put(_dark, pose); _moved.Put(_chain, pose); _moved.Put(_bright, pose, Tier(Slot.Drivetrain) == 0 ? _steel : _tones[Tier(Slot.Drivetrain)]);
-        for (int i = 0; i < 2; i++)
-        {
-            var at = Turned(pose, i == 0 ? s_rear : s_front, wheel);
-            _moved.Put(_tyre[i], at); _moved.Put(_rim[i], at, Tier(Slot.Wheels) == 0 ? _black : _tones[Tier(Slot.Wheels)]); _moved.Put(_spokes[i], at);
-            _moved.Put(_arm[i], Turned(pose, s_bottom + new Vector3((i == 0 ? 1 : -1) * 0.058f, 0, 0), turn + (i == 0 ? MathF.PI : 0))); _moved.Put(_pedal[i], Turned(pose, Pedal(i, turn), 0));
-        }
+        Put(pose, turn, wheel, Tier(Slot.Frame), Tier(Slot.Wheels), Tier(Slot.Drivetrain), ghost, steer);
     }
-    /// <summary>Somebody else's: a frame of one colour, everything else plain.</summary>
-    public void Put(in Pose pose, float turn, float wheel, uint frame)
+    public void Put(in Pose pose, float turn, float wheel, int frame, int wheels, int drive, uint? ghost = null, float steer = 0)
     {
-        _moved.Put(_frame, pose, frame); _moved.Put(_fork, pose, frame); _moved.Put(_dark, pose); _moved.Put(_chain, pose); _moved.Put(_bright, pose);
-        for (int i = 0; i < 2; i++)
-        {
-            var at = Turned(pose, i == 0 ? s_rear : s_front, wheel); _moved.Put(_tyre[i], at); _moved.Put(_rim[i], at); _moved.Put(_spokes[i], at);
-            _moved.Put(_arm[i], Turned(pose, s_bottom + new Vector3((i == 0 ? 1 : -1) * 0.058f, 0, 0), turn + (i == 0 ? MathF.PI : 0))); _moved.Put(_pedal[i], Turned(pose, Pedal(i, turn), 0));
-        }
+        void One(Part p, in Pose at, int tier) => _at[(int)p].Put(_made[(int)p][Math.Clamp(tier / 2, 0, 3)], at, tier, ghost);
+        var fork = pose.Then(Steered(steer)); var rear = Turned(pose, s_rear, wheel);
+        One(Part.Frame, pose, frame); One(Part.Fork, fork, frame); One(Part.Front, Turned(fork, s_front - s_neck, wheel), wheels); One(Part.Rear, rear, wheels); One(Part.Sprockets, rear, drive); One(Part.Chain, pose, drive);
+        One(Part.Ring, Turned(pose, s_bottom, turn + MathF.PI), drive); One(Part.Arm, Turned(pose, s_bottom, turn), drive); One(Part.PedalR, Turned(pose, Pedal(0, turn), 0), drive); One(Part.PedalL, Turned(pose, Pedal(1, turn), 0), drive);
     }
-    public void Hide() { foreach (int i in (int[])[_frame, _fork, _dark, _bright, _chain, .. _tyre, .. _rim, .. _spokes, .. _arm, .. _pedal]) _moved.Hide(i); }
+    /// <summary>The fork and all it carries, turned about the head tube.</summary>
+    static Pose Steered(float a) => Pose.Turned(Quaternion.CreateFromAxisAngle(Vector3.Normalize(s_head - s_neck), a), s_neck);
+    public void Hide() { foreach (var t in _at) t.Hide(); }
 
     /// <summary>How somebody of this build sits on it.</summary>
     /// <param name="push">0 upright to 1 low over the bars.</param>

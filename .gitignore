@@ -4,3 +4,4 @@ bin/
 obj/
 data/
 out/
+__pycache__/
