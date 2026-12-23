@@ -5,7 +5,7 @@ namespace Rider.Game.Old;
 /// <summary>What a fan in front of the bike does: Wahoo's HEADWIND and Elite's Aria.</summary>
 sealed partial class OldScreen
 {
-    [Section("Bike", 30, "Fan")]
+    [Section("Bike", 40, "Fan")]
     void BikeFan(int x)
     {
         var b = P.Bike; var set = b.Settings; var fan = b.Devices.Where(d => (d.Can & Parts.Fan) != 0).OrderByDescending(d => d.Stage == DeviceStage.Ready).FirstOrDefault(); bool there = fan.Name != null && fan.Stage == DeviceStage.Ready;
