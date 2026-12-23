@@ -7,7 +7,7 @@ namespace Rider.Bike.Sim;
 public enum SimAnswer : byte { Done, WriteFails, NotKnown, Fails, NotAllowed }
 
 /// <summary>A bike of the kind that stands in gyms: speaks the standard, but not all of it, and in its own way.</summary>
-public sealed class SimGymBike(string address) : SimThing(address, "IC Bike")
+public class SimGymBike(string address, string name = "IC Bike") : SimThing(address, name)
 {
     /// <summary>What it measures with: bike data, or the message of another machine.</summary>
     public Guid Kind = Ids.BikeData;
@@ -66,4 +66,60 @@ public sealed class SimGymBike(string address) : SimThing(address, "IC Bike")
         if (WattsApart) Say(Ids.PowerData, 0, 0, (byte)w, (byte)(w >> 8));
         if (SpeedApart) { var t = (uint)(turns * 1.5f); var at = (ushort)(t / 2f * 1024); Say(Ids.SpeedCadenceData, 1, (byte)t, (byte)(t >> 8), 0, 0, (byte)at, (byte)(at >> 8)); }
     }
+}
+
+/// <summary>A KICKR BIKE SHIFT: the standard with slopes, and Wahoo's service with the gear and the buttons.</summary>
+public sealed class SimKickrBike : SimGymBike
+{
+    static readonly Guid Gears = new("a026e03a-0a7d-4ab3-97fa-f1500f9feb8b"), Pressed = new("a026e03c-0a7d-4ab3-97fa-f1500f9feb8b");
+    int count; float gearWait;
+    public byte Front = 1, Rear = 6;
+    public SimKickrBike(string address) : base(address, "KICKR BIKE SHIFT 1234") => Target = 0x2008;
+    protected override Guid[] Has => [.. base.Has, Gears, Pressed];
+    /// <summary>The two bytes that name the button, as those who listened in wrote them down.</summary>
+    public void Button(int which, bool down) => Say(Pressed, (byte)(which >> 8), (byte)which, (byte)((down ? 0x80 : 0) | ++count & 0x7F));
+    protected override void Live(float dt) { base.Live(dt); if ((gearWait += dt) >= 1) { gearWait = 0; Say(Gears, 0, 0, Front, Rear, 2, 12); } }
+}
+
+/// <summary>An Echelon bike: silent until it is told to begin.</summary>
+public sealed class SimEchelon(string address) : SimThing(address, "ECH-SPORT")
+{
+    static Guid Id(int n) => new($"0bf669f{n}-45f2-11e7-9598-0800200c9a66");
+    public int Cadence = 85;
+    /// <summary>Has the firmware that asks the maker's server first.</summary>
+    public bool Locked;
+    bool talks; float wait; int seconds;
+    protected override Guid[] Services => [Id(0)];
+    protected override Guid[] Has => [Id(2), Id(3), Id(4)];
+    protected override void Opened() => talks = false;
+    protected override void Take(Guid to, byte[] data) { if (to == Id(2) && !Locked && Convert.ToHexString(data) == "F0B00101A2") talks = true; }
+    void Send(params byte[] d) => Say(Id(4), [.. d, (byte)d.Sum(b => b)]);
+    protected override void Live(float dt)
+    {
+        if (!talks || (wait += dt) < 1) return; wait -= 1; seconds++;
+        Send(0xF0, 0xD1, 9, 0, (byte)seconds, 0, 0, 0, (byte)seconds, (byte)(Cadence >> 8), (byte)Cadence, 0); Send(0xF0, 0xD2, 1, 14);
+    }
+}
+
+/// <summary>A Keiser M3i behind the same <see cref="Callers"/> that the real radio uses: nothing can be told to it, and an open one is only one that is listened for.</summary>
+public sealed class SimKeiser(ulong address, float every = .32f) : IRadio
+{
+    double clock, calledAt; bool scan; Callers? callers; readonly Queue<Found> founds = new();
+    Callers All => callers ??= new(() => clock);
+    public string Address => "ble:~" + address.ToString("X12");
+    public bool Asleep, Review; public int Cadence = 82, Watts = 115, Heart, LoseEvery, RubbishEvery; int count;
+    public byte[] Call() => [2, 1, 6, (byte)(every < 1 ? 0x30 : 0x22), (byte)(Review ? 3 : 0), 56, (byte)(Cadence * 10), (byte)(Cadence * 10 >> 8), (byte)(Heart * 10), (byte)(Heart * 10 >> 8), (byte)Watts, (byte)(Watts >> 8), 0x0D, 0, 4, 0x27, 1, 0, 10];
+    public void Step(double time)
+    {
+        clock = time; if (Asleep || time - calledAt < every) return;
+        calledAt = time; count++; if (LoseEvery > 0 && count % LoseEvery == 0) return;
+        var d = Call(); if (RubbishEvery > 0 && count % RubbishEvery == 0) d = (count / RubbishEvery % 3) switch { 0 => [], 1 => d[..9], _ => [.. d.Select((x, i) => (byte)(x * 73 + i * 151 + count))] };
+        if (All.Hear(address, d, "M3", -60) is { } f && scan) founds.Enqueue(f);
+    }
+    public string? Trouble => null;
+    public string Prefix => "ble:";
+    public void Scan(bool on) => scan = on;
+    public bool TryFound(out Found found) => founds.TryDequeue(out found!);
+    public Task<ILink> Open(string a, CancellationToken stop) => a == Address ? All.Open(a, stop) : Task.FromException<ILink>(new IOException("not there"));
+    public void Dispose() { }
 }

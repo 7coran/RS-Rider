@@ -42,7 +42,12 @@ public static class AllTongues
 {
     public static readonly (Guid Service, Func<Tongue> Make)[] List =
     [
+        (KickrGear.Service, () => new KickrGear()), (KickrGear.Service, () => new KickrButtons()),
+        (Echelon.Service, () => new Echelon()),
+        (Keiser.Service, () => new Keiser()),
     ];
+    /// <summary>For devices that are found by another service than the one they talk on.</summary>
+    public static readonly Guid[] Called = [Echelon.Called];
     /// <summary>Makes a set for one connection.</summary>
     public static IEnumerable<Tongue> For(ILink link) => List.Select(t => t.Make()).Where(t => link.Has(t.Sign));
 }
