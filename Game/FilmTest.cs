@@ -37,7 +37,7 @@ static class FilmTest
 
         Wait(40); screen.AllOptions(0); Wait(2); Press([.. Enumerable.Repeat(Bike.Press.Map, Old.OldScreen.Pages - 1)]); Picture("help");
         // the pages and "Try it out", then the test
-        Press([.. Enumerable.Repeat(Bike.Press.Right, Old.OldScreen.Pages + 1)]); Press(Bike.Press.Ok); Must(screen.Pane == Old.Pane.Test, "The test didn't open"); Picture("looking"); Must(Test()!.Now == Guided.Stage.Ready, "It began without a trainer");
+        Press([.. Enumerable.Repeat(Bike.Press.Right, Old.OldScreen.Pages + 1 + Old.OldScreen.Sections.Count(s => s.Page == "Help"))]); Press(Bike.Press.Ok); Must(screen.Pane == Old.Pane.Test, "The test didn't open"); Picture("looking"); Must(Test()!.Now == Guided.Stage.Ready, "It began without a trainer");
         trainer.Mishaps.Gone = false; Until("The trainer wasn't found", () => play.Bike.Around.Length > 0); Picture("found"); Press(Bike.Press.Ok); Until("Mine didn't pair it", () => Test()!.May); Picture("ready"); Press(Bike.Press.Ok); Must(Test()!.Now == Guided.Stage.Riding, "It didn't start");
         legs.Says = () => ""; Wait(20); Picture("start"); legs.Says = () => Test() is { Now: Guided.Stage.Riding } on ? on.Do : ""; Must(begin.Open, "Pedalling opened a door behind it");
         At("easy", "Pedal easily", 12); At("warning", "Keep pedalling", 4); At("hill", "Small hill", 6); At("steep", "Bigger hill", 6); Must(trainer.Now.Slope is > 0.055f and < 0.0605f, $"The bigger hill is {trainer.Now.Slope}");
