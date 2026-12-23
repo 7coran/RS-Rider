@@ -66,7 +66,7 @@ sealed class Mist
 /// <summary>Sparks that wander over grass and along the water after dark, each with its own slow blinking. They keep to their places while the camera goes by.</summary>
 static class Fireflies
 {
-    const int Places = 150, Most = 56; const float Area = 34;
+    const int Places = 220, Most = 56; const float Area = 34;
     static float Chance(int seed, int which) { uint h = (uint)(seed * 73856093) ^ (uint)(which * 19349663); h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15; return (h & 0xffffff) / 16777216f; }
 
     /// <param name="much">0 to 1.</param>
@@ -85,8 +85,8 @@ static class Fireflies
             float far = Vector3.Distance(at, eye); if (far < 1.5f) continue;
             // a glow that swells quickly and dies slowly
             float t = time * (0.28f + 0.14f * Chance(seed, 10)) + Chance(seed, 11); t -= MathF.Floor(t); float glow = t < 0.15f ? t / 0.15f : MathF.Max(0, 1 - (t - 0.15f) / 0.65f); glow *= MathF.Min(1, MathF.Min(life, 1 - life) * 8) * Math.Clamp((Area * 0.9f - far) / 10, 0, 1); if (glow < 0.02f) continue;
-            var c = Vector3.Lerp(new(0.75f, 1, 0.22f), new(1, 0.80f, 0.25f), Chance(seed, 12)) * glow; float size = 0.018f + far * 0.0021f; lit++;
-            Put(to, at, size, c * 5, 0.10f); Put(to, at, size * 6, c * 0.14f, 0);
+            var c = Vector3.Lerp(new(0.75f, 1, 0.22f), new(1, 0.80f, 0.25f), Chance(seed, 12)) * glow; float size = 0.020f + far * 0.0022f; lit++;
+            Put(to, at, size, c * 14, 0.25f); Put(to, at, size * 6, c * 0.40f, 0);
         }
     }
     static void Put(Renderer to, Vector3 at, float size, Vector3 c, float covers) => to.Sparks.Add(new() { X = at.X, Y = at.Y, Z = at.Z, Size = size, Soft = 1, R = c.X, G = c.Y, B = c.Z, A = covers });
