@@ -224,7 +224,7 @@ sealed class Device(string address, string name, IRadio radio) : IDisposable
         if (now - toldAt < (hurry ? .2 : .5)) return;
         if (wake == 1) { wake = 0; Write(l, [Machine.Start], now); return; } // who has control anew has to start it anew: some follow no slope before that
         var o = order with { Slope = MathF.Round(order.Slope, 3), Watts = MathF.Round(order.Watts) };
-        if (toldAny && o == told) return;
+        if (toldAny && o == told && own?.Unsaid != true) return;
         told = o; toldAny = true;
         if (own != null) { if (own.Say(o with { Slope = Math.Clamp(o.Slope, Reach.LeastSlope, Reach.MostSlope) }, Reach) is { } letter) Write(l, letter.To, letter.Data, now); return; }
         Write(l, wahoo ? o.Fixed ? Wahoo.Watts(o.Watts) : Wahoo.Slope(o.Slope)

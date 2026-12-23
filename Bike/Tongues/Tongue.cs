@@ -29,6 +29,8 @@ public abstract class Tongue
     public virtual bool Hear(in Heard heard, double at, ref Said said, Buttons buttons, Action<Press> press) => false;
     /// <summary>What a trainer is told, already limited by the <c>Guard</c>. At most twice a second and only when it changed.</summary>
     public virtual Letter? Say(in Order order, in Reach reach) => null;
+    /// <summary>There is more to say about the order it was given last, so <see cref="Say"/> is asked again though nothing changed: for a trainer that must not be hurried.</summary>
+    public virtual bool Unsaid => false;
     /// <summary>Asked twice a second while connected: what the device should be told now, or null. Also the place for signs of life that a device wants. A lost letter is not repeated, so say again now and then what must hold.</summary>
     public virtual Letter? Follow(in Around around, double now) => null;
     /// <summary>The last letter before the connection closes: the brake flat, the fan off.</summary>
@@ -45,6 +47,7 @@ public static class AllTongues
         (KickrGear.Service, () => new KickrGear()), (KickrGear.Service, () => new KickrButtons()),
         (Echelon.Service, () => new Echelon()),
         (Keiser.Service, () => new Keiser()),
+        (Tacx.Service, () => new Tacx()), (Elite.Service, () => new Elite()), (CycleOps.Service, () => new CycleOps()), (Kinetic.Service, () => new Kinetic()),
     ];
     /// <summary>For devices that are found by another service than the one they talk on.</summary>
     public static readonly Guid[] Called = [Echelon.Called];
