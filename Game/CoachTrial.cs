@@ -44,7 +44,7 @@ public static class CoachTrial
             var (says, takes) = _coach.Told(line); var n = _play.Need; s_heard[line] = s_heard.GetValueOrDefault(line) + 1; Good($"{Name}: \"{line}\" is not in coach.txt", says != ""); Good($"{Name}: talks though it is off", _coach.How != Talks.Off);
             if (s_tell) Console.WriteLine($"{_t,6:0.0}  {(urgent ? "! " : "  ")}{says,-34} {n.Low * 100,3:0} to {(n.High >= Need.Open ? "any" : $"{n.High * 100:0}"),3} %, rides {_play.Now.Effort * 100:0} % at {_play.Now.Cadence:0}");
             if (urgent) { Calls++; _spoke = true; } else { Lines++; Good($"{Name}: \"{says}\" at {_t:0.0} is said over another line", _t >= _until); Good($"{Name}: \"{says}\" twice within six seconds at {_t:0.0}", _t - _last.GetValueOrDefault(line, -99) >= 6); }
-            _last[line] = _t; _until = _t + takes; _silent = 0; if (!urgent) _told = n.Must && n.Push(_play.Now) < 0 ? _told + 1 : 0;
+            _last[line] = _t; _until = _t + takes; _silent = 0; if (line is "CoachMuchMore" or "CoachMore") _told++;
         }
         public void Step(float dt)
         {
@@ -54,7 +54,7 @@ public static class CoachTrial
             if (_spoke) { if (n.Blow && n.Steer != 0) Good($"{Name}: told to steer {_play.Game.Fight!.Until:0.0} s before the blow", _play.Game.Fight!.Until > 2.5f); if (stop) Good($"{Name}: told to stop {_play.Game.Fight!.Until:0.0} s before the blow", _play.Game.Fight!.Until > 1.5f); _needed = -1; }
             if (_needed >= 0 && _t - _needed > 0.5) { Good($"{Name}: a blow at {_needed:0.0} was not called", false); _needed = -1; }
             // whoever does too little in anything but a rest is not left alone with it, but not nagged either
-            bool wrong = n.Must && !n.Blow && n.Low > 0.6f && _play.Now.Effort < n.Low - 0.08f; _silent = wrong ? _silent + dt : 0; if (_silent > (_told < 2 ? 20 : 65)) { Good($"{Name}: rides too weakly for {_silent:0} seconds at {_t:0.0} and hears nothing", false); _silent = -1000; }
+            bool wrong = n.Must && !n.Blow && n.Low > 0.6f && _play.Now.Effort < n.Low - 0.08f; _silent = wrong ? _silent + dt : 0; if (n.Must && n.Low > 0.6f && !wrong) _told = 0; if (_silent > (_told < 2 ? 20 : 65)) { Good($"{Name}: rides too weakly for {_silent:0} seconds at {_t:0.0} and hears nothing", false); _silent = -1000; }
         }
         public void End(double most) { double each = Lines / Math.Max(1, _t / 60); if (most > 0) Good($"{Name}: {each:0.0} lines a minute, {most:0} at most", each <= most); Console.WriteLine($"{Name,-46} {each,5:0.0} lines a minute, {Blows} blows, {Calls} calls, {_t:0} s"); }
     }
