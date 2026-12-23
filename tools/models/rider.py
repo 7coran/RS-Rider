@@ -172,18 +172,18 @@ def hair(b):
     else:
         lock = np.sin(a * 11 + y * 40) * .5 + np.sin(a * 23) * .3; thick = .009 + .011 * up + .0022 * lock; p.at = p.at + N * (thick * g - .003 * (1 - g))[:, None]; tufts = []
     p.W[:] = W1; parts = [p]
-    def strand(way, wide, flat=.5, n=8):
+    def strand(way, wide, flat=.5, n=8, side=None):
         way = np.array([way[0], *way], float); wide = [.0008, *wide]; way[0] += (way[1] - way[2]) * .15; rows = []
         for i, w in enumerate(way):
-            t = unit(way[min(i + 1, len(way) - 1)] - way[max(i - 1, 0)]); sd = unit(np.cross(t, C(0, 1, .2) if abs(t[1]) < .9 else C(0, 0, 1))); u = np.cross(sd, t); k = wide[i]; rows.append([w + sd * np.cos(q) * k + u * np.sin(q) * k * flat for q in np.arange(n) / n * 2 * np.pi])
+            t = unit(way[min(i + 1, len(way) - 1)] - way[max(i - 1, 0)]); sd = C(*side) if side else unit(np.cross(t, C(0, 1, .2) if abs(t[1]) < .9 else C(0, 0, 1))); u = np.cross(sd, t); k = wide[i]; rows.append([w + sd * np.cos(q) * k + u * np.sin(q) * k * flat for q in np.arange(n) / n * 2 * np.pi])
         q = tube(rows, np.tile(W1, (len(rows), 1)), ((.0, .0), (.5, .5))); q.tag[:] = 1; return q
     if b.man:                                                                            # locks swept up and over from the brow
         for i, sx in enumerate(np.linspace(-1, 1, 6)):
             a0 = C(sx * h * .50, eye[1] + h * (.70 - .10 * sx * sx), eye[2] + .012 - .020 * sx * sx); k = 1 + .25 * np.sin(i * 2.7); parts.append(strand([a0 + C(0, -.012, -.016), a0 + C(.003, .012, .002) * k, a0 + C(.010, .030, -.004) * k, a0 + C(.018, .038, -.026) * k, a0 + C(.024, .030, -.050) * k], [.010, .0125, .0120, .0085, .0015], .62, 7))
     if not b.man:
         root = C(0, eye[1] + h * .42, b.at[np.unique(b.quads[:, :, 0])][:, 2][s[np.unique(b.quads[:, :, 0])] > .5].min() - .012)
-        parts.append(strand([root + v for v in (C(0, -.004, .022), C(0, .004, .002), C(0, .004, -.016), C(0, -.010, -.036), C(0, -.045, -.054), C(0, -.095, -.060), C(0, -.150, -.055), C(0, -.195, -.044), C(0, -.225, -.034))], [.014, .0135, .017, .025, .031, .030, .024, .014, .002], .72, 12))
-        for sx in (-1, 1): parts.append(strand([C(sx * h * .52, eye[1] + h * .55, eye[2] - .010), C(sx * h * .68, eye[1] + h * .10, eye[2] - .020), C(sx * h * .71, eye[1] - h * .35, eye[2] - .026), C(sx * h * .66, eye[1] - h * .72, eye[2] - .024)], [.007, .010, .008, .0015], .6, 7))
+        parts.append(strand([root + v for v in (C(0, -.004, .022), C(0, .004, .002), C(0, .004, -.016), C(0, -.010, -.036), C(0, -.045, -.054), C(0, -.095, -.060), C(0, -.150, -.055), C(0, -.195, -.044), C(0, -.225, -.034))], [.017, .0165, .019, .026, .031, .031, .026, .016, .002], .80, 12, (1, 0, 0)))
+        for sx in (-1, 1): parts.append(strand([C(sx * h * .52, eye[1] + h * .55, eye[2] - .010), C(sx * h * .68, eye[1] + h * .10, eye[2] - .020), C(sx * h * .71, eye[1] - h * .35, eye[2] - .026), C(sx * h * .66, eye[1] - h * .72, eye[2] - .024)], [.009, .013, .011, .0025], .6, 7, (0, 0, 1)))
     out = parts[0]; out.tag[:] = 0
     lo, hi = out.uv.reshape(-1, 2).min(0), out.uv.reshape(-1, 2).max(0); out.uv = (out.uv - lo) / (hi - lo) * [.62, 1]
     for i, q in enumerate(parts[1:]): u = q.uv / .5; f = .98 / (len(parts) - 1); q.uv = u * [.33, f * .92] + [.66, .01 + i * f]; out = out + q
