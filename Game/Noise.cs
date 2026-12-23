@@ -4,13 +4,29 @@ using Sapien.Sound;
 
 namespace Rider.Game;
 
+/// <summary>Who has the word: somebody of the story, or the coach.</summary>
+public enum Talk : byte { Quest, Coach }
+
+/// <summary>How far everything steps back under a voice, 1 for not at all.</summary>
+readonly record struct Under(float Music, float Beds, float Ride)
+{
+    public static readonly Under Nobody = new(1, 1, 1); static readonly Under s_voice = new(0.35f, 0.5f, 0.8f);
+    /// <summary>Down within 0.3 seconds, 0.1 for the coach, whose word is short; back within 0.8.</summary>
+    public Under Toward(Talk? who, float dt)
+    {
+        float by = dt / (who == null ? 0.8f : who == Talk.Coach ? 0.1f : 0.3f); var to = who == null ? Nobody : s_voice;
+        float Go(float now, float want, float all) => now < want ? MathF.Min(want, now + all * by) : MathF.Max(want, now - all * by);
+        return new(Go(Music, to.Music, 1 - s_voice.Music), Go(Beds, to.Beds, 1 - s_voice.Beds), Go(Ride, to.Ride, 1 - s_voice.Ride));
+    }
+}
+
 /// <summary>
 /// What a ride sounds like. The rules' news comes in through <see cref="Hear"/>, all that goes on is read off the game every frame. Warnings have a tone each
 /// (falling: ease off; rising: push; low twice: left; high twice: right), so that nobody has to look at the screen to dodge.
 /// </summary>
 sealed class Noise : IDisposable
 {
-    readonly Play _play; readonly SoundEngine _sound; readonly Vector3? _church; float _until, _steps, _work, _warned; bool _sheet; int _coins; double _bell = 600; Offer _offer; Blow _blow;
+    readonly Play _play; readonly SoundEngine _sound; readonly Vector3? _church; readonly RideNoise _ride = new(); float _until, _work, _warned; bool _sheet; int _coins; double _bell = 600; Offer _offer; Blow _blow;
     enum Offer : byte { None, Something }
 
     public Noise(Play play, string content)
@@ -24,15 +40,50 @@ sealed class Noise : IDisposable
     public bool Open() => _sound.Open();
     /// <summary>For tests: everything runs, nothing is heard.</summary>
     public void OpenSilent() => _sound.OpenSilent();
+    /// <summary>For files: nothing is heard, and whoever calls <see cref="Render"/> gets it.</summary>
+    public void OpenForFile() => _sound.OpenWithoutCard();
+    public void Render(Span<float> into) => _sound.Mixer.Render(into);
     public Action<string>? Started { set => _sound.Started = value; }
     /// <summary>How loud everything is, and each kind of sound within it.</summary>
     public void Volume(Old.Wants wants) { _wants = wants; _sound.Volume(wants.Volume); }
     Old.Wants _wants = new();
-    float Kind(string name) => name.StartsWith("Warn") ? _wants.WarnLoud : name.StartsWith("Air") ? _wants.CityLoud : name.StartsWith("Step") || name is "ChainRun" or "FreeWheel" or "TyresRoll" ? _wants.BikeLoud : _wants.DeedsLoud;
+    float Kind(string name) => name.StartsWith("Warn") ? _wants.WarnLoud : name.StartsWith("Air") ? _wants.CityLoud : _wants.DeedsLoud;
     void Own(string name, float loud = 1, float pitch = 1, float after = 0) { float kind = Kind(name); if (kind > 0) _sound.Own(name, loud * kind, pitch, after); }
     /// <summary>A heavy board hits stone and breaks.</summary>
     public void Slam() { Own("LandMud", 1, 0.55f); Own("HitStone", 0.8f, 0.6f); Own("BreakWood", 1, 0.8f); Own("BreakWood", 0.35f, 1.3f, 0.45f); }
-    void Bed(string name, float loud) => _sound.Bed(name, loud * Kind(name));
+    void Bed(string name, float loud) => _sound.Bed(name, loud * Kind(name) * _under.Beds);
+
+    // ---- speech
+
+    sealed class Said { public required string Name; public required Task<Clip> Read; public Voice Voice; public Talk Who; public bool Begun; }
+    Said? _said; (string Name, Task<Clip> Read)? _next; Under _under = Under.Nobody;
+
+    /// <summary>Somebody is speaking, or is about to: their line is being read.</summary>
+    public bool Speaking => _said != null;
+    public bool SpeakingAs(Talk who) => _said?.Who == who;
+    /// <summary>Whether this line was recorded.</summary>
+    public bool Speaks(string line) => _sound.Speaks(line);
+    /// <summary>Reads a line ahead of time, so that it begins at once. One at a time.</summary>
+    public void Ready(string line) { if (_next?.Name != line && _sound.Line(line) is { } read) _next = (line, read); }
+    /// <summary>Says a line of the folder speech; whatever was being said stops. The music and the town step back meanwhile, warnings never do.</summary>
+    /// <param name="urgent">The coach never talks into a quest, except for a blow in a fight.</param>
+    /// <returns>False when it isn't said: no such line, or somebody else has the word.</returns>
+    public bool Say(string line, Talk who = Talk.Quest, bool urgent = false)
+    {
+        if (who == Talk.Coach && !urgent && SpeakingAs(Talk.Quest)) return false;
+        var read = _next is { } n && n.Name == line ? n.Read : _sound.Line(line); if (read == null) return false;
+        _next = null; Quiet(); _said = new() { Name = line, Read = read, Who = who }; Speak(); return true;
+    }
+    public void Quiet(Talk who) { if (SpeakingAs(who)) Quiet(); }
+    public void Quiet() { if (_said is { Begun: true } s) _sound.Stop(s.Voice); _said = null; }
+    void Speak()
+    {
+        if (_said is not { } s) return;
+        if (s.Begun) { if (!_sound.Playing(s.Voice)) _said = null; return; }
+        if (!s.Read.IsCompleted) return;
+        if (!s.Read.IsCompletedSuccessfully) { Console.Error.WriteLine($"speech {s.Name}: {s.Read.Exception?.InnerException?.Message}"); _said = null; return; }
+        s.Begun = true; s.Voice = _sound.Speak(s.Read.Result, s.Who == Talk.Coach ? _wants.CoachLoud : _wants.VoiceLoud); if (!_sound.Playing(s.Voice)) _said = null;
+    }
 
     void Hear(Event e)
     {
@@ -63,22 +114,12 @@ sealed class Noise : IDisposable
     public void Frame(Vector3 ear, Vector3 ahead, float dt, bool hushed)
     {
         var p = _play; var g = p.Game; ahead = Vector3.Normalize(ahead with { Y = 0 }); var right = new Vector3(ahead.Z, 0, -ahead.X); var at = p.Riding.At;
-        _sound.Frame(ear, ahead, right, dt);
+        _sound.Frame(ear, ahead, right, dt); Speak(); _under = _under.Toward(_said is { Begun: true } s ? s.Who : null, dt);
         // the city hums less the fewer pedal: when the legs stop, its people hold their breath
         bool wild = p.Roads.Wild(at); float alive = p.Now.Cadence > 1 || p.Speed > 0.5f || g.Doing != Doing.Riding ? 1 : 0.25f;
         Bed(wild ? "AirHigh" : "AirTown", (wild ? 0.5f : 0.4f) * (hushed ? 0.5f : 1)); if (!wild) Bed("AirPeople", 0.4f * alive * (hushed ? 0.4f : 1));
         if (hushed) return;
-        if (!p.Now.OnFoot)
-        {
-            float turn = Math.Clamp(p.Now.Cadence / 90, 0, 1.3f), roll = Math.Clamp(p.Speed / 10, 0, 1);
-            if (turn > 0.15f) Bed("ChainRun", 0.10f + 0.16f * turn); else if (p.Speed > 1.5f) Bed("FreeWheel", 0.16f + 0.2f * roll);
-            if (p.Speed > 0.5f && g.Work == null) Bed("TyresRoll", 0.45f * roll);
-        }
-        else
-        {
-            // Turned goes round once for two steps
-            float half = p.Turned / MathF.PI; if (MathF.Floor(half) != MathF.Floor(_steps) && p.Now.Cadence > 0) Own(wild ? "StepGravel" : "StepCobble", 0.5f); _steps = half;
-        }
+        _ride.Frame(_sound, p, _wants.BikeLoud * _under.Ride, dt, wild);
 
         _until -= dt; _work -= dt;
         if (g.Fight is { } f)
