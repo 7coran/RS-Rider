@@ -1,7 +1,9 @@
-"""The rider, a man and a woman, and what they wear before they own anything: python3 rider.py OUT [m|f] [look]
-Writes people/rider_m with the head as the body and hair, top, legs, hands and shoes as pieces of its own, each giving way to gear in its slot."""
+"""The rider, a man and a woman, and what they wear before they own anything: python3 rider.py OUT [m|f]
+Writes people/rider_m with the head as the body and hair, top, legs, hands and shoes as pieces of its own, each giving way to gear in its slot; hair_2 to hair_5 and the man's beard are other choices.
+What a player may colour is painted in light grey, and its material carries the colour: "hair" (brows too), "skin", "jersey" (stripes on shorts and socks too) and "shorts". Another colour in the material is all it takes."""
 import json, os, sys
 import numpy as np
+from scipy.spatial import cKDTree
 from person import *
 from glb import Model
 
@@ -12,6 +14,12 @@ TONE = dict(m=dict(skin=(.74, .535, .40), hair=(.40, .235, .115), eye=(.17, .30,
 CLOTH = dict(jersey=(.47, .085, .075), band=(.80, .70, .47), shorts=(.115, .115, .135), sock=(.80, .75, .63), leather=(.345, .195, .10), sole=(.12, .10, .09), lace=(.82, .74, .55))
 C = lambda *c: np.array(c, float)
 def mix(a, b, t): t = np.asarray(t)[:, None] if np.ndim(t) else t; return np.asarray(a) * (1 - t) + np.asarray(b) * t
+lin = lambda c: tuple(float(((x + .055) / 1.055) ** 2.4 if x > .04045 else x / 12.92) for x in c)
+# how light the grey is that stands for each colour in the pictures, and the material's colour that brings back what was meant
+GREY = dict(skin=.80, hair=.66, jersey=.76, shorts=.62)
+def dye(name, colour): return tuple(min(1., a / b) for a, b in zip(lin(colour), lin([GREY[name]] * 3)))
+def plain(t): return dict(t, skin=(GREY['skin'],) * 3, hair=(GREY['hair'],) * 3, lips=tuple(np.array(t['lips']) / t['skin'] * GREY['skin']))
+JERSEY, SHORTS = (GREY['jersey'],) * 3, (GREY['shorts'],) * 3
 def lit(c, cv, top=.20, deep=.55, warm=.06):
     """painted light: from above, darker below and in folds, a warm edge"""
     up = cv.N[:, 1] * .5 + .5; ao = np.clip(cv.light, 0, 1) ** 1.3; v = (1 - deep) + deep * ao; v = v * (1 - top + 2 * top * up); c = np.asarray(c) * v[:, None]; return c * (1 + warm * (ao - .6)[:, None] * C(1, .1, -.8))
@@ -19,7 +27,7 @@ def line(d, wide, soft=.5): return 1 - smooth(wide * (1 - soft), wide * (1 + sof
 def folds(P, seed, size, ax): Q = P / np.array(ax); return scatter(Q, seed, size)
 
 
-def skin(cv, b, t, face=False):
+def skin(cv, b, t, face=False, brows=True):
     c = np.tile(C(*t['skin']), (len(cv.P), 1)); P = cv.P; c = c * (1 + .07 * scatter(P, 3, .09) + .04 * scatter(P, 4, .03))[:, None]
     if not face: return lit(c, cv, .16, .5)
     x, y, z = P.T; eye = (b.eyes['L'][0] + b.eyes['R'][0]) / 2; ex = abs(b.eyes['L'][0][0]); r = b.eyes['L'][1]; s = r / .0135; ax = np.abs(x); lips = cv.mask('lips'); lids = cv.mask('eyelids'); man = b.man; front = smooth(0, .5, cv.N[:, 2])
@@ -38,7 +46,7 @@ def skin(cv, b, t, face=False):
     c = mix(c, C(.10, .055, .04), np.clip(lids * 1.0, 0, 1) * smooth(eye[1] - r * .1, eye[1] + r * .5, y) * (.5 if man else .75))
     # brows: strokes, thick by the nose, thin outside
     q = (ax - ex) / r; by = eye[1] + r * (1.62 if man else 1.72) + r * (.22 * q - .27 * q * q) ; thick = r * (.40 if man else .25) * smooth(2.15, .6, q) * smooth(-1.6, -1.1, q) + 1e-6
-    c = mix(c, C(*t['hair']) * .55, (1 - smooth(thick * .6, thick * 1.25, np.abs(y - by))) * (thick > r * .03) * smooth(.05, .3, cv.N[:, 2]) * .95)
+    if brows: c = mix(c, C(*t['hair']) * .55, (1 - smooth(thick * .6, thick * 1.25, np.abs(y - by))) * (thick > r * .03) * smooth(.05, .3, cv.N[:, 2]) * .95)
     return c
 
 def eyes(b, t):
@@ -72,22 +80,47 @@ def top(b):
         else: hem(p, ring, .004, b.ends[B['UpperArm.' + s]] - J[B['UpperArm.' + s]], tag=3)
     bare = b.cut(np.where(arm > .3, t - sleeve + .10, -1), .62 - b.weight('Hand.L', 'Hand.R')); return p, bare
 
-def jersey(cv, b):
-    P, N = cv.P, cv.N; x, y, z = P.T; J = b.joints; c = np.tile(C(*CLOTH['jersey']), (len(P), 1)); k = CLOTH['band']; low = J[0][1] - .015; chest = J[2][1] + .42 * (J[3][1] - J[2][1])
-    side = smooth(.35, .75, np.abs(N[:, 0])) * smooth(.5, .3, cv.W[:, 6] + cv.W[:, 10] + cv.W[:, 5] + cv.W[:, 9]); c = mix(c, C(*CLOTH['jersey']) * .48, side * .85)
-    trunk = cv.W[:, 6] + cv.W[:, 10] < .45; d = y - chest - .10 * np.abs(x)                                               # a chevron across the chest and the back
-    band = (1 - smooth(.017, .019, np.abs(d))) * trunk; c = mix(c, C(*k), band); c = mix(c, C(*k) * .95, (1 - smooth(.0035, .0050, np.abs(d + .030))) * trunk); c = mix(c, C(*CLOTH['jersey']) * .35, line(np.abs(d) - .0195, .0022) * trunk)
-    c = c * (1 + .12 * folds(P, 11, .10, (1, .55, 1)) + .05 * scatter(P, 5, .025))[:, None]
-    front = N[:, 2] > .2; neck = J[3][1]; slit = (np.abs(x) < .0035) & front & (y > chest + .028); c = mix(c, C(.10, .03, .03), slit * .9)                                       # the laced slit
+def laces(p, h0):
+    """four crossed laces and the studs that hold them, lying on the breast"""
+    skin_ = Ground(p); out = []
     for i in range(4):
-        h = chest + .034 + i * .0145
-        for s in (-1, 1): c = mix(c, C(*CLOTH['lace']), line((y - h) - s * x * .55, .0022) * (np.abs(x) < .0125) * front); c = mix(c, C(.75, .55, .22), (np.hypot(np.abs(x) - .0135, y - h - .0075) < .0030) * front)
-    rear = N[:, 2] < -.1; h = low + .117; inside = (np.abs(x) < .108) & rear                                               # pockets
-    c = mix(c, C(*k) * .92, ((np.abs(y - h) < .0050) & inside) * 1.); c = mix(c, C(*CLOTH['jersey']) * .30, line(y - h - .0075, .003) * inside * .9)
-    for s in (-.036, .036): c = mix(c, C(*CLOTH['jersey']) * .42, line(x - s, .0022) * inside * (y < h - .004) * (y > low + .02))
-    for s in (-.108, .108): c = mix(c, C(*CLOTH['jersey']) * .42, line(x - s, .0022) * rear * (y < h) * (y > low + .02))
-    c = mix(c, C(*k), (cv.tag == 1) * 1.); c = mix(c, C(*k), (cv.tag == 3) * 1.); c = mix(c, C(*CLOTH['jersey']) * .5, (cv.tag == 2) * .9)
-    return lit(c, cv, .24, .62)
+        h = h0 + i * .0145
+        for s_ in (-1, 1): out.append(skin_.strip([(x, h + s_ * x * .55) for x in np.linspace(-.0135, .0135, 5)], [.0008, .0026, .0026, .0026, .0008], .0016 + .0006 * (s_ > 0), .0012))
+        for s_ in (-1, 1): at, n = skin_.at(s_ * .0140, h + s_ * .0077); a = unit(np.cross(n, (0, 1, 0))); u = np.cross(n, a); out.append(tube([[at + n * z + (a * np.cos(q) + u * np.sin(q)) * w for q in np.arange(6) / 6 * 2 * np.pi] for z, w in ((-.001, .0036), (.0022, .0032), (.0034, .0002))], np.tile(p.W[skin_.near(at)], (3, 1))))
+    return out
+class Ground:
+    """what lies in front: puts small things on a piece, seen from ahead"""
+    def __init__(self, p):
+        import bpy; from mathutils.bvhtree import BVHTree; self.p, self.tree, self.points = p, BVHTree.FromPolygons([tuple(v) for v in p.at], [tuple(t) for t in p.tris.tolist()]), cKDTree(p.at); self.N = p.normals()
+    def near(self, at): return self.points.query(at)[1]
+    def at(self, x, y):
+        a, n, _, _ = self.tree.ray_cast((x, y, 1.), (0, 0, -1.)); a, n = np.array(a), np.array(n); return a, unit(n if n[2] > 0 else -n)
+    def strip(self, way, wide, lift, thick, n=6):
+        P, N = (np.array(x) for x in zip(*[self.at(*q) for q in way])); N = unit(N + np.roll(N, 1, 0) * .5 * (np.arange(len(N)) > 0)[:, None]); rows = []
+        for i, w in enumerate(wide): t = unit(P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]); sd = unit(np.cross(N[i], t)); rows.append([P[i] + N[i] * lift + sd * np.cos(q) * w + N[i] * np.sin(q) * thick for q in np.arange(n) / n * 2 * np.pi])
+        return tube(rows, self.p.W[[self.near(a) for a in P]])
+
+def marked(p, b):
+    """the jersey's faces by material: 0 the cloth, 1 what is cream; cut so that the edges are clean"""
+    J = b.joints; low = J[0][1] - .015; chest = J[2][1] + .42 * (J[3][1] - J[2][1]); d = lambda: p.at[:, 1] - chest - .10 * np.abs(p.at[:, 0]); arm = lambda: p.W[:, 6] + p.W[:, 10]; back = lambda: p.normals()[:, 2] < -.1; h = low + .117
+    for e in (.018, -.018, -.0258, -.0342): p.slice(d() - e, arm() < .45)
+    p.slice(.45 - arm(), np.abs(d() + .008) < .028)
+    for e in (.005, -.005): p.slice(p.at[:, 1] - h - e, back() & (np.abs(p.at[:, 0]) < .108))
+    for e in (-.108, .108): p.slice(p.at[:, 0] - e, back() & (np.abs(p.at[:, 1] - h) < .006))
+    m = p.middle; D, x, y = m(d()), m(p.at[:, 0]), m(p.at[:, 1]); trunk = m(arm()) < .45; own = np.isin(p.tag[p.quads].min(1), (1, 3))
+    return (own | trunk & ((np.abs(D) < .018) | (np.abs(D + .030) < .0042)) | (np.abs(y - h) < .005) & (np.abs(x) < .108) & (m(p.normals()[:, 2]) < -.1)).astype(int), chest + .034
+
+def jersey(cv, b, cream):
+    """cream: which faces, by number"""
+    P, N = cv.P, cv.N; x, y, z = P.T; J = b.joints; c = np.tile(C(*JERSEY), (len(P), 1)); low = J[0][1] - .015; chest = J[2][1] + .42 * (J[3][1] - J[2][1])
+    side = smooth(.35, .75, np.abs(N[:, 0])) * smooth(.5, .3, cv.W[:, 6] + cv.W[:, 10] + cv.W[:, 5] + cv.W[:, 9]); c = mix(c, C(*JERSEY) * .48, side * .85)
+    trunk = cv.W[:, 6] + cv.W[:, 10] < .45; d = y - chest - .10 * np.abs(x); c = mix(c, C(*JERSEY) * .35, line(np.abs(d) - .0195, .0022) * trunk)            # a chevron across the chest and the back
+    front = N[:, 2] > .2; slit = (np.abs(x) < .0035) & front & (y > chest + .028); c = mix(c, C(.16, .16, .16), slit * .9)                                       # the laced slit
+    rear = N[:, 2] < -.1; h = low + .117; inside = (np.abs(x) < .108) & rear; c = mix(c, C(*JERSEY) * .30, line(y - h - .0075, .003) * inside * .9)             # pockets
+    for s in (-.036, .036): c = mix(c, C(*JERSEY) * .42, line(x - s, .0022) * inside * (y < h - .004) * (y > low + .02))
+    for s in (-.108, .108): c = mix(c, C(*JERSEY) * .42, line(x - s, .0022) * rear * (y < h) * (y > low + .02))
+    c = mix(c, C(*JERSEY) * .5, (cv.tag == 2) * .9); on = cream[cv.face]; c = np.where((on == 1)[:, None], C(*CLOTH['band']), c); c = np.where((on == 2)[:, None], C(*CLOTH['lace']), c)
+    return lit(c * (1 + .12 * folds(P, 11, .10, (1, .55, 1)) + .05 * scatter(P, 5, .025))[:, None], cv, .24, .62)
 
 def legs(b):
     J = b.joints; y = b.at[:, 1]; x = b.at[:, 0]; leg = b.weight('UpperLeg.L', 'UpperLeg.R', 'LowerLeg.L', 'LowerLeg.R', 'Foot.L', 'Foot.R', 'Hips', 'Spine'); t = np.where(x < 0, b.along('UpperLeg.L'), b.along('UpperLeg.R')); end = .76
@@ -102,13 +135,21 @@ def legs(b):
         if c[1] > .10: s = 'L' if c[0] < 0 else 'R'; hem(sock, ring, .003, J[B['LowerLeg.' + s]] - b.ends[B['LowerLeg.' + s]], tag=1)
     return p, bare, sock
 
-def shorts(cv, b):
-    P, N = cv.P, cv.N; x, y, z = P.T; s = C(*CLOTH['shorts']); c = np.tile(s, (len(P), 1)); c = c * (1 + .22 * folds(P, 21, .07, (1, .5, 1)) + .10 * scatter(P, 7, .02))[:, None]
-    out = smooth(.55, .85, N[:, 0] * np.sign(x)); c = mix(c, C(*CLOTH['jersey']) * .95, out * smooth(b.joints[0][1] + .03, b.joints[0][1] - .03, y)); c = mix(c, s * .4, line(out - .5, .12) * .8); c = mix(c, C(*CLOTH['band']), (cv.tag == 1) * 1.)
-    return lit(c, cv, .30, .55)
-def socks(cv, b):
-    y = cv.P[:, 1]; c = np.tile(C(*CLOTH['sock']), (len(y), 1)) * (1 + .05 * np.sin(np.arctan2(cv.P[:, 2] - np.where(cv.P[:, 0] < 0, b.joints[15][2], b.joints[19][2]), cv.P[:, 0] - np.where(cv.P[:, 0] < 0, b.joints[15][0], b.joints[19][0])) * 26))[:, None]
-    h = cv.P[cv.tag == 1][:, 1].min() if (cv.tag == 1).any() else .2; c = mix(c, C(*CLOTH['jersey']), line(y - h + .004, .0045, .2)); c = mix(c, C(*CLOTH['jersey']), line(y - h + .019, .0045, .2)); return lit(c, cv, .2, .6)
+def striped(p, b):
+    """the shorts' faces: 0 the cloth, 1 the stripe in the jersey's colour, 2 the hem"""
+    x = p.at[:, 0]; out = p.normals()[:, 0] * np.where(x < 0, -1, 1); q = Piece(np.stack([out, x, x], 1), p.quads, p.uv, p.W); q.relax(6, .5); out = q.at[:, 0]; hip = b.joints[0][1]
+    out, = p.slice(out - .72, None, [out]); m = p.middle; hem_ = p.tag[p.quads].min(1) == 1; return np.where(hem_, 2, (m(out) > .72) & (m(p.at[:, 1]) < hip + .045)).astype(int), out
+def shorts(cv, b, which):
+    P = cv.P; s = C(*SHORTS); on = which[cv.face]; c = np.tile(s, (len(P), 1)); c = c * (1 + .22 * folds(P, 21, .07, (1, .5, 1)) + .10 * scatter(P, 7, .02))[:, None]
+    c = np.where((on == 1)[:, None], C(*JERSEY) * (1 + .10 * folds(P, 21, .07, (1, .5, 1)))[:, None], c); c = np.where((on == 2)[:, None], C(*CLOTH['band']), c); return lit(c, cv, .30, .55)
+def ringed(p):
+    """the socks' faces: 0 cream, 1 two rings in the jersey's colour"""
+    h = p.at[p.tag == 1][:, 1].min()
+    for e in (.0005, .0085, .0145, .0235): p.slice(p.at[:, 1] - h + e, p.tag != 1)
+    y = h - p.middle(p.at[:, 1]); return (((y > .0005) & (y < .0085) | (y > .0145) & (y < .0235)) & (p.tag[p.quads].max(1) < 1)).astype(int)
+def socks(cv, b, which):
+    c = np.tile(C(*CLOTH['sock']), (len(cv.P), 1)) * (1 + .05 * np.sin(np.arctan2(cv.P[:, 2] - np.where(cv.P[:, 0] < 0, b.joints[15][2], b.joints[19][2]), cv.P[:, 0] - np.where(cv.P[:, 0] < 0, b.joints[15][0], b.joints[19][0])) * 26))[:, None]
+    return lit(np.where((which[cv.face] == 1)[:, None], C(*JERSEY), c), cv, .2, .6)
 
 def hands(b):
     J = b.joints; w = b.weight('Hand.L', 'Hand.R'); u = np.where(b.at[:, 0] < 0, b.along('LowerArm.L'), b.along('LowerArm.R')); arm = b.weight('LowerArm.L', 'LowerArm.R', 'Hand.L', 'Hand.R') > .5; p = b.cut(np.where(arm, .2, -.2), u - .86); tips = p.of(b.finger); far = np.zeros(len(p.at))
@@ -117,8 +158,8 @@ def hands(b):
     for ring in p.loops():
         c = p.at[ring].mean(0); s = 'L' if c[0] < 0 else 'R'; hem(p, ring, .003, J[B['LowerArm.' + s]] - J[B['Hand.' + s]], tag=1)
     p.glove = np.r_[p.glove, np.ones(len(p.at) - len(p.glove))]; return p
-def gloves(cv, b, t, g):
-    c = mix(skin(cv, b, t) , 0, 0); l = C(*CLOTH['leather']); q = np.tile(l, (len(c), 1)) * (1 + .14 * scatter(cv.P, 8, .03))[:, None]; q = mix(q, l * .5, (cv.tag == 1) * .8); q = lit(q, cv, .26, .6); c = mix(c, l * .35, line(g - .5, .30) * .9); return mix(c, q, smooth(.45, .55, g))
+def gloves(cv, b, t, bare):
+    l = C(*CLOTH['leather']); q = np.tile(l, (len(cv.P), 1)) * (1 + .14 * scatter(cv.P, 8, .03))[:, None]; q = lit(mix(q, l * .5, (cv.tag == 1) * .8), cv, .26, .6); return np.where(bare[cv.face][:, None], skin(cv, b, t), q)
 
 def shoes(b):
     """a leather shoe over the foot, sole and all"""
@@ -182,7 +223,7 @@ def hair(b):
             a0 = C(sx * h * .50, eye[1] + h * (.70 - .10 * sx * sx), eye[2] + .012 - .020 * sx * sx); k = 1 + .25 * np.sin(i * 2.7); parts.append(strand([a0 + C(0, -.012, -.016), a0 + C(.003, .012, .002) * k, a0 + C(.010, .030, -.004) * k, a0 + C(.018, .038, -.026) * k, a0 + C(.024, .030, -.050) * k], [.010, .0125, .0120, .0085, .0015], .62, 7))
     if not b.man:
         root = C(0, eye[1] + h * .42, b.at[np.unique(b.quads[:, :, 0])][:, 2][s[np.unique(b.quads[:, :, 0])] > .5].min() - .012)
-        parts.append(strand([root + v for v in (C(0, -.004, .022), C(0, .004, .002), C(0, .004, -.016), C(0, -.010, -.036), C(0, -.045, -.054), C(0, -.095, -.060), C(0, -.150, -.055), C(0, -.195, -.044), C(0, -.225, -.034))], [.017, .0165, .019, .026, .031, .031, .026, .016, .002], .80, 12, (1, 0, 0)))
+        b.tie = (root + C(0, .004, -.004), C(0, .15, 1), .0195); parts.append(strand([root + v for v in (C(0, -.004, .022), C(0, .004, .002), C(0, .004, -.016), C(0, -.010, -.036), C(0, -.045, -.054), C(0, -.095, -.060), C(0, -.150, -.055), C(0, -.195, -.044), C(0, -.225, -.034))], [.017, .0165, .019, .026, .031, .031, .026, .016, .002], .80, 12, (1, 0, 0)))
         for sx in (-1, 1): parts.append(strand([C(sx * h * .52, eye[1] + h * .55, eye[2] - .010), C(sx * h * .68, eye[1] + h * .10, eye[2] - .020), C(sx * h * .71, eye[1] - h * .35, eye[2] - .026), C(sx * h * .66, eye[1] - h * .72, eye[2] - .024)], [.009, .013, .011, .0025], .6, 7, (0, 0, 1)))
     out = parts[0]; out.tag[:] = 0
     lo, hi = out.uv.reshape(-1, 2).min(0), out.uv.reshape(-1, 2).max(0); out.uv = (out.uv - lo) / (hi - lo) * [.62, 1]
@@ -193,29 +234,142 @@ def locks(cv, b, t):
     if b.man: u = np.where(N[:, 1] > .45, x + z * .22, z * .9 - y * .35 + x * .3) + .002 * np.sin(z * 90)
     else: u = np.where(cv.tag > .5, np.arctan2(x, z - P[:, 2].min()) * .05 + x * .8, np.arctan2(d[:, 0], d[:, 1] + .02) * .055)
     st = np.sin(u * 620 + 2 * scatter(P, 2, .05)) * .5 + np.sin(u * 1500 + 1.3) * .3 + np.sin(u * 205) * .5; c = c * (1 + .20 * st + .10 * scatter(P, 6, .03))[:, None]; band = np.exp(-((d[:, 1] / np.linalg.norm(d, axis=1) - .62) / .16) ** 2); c = mix(c, np.minimum(k * 1.75 + .03, 1), .42 * band * smooth(-.4, .8, st))
-    if not b.man: tie = np.abs(np.linalg.norm(P - C(0, eye[1] + h * .42 + .004, P[cv.tag < .5][:, 2].min() - .004), axis=1)) < .021; c = np.where((tie & (cv.tag > .5))[:, None], C(*CLOTH['band']), c)
     return lit(c, cv, .26, .60)
 
 
+class Head:
+    """the skull to grow things on: at(az, el, off) is a point over the skin, az 0 ahead and 90 to the side where x grows, el up, in degrees"""
+    def __init__(self, b):
+        import bpy; from mathutils.bvhtree import BVHTree; self.b = b; self.grow, self.crown, self.eye, self.r, self.h = scalp(b); self.c = C(0, self.eye[1] + self.h * .20, self.eye[2] - .080); q = b.quads[(b.weight('Head', 'Neck')[b.quads[:, :, 0]] > .5).all(1)][:, :, 0]; t = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
+        self.tree = BVHTree.FromPolygons([tuple(v) for v in b.at], [tuple(v) for v in t.tolist()]); ids = np.unique(q); self.known = cKDTree(b.at[ids]); self.g = self.grow[ids]; self.W = np.eye(21)[B['Head']]
+    def way(self, az, el): a, e = np.radians(az), np.radians(el); return C(np.sin(a) * np.cos(e), np.sin(e), np.cos(a) * np.cos(e))
+    def on(self, d, off=0.): d = unit(np.asarray(d, float)); a, n, _, _ = self.tree.ray_cast(tuple(self.c + d * .4), tuple(-d)); n = np.array(n); n = n if n @ d > 0 else -n; return np.array(a) + unit(n + d) * off
+    def at(self, az, el, off=0.): return self.on(self.way(az, el), off)
+    def hairy(self, p): return self.g[self.known.query(p)[1]]
+    def over(self, a, b, off, n=6):
+        """a way over the skull from one direction to another"""
+        off = np.broadcast_to(off, n); a, b = unit(a), unit(b); w = np.arccos(np.clip(a @ b, -1, 1)); return [self.on(a * np.sin((1 - f) * w) + b * np.sin(f * w), o) for f, o in zip(np.linspace(0, 1, n), off)]
+    def lay(self, a, b, off, wide, flat):
+        """a lock that lies flat on that way"""
+        return lock(self.over(a, b, off, len(off)), wide, flat, 7, np.cross(a, b))
+def lock(way, wide, flat=.5, n=7, side=None, W=None, root=True):
+    way = [np.asarray(w, float) for w in way]; wide = list(wide)
+    if root: way = [way[0] + (way[0] - way[1]) * .15, *way]; wide = [.0008, *wide]
+    elif wide[0] > .0015: way = [way[0] + (way[0] - way[1]) * .02, *way]; wide = [.0003, *wide]; W = W and [W[0], *W]
+    if wide[-1] > .0015: way.append(way[-1] + (way[-1] - way[-2]) * .06); wide.append(.0003); W = W and [*W, W[-1]]
+    rows = []
+    for i, w in enumerate(way):
+        t = unit(way[min(i + 1, len(way) - 1)] - way[max(i - 1, 0)]); sd = side[i] if np.ndim(side) == 2 else C(*side) if side is not None else np.cross(t, C(0, 1, .2) if abs(t[1]) < .9 else C(0, 0, 1)); sd = unit(sd - t * (sd @ t)); u = np.cross(sd, t); rows.append([w + sd * np.cos(q) * wide[i] + u * np.sin(q) * wide[i] * flat for q in np.arange(n) / n * 2 * np.pi])
+    W = np.tile(np.eye(21)[B['Head']], (len(rows), 1)) if W is None else np.asarray([W[0], *W] if root else W); q = tube(rows, W); q.tag[:] = 1; return q
+def ring(at, axis, wide, thick=.0045, W=None):
+    """what ties hair"""
+    ax = unit(np.asarray(axis, float)); a = unit(np.cross(ax, (0, 1, .01) if abs(ax[1]) < .9 else (0, 0, 1))); u = np.cross(ax, a); rows = [[at + ax * z + (a * np.cos(q) + u * np.sin(q)) * (wide + o) for q in np.arange(12) / 12 * 2 * np.pi] for z, o in ((-.007, -.003), (-.005, thick * .8), (0, thick), (.005, thick * .8), (.007, -.003))]; return tube(rows, np.tile(np.eye(21)[B['Head']] if W is None else W, (5, 1)))
+def cap(b, H, thick, up=0., field=None, rough=0.):
+    """what lies close to the skull; its edge goes into the skin"""
+    f = H.grow if field is None else field; p = b.cut(f - .02); g = np.clip(p.of(f), 0, 1); p.relax(3, .5); N = p.normals(); high = smooth(H.eye[1] + H.h * .3, H.crown, p.at[:, 1]); p.push((thick + up * high + rough * scatter(p.at, 12, .03)) * g - .003 * (1 - g)); p.W[:] = H.W; return p
+
+def curls(H, points, size, off, seed=3):
+    rng = np.random.default_rng(seed); out = []
+    for d in points:
+        a = H.on(d, off * rng.uniform(.6, 1.25)); n = unit(d); s = unit(np.cross(n, rng.normal(size=3))); u = np.cross(n, s); k = size * rng.uniform(.8, 1.2); turn_ = np.linspace(0, 4.8, 5); way = [a + (s * np.cos(q) + u * np.sin(q)) * k * .62 + n * k * (.35 * q / 5.2 - .1) for q in turn_]; out.append(lock(way, [k * w for w in (.30, .50, .54, .44, .03)], .9, 5, side=n, root=False))
+    return out
+def spread(n):
+    i = np.arange(n) + .5; y = 1 - 2 * i / n; a = i * 2.39996; k = np.sqrt(1 - y * y); return np.stack([k * np.cos(a), y, k * np.sin(a)], 1)
+
+def style(b, k):
+    """hair_2 to hair_5: the cap, its locks, and what ties them"""
+    H = Head(b); h, eye, r = H.h, H.eye, H.r; tie = []; at, way = H.at, H.way
+    if b.man and k == 2: return cap(b, H, .0042, .0050, rough=.0008), [], []                                                                     # cropped
+    if b.man and k == 3:                                                                                                                         # long, tied at the neck
+        root = way(180, -22); p = H.on(root, .010); L = [H.lay(way(a, 50 - abs(a) * .30), root, [-.004, .003, .006, .0075, .008, .008, .0075, .006, .004], [.010, .015, .018, .019, .018, .016, .013, .010, .007], .36) for a in (-80, -57, -34, -11, 11, 34, 57, 80)]
+        L.append(lock([p + C(0, *v) for v in ((.010, .012), (.004, -.004), (-.008, -.022), (-.040, -.036), (-.080, -.040), (-.120, -.034), (-.150, -.024))], [.013, .0125, .018, .023, .022, .015, .002], .75, 10, (1, 0, 0))); return cap(b, H, .0060, .0030), L, [ring(p + C(0, .002, -.008), (0, .55, 1), .0125)]
+    if k == 4:                                                                                                                                   # curls
+        d = spread(230); e = [H.on(v) for v in d]; g = np.array([H.hairy(v) for v in e]); face = (d[:, 2] > .45) & (d[:, 1] < .35); keep = (g > .55) & ~face
+        if not b.man:                                                                                                                            # hers go down past the jaw
+            low = (d[:, 1] < .1) & (d[:, 1] > -.85) & (d[:, 2] < .10); keep |= low & (np.array(e)[:, 1] > eye[1] - h * 1.10)
+        L = curls(H, d[keep], .0180 if b.man else .0235, .0095 if b.man else .017); return cap(b, H, .0070, .0060), L, []
+    if b.man and k == 5:                                                                                                                         # a crest, shaved at the sides
+        L = []
+        for i, e in enumerate(np.linspace(42, 205, 15)):
+            d = C(0, np.sin(np.radians(e)), np.cos(np.radians(e))); t = C(0, np.cos(np.radians(e)), -np.sin(np.radians(e))); a = H.on(d); f = i / 14; tall = .052 * np.sin(np.pi * (.22 + .66 * f)) + .012
+            for x in (-1, 0, 1): v = a + C(x * .0085, 0, 0); q = d + C(x * .10, 0, 0) + t * .30; L.append(lock([v - d * .006, v + q * tall * .35, v + q * tall * .72 + t * .004, v + q * tall * (1.02 + .10 * np.sin(i * 2.3 + x)) + t * .014], [.0105, .0115, .0085, .0010], .62, 6, side=t))
+        return cap(b, H, .0042, .0022), L, []
+    if k == 2:                                                                                                                                   # hers cropped, swept over the brow
+        L = [H.lay(way(-50 + 9 * i, 74 - i), way(8 + 13 * i, 20 + 1.4 * i), [-.002, .007, .010, .010, .009, .004], [.008, .013, .015, .014, .010, .0015], .42) for i in range(7)]
+        L += [H.lay(way(-70 + 20 * i, 80), way(-150 + 50 * i, 34), [-.002, .007, .009, .008, .003], [.009, .016, .018, .014, .002], .36) for i in range(1, 7)]; return cap(b, H, .0070, .0065, rough=.0010), L, []
+    if k == 3:                                                                                                                                   # to the jaw, with a fringe
+        L = []
+        for a in np.linspace(62, 298, 17):
+            top_, s = at(a, 58, .010), at(a, 12, .015); out = unit(C(s[0], 0, s[2] - H.c[2])); e = eye[1] - h * (.92 if abs(a - 180) > 90 else 1.0); L.append(lock([top_, at(a, 36, .015), s, C(0, eye[1] - h * .40, 0) + (s + out * .004) * [1, 0, 1], C(0, e + .012, 0) + (s + out * .002) * [1, 0, 1], C(0, e - .006, 0) + (s - out * .010) * [1, 0, 1]], [.012, .018, .0205, .0205, .0190, .0080], .36, 7, side=np.cross(out, C(0, 1, 0))))
+        L += [H.lay(way(a * .55, 72), way(a, 10 + abs(a) * .06), [.004, .012, .014, .012, .009], [.008, .012, .0130, .0115, .0060], .36) for a in np.linspace(-52, 52, 11)]; return cap(b, H, .0090, .0070), L, []
+    # two plaits, parted in the middle
+    L = []
+    for s in (-1, 1):
+        root = at(s * 122, -26, .012); L += [H.lay(way(s * a, e), root - H.c, [-.004, .002, .006, .008, .009, .008, .006], [.010, .016, .018, .018, .016, .013, .010], .36) for a, e in ((12, 66), (22, 46), (48, 36), (150, 80), (172, 58), (172, 30))]; J = b.joints; end = C(s * .088, J[3][1] - .075, J[3][2] + .078); mid = C(s * .098, J[3][1] + .012, J[3][2] + .040); way_ = curve3(root, mid, end, 10); on_ = lambda f: H.W * (1 - .7 * smooth(.35, 1, f)) + np.eye(21)[B['Chest']] * .7 * smooth(.35, 1, f)
+        for i in range(9):
+            f = i / 9; t = unit(way_[i + 1] - way_[i]); u = unit(np.cross(t, C(0, 0, 1))); w = .0170 - .0050 * f; q = (1 if i % 2 else -1) * u; a = way_[i] - t * .008
+            L.append(lock([a - q * w * .45 - t * .003, a + q * w * .10 + t * .007, a + q * w * .36 + t * .018, a - q * w * .10 + t * .031], [w * .40, w * .92, w * .92, w * .25], .85, 6, W=[on_(f)] * 4, root=False))
+        e = way_[-1]; t = unit(way_[-1] - way_[-2]); tie.append(ring(e - t * .004, t, .0068, .0036, on_(1))); L.append(lock([e, e + t * .012, e + t * .026, e + t * .040], [.0060, .0110, .0085, .0008], .8, 7, W=[on_(1)] * 4, root=False))
+    return cap(b, H, .0060, .0035), L, tie
+def curve3(a, m, e, n): f = np.linspace(0, 1, n)[:, None]; k = m * 2 - (a + e) / 2; return a * (1 - f) ** 2 + k * 2 * f * (1 - f) + e * f * f
+
+def beard(b):
+    H = Head(b); eye, r = H.eye, H.r; at = b.at; ax = np.abs(at[:, 0]); y, z = at[:, 1], at[:, 2]; G = Ground(b.cut(b.weight('Head', 'Neck') - .5)); m = np.array(lips_at(b)); mid = (ax < .012) & (b.weight('Head') > .5) & (y < m[1]) & (z > m[2] - .022); chin = y[np.intersect1d(np.where(mid)[0], np.unique(b.quads[:, :, 0]))].min()
+    ear = eye[2] - .078; back = np.clip((m[2] - z) / (m[2] - ear), 0, 1); up = m[1] + r * (1.05 + .1 * smooth(.6, 0, ax / r) ) + (eye[1] - m[1] - r * .4) * smooth(.30, 1., back) - r * .75 * np.exp(-((ax / r - 2.6) / .9) ** 2); low = chin - .010 + (m[1] - chin - r * .1) * back ** 1.5
+    lips = np.hypot(ax / (r * 1.95), (y - m[1] + r * .04) / (r * .66)) - 1; f = np.minimum(np.minimum(up - y, y - low) / .006, np.minimum(lips * r / .004, (z - ear - .004) / .006)); f = np.where(b.weight('Head', 'Neck') > .5, f, -1)
+    p = b.cut(f - .02); g = np.clip(p.of(f), 0, 1); p.relax(2, .4); q = p.at; down = smooth(m[1] - r * .8, chin, q[:, 1]) * smooth(.75, .2, (m[2] - q[:, 2]) / (m[2] - ear)); p.push((.0036 + .0075 * down + .0009 * scatter(q, 5, .018)) * g - .0025 * (1 - g)); p.at[:, 1] -= .012 * down * g; p.W[:] = H.W; L = []
+    for i, x in enumerate(np.linspace(-1, 1, 7)): a = C(x * .030, chin + .006 + .012 * x * x, m[2] - .010 - .024 * x * x); L.append(lock([a + C(0, .012, .002), a + C(0, -.006, .006), a + C(-x * .004, -.022, .003), a + C(-x * .010, -.036 + .010 * x * x, -.004)], [.007, .0100, .0085, .001], .75, 6, (1, 0, 0)))
+    for s in (-1, 1): L.append(G.strip([(s * r * u, m[1] + r * v) for u, v in ((.05, .92), (.7, .95), (1.4, .72), (2.05, .20), (2.35, -.55))], [.0030, .0060, .0062, .0050, .0010], .0030, .0042)); L[-1].tag[:] = 1; L[-1].W[:] = H.W
+    return p, L, []
+def lips_at(b): cv = Canvas(b.piece(b.weight('Head') > .5), 512); m = cv.mask('lips') > .5; return cv.P[m].mean(0)
+def brows(b, head):
+    """a strip of hair over each eye, where skin() would paint it"""
+    G = Ground(head); eye = (b.eyes['L'][0] + b.eyes['R'][0]) / 2; r = b.eyes['L'][1]; ex = abs(b.eyes['L'][0][0]); out = []
+    for s in (-1, 1):
+        q = np.array([-1.25, -1.08, -.6, 0, .7, 1.35, 1.95]); k = np.array([.35, .85, 1., 1., .85, .55, .10]) * r * (.29 if b.man else .19); y = eye[1] + r * (1.62 if b.man else 1.72) + r * (.17 * q - .19 * q * q) - r * .05; o = G.strip([(s * (ex + a * r), c) for a, c in zip(q, y)], k, .0002, .0012 if b.man else .0009, 8); o.W[:] = np.eye(21)[B['Head']]; o.tag[:] = 1; out.append(o)
+    return out
+
+def strands(cv, b, whose, many, fine=1.):
+    """hair of the other styles: strokes along each lock, round the crown on the cap. whose: 0 the cap, then the locks, then the ties"""
+    P, N = cv.P, cv.N; k = C(*[GREY['hair']] * 3); s, crown, eye, r, h = scalp(b); d = P - C(0, eye[1] + h * .2, eye[2] - .07); on = whose[cv.face]; q = cv.piece.uv; lo = np.array([q[whose == i].reshape(-1, 2).min(0) for i in range(whose.max() + 1)]); hi = np.array([q[whose == i].reshape(-1, 2).max(0) for i in range(whose.max() + 1)]); along = (cv.UV - lo[on]) / (hi - lo)[on]
+    u = np.where(on == 0, np.arctan2(d[:, 0], d[:, 1] + .02) * .055 * fine, np.abs(along[:, 0] - .5) * .055 + on * .017); st = np.sin(u * 620 + 2 * scatter(P, 2, .05)) * .5 + np.sin(u * 1500 + 1.3) * .3 + np.sin(u * 205) * .5
+    if not many: st = scatter(P * [1, .5, .6], 21, .0045) * .75 + scatter(P * [1, .5, .5], 22, .012) * .45
+    c = np.tile(k, (len(P), 1)) * (1 + .18 * st + .10 * scatter(P, 6, .03))[:, None]; own = np.random.default_rng(4).normal(size=whose.max() + 1); own[0] = 0; c = c * (1 + .06 * own[on])[:, None]
+    shine = np.where(on == 0, np.exp(-((d[:, 1] / np.linalg.norm(d, axis=1) - .62) / .16) ** 2), np.exp(-((along[:, 1] - .45) / .20) ** 2)); c = mix(c, k * 1.45, .42 * shine * smooth(-.4, .8, st)); c = np.where((on > 0)[:, None], c * (.80 + .20 * smooth(0, .25, along[:, 1]))[:, None], c * (.90 if many else 1))
+    return lit(np.where((on > many)[:, None], C(*CLOTH['band']), c), cv, .26, .60)
+
+
 def make(out, who, size=1024):
-    b = Body(**WHO[who]); b.who, b.man = who, who == 'm'; t = TONE[who]; J = b.joints; name = f'rider_{who}'; folder = f'{out}/people/{name}'; os.makedirs(folder, exist_ok=True)
+    b = Body(**WHO[who]); b.who, b.man = who, who == 'm'; mine = TONE[who]; t = plain(mine); J = b.joints; name = f'rider_{who}'; folder = f'{out}/people/{name}'; os.makedirs(folder, exist_ok=True)
     head = b.piece((b.weight('Head', 'Neck') > .10) & (b.at[:, 1] > J[3][1] - .045) | ((b.at[:, 1] > J[3][1] - .045) & (np.abs(b.at[:, 0]) < .085) & (b.at[:, 1] > J[2][1])))
     tp, arms = top(b); sh, calves, sk = legs(b); hd = hands(b); (so, info) = shoes(b); hr = hair(b); ey, eyefile = eyes(b, t); every = [head, tp, arms, sh, calves, sk, hd, so, hr]; dress = {}
-    def lay(p, tag, f, size=size, dab=.006, much=.6, extra=None, along=None, play=.022):
-        o = occlusion(p, [q for q in every if q is not p]); cv = Canvas(p, size, o); g = None
-        if extra is not None: q = Canvas(p, size, extra); g = q.light
-        col = f(cv) if g is None else f(cv, g); col = cv.paint(col, dab, much, play=play, along=None if along is None else np.tile(unit(C(*along)), (len(cv.P), 1))); return cv, cv.save(f'{name}_{tag}', col)
+    # what has a material of its own is cut out along clean lines
+    cream, high = marked(tp, b); more = tp.beside(laces(tp, high)); cream = np.where(more > 0, 2, np.r_[cream, np.zeros(len(more) - len(cream), int)]); stripe, _ = striped(sh, b); rings = ringed(sk); g, = hd.slice(hd.glove - .5, None, [hd.glove]); bare = hd.middle(g) < .5
+    brow = head.beside(brows(b, head), .05, 4) > 0; tied = hr.beside([ring(*b.tie)] if not b.man else [], .05, 6) > 0
+    DYE = dict(skin=mine['skin'], hair=mine['hair'], jersey=CLOTH['jersey'], shorts=CLOTH['shorts'])
+    def lay(p, tag, f, size=size, dab=.006, much=.6, play=.022):
+        # the head has to look right under any hair, or none
+        o = occlusion(p, [q for q in every if q is not p and not (p is head and q is hr)]); cv = Canvas(p, size, o); return cv, cv.save(f'{name}_{tag}', cv.paint(f(cv), dab, much, play=play))
     def write(file, parts, body=False):
-        M = Model('engine'); skeleton(M, b); done = []
-        for i, (cv, pic, rough) in enumerate(parts): done.append(part(cv, M.material(f'{file}_{i}', kind='plain', rough=rough, colour_map=pic), cv.piece if isinstance(cv, Canvas) else cv))
+        """parts: canvas, picture, roughness and the faces of each material"""
+        M = Model('engine'); skeleton(M, b); done = []; made = {}
+        for cv, pic, rough, split in parts:
+            for m, faces in split.items():
+                if faces is not None and not faces.any(): continue
+                key = (m, pic); made[key] = made.get(key) or [M.material(m, kind='plain', rough=rough, colour_map=pic, **(dict(colour=dye(m, DYE[m])) if m in DYE else {}))]; done.append(part(cv, made[key][0], cv.piece, slice(None) if faces is None else faces))
         M.place(M.mesh(done), name=file, **({} if body else dict(body=name))); M.save(f'{folder}/{file}.glb'); dress[file] = sum(len(d['tris']) for d in done)
-    ey.piece = ey
-    write(name, [(*lay(head, 'head', lambda cv: skin(cv, b, t, True), size, .0035, .45), .62), (ey, eyefile, .25)], True)
-    write('hair', [(*lay(hr, 'hair', lambda cv: locks(cv, b, t), size // 2, .004, .4), .60)])
-    write('top', [(*lay(tp, 'top', lambda cv: jersey(cv, b), size, .005, .5), .85), (*lay(arms, 'arms', lambda cv: skin(cv, b, t), size // 2), .62)])
-    write('legs', [(*lay(sh, 'shorts', lambda cv: shorts(cv, b), size // 2, .005, .5), .70), (*lay(calves, 'calves', lambda cv: skin(cv, b, t), size // 2), .62), (*lay(sk, 'socks', lambda cv: socks(cv, b), size // 2, .003, .3), .9)])
-    write('hands', [(*lay(hd, 'hands', lambda cv, g: gloves(cv, b, t, g), size // 2, .003, .45, extra=hd.glove), .7)])
-    write('shoes', [(*lay(so, 'shoes', lambda cv: shoe(cv, info), size // 2, .003, .45), .6)])
+    ey.piece = ey; bald = lambda cv: skin(cv, b, t)
+    def scalped(cv): c = skin(cv, b, t, True, False); on = brow[cv.face]; q = C(*t['hair']) * .62 * (1 + .25 * np.sin(cv.P[:, 0] * 2600 + cv.P[:, 1] * 1500))[:, None]; return np.where(on[:, None], q, c)
+    write(name, [(*lay(head, 'head', scalped, size, .0035, .45), .62, dict(skin=~brow, hair=brow)), (ey, eyefile, .25, dict(eyes=None))], True)
+    def tuft(cv): c = locks(cv, b, t); return np.where(tied[cv.face][:, None], lit(np.tile(C(*CLOTH['band']), (len(c), 1)), cv, .26, .6), c)
+    write('hair', [(*lay(hr, 'hair', tuft, size // 2, .004, .4), .60, dict(hair=~tied, cream=tied))])
+    for file, (p, L, ties) in {**{f'hair_{k}': style(b, k) for k in (2, 3, 4, 5)}, **({'beard': beard(b)} if b.man else {})}.items():
+        n = len(L); whose = p.beside(L + ties, .55 if n else .1, 12 if n > 40 else 6); every = [head, tp, p]; write(file, [(*lay(p, file, lambda cv: strands(cv, b, whose, n), size if n > 12 else size // 2, .003, .12), .60, dict(hair=whose <= n, cream=whose > n))])
+    every = [head, tp, arms, sh, calves, sk, hd, so, hr]
+    write('top', [(*lay(tp, 'top', lambda cv: jersey(cv, b, cream), size, .005, .5), .85, dict(jersey=cream == 0, cream=cream > 0)), (*lay(arms, 'arms', bald, size // 2), .62, dict(skin=None))])
+    write('legs', [(*lay(sh, 'shorts', lambda cv: shorts(cv, b, stripe), size // 2, .005, .5), .70, dict(shorts=stripe == 0, jersey=stripe == 1, cream=stripe == 2)), (*lay(calves, 'calves', bald, size // 2), .62, dict(skin=None)), (*lay(sk, 'socks', lambda cv: socks(cv, b, rings), size // 2, .003, .3), .9, dict(cream=rings == 0, jersey=rings == 1))])
+    write('hands', [(*lay(hd, 'hands', lambda cv: gloves(cv, b, t, bare), size // 2, .003, .45), .7, dict(gloves=~bare, skin=bare))])
+    write('shoes', [(*lay(so, 'shoes', lambda cv: shoe(cv, info), size // 2, .003, .45), .6, dict(shoes=None))])
     under = dict(hair=['helm'], top=['torso'], legs=['legs'], hands=['arms'], shoes=['boots'])
     json.dump(dict(pieces=[dict(file=k, kind=k, under=v, default=True) for k, v in under.items()]), open(f'{folder}/{name}.json', 'w'), indent=1); print(name, dress, sum(dress.values())); return b
 

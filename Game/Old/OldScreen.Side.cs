@@ -338,7 +338,7 @@ sealed partial class OldScreen
         void Number(string name, string value, Action<int> by) { D.Raised(x + 4, ly, 182, 28); D.Text(D.Plain, name, x + 10, ly + 8, Tint.Orange); D.Right(D.Plain, value, x + 138, ly + 8, Tint.White); Step(x + 144, "button_minus", "Less", -1); Step(x + 164, "button_plus", "More", 1); ly += 31; void Step(int bx, string icon, string verb, int d) { C.Show(Art[icon], bx, ly + 6); D.Place(bx, ly + 6, 16, 16, new Option(verb, name, () => { by(d); Changed?.Invoke(); })); } }
         Number("Weight", $"{b.Rider.Kilograms:0} kg", d => b.Rider = b.Rider with { Kilograms = Math.Clamp(MathF.Round(b.Rider.Kilograms) + d, 30, 200) });
         Number("One hour", $"{b.Rider.FtpInUse:0} watts", d => b.Rider = b.Rider with { Ftp = Math.Clamp(MathF.Round(b.Rider.FtpInUse / 5) * 5 + d * 5, 50, 500) });
-        for (int i = 0; i < 2; i++) { bool woman = i == 1, on = _wants.Woman == woman; string name = woman ? "Woman" : "Man"; Knob(x + 4 + i * 92, ly, 90, 20, on); D.Middle(D.Small, name, x + 4 + i * 92, ly + 4, 90, on ? Tint.White : Tint.Orange); D.Place(x + 4 + i * 92, ly, 90, 20, new Option("Ride as", name, () => _wants.Woman = woman)); }
+        for (int i = 0; i < 2; i++) { bool woman = i == 1, on = _wants.Woman == woman; string name = woman ? "Woman" : "Man"; Knob(x + 4 + i * 92, ly, 90, 20, on); D.Middle(D.Small, name, x + 4 + i * 92, ly + 4, 90, on ? Tint.White : Tint.Orange); D.Place(x + 4 + i * 92, ly, 90, 20, new Option("Ride as", name, () => { _wants.Woman = woman; Changed?.Invoke(); })); }
         ly += 23; D.Sunk(x + 4, ly, 182, 62); D.Text(D.Small, P.Now.OnFoot ? "Camera" : "Devices (click for more)", x + 10, ly + 4, Tint.Orange); var there = b.Devices;
         if (there.Length == 0) D.Wrapped(D.Small, P.Now.OnFoot ? "You run on your own two feet." : "None. You ride with the keyboard. The first page finds trainers.", x + 10, ly + 18, 170, Tint.White, true, false, 13);
         for (int i = 0; i < Math.Min(3, there.Length); i++) { D.Text(D.Small, there[i].Name, x + 10, ly + 18 + i * 14, there[i].Stage == DeviceStage.Ready ? Tint.Green : Tint.Yellow); D.Right(D.Small, there[i].Stage == DeviceStage.Ready ? "ready" : there[i].Words, x + 182, ly + 18 + i * 14, Tint.Grey); }
@@ -362,21 +362,8 @@ sealed partial class OldScreen
         D.Middle(D.Small, Pays(G.Grade, true), x, y + 108, 190, 0xD8D0B0);
         D.Text(D.Plain, "Size of all this", x + 8, y + 122, Tint.Orange); string[] sizes = ["Small", "Normal", "Large"];
         for (int i = 0; i < 3; i++) { int n = i; bool on = _wants.Size == i; Knob(x + 6 + i * 60, y + 138, 58, 22, on); D.Middle(D.Small, sizes[i], x + 6 + i * 60, y + 143, 58, on ? Tint.White : Tint.Orange); D.Place(x + 6 + i * 60, y + 138, 58, 22, new Option("Select", sizes[n], () => { _wants.Size = n; Changed?.Invoke(); })); }
-        List<(string Name, bool On, Action Does)> ticks =
-        [
-            ("Eats by itself", _wants.EatsAlone, () => _wants.EatsAlone = G.EatsAlone = !_wants.EatsAlone), ("Banks by itself", _wants.BanksAlone, () => _wants.BanksAlone = !_wants.BanksAlone), ("Bag sorts itself", _wants.Sorts, () => { _wants.Sorts = !_wants.Sorts; _sorted = 0; }),
-        ];
-        if (Leans != null) ticks.Add(("Steer by leaning (camera)", Leans(), () => Lean?.Invoke()));
-        ticks.AddRange([("Transparent chatbox", _wants.SeeChat, () => _wants.SeeChat = !_wants.SeeChat), ("Transparent side panel", _wants.SeePanel, () => _wants.SeePanel = !_wants.SeePanel), ("Watts and rpm on screen", _wants.Numbers, () => _wants.Numbers = !_wants.Numbers), ("Full screen", _wants.Whole, () => _wants.Whole = !_wants.Whole), (_wants.Frames > 0 ? $"At most {_wants.Frames} FPS" : "FPS without a limit", _wants.Frames > 0, () => _wants.Frames = _wants.Frames switch { 60 => 120, 120 => 0, _ => 60 })]);
-        if (Sapien.Engine.Renderer.Height > 1080 || _wants.Share < 1) ticks.Add(("Every pixel (next start)", _wants.EveryPixel && _wants.Share == 1, () => { _wants.EveryPixel = !(_wants.EveryPixel && _wants.Share == 1); _wants.Share = 1; }));
-        if (Reports != null) ticks.Add(("Save a report", false, SaveReport));
-        int top = y + 164, h = 94, from = D.Scroll("settings", ref _lists[7], x + 4, top, 184, h, ticks.Count * 23); C.Clip(x + 4, top, 168, h);
-        for (int i = 0; i < ticks.Count; i++)
-        {
-            var (name, on, does) = ticks[i]; int ly = top + i * 23 - from; if (ly < top - 22 || ly > top + h) continue;
-            D.Raised(x + 6, ly, 164, 22, D.Over(x + 6, ly, 164, 22)); D.Sunk(x + 9, ly + 3, 16, 16); if (on) C.Mid(Art["tick"], x + 9, ly + 3, 16, 16); D.Text(D.Plain, name, x + 29, ly + 5, Tint.Orange); D.Row(x + 6, ly, 164, 22, top, top + h, new Option("Toggle", name, () => { does(); Changed?.Invoke(); }));
-        }
-        C.Clip(IX, IY, 190, 261);
+        bool all = D.Place(x + 6, y + 174, 178, 44, new Option("Open", "all options", () => AllOptions())); D.Raised(x + 6, y + 174, 178, 44, all); C.Mid(Art["tab_settings"], x + 8, y + 174, 36, 44); D.Text(D.Bold, "All options", x + 52, y + 190, all ? Tint.White : Tint.Orange);
+        D.Middle(D.Small, "Bike, game, picture, sound, help", x, y + 224, 190, 0xD8D0B0);
     }
     void Choose(Grade g) { _wants.Level = g.Is; G.Grade = g; Changed?.Invoke(); P.Put($"Difficulty: {g.Name}. {Pays(g, true)}."); }
     /// <summary>What a difficulty asks and gives, against Easy.</summary>

@@ -16,7 +16,7 @@ public sealed class Jogger : IBody, IDisposable
     readonly Lock gate = new(); readonly Action<Press>? pressed;
     readonly Steps steps = new(); readonly Lean lean = new(); readonly Hands hands = new(); readonly Smooth delay = new(2);
     Fitness fitness; BodyNow now; Shown shown; readonly Gaze gaze = new(); volatile bool pretends;
-    double seenAt = -10, last = double.NaN; float lift, work, pulse, gap; int counted; volatile Setup? setup; volatile bool changed;
+    double seenAt = -10, last = double.NaN; float lift, work, pace, pulse, gap; int counted; volatile Setup? setup; volatile bool changed;
 
     /// <param name="pressed">Where raised hands go: the bike link's Press.</param>
     public Jogger(JogProfile who, Action<Press>? pressed = null) { fitness = new(who); this.pressed = pressed; lean.Mirrored = who.Mirrored; }
@@ -39,6 +39,9 @@ public sealed class Jogger : IBody, IDisposable
     public float Took => gaze.Took;
     /// <summary>Work in watts a kilogram just now, for the setup.</summary>
     public float Working { get { lock (gate) return work; } }
+    /// <summary>Steps a minute as they are, for showing: what the game counts by is <see cref="Own"/>.</summary>
+    public float Pace { get { lock (gate) return pace; } }
+    public float Lifting { get { lock (gate) return lift; } }
     /// <summary>The setup that runs, or null.</summary>
     public Setup? Setup { get => setup; set => setup = value; }
 
@@ -47,7 +50,7 @@ public sealed class Jogger : IBody, IDisposable
     /// <param name="folder">Where the two nets are.</param>
     public void Watch(Func<ICamera> open, string folder) => gaze.Watch(open, folder, false, See, () => { lock (gate) { now = default; shown = default; } });
     /// <summary>Turns the camera off and lets go of it.</summary>
-    public void Stop() { gaze.Stop(); pretends = false; lock (gate) { now = default; shown = default; steps.Forget(); lean.Centre(); } }
+    public void Stop() { gaze.Stop(); pretends = false; lock (gate) { now = default; shown = default; pace = 0; steps.Forget(); lean.Centre(); } }
     public void Dispose() => Stop();
 
     void See(bool ok, in Skeleton s, Picture p, double clock, Watcher eyes)
@@ -83,10 +86,10 @@ public sealed class Jogger : IBody, IDisposable
             else lean.Fade(dt);
             // a picture or two without the player is nothing; a second is
             var seen = at - seenAt < 1; var rate = seen ? steps.Rate(at) : 0; if (rate == 0) lift *= MathF.Exp(-dt / .3f);
-            work = Work.Of(rate, lift, steps.Bounce); var effort = Effort.Of(work, fitness.Who);
+            pace = rate; work = Work.Of(rate, lift, steps.Bounce); var effort = Effort.Of(work, fitness.Who);
             if (setup == null && fitness.Step(dt, effort, pulse)) changed = true;
             // the lens and the cable take their time before a picture gets a time at all: about a twentieth of a second with usual webcams
-            now = new() { Seen = seen, Effort = effort, Cadence = rate / 2, Steer = seen ? lean.Steer : 0, Knees = rate > 0 ? Math.Clamp(lift, 0, 1) : 0, Delay = delay.Value + .05f };
+            now = new() { Seen = seen, Effort = effort, Cadence = Own.Steps(rate, fitness.Who) / 2, Steer = seen ? lean.Steer : 0, Knees = rate > 0 ? Math.Clamp(Own.Knees(lift, fitness.Who), 0, 1) : 0, Delay = delay.Value + .05f };
             return press;
         }
     }

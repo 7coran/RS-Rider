@@ -192,6 +192,34 @@ class Piece:
             a, b = last, np.roll(last, -1); c, e = np.roll(new, -1), new; more = gone + np.linalg.norm(mv, axis=1).mean() * scale
             self.quads = np.concatenate([self.quads, np.stack([b, a, e, c], 1)]); self.uv = np.concatenate([self.uv, np.stack([ub + side * gone, ua + side * gone, ua + side * more, ub + side * more], 1)]); last, gone = new, more
         return last
+    def slice(self, field, where=None, keep=()):
+        """cuts the faces along the line where field is 0, so that both sides can have a material of their own; where: only faces with such a point. More fields of the points in keep come back with the new points in them"""
+        keep = [np.asarray(k, float) for k in (field, *keep)]; f = keep[0]; q = self.quads; side = (f[q] > 0); hit = side.any(1) & ~side.all(1)
+        if where is not None: hit &= np.asarray(where)[q].any(1)
+        known, new, quads, uvs = {}, [], [], []
+        def between(a, b):
+            k = (min(a, b), max(a, b))
+            if k not in known: known[k] = len(f) + len(new); new.append((*k, f[k[0]] / (f[k[0]] - f[k[1]])))
+            return known[k]
+        for face, uv in zip(q[hit], self.uv[hit]):
+            ring = [(int(face[k]), uv[k]) for k in range(4) if face[k] != face[k - 1]]
+            for up in (True, False):
+                got = []
+                for (a, ua), (b, ub) in zip(ring, ring[1:] + ring[:1]):
+                    if (f[a] > 0) == up: got.append((a, ua))
+                    if (f[a] > 0) != (f[b] > 0): got.append((between(a, b), ua + (ub - ua) * (f[a] / (f[a] - f[b]))))
+                for k in range(1, len(got) - 1, 2): j = [0, k, k + 1, min(k + 2, len(got) - 1)]; quads.append([got[x][0] for x in j]); uvs.append([got[x][1] for x in j])
+        if new:
+            a, b, t = (np.array(x) for x in zip(*new)); a, b = a.astype(int), b.astype(int); more = lambda v: np.concatenate([v, v[a] + (v[b] - v[a]) * (t[:, None] if v.ndim > 1 else t)])
+            self.at, self.W, self.tag, *keep = (more(v) for v in (self.at, self.W, self.tag, *keep)); self.quads = np.concatenate([q[~hit], quads]); self.uv = np.concatenate([self.uv[~hit], uvs]); self.ids = self.by = None
+        return keep[1:]
+    def middle(self, v): return np.asarray(v, float)[self.quads].mean(1)
+    def beside(self, others, high=.06, across=None):
+        """more small pieces in the same picture, each in a square of its own over what is there; returns which faces are whose, 0 for this one's own"""
+        uv = self.uv.reshape(-1, 2); lo, hi = uv.min(0), uv.max(0); n = len(others); across = across or n; rows = -(-n // across); out, whose = self, [np.zeros(len(self.quads), int)]
+        for i, o in enumerate(others):
+            u = o.uv.reshape(-1, 2); a, b = u.min(0), u.max(0); size = np.array([(hi[0] - lo[0]) / across, (hi[1] - lo[1]) * high / rows]); o.uv = (o.uv - a) / np.maximum(b - a, 1e-9) * size * .86 + [lo[0] + (i % across + .07) * size[0], hi[1] + (i // across + .25) * size[1]]; out = out + o; whose.append(np.full(len(o.quads), i + 1))
+        self.at, self.quads, self.uv, self.W, self.tag = out.at, out.quads, out.uv, out.W, out.tag; self.ids = self.by = None; return np.concatenate(whose)
     def __add__(self, o):
         r = Piece(np.concatenate([self.at, o.at]), np.concatenate([self.quads, o.quads + len(self.at)]), np.concatenate([self.uv, o.uv]), np.concatenate([self.W, o.W])); r.tag = np.concatenate([self.tag, o.tag]); return r
 
@@ -222,12 +250,12 @@ class Canvas:
         self.piece, self.size = piece, size; uv = piece.uv.reshape(-1, 2); lo, hi = (uv.min(0), uv.max(0)) if box is None else (np.array(box[0]), np.array(box[1])); pad = (hi - lo) * .012 + 1e-6; lo, hi = lo - pad, hi + pad; self.lo, self.hi = lo, hi
         q = piece.quads; n = piece.normals(); self.map = np.full((size, size), -1); A = np.concatenate([piece.at, n, piece.tag[:, None], (np.ones(len(n)) if light is None else light)[:, None], piece.W], 1); self.A = np.zeros((size, size, A.shape[1]), np.float32); self.old = np.zeros((size, size, 2), np.float32)
         T = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); U0 = np.concatenate([piece.uv[:, [0, 1, 2]], piece.uv[:, [0, 2, 3]]]); U = (U0 - lo) / (hi - lo) * size
-        for t, u, o in zip(T, U, U0):
+        for f, (t, u, o) in enumerate(zip(T, U, U0)):
             x0, y0 = np.floor(u.min(0) - 1).astype(int).clip(0); x1, y1 = np.ceil(u.max(0) + 1).astype(int).clip(None, size); D = (u[1, 1] - u[2, 1]) * (u[0, 0] - u[2, 0]) + (u[2, 0] - u[1, 0]) * (u[0, 1] - u[2, 1])
             if abs(D) < 1e-9 or x1 <= x0 or y1 <= y0: continue
             gx, gy = np.meshgrid(np.arange(x0, x1) + .5, np.arange(y0, y1) + .5); a = ((u[1, 1] - u[2, 1]) * (gx - u[2, 0]) + (u[2, 0] - u[1, 0]) * (gy - u[2, 1])) / D; b = ((u[2, 1] - u[0, 1]) * (gx - u[2, 0]) + (u[0, 0] - u[2, 0]) * (gy - u[2, 1])) / D; c = 1 - a - b
-            m = (a >= -.02) & (b >= -.02) & (c >= -.02); k = np.stack([a[m], b[m], c[m]], 1); self.A[y0:y1, x0:x1][m] = k @ A[t]; self.old[y0:y1, x0:x1][m] = k @ o; self.map[y0:y1, x0:x1][m] = 1
-        self.on = self.map > 0; a = self.A[self.on]; self.P, self.N, self.tag, self.light, self.W, self.UV = a[:, :3].astype(float), unit(a[:, 3:6].astype(float)), a[:, 6], a[:, 7], a[:, 8:], self.old[self.on]
+            m = (a >= -.02) & (b >= -.02) & (c >= -.02); k = np.stack([a[m], b[m], c[m]], 1); self.A[y0:y1, x0:x1][m] = k @ A[t]; self.old[y0:y1, x0:x1][m] = k @ o; self.map[y0:y1, x0:x1][m] = f % len(q)
+        self.on = self.map >= 0; self.face = self.map[self.on]; a = self.A[self.on]; self.P, self.N, self.tag, self.light, self.W, self.UV = a[:, :3].astype(float), unit(a[:, 3:6].astype(float)), a[:, 6], a[:, 7], a[:, 8:], self.old[self.on]
     def mask(self, name):
         im = np.asarray(Image.open(MH + f'textures/mpfb_{name}.jpg').convert('L'), float) / 255; h, w = im.shape; return im[((1 - self.UV[:, 1]) * (h - 1)).astype(int).clip(0, h - 1), (self.UV[:, 0] * (w - 1)).astype(int).clip(0, w - 1)]
     def paint(self, colour, dab=.006, much=.6, seed=0, play=.05, along=None):
@@ -263,9 +291,9 @@ def skeleton(M, body):
         y = unit(body.ends[i] - body.joints[i]); z = np.array([0, 0, 1.]) if abs(y[2]) < .9 else np.array([0, 1., 0]); x = unit(np.cross(y, z)); z = np.cross(x, y); m = np.eye(4); m[:3, 0], m[:3, 1], m[:3, 2], m[:3, 3] = x, y, z, body.joints[i]; m = TURNED @ m; rows.append((n, BONES[PARENT[i]] if PARENT[i] >= 0 else None, m))
     M.skeleton(rows)
 
-def part(canvas, material, piece=None):
-    """a piece as the GLB writer wants it; uv as the canvas laid it out"""
-    p = piece or canvas.piece; n = p.normals(); lo, hi = canvas.lo, canvas.hi; c = np.concatenate([p.quads[:, [0, 1, 2]].ravel(), p.quads[:, [0, 2, 3]].ravel()]); uv = (np.concatenate([p.uv[:, [0, 1, 2]].reshape(-1, 2), p.uv[:, [0, 2, 3]].reshape(-1, 2)]) - lo) / (hi - lo)
+def part(canvas, material, piece=None, faces=slice(None)):
+    """a piece, or some faces of it, as the GLB writer wants it; uv as the canvas laid it out"""
+    p = piece or canvas.piece; n = p.normals(); lo, hi = canvas.lo, canvas.hi; q, u = p.quads[faces], p.uv[faces]; c = np.concatenate([q[:, [0, 1, 2]].ravel(), q[:, [0, 2, 3]].ravel()]); uv = (np.concatenate([u[:, [0, 1, 2]].reshape(-1, 2), u[:, [0, 2, 3]].reshape(-1, 2)]) - lo) / (hi - lo)
     f = c.reshape(-1, 3); a = np.linalg.norm(np.cross(p.at[f[:, 1]] - p.at[f[:, 0]], p.at[f[:, 2]] - p.at[f[:, 0]]), axis=1) > 1e-10; c, uv = f[a].ravel(), uv.reshape(-1, 3, 2)[a].reshape(-1, 2)
     key = np.c_[c, np.round(uv * 1e5)]; _, first, back = np.unique(key, axis=0, return_index=True, return_inverse=True); i = c[first]; j = np.argsort(-p.W[i], 1)[:, :4]; w = np.take_along_axis(p.W[i], j, 1)
     t = back.ravel().reshape(-1, 3); return dict(at=p.at[i] * AROUND, normal=n[i] * AROUND, uv=uv[first], tris=t, material=material, joints=j, weights=w)

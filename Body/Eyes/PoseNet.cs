@@ -78,6 +78,21 @@ public sealed class PersonNet : IDisposable
 static class Warp
 {
     static readonly Vector3 Mean = new(123.675f, 116.28f, 103.53f), Spread = new(1 / 58.395f, 1 / 57.12f, 1 / 57.375f);
+    static readonly float[] plain = [.. Enumerable.Range(0, 256).Select(i => (float)i)]; [ThreadStatic] static float[]? tones;
+    /// <summary>
+    /// The nets were taught with well lit pictures and lose thin dark legs in a dim room, so a dark piece is made lighter before they look: what the bytes 0 to 255 become. Measured on the piece itself,
+    /// for a player before a bright window is dark in a bright picture. A piece that is light enough stays exactly as it is.
+    /// </summary>
+    static float[] Brighten(Picture p, Vector2 from, Vector2 size)
+    {
+        int x0 = Math.Clamp((int)from.X, 0, p.Wide - 1), y0 = Math.Clamp((int)from.Y, 0, p.High - 1), x1 = Math.Clamp((int)(from.X + size.X), x0 + 1, p.Wide), y1 = Math.Clamp((int)(from.Y + size.Y), y0 + 1, p.High);
+        long sum = 0; var n = 0; for (var y = y0; y < y1; y += Math.Max(1, (y1 - y0) / 24)) for (var x = x0; x < x1; x += Math.Max(1, (x1 - x0) / 16)) { var i = (y * p.Wide + x) * 3; sum += p.Rgb[i] * 3 + p.Rgb[i + 1] * 6 + p.Rgb[i + 2]; n++; }
+        var light = sum / (n * 2550f); const float Enough = .25f, Aim = .33f; if (light >= Enough) return plain;
+        var t = tones ??= new float[256]; light = Math.Max(light, .01f);
+        // a curve, not a factor: what is light already doesn't turn white
+        var bend = Math.Max(MathF.Log(Aim) / MathF.Log(light), .3f); for (var i = 0; i < 256; i++) t[i] = 255 * MathF.Pow(i / 255f, bend);
+        return t;
+    }
     /// <summary>Cuts a piece out, in the size and colours the nets were taught with. Outside of the picture is black, or grey for the finder.</summary>
     /// <param name="bgr">The finder was taught with blue first.</param>
     public static unsafe void Cut(Picture p, Vector2 from, float step, float[] into, int w, int h, bool bgr)
@@ -85,7 +100,10 @@ static class Warp
         var outside = (new Vector3(bgr ? 114 : 0) - Mean) * Spread; int plane = w * h, last = bgr ? 0 : 2, first = bgr ? 2 : 0;
         // several rows and columns are averaged when the piece is much larger than the net looks at, or thin limbs fall between the samples
         var taps = Math.Clamp((int)MathF.Round(step), 1, 4);
-        fixed (byte* src = p.Rgb) fixed (float* dst = into)
+        var lighter = Brighten(p, from, new Vector2(w, h) * step); var soft = 0f;
+        // a dark picture is grainy, and lighter it would be more so: each spot is the mean of nine
+        if (lighter != plain && taps < 3) { taps = 3; soft = 1; }
+        fixed (byte* src = p.Rgb) fixed (float* dst = into) fixed (float* tone = lighter)
             for (var y = 0; y < h; y++)
                 for (var x = 0; x < w; x++)
                 {
@@ -93,11 +111,11 @@ static class Warp
                     for (var ty = 0; ty < taps; ty++)
                         for (var tx = 0; tx < taps; tx++)
                         {
-                            float fx = from.X + (x + (tx + .5f) / taps) * step - .5f, fy = from.Y + (y + (ty + .5f) / taps) * step - .5f;
+                            float fx = from.X + (x + (tx + .5f) / taps) * step - .5f + (tx - (taps - 1) / 2f) * soft, fy = from.Y + (y + (ty + .5f) / taps) * step - .5f + (ty - (taps - 1) / 2f) * soft;
                             int ix = (int)MathF.Floor(fx), iy = (int)MathF.Floor(fy);
                             if (ix < 0 || iy < 0 || ix >= p.Wide - 1 || iy >= p.High - 1) continue;
                             fx -= ix; fy -= iy; var a = src + (iy * p.Wide + ix) * 3; var b = a + p.Wide * 3;
-                            sum += (new Vector3(a[0], a[1], a[2]) * (1 - fx) + new Vector3(a[3], a[4], a[5]) * fx) * (1 - fy) + (new Vector3(b[0], b[1], b[2]) * (1 - fx) + new Vector3(b[3], b[4], b[5]) * fx) * fy; n++;
+                            sum += (new Vector3(tone[a[0]], tone[a[1]], tone[a[2]]) * (1 - fx) + new Vector3(tone[a[3]], tone[a[4]], tone[a[5]]) * fx) * (1 - fy) + (new Vector3(tone[b[0]], tone[b[1]], tone[b[2]]) * (1 - fx) + new Vector3(tone[b[3]], tone[b[4]], tone[b[5]]) * fx) * fy; n++;
                         }
                     var v = n == 0 ? outside : (sum / n - Mean) * Spread;
                     var i = y * w + x; dst[first * plane + i] = v.X; dst[plane + i] = v.Y; dst[last * plane + i] = v.Z;
