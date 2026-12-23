@@ -69,12 +69,17 @@ static class Views
         return 0;
     }
 
-    /// <summary>`-seconds N` (60) for the whole way, `-light plain,fine`, `-rounds N` (2), `-size 1920x1080`, `-rest N` seconds for the card to cool between rides.</summary>
+    /// <summary>`-seconds N` (60) for the whole way, `-light plain,fine`, `-rounds N` (2), `-size 1920x1080`, `-rest N` seconds for the card to cool between rides, `-race ID` a race instead of the way through the level.</summary>
     public static int Pace(string[] args)
     {
         string file = args[1]; string[] lights = (Start.Option(args, "-light") ?? "fine").Split(','); double seconds = double.Parse(Start.Option(args, "-seconds") ?? "60"); int rest = int.Parse(Start.Option(args, "-rest") ?? "0");
         if (Start.Option(args, "-size")?.Split('x').Select(uint.Parse).ToArray() is { } size) (Renderer.Width, Renderer.Height) = (size[0], size[1]);
-        using var gpu = new Gpu(false, Start.Option(args, "-card"), 0, 0); var play = Start.Game(args, new KeyLegs(), null); var view = new View(gpu, play, 1);
+        using var gpu = new Gpu(false, Start.Option(args, "-card"), 0, 0); var race = Start.Option(args, "-race"); var who = new Somebody("pace", 200, 75, 0.74f, 1, false);
+        // a race is really ridden by a made-up rider, in the time that passes, with everybody else in it
+        var (play, legs) = race != null ? RouteTrial.Game([.. args, "-ftp", "200"], who, 90, 8) : (Start.Game(args, new KeyLegs(), null), null!); var robot = race != null ? new RouteRobot(play, legs, who, 4) : null; double owed = 0;
+        void Once() { robot!.Step(); play.Bike.Pump(play.Time); play.Step(1 / 60f); }
+        if (race != null) { foreach (var q in play.Game.Journal.All.Keys) play.Hero.Quests[q] = -1; var of = play.Routes.All.First(x => x.Id == race); if (of.Of != null) play.Hero.Counts["route " + of.Of] = 1; for (int i = 0; i < 300; i++) Once(); play.Routes.Begin(of); for (int i = 0; i < 6000 && (play.Routes.Now != RouteRide.Stage.On || play.Routes.Metres < 8); i++) Once(); }
+        var view = new View(gpu, play, 1);
         string[] stops = ["square", "smithy", "east_gate", "crossroads", "altar", "sawmill", "inn", "rat_hill", "ditch", "ash_mid", "ruins", "outlaws", "exchange", "west_gate", "woods", "barbarians"];
         var way = Way(play.Roads, stops); double length = way.Sum(w => (double)play.Roads.All[w.Road].Length);
         if (!File.Exists(file)) File.WriteAllText(file, "light,round,fps,fps_1pct_low,fps_worst,cpu_us,gpu_us,triangles," + string.Join(",", Renderer.Steps.Select(s => s.Replace(' ', '_') + "_us")) + "," + Fine.Columns + "\n");
@@ -82,11 +87,12 @@ static class Views
         {
             if (rest > 0) Thread.Sleep(rest * 1000);
             Light(view, light); var frames = new List<double>(200000); var at = new List<(double Took, string Where)>(200000); var steps = new double[Renderer.Steps.Length]; double cpu = 0, card = 0, sent = 0; int timed = 0;
-            Go(0); view.Cut(); view.Frame(0.016f, null); view.Load(); GC.Collect(); long begin = Stopwatch.GetTimestamp(), before = begin; const double Warm = 2;
+            if (race == null) Go(0); view.Cut(); view.Frame(0.016f, null); view.Load(); GC.Collect(); long begin = Stopwatch.GetTimestamp(), before = begin; const double Warm = 2;
             while (true)
             {
                 double now = Stopwatch.GetElapsedTime(begin).TotalSeconds - Warm; if (now >= seconds && frames.Count > 2) break;
-                string where = Go(Math.Max(now, 0) / seconds * length); long after = Stopwatch.GetTimestamp(); double took = Stopwatch.GetElapsedTime(before, after).TotalSeconds; before = after;
+                string where = race != null ? $"{(int)(play.Routes.Metres / 50) * 50} m" : Go(Math.Max(now, 0) / seconds * length); long after = Stopwatch.GetTimestamp(); double took = Stopwatch.GetElapsedTime(before, after).TotalSeconds; before = after;
+                if (race != null) for (owed = Math.Min(owed + took, 0.25); owed >= 1 / 60d; owed -= 1 / 60d) Once();
                 var time = view.Frame((float)Math.Clamp(took, 1e-4, 0.1), null); if (now < 0) continue;
                 if (frames.Count == 0) view.Restart(); frames.Add(took); at.Add((took, where));
                 if (time is { } k) { cpu += k.Cpu; card += k.Gpu; sent += k.Counts.Triangles; for (int i = 0; i < steps.Length; i++) steps[i] += k.Steps[i]; timed++; }
