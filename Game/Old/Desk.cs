@@ -40,11 +40,15 @@ public sealed class Desk
 
     // ---- walking through the places without a mouse
     /// <summary>The bars and buttons go through the places of the panel instead of the mouse.</summary>
-    public bool Walks; readonly List<(int X, int Y, int W, int H)> _cells = []; Vector2 _walker = new(-1); bool _take; (int X, int Y)? _step;
+    public bool Walks; readonly List<(int X, int Y, int W, int H)> _cells = []; Vector2 _walker = new(-1); bool _take; readonly List<(int X, int Y)> _steps = [];
     /// <summary>One place on: -1 and 1 along the row, or up and down.</summary>
-    public void Step(int across, int down) => _step = (across, down);
+    public void Step(int across, int down) => _steps.Add((across, down));
+    /// <summary>Steps that no picture has taken yet: on a slow computer several can come between two.</summary>
+    public bool Behind => _steps.Count > 0 || _take;
     public void Take() => _take = true;
     public void Forget() { _walker = new(-1); }
+    /// <summary>Whoever starts to walk starts here, at the place painted next.</summary>
+    public void Prefer() => _first = _cells.Count; int _first;
 
     public void Begin(in Hand hand, double time)
     {
@@ -55,8 +59,8 @@ public sealed class Desk
             if (_cells.Count > 0)
             {
                 Vector2 Mid((int X, int Y, int W, int H) c) => new(c.X + c.W / 2, c.Y + c.H / 2);
-                int at = _cells.FindIndex(c => _walker.X >= c.X && _walker.X < c.X + c.W && _walker.Y >= c.Y && _walker.Y < c.Y + c.H); if (at < 0) at = 0;
-                if (_step is { } s)
+                int at = _cells.FindIndex(c => _walker.X >= c.X && _walker.X < c.X + c.W && _walker.Y >= c.Y && _walker.Y < c.Y + c.H); if (at < 0) at = Math.Min(_first, _cells.Count - 1);
+                foreach (var s in _steps)
                 {
                     if (s.X != 0) at = (at + s.X + _cells.Count) % _cells.Count;
                     else { var me = Mid(_cells[at]); int best = -1; float least = float.MaxValue; for (int i = 0; i < _cells.Count; i++) { var d = Mid(_cells[i]) - me; if (d.Y * s.Y <= 3) continue; float far = MathF.Abs(d.Y) + MathF.Abs(d.X) * 2; if (far < least) (best, least) = (i, far); } if (best >= 0) at = best; }
@@ -65,7 +69,7 @@ public sealed class Desk
             }
             (X, Y) = ((int)_walker.X, (int)_walker.Y); Hand.Pressed = Hand.Released = _take; Hand.Down = Hand.Right = false;
         }
-        (_step, _take) = (null, false); _cells.Clear(); _now.Clear();
+        _steps.Clear(); (_take, _first) = (false, 0); _cells.Clear(); _now.Clear();
         if (_menu != null)
         {
             // it goes when the mouse goes
@@ -87,7 +91,7 @@ public sealed class Desk
     /// <summary>A place that can be clicked. True while the mouse is on it.</summary>
     public bool Place(int x, int y, int w, int h, params ReadOnlySpan<Option> options)
     {
-        if (options.Length > 0 && Walks && !Aside) _cells.Add((x, y, w, h));
+        if (options.Length > 0 && !Aside) _cells.Add((x, y, w, h));
         if (Aside && Walks || !Over(x, y, w, h)) return false;
         _now.Clear(); foreach (var o in options) _now.Add(o); return true;
     }
