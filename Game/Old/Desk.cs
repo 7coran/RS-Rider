@@ -45,6 +45,8 @@ public sealed class Desk
     public void Step(int across, int down) => _step = (across, down);
     public void Take() => _take = true;
     public void Forget() { _walker = new(-1); }
+    /// <summary>Whoever walks goes on from here.</summary>
+    public void Stand(int x, int y) => _walker = new(x, y);
 
     public void Begin(in Hand hand, double time)
     {

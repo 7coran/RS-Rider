@@ -21,6 +21,8 @@ static class FilmOptions
         float felt = play.Bike.Settings.HillFeel; Press([.. Enumerable.Repeat(Bike.Press.Right, 11)]); Picture("options-walked"); Press(Bike.Press.Ok); Must(play.Bike.Settings.HillFeel < felt, $"Hills are still felt at {play.Bike.Settings.HillFeel}");
         screen.AllOptions(0); Wait(2); Press([.. Enumerable.Repeat(Bike.Press.Right, 5)]); Press(Bike.Press.Ok); Must(screen.Pane == Old.Pane.Trainer, "The trainer's window didn't open"); Picture("options-trainer");
         Press(Bike.Press.Back); Must(screen.Pane == Old.Pane.Options, "The trainer's window didn't go back"); Must(screen.ShutFirst() && !screen.OverFirst && !screen.ShutFirst(), "Esc didn't shut it"); Picture("options-shut");
+        // the statistics lie over the first page in the same way
+        screen.AllStatistics(1); Wait(2); Press(Bike.Press.Map); Picture("options-statistics"); Must(screen.OverFirst && screen.ShutFirst() && !screen.OverFirst, "The statistics didn't open over the first page and shut again");
         foreach (string w in wrong) Console.WriteLine("WRONG: " + w); return wrong.Count == 0 ? 0 : 1;
     }
 }

@@ -42,6 +42,8 @@ public sealed partial class Play
     public string Big = ""; public double BigUntil;
     /// <summary>The rider's pages are open, and who looks after what is pressed in them.</summary>
     public bool Sheet; public Func<Press, bool>? Page; float _leant; public Action<string>? Opens;
+    /// <summary>A large window is open that has the bars and buttons whatever else is going on.</summary>
+    public bool Reading;
     /// <summary>What the last one beaten left on the road, for the picture only: it is in the bag already.</summary>
     public readonly List<string> Fallen = [];
     /// <summary>The foe's stand on the road ahead of the rider, metres.</summary>
@@ -102,9 +104,9 @@ public sealed partial class Play
         if (Game.Work != null && Bench is { } bench && Now.Pedalling && Vector3.Distance(bench.At, Riding.At) is > 3 and var left && Vector3.Dot(bench.At - Riding.At, Riding.Ahead) > 0.5f * left) Speed = MathF.Max(Speed, MathF.Min(4, left - 2));
         float metres = Speed * dt * Hero.Roll * Quick, y = Riding.At.Y;
         Turned += Now.Cadence / 60 * MathF.Tau * dt * Quick; Wheel += (stands ? Now.Cadence / 60 * 2.6f : Speed / 2.1f) * MathF.Tau * dt * Quick;
-        Riding.Move(metres * Pace, Choices.Length > 0 || Menu.Shown || Sheet ? 0 : Now.Steer, dt);
+        Riding.Move(metres * Pace, Choices.Length > 0 || Menu.Shown || Sheet || Reading ? 0 : Now.Steer, dt);
         Menu.Lean(Now.Steer);
-        if (Sheet && MathF.Abs(Now.Steer) > 0.6f) { if ((_leant -= dt) <= 0) { _leant = 0.28f; Page?.Invoke(Now.Steer < 0 ? Press.Left : Press.Right); } } else _leant = 0;
+        if ((Sheet || Reading) && MathF.Abs(Now.Steer) > 0.6f) { if ((_leant -= dt) <= 0) { _leant = 0.28f; Page?.Invoke(Now.Steer < 0 ? Press.Left : Press.Right); } } else _leant = 0;
         // metres up count wherever they come from: the legs lifted them
         float up = MathF.Max(0, Routes.Now == RouteRide.Stage.On ? Routes.Slope * metres : Riding.At.Y - y);
         Routes.Step(dt, metres); Training.Step(dt, metres);
@@ -136,7 +138,8 @@ public sealed partial class Play
         while (Bike.TryPress(out var press))
         {
             // the derailleur is heard, and may choose in windows for whoever wants that; on the road it only changes gear
-            if (press is Press.ShiftUp or Press.ShiftDown) { if (!Bike.Settings.LeversChoose || !(Choices.Length > 0 || Sheet || Menu.Shown)) continue; press = press == Press.ShiftUp ? Press.Right : Press.Left; }
+            if (press is Press.ShiftUp or Press.ShiftDown) { if (!Bike.Settings.LeversChoose || !(Choices.Length > 0 || Sheet || Reading || Menu.Shown)) continue; press = press == Press.ShiftUp ? Press.Right : Press.Left; }
+            if (Reading && Page?.Invoke(press) == true) continue;
             // the same button twice: from the routes on to the trip, and there the bars go through the window
             if (Menu.Shown && press is Press.Action3) { Menu.Close(); Sheet = true; Opens?.Invoke("trip"); continue; }
             if (Choices.Length == 0 && Menu.Press(press)) continue;
