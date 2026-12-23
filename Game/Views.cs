@@ -18,10 +18,10 @@ static class Views
         ("farm", "farm", "farmhouse"), ("wild", "ditch", "ash_mid"), ("lava", "lava_w", "fork1"), ("alley", "alley", "runes"),
     ];
 
-    /// <summary>One kind of light: "plain", "still" (worked out ahead), "fine", "exact" (hundreds of rays a pixel) or a number of Fine's parts, then changes of the mood: "fine+Hour=8+Haze=2".</summary>
+    /// <summary>One kind of light: "plain", "still" (worked out ahead), "fine", "exact" (hundreds of rays a pixel) or a number of Fine's parts, an hour, "still@dusk", then changes of the mood: "fine+Haze=2".</summary>
     static void Light(View view, string kind)
     {
-        string[] part = kind.Split('+', 2);
+        string[] part = kind.Split('+', 2), hour = part[0].Split('@'); part[0] = hour[0]; view.At = hour.Length > 1 ? Enum.Parse<Hour>(hour[1], true) : null;
         view.Try = part[0] switch { "plain" => 0, "still" => Fine.Still, "fine" => Fine.Play, "exact" => Fine.Truth, var n => uint.Parse(n) };
         view.Mood = part.Length > 1 ? part[1].Replace('+', ',') : null;
     }
