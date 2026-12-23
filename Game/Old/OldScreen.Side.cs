@@ -366,7 +366,7 @@ sealed partial class OldScreen
             ("Eats by itself", _wants.EatsAlone, () => _wants.EatsAlone = G.EatsAlone = !_wants.EatsAlone), ("Banks by itself", _wants.BanksAlone, () => _wants.BanksAlone = !_wants.BanksAlone), ("Bag sorts itself", _wants.Sorts, () => { _wants.Sorts = !_wants.Sorts; _sorted = 0; }),
         ];
         if (Leans != null) ticks.Add(("Steer by leaning (camera)", Leans(), () => Lean?.Invoke()));
-        ticks.AddRange([("Transparent chatbox", _wants.SeeChat, () => _wants.SeeChat = !_wants.SeeChat), ("Transparent side panel", _wants.SeePanel, () => _wants.SeePanel = !_wants.SeePanel), ("Watts and rpm on screen", _wants.Numbers, () => _wants.Numbers = !_wants.Numbers), ("Full screen", _wants.Whole, () => _wants.Whole = !_wants.Whole)]);
+        ticks.AddRange([("Transparent chatbox", _wants.SeeChat, () => _wants.SeeChat = !_wants.SeeChat), ("Transparent side panel", _wants.SeePanel, () => _wants.SeePanel = !_wants.SeePanel), ("Watts and rpm on screen", _wants.Numbers, () => _wants.Numbers = !_wants.Numbers), ("Full screen", _wants.Whole, () => _wants.Whole = !_wants.Whole), ("60 FPS, cooler laptop", _wants.Cool, () => _wants.Cool = !_wants.Cool)]);
         int top = y + 164, h = 94, from = D.Scroll("settings", ref _lists[7], x + 4, top, 184, h, ticks.Count * 23); C.Clip(x + 4, top, 168, h);
         for (int i = 0; i < ticks.Count; i++)
         {

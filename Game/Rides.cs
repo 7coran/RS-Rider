@@ -208,6 +208,8 @@ static class Rides
         var clock = Stopwatch.StartNew(); double was = 0;
         while (!window.Closed)
         {
+            // the first page never needs more either
+            if (wants.Cool || begin.Open) window.Rest(1 / 60d - (clock.Elapsed.TotalSeconds - was));
             window.Read();
             bool Down(SDL_Scancode k) => window.Down.Contains(k);
             bool Hit(SDL_Scancode k) => window.Pressed.Contains(k);

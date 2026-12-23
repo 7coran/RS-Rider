@@ -13,6 +13,8 @@ public sealed class Wants
     public bool SeeChat { get; set; } = true; public bool SeePanel { get; set; } = true;
     /// <summary>How large the interface is: 0 small, 1 as meant, 2 large.</summary>
     public int Size { get; set; } = 1; public bool Numbers { get; set; } = true; public bool Whole { get; set; } = true;
+    /// <summary>At most 60 frames a second, which keeps a laptop cool and quiet on a long ride.</summary>
+    public bool Cool { get; set; }
 }
 
 /// <summary>The tabs of the side panel, thirteen in a row; Logout hides behind the cross beside the minimap.</summary>
