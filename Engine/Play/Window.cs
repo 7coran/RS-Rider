@@ -72,7 +72,8 @@ sealed unsafe class Window : IShow, IDisposable
         // the window's surface has to go the same way as the pictures shown in it
         if (Nvidia.Loaded && !SDL_Vulkan_LoadLibrary(Nvidia.Name)) throw new InvalidOperationException("SDL: " + SDL_GetError());
         _window = SDL_CreateWindow(title, width, height, SDL_WindowFlags.SDL_WINDOW_VULKAN | SDL_WindowFlags.SDL_WINDOW_RESIZABLE | (full ? SDL_WindowFlags.SDL_WINDOW_FULLSCREEN : 0));
-        if (_window == null) throw new InvalidOperationException("SDL: " + SDL_GetError());
+        // a computer without Vulkan fails here already, before anybody asks for a card
+        if (_window == null) throw SDL_GetError() is { } why && (why.Contains("vulkan", StringComparison.OrdinalIgnoreCase) || why.Contains("VK_")) ? Gpu.NoVulkan(why) : new InvalidOperationException("SDL: " + SDL_GetError());
         SDL_SetWindowRelativeMouseMode(_window, true);
     }
 

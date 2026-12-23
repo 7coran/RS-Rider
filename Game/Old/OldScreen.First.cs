@@ -7,7 +7,9 @@ sealed partial class OldScreen
     public Begin? First; float _dim = 1; readonly byte[][] _fires = [new byte[FireW * FireH], new byte[FireW * FireH]]; uint _spark = 7; bool _lit; const int FireW = 96, FireH = 200;
     static readonly (string Name, string Icon, string About)[] s_modes = [("Bike", "slot_wheels", "A smart trainer over Bluetooth, the network or an ANT+ stick."), ("On foot", "foot", "Jog or walk on the spot in front of a camera. Its picture stays on this computer and is never stored."), ("Keyboard", "keys", "To look around: W is more, S less, Space a sprint, A and D steer.")];
 
-    double _dimmed;
+    double _dimmed; Placard? _placard; int _shaken;
+    /// <summary>The sign of those without a bike hits the logo.</summary>
+    public Action? Slams;
     void FirstPage(Begin b)
     {
         // the rider themself stands behind the page where their look is chosen
@@ -17,14 +19,16 @@ sealed partial class OldScreen
             if (!_lit) { _lit = true; for (int i = 0; i < 160; i++) foreach (var f in _fires) Burn(f, W, 0); }
             Burn(_fires[0], 40, Tall - 150 - FireH + 8); Burn(_fires[1], W - 40 - FireW, Tall - 150 - FireH + 8); foreach (int bx in new[] { 40, W - 40 - FireW }) Bowl(bx, Tall - 150);
         }
-        Logo("RS Rider", W / 2, 22); if (mirror) D.Middle(D.Plain, "Varrock only exists while you pedal. Its people have started to notice.", 0, 142, W, Tint.Yellow);
+        _shaken = _placard == null ? 0 : _placard.Shakes; Logo("RS Rider", W / 2, 22 + _shaken); if (mirror && !Tight && b.At == Mode.Bike) D.Middle(D.Plain, "Varrock only exists while you pedal. Its people have started to notice.", 0, 142, W, Tint.Yellow);
 
         switch (b.Page) { case Page.Who: WhoPage(b); break; case Page.How: HowPage(b); break; case Page.Legs: LegsPage(b); break; case Page.Plays: PlaysPage(b); break; default: HomePage(b); break; }
-        if (b.Grey) D.Middle(D.Plain, "The real Varrock is not on this computer. Grey shapes stand in for it.", 0, Tall - 64, W, Tint.Orange);
-        D.Middle(D.Small, "A fan game. RuneScape and its names belong to Jagex.", 0, Tall - 18, W, 0x9A8A70);
-        D.Button(W - 262, Tall - 38, 110, 26, "Options", false, "Open", "everything that can be set", () => AllOptions(), D.Bold); if (Reports != null) { D.Button(W - 384, Tall - 38, 114, 26, "Save a report", false, "Save", "a report to send when something is wrong", SaveReport, D.Small); if (_reported != null) D.Middle(D.Small, _reported, 0, Tall - 34, W, Tint.Yellow); }
+        // whoever comes without a bike is told so
+        (_placard ??= new(D.Bold)).Paint(C, W / 2, Tight ? 60 : 98, _clock, b.At != Mode.Bike, !Tight, Slams);
+        int low = Tight ? Tall - 29 : Tall - 38; const string Shapes = "The real Varrock is not on this computer. Grey shapes stand in for it."; if (b.Grey) { if (Tight) D.Text(D.Small, Shapes, 8, Tall - 30, Tint.Orange); else D.Middle(D.Plain, Shapes, 0, Tall - 36, W, Tint.Orange); }
+        if (Tight) D.Text(D.Small, "A fan game. RuneScape and its names belong to Jagex.", 8, Tall - 16, 0x9A8A70); else D.Middle(D.Small, "A fan game. RuneScape and its names belong to Jagex.", 0, Tall - 18, W, 0x9A8A70);
+        D.Button(W - 262, low, 110, 26, "Options", false, "Open", "everything that can be set", () => AllOptions(), D.Bold); if (Reports != null) { D.Button(W - 384, low, 114, 26, "Save a report", false, "Save", "a report to send when something is wrong", SaveReport, D.Small); if (_reported != null) D.Middle(D.Small, _reported, 0, Tall - 34, Tight ? W - 390 : W, Tint.Yellow); }
         // the sound, where it always was
-        C.Mid(Art[_wants.Volume > 0 ? "sound_on" : "sound_off"], W - 40, Tall - 40, 30, 30); D.Place(W - 40, Tall - 40, 30, 30, new Option(_wants.Volume > 0 ? "Mute" : "Unmute", "Sound", () => { _wants.Volume = _wants.Volume > 0 ? 0 : 1; Changed?.Invoke(); }));
+        C.Mid(Art[_wants.Volume > 0 ? "sound_on" : "sound_off"], W - 40, low - 2, 30, 30); D.Place(W - 40, low - 2, 30, 30, new Option(_wants.Volume > 0 ? "Mute" : "Unmute", "Sound", () => { _wants.Volume = _wants.Volume > 0 ? 0 : 1; Changed?.Invoke(); }));
         D.End(); if (D.Clicked) _painted = -1;
     }
 

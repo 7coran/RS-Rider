@@ -20,5 +20,5 @@ sealed unsafe partial class Gpu
     }
 
     const string Newest = "Install the newest driver from NVIDIA, AMD or Intel, restart the computer and try again.";
-    static CardUnfit NoVulkan(string why) => new($"This computer can't start Vulkan, which the game draws with. The graphics driver is probably missing or old.\n\n{Newest}\n\n({why})");
+    internal static CardUnfit NoVulkan(string why) => new($"This computer can't start Vulkan, which the game draws with. The graphics driver is probably missing or old.\n\n{Newest}\n\n({why})");
 }

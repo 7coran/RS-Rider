@@ -3,14 +3,15 @@ using System.Text.Json;
 namespace Rider.Game;
 
 /// <summary>
-/// Somebody the player can be: a body in Content/models/people, what the page calls them, and what can be changed about them. All of it stands in riders.json there, in the order it is shown; the first is
+/// Somebody the player can be: a body in Content/models/people, what the page calls them, and what can be changed about them. The people of Varrock stand in riders.json there (written by tools/models/locals.py) and our own two in own.json, in the order they are shown; the first is
 /// who everybody starts as. Hair: the pieces that work on them, "" being none; no list at all means that their own head stays as it is. Hues: the materials that take a colour; Own: the colours they came in, as seen. Beard: whether one fits them; Bearded: they came with it.
 /// </summary>
 public sealed record Guise(string Id, string Name, bool Woman = false, string[]? Hair = null, string[]? Styles = null, bool Beard = false, bool Bearded = false, string[]? Hues = null, Dictionary<string, string>? Own = null)
 {
     static readonly string s_people = Path.Combine(AppContext.BaseDirectory, "Content", "models", "people");
     /// <summary>Everybody whose body is there.</summary>
-    public static readonly Guise[] All = File.Exists(Path.Combine(s_people, "riders.json")) ? [.. JsonSerializer.Deserialize<Guise[]>(File.ReadAllText(Path.Combine(s_people, "riders.json")), JsonSerializerOptions.Web)!.Where(k => File.Exists(Path.Combine(s_people, k.Id + ".pack")))] : [];
+    public static readonly Guise[] All = [.. Read("riders.json").Concat(Read("own.json")).Where(k => File.Exists(Path.Combine(s_people, k.Id + ".pack")))];
+    static Guise[] Read(string list) => Path.Combine(s_people, list) is var file && File.Exists(file) ? JsonSerializer.Deserialize<Guise[]>(File.ReadAllText(file), JsonSerializerOptions.Web)! : [];
     static readonly Guise s_none = new("rider_m", "Rider");
     /// <summary>Whoever is called that, or the first there is.</summary>
     public static Guise Of(string? id) => All.FirstOrDefault(k => k.Id == id) ?? All.FirstOrDefault() ?? s_none;

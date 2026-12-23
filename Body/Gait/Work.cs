@@ -132,5 +132,5 @@ public static class JogStore
 {
     static readonly System.Text.Json.JsonSerializerOptions Nice = new() { WriteIndented = true };
     public static JogProfile Load(string file) { try { return File.Exists(file) ? System.Text.Json.JsonSerializer.Deserialize<JogProfile>(File.ReadAllText(file)) ?? new() : new(); } catch (Exception e) when (e is IOException or System.Text.Json.JsonException or UnauthorizedAccessException) { return new(); } }
-    public static void Save(string file, JogProfile who) { Directory.CreateDirectory(Path.GetDirectoryName(file)!); File.WriteAllText(file + ".new", System.Text.Json.JsonSerializer.Serialize(who, Nice)); File.Move(file + ".new", file, true); }
+    public static void Save(string file, JogProfile who) { Directory.CreateDirectory(Path.GetDirectoryName(file)!); using (var f = File.Create(file + ".new")) { f.Write(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(who, Nice)); f.Flush(true); } File.Move(file + ".new", file, true); }
 }

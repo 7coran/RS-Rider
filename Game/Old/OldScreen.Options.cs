@@ -123,8 +123,8 @@ sealed partial class OldScreen
         Tick(x, "Full screen", "Off puts the game in a window.", _wants.Whole, () => _wants.Whole = !_wants.Whole);
         Pick(x, "Size of the interface", "Large is easiest to read from the bike.", ["Small", "Normal", "Large"], _wants.Size, 104, i => _wants.Size = i);
         Pick(x, "Most FPS", "Fewer keep the computer cooler and quieter.", ["60", "120", "No limit"], Array.IndexOf(s_frames, _wants.Frames), 118, i => _wants.Frames = s_frames[i]);
-        if (Renderer.Height > 1080 || _wants.Share < 1) { bool every = _wants.EveryPixel && _wants.Share == 1; Tick(x, "Every pixel", "Sharper, and more work for the graphics card. It counts from the next start.", every, () => { _wants.EveryPixel = !every; _wants.Share = 1; }); }
-        Tick(x, "Watts and rpm on screen", "The numbers of your legs, above the map.", _wants.Numbers, () => _wants.Numbers = !_wants.Numbers);
+        { bool every = _wants.EveryPixel && _wants.Share == 1; Tick(x, "Every pixel", "Sharper, and more work for the graphics card. It counts from the next start.", every, () => { if (Renderer.Height > 1080) (_wants.EveryPixel, _wants.Share) = (!every, 1); else (_wants.EveryPixel, _wants.Share) = (true, every ? 0.7f : 1); }); }
+        Tick(x, "Watts and rpm on screen", "The numbers of your legs, at the upper left.", _wants.Numbers, () => _wants.Numbers = !_wants.Numbers);
         Tick(x, "See through the chatbox", "The world shows behind the words.", _wants.SeeChat, () => _wants.SeeChat = !_wants.SeeChat);
         Tick(x, "See through the side panel", "The world shows behind the tabs.", _wants.SeePanel, () => _wants.SeePanel = !_wants.SeePanel);
     }

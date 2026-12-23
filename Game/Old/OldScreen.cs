@@ -25,6 +25,8 @@ public sealed class Wants
     public string Body { get; set; } = ""; public Looks? Chosen { get; set; } [System.Text.Json.Serialization.JsonIgnore] public Looks Look { get => Chosen ?? Who.Plain; set => Chosen = value; }
     /// <summary>How far somebody got with the first pages who then closed the game.</summary>
     public string HalfName { get; set; } = ""; public Page HalfPage { get; set; }
+    /// <summary>The same for a report, which never holds a name.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public Wants Nameless { get { var w = (Wants)MemberwiseClone(); w.HalfName = ""; return w; } }
     [System.Text.Json.Serialization.JsonIgnore] public Guise Who => Guise.Of(Body); [System.Text.Json.Serialization.JsonIgnore] public string Rider => Who.Id;
 }
 
@@ -47,7 +49,7 @@ sealed partial class OldScreen
     public Func<bool>? Leans; public Action? Lean;
     /// <summary>Back to the first page, and somebody makes a gesture.</summary>
     /// <summary>Writes the report for whoever made the game and says where it lies.</summary>
-    public Func<string?>? Reports; string? _reported; void SaveReport() { _reported = Reports?.Invoke() is { } file ? $"Saved on your desktop: {Path.GetFileName(file)}" : "The report couldn't be written."; P.Put(_reported); }
+    public Func<string?>? Reports; string? _reported; void SaveReport() { _reported = Reports?.Invoke() is { } file ? $"Saved {Report.Where(file)}: {Path.GetFileName(file)}" : "The report couldn't be written."; P.Put(_reported); }
     public Action? Leaves; public Action<string>? Emote; public Action? Changed;
 
     readonly Func<int, (Desk, Glass)> _make; readonly Dictionary<int, (Desk Desk, Glass Glass)> _sizes = []; int _lines;

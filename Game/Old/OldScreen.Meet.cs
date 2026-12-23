@@ -1,10 +1,10 @@
 using Rider.Rules;
 namespace Rider.Game.Old;
 
-/// <summary>The four pages of a first start: who you are, how you ride, your legs, and how it all works. Everything can be done with the mouse, with the keys, or from the bike.</summary>
+/// <summary>The four pages of a first start: how you ride, who you are, your legs, and how it all works. Everything can be done with the mouse, with the keys, or from the bike.</summary>
 sealed partial class OldScreen
 {
-    static readonly string[] s_steps = ["You", "Your bike", "Your legs", "How it works"];
+    static readonly string[] s_steps = ["How you ride", "You", "Your legs", "How it works"];
 
     /// <summary>The frame all four share: which page this is, what it asks, and the way on and back. From the second page on everything is twice as large: it is read from the saddle.</summary>
     (int X, int Y) Sheet(Begin b, int x, int y, int w, int h, string asks, string next, bool may = true)
@@ -12,14 +12,14 @@ sealed partial class OldScreen
         D.Framed(x, y, w, h); int n = s_steps.Length, each = (w - 24) / n, big = w > 600 ? 2 : 1, foot = 44 + (big - 1) * 20;
         if (b.New) for (int i = 0; i < n; i++) { bool on = i == (int)b.Page, done = i < (int)b.Page; D.Middle(big > 1 ? D.Bold : D.Small, s_steps[i], x + 12 + i * each, y + 13, each, on ? Tint.White : done ? Tint.Green : Tint.Grey); C.Fill(x + 16 + i * each, y + 30, each - 8, 3, on ? Tint.Orange : done ? 0x2F8A2F : 0x23201B); }
         D.Middle(D.Large, asks, x, y + 42, w, Tint.Yellow);
-        if (big > 1) { Large(x + 20, y + h - foot, 200, "Back", () => b.Back()); Large(x + w - 340, y + h - foot, 320, next, b.Next, may); return (x + 20, y + 82); }
-        if (b.Page != Page.Who || !b.New) D.Button(x + 16, y + h - foot, 100, 30, "Back", false, "Go", "back", () => b.Back(), D.Bold);
+        if (big > 1) { if (b.Page != Page.How) Large(x + 20, y + h - foot, 200, "Back", () => b.Back()); Large(x + w - 340, y + h - foot, 320, next, b.Next, may); return (x + 20, y + 82); }
+        D.Button(x + 16, y + h - foot, 100, 30, "Back", false, "Go", "back", () => b.Back(), D.Bold);
         D.Button(x + w - 176, y + h - foot, 160, 30, next, false, "Go", "on", b.Next, D.Bold, may); return (x + 20, y + 76);
     }
 
     void WhoPage(Begin b)
     {
-        int w = 400, h = 424, x = 36, y = Math.Max(150, (Tall - h) / 2); var (lx, ly) = Sheet(b, x, y, w, h, b.New ? "Who are you?" : "Your look", b.New ? "Next" : "Done"); int row = 0; const int Left = 112;
+        int w = 400, h = 424, x = 36, y = Math.Min(Math.Max(b.At == Mode.Bike ? 150 : 180, (Tall - h) / 2), Tall - h - 8); var (lx, ly) = Sheet(b, x, y, w, h, b.New ? "Who are you?" : "Your look", b.New ? "Next" : "Done"); int row = 0; const int Left = 112;
         void Mark(int at) { if (b.Row == at && !b.Writing) C.Fill(x + 10, ly - 4, w - 20, 28, Tint.White, 26); }
         Mark(0); D.Text(D.Bold, "Name", lx, ly + 3, Tint.Orange); int nx = lx + Left, nw = w - 40 - Left; D.Sunk(nx, ly - 3, nw, 25);
         D.Text(D.Bold, H.Name + (b.Writing && _clock % 1 < 0.6 ? "|" : ""), nx + 8, ly + 4, Tint.White); if (H.Name == "" && !b.Writing) D.Text(D.Plain, "Rider", nx + 8, ly + 4, Tint.Grey); else if (H.Name == "") D.Text(D.Small, "type a name", nx + 20, ly + 5, Tint.Grey);
@@ -44,12 +44,14 @@ sealed partial class OldScreen
         if (!b.Ready) D.Middle(D.Plain, "You appear here in a moment" + Dots, x + w, Tall / 2, W - x - w, Tint.Yellow);
     }
     string Dots => new('.', (int)(_clock * 2) % 4);
-    (int X, int Y) Wide() => ((W - AllW) / 2, Math.Max((Tall - AllH) / 2, Math.Min(150, Tall - AllH - 50)));
+    /// <summary>The largest interface leaves the pages hardly any room around them.</summary>
+    bool Tight => Tall < AllH + 100;
+    (int X, int Y) Wide() => ((W - AllW) / 2, Tight ? 4 : Math.Max((Tall - AllH) / 2, Math.Min(First!.At == Mode.Bike ? 150 : 176, Tall - AllH - 42)));
 
     void HowPage(Begin b)
     {
         var (x, y) = Wide(); const int w = AllW; bool bike = b.At == Mode.Bike, has = b.HasBike; var there = b.Paired.FirstOrDefault(); var offered = b.Offered;
-        var (lx, ly) = Sheet(b, x, y, w, AllH, "How do you want to ride?", bike && !has && offered != null ? "That's my bike" : "Next", !bike || has || offered != null);
+        var (lx, ly) = Sheet(b, x, y, w, AllH, "How are you playing?", bike && !has && offered != null ? "That's my bike" : "Next", !bike || has || offered != null);
         string[] about = ["A smart trainer: hills get heavy, fights are sprints.", "Jog or walk on the spot. A camera watches your steps.", "To look round. Slow going until you're strong."];
         for (int i = 0; i < 3; i++)
         {

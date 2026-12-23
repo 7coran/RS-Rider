@@ -22,9 +22,16 @@ public static class Report
     /// <summary>The game itself, with somebody to catch it.</summary>
     public static int Safely(string[] args, Func<string[], int> game)
     {
+        // two at once would write the same files. One that starts the game again needs a moment to end
+        using var only = new Mutex(false, "RS Rider " + Convert.ToHexString(System.Security.Cryptography.MD5.HashData(System.Text.Encoding.UTF8.GetBytes(Home)))[..8]);
+        try { if (!only.WaitOne(8000)) { Tell("RS Rider is already running."); return 1; } } catch (AbandonedMutexException) { }
+        // before the crash notes: after a lost card they start the game again and end this one on the spot
+        AppDomain.CurrentDomain.UnhandledException += (_, _) => Last();
         // an unseen program has no console, and Windows would open one for it
         CrashNote.Watch(Logs, true, args); CrashNote.About = About;
-        AppDomain.CurrentDomain.UnhandledException += (_, e) => { Last(); if (e.ExceptionObject is Exception fault) Say(fault); };
+        // programs that draw over games (OBS, RivaTuner) sit inside the driver and are the likeliest reason: this once without them
+        if (CrashNote.Died) Environment.SetEnvironmentVariable("VK_LOADER_LAYERS_DISABLE", "~implicit~");
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => { if (e.ExceptionObject is Exception fault) Say(fault); };
         try { return game(args); }
         catch (CardUnfit e) { Log.Fail(e.Message); Last(); Tell(e.Message); return 1; }
         // a lost card starts the game again by itself (CrashNote), which only an uncaught fault does
@@ -36,7 +43,7 @@ public static class Report
     static void Say(Exception e)
     {
         string? file = Save(null);
-        Tell((CrashNote.Lost(e) ? "The graphics card's driver gave up, several times in a row. A newer driver often helps." : "RS Rider fell over: " + Plain(e.Message)) + "\n\nYour rider was saved less than a minute ago." + (file != null ? $"\n\nA report lies on your desktop: {Path.GetFileName(file)}. Please send it to whoever gave you the game." : ""));
+        Tell((CrashNote.Lost(e) ? "The graphics card's driver gave up, several times in a row. A newer driver often helps." : "RS Rider fell over: " + Plain(e.Message)) + "\n\nYour rider was saved less than a minute ago." + (file != null ? $"\n\nA report lies {Where(file)}: {Path.GetFileName(file)}. Please send it to whoever gave you the game." : ""));
     }
 
     /// <summary>For tests: where the words go instead of a window.</summary>
@@ -55,7 +62,7 @@ public static class Report
 
     static string? s_card; static double s_since; static int s_frames; static float s_slowest;
     /// <summary>The start of a ride's log: what draws, how large, and what the rider set.</summary>
-    internal static void Begin(Gpu gpu, Person who) { s_card = gpu.Name; Log.Say($"{gpu.Name}, {gpu.Whole >> 20} MB, rays {gpu.Rays}, meshes {gpu.Mesh != null}. Draws {Renderer.DrawnWidth} by {Renderer.DrawnHeight} for {Renderer.Width} by {Renderer.Height}. {About}"); Log.Say("Set: " + JsonSerializer.Serialize(who with { Bike = new() })); }
+    internal static void Begin(Gpu gpu, Person who) { s_card = gpu.Name; Log.Say($"{gpu.Name}, {gpu.Whole >> 20} MB, rays {gpu.Rays}, meshes {gpu.Mesh != null}. Draws {Renderer.DrawnWidth} by {Renderer.DrawnHeight} for {Renderer.Width} by {Renderer.Height}. {About}"); Log.Say("Set: " + JsonSerializer.Serialize(who with { Bike = new(), Kilograms = 0, Ftp = 0, Wants = who.Wants.Nameless })); }
 
     static readonly Dictionary<string, string> s_devices = [];
     /// <summary>Once a frame: the pace once a minute, and what the trainer's connection does whenever that changes.</summary>
@@ -70,12 +77,18 @@ public static class Report
         if (play.Bike.Trouble is { } wrong && s_devices.GetValueOrDefault("") != wrong) Log.Warn(s_devices[""] = wrong);
     }
 
-    /// <summary>Everything in one file on the desktop. Its name, or null when it couldn't be written.</summary>
+    /// <summary>Where a report went, in words.</summary>
+    public static string Where(string file) => Path.GetDirectoryName(file) == Home ? "in " + Home : "on your desktop";
+    /// <summary>Everything in one file on the desktop, or beside the saved game when Windows guards the desktop. Its name, or null when it couldn't be written.</summary>
     public static string? Save(BikeLink? bike, string? into = null)
+    {
+        bike?.Note(""); if (into != null) return Write(into);
+        string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory); return desktop != "" && Directory.Exists(desktop) && Write(desktop) is { } there ? there : Write(Home);
+    }
+    static string? Write(string into)
     {
         try
         {
-            bike?.Note(""); into ??= Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory); if (into == "" || !Directory.Exists(into)) into = Home;
             string file = Path.Combine(into, $"RS Rider report {DateTime.Now:yyyy-MM-dd HHmm}.zip"); File.Delete(file);
             using var zip = ZipFile.Open(file, ZipArchiveMode.Create);
             void Put(string name, string text) { using var to = new StreamWriter(zip.CreateEntry(name, CompressionLevel.Optimal).Open()); to.Write(Plain(text)); }
@@ -95,6 +108,7 @@ public static class Report
         string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         foreach (string s in new[] { home, home.Replace("\\", "\\\\"), home.Replace('\\', '/') }) if (s.Length > 3) text = text.Replace(s, "~", StringComparison.OrdinalIgnoreCase);
         foreach (string s in new[] { Environment.UserName, Environment.MachineName }) if (s.Length > 2) text = System.Text.RegularExpressions.Regex.Replace(text, $@"\b{System.Text.RegularExpressions.Regex.Escape(s)}\b", "~", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-        return text;
+        // a watch or a strap is often called after whoever wears it
+        return System.Text.RegularExpressions.Regex.Replace(text, @"\b\p{L}+['\u2019]s\b(?= )", "~", System.Text.RegularExpressions.RegexOptions.None);
     }
 }

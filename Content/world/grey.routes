@@ -19,7 +19,7 @@
 
 route once_round
 name Once Round the Block
-says One flat lap of the walls. Two minutes. Nobody has ever failed it, and people have tried.
+says Flat laps of the walls. A few minutes. Nobody has ever failed it, and people have tried.
 km 1.1
 agility 1
 lap square bank_west west_gate west_wall palace church bank_east
