@@ -65,7 +65,7 @@ class Shape:
         if len(s) != n: k = np.linspace(0, len(s) - 1, n); s = np.stack([np.interp(k, np.arange(len(s)), s[:, i]) for i in (0, 1)], 1)
         s = s / 2
         d = np.roll(way, -1, 0) - np.roll(way, 1, 0) if closed else np.gradient(way, axis=0)
-        ring, length = [], np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(np.concatenate([way, way[:1]]) if closed else way, axis=0), axis=1))]); X = np.array(side, float); fixed = side is not None and len(np.shape(side)) == 1
+        ring, length = [], np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(np.concatenate([way, way[:1]]) if closed else way, axis=0), axis=1))]); X = V(1, 0, 0) if side is None else np.array(side, float); fixed = side is not None and len(np.shape(side)) == 1
         for i in range(n):
             z = unit(d[i]); x = X - z * (X @ z)
             if np.linalg.norm(x) < 0.15: x = basis(z)[:, 0]

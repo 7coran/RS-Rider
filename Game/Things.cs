@@ -37,12 +37,13 @@ sealed class Things
     /// <param name="trim">0 the metal itself, 1 what trims it.</param>
     public uint Metal(int tier, int trim) => _metal[tier & 7, trim];
 
+    public bool Has(string name) => File.Exists($"{_packs}/{name}.pack");
     /// <summary>A model by its name, read once. Has to be asked for before the first picture.</summary>
     public Made Get(string name)
     {
         if (_made.TryGetValue(name, out var known)) return known;
         using var pack = Pack.Open($"{_packs}/{name}.pack", out string? why) ?? throw new InvalidDataException($"{name}: {why}");
-        var model = new Model(pack); var about = model.About; var materials = about.Materials.Select(m => _scene.Coloured(_scene.MadeMaterial(m, _packs))).ToArray(); var steps = Enumerable.Range(0, model.Steps).Select(model.Step).ToArray(); var places = model.Places(); var parts = new List<Part>(); int first = 0;
+        var model = new Model(pack); var about = model.About; var materials = about.Materials.Select((m, k) => { uint made = _scene.MadeMaterial(m, _packs); _scene.AnyHoles |= Scene.MayHaveHoles(_scene.Materials[(int)made]); return about.Parts.Any(p => p.Material == k && p.Coloured) ? _scene.Coloured(made) : made; }).ToArray(); var steps = Enumerable.Range(0, model.Steps).Select(model.Step).ToArray(); var places = model.Places(); var parts = new List<Part>(); int first = 0;
         for (int p = 0; p < about.Parts.Length; p++)
         {
             var part = about.Parts[p]; int levels = part.Errors.Length; var shapes = Enumerable.Range(0, levels).Select(l => _scene.Add(steps[levels - 1 - l][p]!, null)).ToArray(); Vector3 lo = new(part.Lo), hi = new(part.Hi);
@@ -80,7 +81,7 @@ sealed class Things
                 while (level < p.Shapes.Length && share < p.Cuts[level]) level++;
                 if (level == p.Shapes.Length) continue;
                 int i = _first + used++; var shape = p.Shapes[level]; var pose = at.Then(p.At); var rows = Scene.Rows(pose);
-                objects[i] = new() { X = rows.X, Y = rows.Y, Z = rows.Z, Clusters = shape.Clusters, ClusterCount = shape.ClusterCount, Triangles = shape.Triangles, TriangleCount = shape.TriangleCount, Material = all ?? (p.Metal > 0 ? _of._metal[tier & 7, p.Metal - 1] : p.Material), Bones = Scene.None, Body = Scene.None };
+                objects[i] = new() { X = rows.X, Y = rows.Y, Z = rows.Z, Clusters = shape.Clusters, ClusterCount = shape.ClusterCount, Triangles = shape.Triangles, TriangleCount = shape.TriangleCount, Material = all ?? (p.Metal > 0 ? _of._metal[tier & 7, p.Metal - 1] : p.Material), Bones = Scene.None, Body = Scene.None, Flags = all == null && Scene.MayHaveHoles(_scene.Materials[(int)p.Material]) ? Scene.Holes : 0 };
                 bounds[i] = new() { Sphere = new(pose.Move(shape.Centre), shape.Radius * pose.Widest), Group = Scene.None, Levels = 1 };
             }
             for (int i = used; i < _shown; i++) bounds[_first + i].Sphere = new(0, 0, 0, -1e9f);

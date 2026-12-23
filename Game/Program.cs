@@ -20,6 +20,7 @@ return args.FirstOrDefault() switch
     "settle" => Settle.Run(args),
     "pace" => Views.Pace(args),
     "people" => Look.People(args),
+    "things" => Shelf.Show(args),
     null or "ride" => Rides.Window(args),
     _ => Unknown(args[0]),
 };
