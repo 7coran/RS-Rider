@@ -28,6 +28,7 @@ return args.FirstOrDefault() switch
     "chart" => Rides.Chart(args),
     "views" => Views.Pictures(args),
     "settle" => Settle.Run(args),
+    "weather" => Sky.Told(args),
     "lanterns" => AfterDark.Find(args),
     "roofs" => Roofs.Find(args),
     "pace" => Views.Pace(args),

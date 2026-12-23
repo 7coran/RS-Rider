@@ -1,7 +1,7 @@
 #!/bin/bash
 # Everything a change has to pass before it goes into engine-game, side by side: about a minute and a half with the first build, half a minute after that.
-#   bash tools/check.sh            the build, the three test projects and the made-up riders; the routes too when something about roads or speeds changed
-#   bash tools/check.sh -all       the routes in any case (a minute and a half more on 4 cores)
+#   bash tools/check.sh            the build, the three test projects and the made-up riders; the routes too when something about roads or speeds changed, the coach too when something of its own did
+#   bash tools/check.sh -all       the routes and the coach in any case (about three minutes more on 4 cores)
 #   bash tools/check.sh -only trips,rules
 # Ends with 1 and the lines that went wrong. Whole logs lie in the folder it names. OUT=DIR puts the build elsewhere.
 cd "$(dirname "$0")/.." || exit 1; root=$PWD
@@ -17,9 +17,11 @@ build() { dotnet build "$1" -c Release -o "$out/$2" -v q >"$logs/build-$2.log" 2
 build Rider.csproj game; build Tests/Rules rules; build Tests/Bike bike; build Tests/Body body
 echo "built in $((SECONDS - began)) s"
 
-names="trips bike just travel feel steer body rules keys swap try sight coach"
+names="extras trips bike just travel feel steer body rules keys swap try sight"
 since=$(git merge-base HEAD origin/engine-game 2>/dev/null)
 if [ -n "$all" ] || [ -z "$since" ] || [ -n "$(git diff --name-only "$since" -- Content/world 'Game/*Ro[au]*' 'Game/*Trip*' Game/Race.cs 'Game/*Rid*.cs' Game/Travel.cs Game/Wander.cs Game/Need.cs Game/Play.cs)" ]; then names="routes $names"; fi
+# the coach's trial takes three minutes
+if [ -n "$all" ] || [ -z "$since" ] || [ -n "$(git diff --name-only "$since" -- 'Game/Coach*' Game/Need.cs 'Content/**coach*' Bike/Training/Library.cs 'Rules/*Fight*' 'Rules/*Hunt*')" ]; then names="coach $names"; fi
 
 one() {
   name=$1; began=$(date +%s%N); home=$(mktemp -d); export HOME=$home XDG_DATA_HOME=$home/data TMPDIR=$home

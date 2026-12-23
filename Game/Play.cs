@@ -25,6 +25,8 @@ public sealed partial class Play
     /// <summary>Rays are sent though the light was worked out ahead: only to compare the two.</summary>
     public bool Rays { get; init; }
     public Hero Hero => Game.Hero;
+    /// <summary>The weather and the season.</summary>
+    public Sky Sky { get; } = new(); readonly double _played;
     public BikeNow Now; public float Speed, Turned, Wheel; public double Time;
     public readonly List<Note> Notes = [];
     public Line? Said { get; private set; }
@@ -58,7 +60,7 @@ public sealed partial class Play
         int at = Array.IndexOf(roads.Nodes, hero.At);
         Riding = new(roads, at >= 0 ? at : roads.Start);
         Routes = new(this, roads, RouteText.For(roads, roads.RouteFile), saveTo == null ? null : saveTo + ".routes", (int)(DateTime.Today - new DateTime(2026, 1, 1)).TotalDays, seed);
-        Menu = new(Routes); Training = new(this, rides); Tour = new(this, saveTo == null ? null : saveTo + ".trip");
+        Menu = new(Routes); Training = new(this, rides); Tour = new(this, saveTo == null ? null : saveTo + ".trip"); _played = hero.Seconds; Sky.Step(0, _played, null);
     }
     public readonly Training Training;
 
@@ -86,7 +88,7 @@ public sealed partial class Play
     public void Step(float dt)
     {
         if (Testing) { Now = Bike.Now; while (Bike.TryPress(out var press)) Page?.Invoke(press); return; }
-        Time += dt;
+        Time += dt; Sky.Step(dt, _played + Time, Daytime.Rains(this));
         Now = Bike.Now; Leads1(); Game.Held = Bike.Settings.Holds && !ByKeys && !Now.OnFoot;
         Presses();
         if (!JustRiding) { Talk(dt); if (_voices.Step(this, dt) is { } heard) Passing(heard); Reads(dt); }

@@ -123,6 +123,17 @@ sealed partial class OldScreen
         Tick(x, "See through the side panel", "The world shows behind the tabs.", _wants.SeePanel, () => _wants.SeePanel = !_wants.SeePanel);
     }
 
+    [Section("Picture", 30, "Weather")]
+    void WeatherOptions(int x)
+    {
+        Set(x, "Weather", "It never changes your speed. Clear is the lightest for the graphics card.", _wants.Weather?.ToString() ?? "Changes", d => _wants.Weather = Turned(_wants.Weather, 6, d));
+        Set(x, "Season", "By itself it changes every three hours of play. Summer is the land as it was made.", _wants.Season?.ToString() ?? "Changes", d => _wants.Season = Turned(_wants.Season, 4, d));
+        Tick(x, "Lightning", "Storms light up the sky. Off leaves only the thunder.", _wants.Lightning, () => _wants.Lightning = !_wants.Lightning);
+    }
+
+    /// <summary>The next or the one before among all of a kind and "it changes".</summary>
+    static T? Turned<T>(T? now, int all, int by) where T : struct, Enum { int i = ((now is { } n ? Convert.ToInt32(n) + 1 : 0) + by + all + 1) % (all + 1); return i == 0 ? null : (T)Enum.ToObject(typeof(T), i - 1); }
+
     [Section("Sound", 10, "How loud")]
     void SoundOptions(int x)
     {
