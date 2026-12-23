@@ -18,6 +18,7 @@ public sealed class BlueRadio : IRadio
     readonly ConcurrentDictionary<ulong, bool> wanted = new();
     readonly CancellationTokenSource gone = new();
     volatile string? trouble; volatile bool scanning;
+    readonly Callers callers = new(() => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency);
 
     public string? Trouble => trouble;
 
@@ -27,6 +28,9 @@ public sealed class BlueRadio : IRadio
         {
             try
             {
+                foreach (var m in a.Advertisement.ManufacturerData)
+                    if (callers.Hear(a.BluetoothAddress, [(byte)m.CompanyId, (byte)(m.CompanyId >> 8), .. m.Data.ToArray()], a.Advertisement.LocalName ?? "", a.RawSignalStrengthInDBm) is { } caller) { if (scanning && found.Count < 500) found.Enqueue(caller); return; }
+                if (!scanning) return; // looking goes on for the sake of a bike that only calls out
                 var services = a.Advertisement.ServiceUuids; var ours = false;
                 foreach (var s in services) if (Array.IndexOf(Ids.Wanted, s) >= 0) ours = true;
                 // a treadmill or rower says what it is in its service data (kind 0x16), after the short name of the fitness machine
@@ -38,7 +42,7 @@ public sealed class BlueRadio : IRadio
             catch (Exception) { } // an advertisement that cannot be read is somebody else's
         };
         // switching Bluetooth off, or a stick that is pulled out, ends a scan without a word
-        watcher.Stopped += (_, a) => { if (scanning && a.Error != BluetoothError.Success) trouble ??= "Bluetooth stopped looking for devices."; };
+        watcher.Stopped += (_, a) => { if ((scanning || callers.Heeded) && a.Error != BluetoothError.Success) trouble ??= "Bluetooth stopped looking for devices."; };
         _ = Watch(gone.Token);
     }
 
@@ -56,7 +60,9 @@ public sealed class BlueRadio : IRadio
                     var r = await a.GetRadioAsync();
                     trouble = r != null && r.State != RadioState.On ? "Bluetooth is switched off. Switch it on in the Windows settings." : null;
                 }
-                if (trouble == null && scanning && watcher.Status is not (BluetoothLEAdvertisementWatcherStatus.Started or BluetoothLEAdvertisementWatcherStatus.Stopping)) watcher.Start();
+                var looks = scanning || callers.Heeded;
+                if (trouble == null && looks && watcher.Status is not (BluetoothLEAdvertisementWatcherStatus.Started or BluetoothLEAdvertisementWatcherStatus.Stopping)) watcher.Start();
+                else if (!looks && watcher.Status == BluetoothLEAdvertisementWatcherStatus.Started) watcher.Stop();
             }
             catch (Exception) { trouble = "Windows does not let this program use Bluetooth."; }
             try { await Task.Delay(3000, stop).ConfigureAwait(false); } catch (OperationCanceledException) { return; }
@@ -66,18 +72,19 @@ public sealed class BlueRadio : IRadio
     public void Scan(bool on)
     {
         scanning = on;
-        try { if (on) watcher.Start(); else watcher.Stop(); } catch (Exception) { } // Watch says what is wrong, and starts it when it can
+        try { if (on) watcher.Start(); else if (!callers.Heeded) watcher.Stop(); } catch (Exception) { } // Watch says what is wrong, and starts it when it can
     }
     public bool TryFound(out Found f) => found.TryDequeue(out f!);
 
     public async Task<ILink> Open(string address, CancellationToken stop)
     {
+        if (address.StartsWith(Callers.Mark)) return await callers.Open(address, stop).ConfigureAwait(false); // Watch starts the looking within three seconds
         if (!address.StartsWith("ble:") || !ulong.TryParse(address.AsSpan(4), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var number)) throw new IOException("not a Bluetooth address");
         var device = await BluetoothLEDevice.FromBluetoothAddressAsync(number).AsTask(stop).ConfigureAwait(false) ?? throw new IOException("not seen yet");
         var link = new BlueLink(device);
         try { await link.Learn(stop).ConfigureAwait(false); return link; } catch { link.Dispose(); throw; }
     }
-    public void Dispose() { gone.Cancel(); Scan(false); }
+    public void Dispose() { gone.Cancel(); scanning = false; try { watcher.Stop(); } catch (Exception) { } }
 }
 
 /// <summary>One open device. Everything Windows hands out for it has to be given back, or Windows keeps the connection and nobody else can have the trainer.</summary>
