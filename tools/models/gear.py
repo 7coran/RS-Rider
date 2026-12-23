@@ -98,11 +98,12 @@ def edge(b, p, out=.004, wide=.010, inwards=.012, collar=0.0):
 
 # ---- shared: what is under it, gloves, boots, belts
 
-def under(g, b, mat='under', arms=1.0, legs=1.0, push=.0035):
+def under(g, b, mat='under', arms=1.0, legs=1.0, push=.0035, gap=None):
     """a close layer from neck to wrist and ankle, so that no joint shows skin"""
     x, y, z = b.at.T; J = b.joints; ta, wa = limb(b, 'LowerArm'); tl, wl = limb(b, 'LowerLeg'); hand = b.weight('Hand.L', 'Hand.R'); foot = b.weight('Foot.L', 'Foot.R', 'Toe.L', 'Toe.R'); neck = J[3][1]
     collar = neck + .012 - .30 * (z - J[3][2]) - y + 1.6 * np.maximum(0, np.hypot(x, np.minimum(z - J[3][2], 0)) - .072); collar = np.where(y > neck + .035, neck - y, collar)
-    p = b.cut(collar, .5 - hand, np.where(foot > .3, y - .085, .1)); p.relax(10, .5); p.push(push); return g.fit(p, mat)
+    arm = b.weight('Hand.L', 'Hand.R', 'LowerArm.L', 'LowerArm.R', 'UpperArm.L', 'UpperArm.R') > .4; out = [] if gap is None else [np.where(arm, .1, np.maximum(gap[0] - y, y - gap[1]))]
+    p = b.cut(collar, .5 - hand, np.where(foot > .3, y - .085, .1), *out); p.relax(10, .5); p.push(push); return g.fit(p, mat)
 def gloves(g, b, mat, push=.003, trim=None):
     p = hands(b); p.push(push); p.tag[:] = 0; return g.fit(p, mat, trim)
 def boots(g, b, mat, push=.002, sole='dark_leather'):
@@ -143,7 +144,12 @@ def dome(g, at, out, along, size, mat, trim, n=16, part=.5, spikes=0):
 # ---- plate
 
 def plate(b, k):
-    g = Suit(b); J = b.joints; under(g, b, 'mail' if k < 3 else 'under', push=.004); hip = J[0][1]; chest = J[2][1]; sh = abs(J[B['UpperArm.L']][0]); x, y, z = b.at.T
+    g = Suit(b); J = b.joints; hip = J[0][1]; under(g, b, 'mail' if k < 3 else 'under', push=.004, gap=(hip - .135, hip + .045) if k < 3 else None); chest = J[2][1]; sh = abs(J[B['UpperArm.L']][0]); x, y, z = b.at.T
+    # what one sits on is padded cloth, drawn tight over the seat
+    if k < 3:
+        seat = b.cut(hip + .058 - y, y - (hip - .15), .5 - b.weight('Hand.L', 'Hand.R', 'LowerArm.L', 'LowerArm.R')); seat.relax(12, .5); q = seat.at; d = np.abs(q[:, 0]); back = q[:, 2] < J[0][2] - .02
+        for i in np.nonzero(back & (d < .045))[0]: near = back & (np.abs(q[:, 1] - q[i, 1]) < .012) & (d > .035) & (d < .060); q[i, 2] = min(q[i, 2], q[near, 2].min() + .10 * max(0, .045 - d[i])) if near.any() and q[i, 1] > hip - .10 else q[i, 2]
+        seat.relax(10, .5); seat.push(.0085); g.fit(seat, 'cloth#34343C')
     # breast and back: ridge and swell ahead
     p = trunk(b, hip + .055, J[3][1] - .012, .013, relax=70, inside=.97); f = smooth(.0, .06, p.at[:, 2]) * smooth(hip + .05, chest, p.at[:, 1]); q = np.abs(p.at[:, 0]); p.at[:, 2] += f * (.010 * np.exp(-(q / .05) ** 2) + (.007 if k > 1 else .003) * np.maximum(0, 1 - q / .018)); edge(b, p, .0045, .012, .014, .010 * (k - 1)); g.fit(p, 'tier', 'tier_trim')
     g.hang(W(Chest=.7, Spine=.3)); front = lambda yy, xx: p.at[np.argmin(np.hypot(p.at[:, 0] - xx, p.at[:, 1] - yy) - p.at[:, 2] * .5)]
@@ -469,7 +475,11 @@ def weapon(kind, k, back):
         g = Suit(b); s = dict(sword=sword, bow=bow, staff=staff)[kind](b, k)
         if not back: return held(g, b, s, 'L' if kind == 'bow' else 'R')
         z = back_at(b)
-        if kind == 'sword': carried(g, b, s, z + V(-.075, .155, -.045), 180 - 38, 90)
+        if kind == 'sword':
+            # in its sheath, with a mouth and a tip of metal
+            w, L, bow_ = ((.050, .475, 0), (.058, .570, 0), (.072, .632, .016))[k - 1]; H = .060; at = lambda u: V(0, H + (L - H) * u, bow_ * math.sin(u * 2.6)); s.sweep([at(u) for u in np.linspace(0, 1, 9)], SQUARE(.5), [(.022, w * c) for c in (1, 1, 1, .99, .97, .94, .88, .74, .40)], 'dark_leather', side=(1, 0, 0))
+            for u0, u1, c in ((0, .06, 1.10), (.30, .34, 1.08), (.84, .90, .92), (.90, 1.01, .66)): s.sweep([at(u0), at(u1)], SQUARE(.5), [(.027, w * c), (.025, w * (c if c > .9 else .30))], 'tier_trim', side=(1, 0, 0))
+            carried(g, b, s, z + V(-.075, .155, -.045), 180 - 38, 90)
         elif kind == 'bow': carried(g, b, s, z + V(0, .01, -.060), 32, 90); carried(g, b, quiver(b), z + V(.045, .040, -.075), -24)
         else: carried(g, b, s, z + V(0, .02, -.048), 34)
         if kind != 'bow':            # a strap over the chest
