@@ -320,7 +320,7 @@ sealed partial class OldScreen
         else
         {
             if (H.Shown.TryGetValue("pet", out var pet)) Say(Name(pet), "World 1", true);
-            foreach (var route in r.All.Where(a => r.Book.Of(r.Lay(a), P.Now.OnFoot) != null).Take(5)) Say($"You, {route.Name}", RouteRide.Time(r.Book.Of(r.Lay(route), P.Now.OnFoot)!.Seconds), false);
+            foreach (var route in r.All.Where(a => r.Book.Of(r.Lay(a), P.Now.Gait()) != null).Take(5)) Say($"You, {route.Name}", RouteRide.Time(r.Book.Of(r.Lay(route), P.Now.Gait())!.Seconds), false);
             ly += 4; D.Wrapped(D.Small, "On a route you are never alone: somebody rides at the pace that suits you, and so does your own ghost, once you have finished one.", x + 8, ly, 172, Tint.Grey, true, false, 13);
         }
         D.Button(x + 2, y + 210, 186, 22, "Find a route to ride", false, "Open", "Routes", P.Menu.Open); if (r.Now != RouteRide.Stage.None) D.Button(x + 2, y + 235, 186, 22, "Leave this route", false, "Leave", r.Track!.Route.Name, r.Leave);
