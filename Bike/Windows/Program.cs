@@ -10,6 +10,12 @@ using Rider.Bike.Windows;
 
 var file = args.SkipWhile(a => a != "-tape").Skip(1).FirstOrDefault() ?? Path.Combine(Path.GetDirectoryName(Environment.ProcessPath) ?? ".", $"bike-{DateTime.Now:yyyyMMdd-HHmmss}.txt");
 using var tape = new StreamWriter(file) { AutoFlush = true };
+if (OperatingSystem.IsWindows())
+{
+    Console.WriteLine($"This tries your bike and writes what happened into {Path.GetFileName(file)}, beside this program. The file also says what computer this is, so we know what the game has to run on:");
+    foreach (var l in Computer.Lines()) { Console.WriteLine("  " + l); tape.WriteLine("computer\t" + l); }
+    Console.WriteLine("Nothing is sent anywhere by itself.\n");
+}
 SimTrainer? sim = null; var legs = new Obedient(); using var simStop = new CancellationTokenSource();
 if (args.Contains("-sim"))
 {

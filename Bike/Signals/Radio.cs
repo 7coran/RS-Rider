@@ -13,7 +13,11 @@ public interface IRadio : IDisposable
 {
     /// <summary>What is wrong, in words for the rider, or null when it works.</summary>
     string? Trouble { get; }
+    /// <summary>What the addresses of its devices begin with.</summary>
+    string Prefix => "ble:";
     void Scan(bool on);
+    /// <summary>A line for the diary, where one is kept.</summary>
+    void Note(string line) { }
     bool TryFound(out Found found);
     /// <summary>Connects. Throws when it does not work; the message is only for the log.</summary>
     Task<ILink> Open(string address, CancellationToken stop);

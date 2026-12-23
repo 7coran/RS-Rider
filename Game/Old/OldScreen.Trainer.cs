@@ -1,4 +1,5 @@
 using Rider.Bike;
+using Rider.Bike.Signals;
 using Rider.Rules;
 using Tables = Rider.Rules.Drops;
 
@@ -11,6 +12,7 @@ sealed partial class OldScreen
     {
         var b = P.Bike; var now = P.Now; var set = b.Settings; var it = b.Devices.OrderByDescending(d => d.Stage == DeviceStage.Ready).ThenByDescending(d => (d.Can & Parts.Slope) != 0).FirstOrDefault(); bool there = it.Name != null && it.Stage == DeviceStage.Ready;
         D.Window(x, y, PaneW, PaneH, there ? it.Name! : "Your trainer", Shut); const int Half = 228; int lx = x + 9, rx = x + 18 + Half, top = y + 36;
+        if (_others) { Others(x, y); return; }
         // what it says
         D.Sunk(lx, top, Half, 150); int ly = top + 6; void Fact(string name, string value, int ink = Tint.White) { D.Text(D.Plain, name, lx + 8, ly, Tint.Orange); D.Right(D.Plain, value, lx + Half - 8, ly, ink); ly += 16; }
         Fact("Connection", there ? "ready" : it.Name != null ? it.Words : now.OnFoot ? "you're on foot" : "none", there ? Tint.Green : Tint.Yellow); Fact("Software", there && it.Firmware != "" ? it.Firmware : "-"); Fact("You push", $"{now.Watts:0} watts"); Fact("Legs", (now.Live & Parts.Cadence) != 0 ? $"{now.Cadence:0} rpm" : "not told");
@@ -39,8 +41,43 @@ sealed partial class OldScreen
             D.Middle(D.Bold, check.Say, lx, ty + 74, PaneW - 18, check.Done ? check.AllGood ? Tint.Green : 0xFF6040 : Tint.Yellow);
         }
         else D.Wrapped(D.Plain, !there ? "The first page looks for trainers. Turn the pedals once to wake yours, and close other apps that hold on to it." : set.Calibrated is { } on ? $"Last calibrated {(DateTime.Now - on).Days switch { 0 => "today", 1 => "yesterday", var n => $"{n} days ago" }}. Every two weeks is plenty, after ten minutes of riding. The check takes a minute and shows whether it really does what the game asks." : "New here? The check takes a minute and shows whether the trainer really does what the game asks. Calibrate it once after ten minutes of riding, then every two weeks.", lx + 20, ty + 16, PaneW - 58, Tint.White, true, true);
-        bool may = there && G.Doing == Doing.Riding; D.Button(x + 70, y + 292, 168, 26, P.Check is { Done: false } ? "Stop the check" : "One-minute check", false, "Start", "the check", () => P.Check = P.Check is { Done: false } ? null : new(), D.Bold, may);
-        D.Button(x + 250, y + 292, 168, 26, c.Running ? "Calibrating" : "Calibrate", false, "Calibrate", it.Name ?? "", () => { P.Check = null; if (!b.Calibrate()) P.Put("It can't be calibrated from here. The Wahoo app can do it: Sensors, KICKR, Spindown."); }, D.Bold, may && !c.Running);
+        bool may = there && G.Doing == Doing.Riding; D.Button(x + 334, y + 292, 142, 26, "Other devices", false, "Open", "other devices", () => _others = true, D.Bold);
+        D.Button(x + 12, y + 292, 154, 26, P.Check is { Done: false } ? "Stop the check" : "One-minute check", false, "Start", "the check", () => P.Check = P.Check is { Done: false } ? null : new(), D.Bold, may);
+        D.Button(x + 172, y + 292, 156, 26, c.Running ? "Calibrating" : "Calibrate", false, "Calibrate", it.Name ?? "", () => { P.Check = null; if (!b.Calibrate()) P.Put("It can't be calibrated from here. The Wahoo app can do it: Sensors, KICKR, Spindown."); }, D.Bold, may && !c.Running);
+    }
+
+    float _easy; bool _tried; Tryout? _told;
+    /// <summary>The first ride on a trainer starts with the one-minute check by itself, once the rider has rolled for a quarter of a minute and nobody is talking. What any check finds goes into the bike's diary.</summary>
+    void Meet(float dt)
+    {
+        if (P.Check is { Done: true } c && c != _told)
+        {
+            _told = c; foreach (var (name, verdict, found) in c.Lines) P.Bike.Note($"check\t{name}\t{verdict}\t{found}"); P.Bike.Settings.Checked = true; Changed?.Invoke();
+        }
+        if (_tried || P.Bike.Settings.Checked || P.Now.OnFoot) return;
+        bool may = P.Now.Pedalling && P.Now.Easing == Easing.None && G.Doing == Doing.Riding && P.Said == null && Pane == Pane.None && P.Training.Run == null && P.Bike.Pretend == null && P.Bike.Devices.Any(d => d.Stage == DeviceStage.Ready && (d.Can & Parts.Slope) != 0);
+        _easy = may ? _easy + dt : 0; if (_easy < 15) return;
+        _tried = true; _others = false; Pane = Pane.Trainer; P.Check = new(); P.Put("New bike! Keep pedalling: one minute shows whether it does what the game asks. Esc closes the window.");
+    }
+
+    /// <summary>Heart straps, power meters, clickers and controllers: what is paired and what is around. The looking goes on for as long as this is open.</summary>
+    bool _others; public void Others() { _others = true; Pane = Pane.Trainer; }
+    void Others(int x, int y)
+    {
+        var b = P.Bike; b.Looking(); var paired = b.Devices; var around = b.Around.Where(f => f.Name != "" && paired.All(d => d.Address != f.Address)).ToArray(); const int Rows = 4, High = 27; int lx = x + 9, w = PaneW - 18, ly = y + 38;
+        void Row(string name, string about, int ink, string verb, Action does)
+        {
+            D.Raised(lx, ly, w, High - 2); D.Text(D.Plain, D.Plain.Break(name, 170)[0], lx + 8, ly + 6, Tint.White); D.Text(D.Small, D.Small.Break(about, 210)[0], lx + 184, ly + 7, ink); D.Button(lx + w - 74, ly + 3, 68, 19, verb, false, verb, name, () => { does(); Changed?.Invoke(); }, D.Small); ly += High;
+        }
+        D.Text(D.Bold, "Yours", lx + 4, ly, Tint.Orange); ly += 17; if (paired.Length == 0) D.Text(D.Plain, "Nothing yet.", lx + 8, ly + 4, Tint.White);
+        foreach (var d in paired.Take(Rows)) Row(d.Name, d.Stage == DeviceStage.Ready ? $"ready: {Does(d.Can)}{(d.Battery >= 0 ? $", battery {d.Battery}%" : "")}" : d.Words, d.Stage == DeviceStage.Ready ? Tint.Green : Tint.Yellow, "Forget", () => b.Forget(d.Address));
+        ly = y + 38 + 17 + Rows * High + 6; D.Text(D.Bold, "Around you", lx + 4, ly, Tint.Orange); ly += 17;
+        if (around.Length == 0) D.Text(D.Plain, b.Trouble ?? "Looking. Put the strap on, or press a button on the controller, to wake it.", lx + 8, ly + 4, b.Trouble != null ? 0xFF6040 : Tint.White);
+        foreach (var f in around.Take(3)) Row(f.Name, Kind(f), 0xD8D0B0, "Add", () => b.Pair(f));
+        D.Button(x + 172, y + 292, 156, 26, "Back to the trainer", false, "Back", "", () => _others = false, D.Bold);
+
+        static string Does(Parts can) => string.Join(", ", new[] { (Parts.Slope, "hills"), (Parts.Power, "power"), (Parts.Cadence, "legs"), (Parts.Heart, "heart"), (Parts.Steering, "steering"), (Parts.Buttons, "buttons") }.Where(p => (can & p.Item1) != 0).Select(p => p.Item2));
+        static string Kind(Found f) => f.Services.Contains(Ids.FitnessMachine) ? "a trainer" : f.Services.Contains(Ids.CyclingPower) ? "tells power" : f.Services.Contains(Ids.HeartRate) ? "a heart strap or watch" : f.Services.Contains(Ids.SpeedCadence) ? "tells speed or legs" : "a controller with buttons";
     }
 
     // ---- what they leave

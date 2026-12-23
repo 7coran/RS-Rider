@@ -32,6 +32,25 @@ public static class LinkTests
     static readonly RiderProfile Rider = new() { Ftp = 200, Kilograms = 75 };
     static SimTrainer Kickr(string script, SimKind kind = SimKind.Kickr) => new(kind, "sim:1", new SimRider(script));
 
+    public static void AStrapIsAddedDuringTheRide()
+    {
+        var set = new BikeSettings(); var bike = Kickr("0.7"); set.Devices.Add(new(bike.Address, "KICKR")); var strap = new SimTrainer(SimKind.HeartStrap, "sim:2", new SimRider("0.7")); var radio = new SimRadio(bike, strap); var link = new BikeLink(Rider, set, radio); double time = 100;
+        void Go(double s, bool open) { for (var end = time + s; time < end; time += .02) { radio.Step(time); if (open) link.Looking(); link.Pump(time); link.Ask(BikeAsk.Road(0)); } }
+        Go(5, false); Check.That(link.Now.Connected && link.Now.Heart == 0 && link.Around.Length == 0, "rides without a strap, and nobody looks around"); Go(3, true); var f = link.Around.FirstOrDefault(f => f.Address == "sim:2"); Check.That(f != null, "the window finds the strap");
+        link.Pair(f!); Go(5, false); Check.That(link.Now.Heart > 60 && link.Now.Connected, "the heart is told, got " + link.Now.Heart); link.Forget("sim:2"); Go(10, false); Check.That(link.Now is { Heart: 0, Connected: true } && link.Around.All(a => a.Address != "sim:1"), "and forgotten");
+    }
+
+    public static void TheDiaryKeepsTwoRides()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "bike-diary-" + Guid.NewGuid().ToString("n"));
+        try
+        {
+            for (var i = 0; i < 3; i++) { var all = Radios.All(dir); Check.That(all.Select(r => r.Prefix).SequenceEqual(["ble:", "net:", "ant:"]), "wrapped radios keep their kind"); foreach (var r in all) r.Dispose(); }
+            Check.That(Directory.GetFiles(dir).Length == 2, "this one and the one before"); Check.That(new FileInfo(Path.Combine(dir, "bike.txt")).Length > 10, "written");
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
     sealed class Feet : IBody { public BodyNow Now; public BodyNow Step(float dt) => Now; }
 
     public static void SomebodyOnTheirFeetMovesTheRider()

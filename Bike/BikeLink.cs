@@ -23,6 +23,8 @@ public sealed record BikeSettings
     public bool Holds { get; set; }
     /// <summary>The gear levers answer questions and choose roads: harder is right, easier is left.</summary>
     public bool LeversChoose { get; set; }
+    /// <summary>The one-minute check was ridden to its end once, so it is not offered by itself again.</summary>
+    public bool Checked { get; set; }
     /// <summary>When the trainer's zero was last set from here.</summary>
     public DateTime? Calibrated { get; set; }
     public float HillFeel { get; set; } = .5f;
@@ -47,7 +49,7 @@ public sealed class BikeLink : IAsyncDisposable
     public BikeSettings Settings { get; }
 
     RiderProfile rider; BikeAsk ask; double askedAt = -1e9, clock, lastPump = double.NaN, pedalledAt = -1e9;
-    bool stopped, scanning, closing; float keySteer, keyBrake, smooth; BikeNow now; DeviceLine[] lines = []; Found[] found = [];
+    bool stopped, scanning, closing, lookedFor; double lookUntil; float keySteer, keyBrake, smooth; BikeNow now; DeviceLine[] lines = []; Found[] found = [];
     IPedals? pretend; IBody? body, lean; Thread? thread; volatile bool run; Calibration calibration; string? trouble;
 
     public BikeLink(RiderProfile rider, BikeSettings settings, params IRadio[] radios)
@@ -82,6 +84,9 @@ public sealed class BikeLink : IAsyncDisposable
     /// <summary>Watches which way the rider of the bike leans. Only its <see cref="BodyNow.Steer"/> counts; watts and cadence stay the bike's, and nothing here ever waits for it.</summary>
     public IBody? Lean { get { lock (gate) return lean; } set { lock (gate) lean = value; } }
 
+    /// <summary>A line for the diary beside what the devices say, where one is kept.</summary>
+    public void Note(string line) { if (radios.Length > 0) radios[0].Note(line); }
+
     // ---------- for the pairing screen ----------
     public DeviceLine[] Devices { get { lock (gate) return lines; } }
     /// <summary>What is around and not paired yet, trainers first, nearest first.</summary>
@@ -89,7 +94,9 @@ public sealed class BikeLink : IAsyncDisposable
     /// <summary>What is wrong with the radio itself, in words, or null.</summary>
     public string? Trouble { get { lock (gate) return trouble; } }
     public Calibration Calibration { get { lock (gate) return calibration; } }
-    public void Look(bool on) { lock (gate) { if (scanning == on) return; scanning = on; if (on) { seen.Clear(); found = []; } foreach (var r in radios) r.Scan(on); } }
+    /// <summary>For a window that shows what is around: call it every time it is drawn, and the looking ends by itself two seconds after the last.</summary>
+    public void Looking() { lock (gate) { if (!scanning) { Look(true); lookedFor = true; } lookUntil = clock + 2; } }
+    public void Look(bool on) { lock (gate) { lookedFor = false; if (scanning == on) return; scanning = on; if (on) { seen.Clear(); found = []; } foreach (var r in radios) r.Scan(on); } }
     /// <summary>The one device worth offering with a single question: the only trainer around, or the clearly nearest one.</summary>
     public Found? Suggestion
     {
@@ -123,7 +130,7 @@ public sealed class BikeLink : IAsyncDisposable
     void Add(string address, string name)
     {
         // an address starts with the kind of radio it belongs to, when there is more than one
-        var radio = radios.FirstOrDefault(r => seen.TryGetValue(address, out var s) && s.radio == r) ?? radios.FirstOrDefault(r => address.StartsWith(r switch { Network.DirectRadio => "net:", Ant.AntRadio => "ant:", _ => "ble:" })) ?? radios.FirstOrDefault();
+        var radio = radios.FirstOrDefault(r => seen.TryGetValue(address, out var s) && s.radio == r) ?? radios.FirstOrDefault(r => address.StartsWith(r.Prefix)) ?? radios.FirstOrDefault();
         if (radio != null) devices.Add((new(address, name, radio), radio));
     }
 
@@ -144,6 +151,7 @@ public sealed class BikeLink : IAsyncDisposable
             if (closing) return;
             clock = time;
             var dt = double.IsNaN(lastPump) ? 0 : (float)Math.Clamp(time - lastPump, 0, .5); lastPump = time;
+            if (lookedFor && time > lookUntil) Look(false);
             if (scanning) Search(time);
             trouble = radios.Select(r => r.Trouble).FirstOrDefault(t => t != null);
             foreach (var (d, _) in devices) d.Step(time, Pressed);

@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using System.Reflection;
 
+if (args is ["look"]) return Rider.Bike.Radios.Look(Console.Out); // what the packed game does on a real computer
 var only = args.FirstOrDefault() ?? "";
 int bad = 0, good = 0;
 foreach (var m in typeof(Program).Assembly.GetTypes().Where(t => t.Name.EndsWith("Tests")).SelectMany(t => t.GetMethods(BindingFlags.Static | BindingFlags.Public)).Where(m => m.GetParameters().Length == 0))
