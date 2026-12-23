@@ -8,8 +8,8 @@ namespace Rider.Game;
 sealed class RouteDolls(Scene scene, Dolls dolls, Ground land, Moved moved, Folk? folk)
 {
     static uint Tone(Scene s, float r, float g, float b, float shine = 0.1f) => s.Material(Scene.Plain, Scene.Srgb(r, g, b), Scene.None, Scene.None, shine, Scene.None);
-    readonly RouteThings _things = new(scene, moved); readonly Bicycle[] _bikes = folk == null ? [] : [new(scene, moved, dolls.Tiers), new(scene, moved, dolls.Tiers)]; readonly bool[] _there = new bool[2];
-    readonly Bicycle[] _field = folk == null ? [] : [.. Enumerable.Range(0, Folk.Racing).Select(_ => new Bicycle(scene, moved, dolls.Tiers))]; readonly Rival?[] _on = new Rival?[Folk.Racing];
+    readonly RouteThings _things = new(scene, moved); readonly Bicycle[] _bikes = folk == null ? [] : [new(scene), new(scene)]; readonly bool[] _there = new bool[2];
+    readonly Bicycle[] _field = folk == null ? [] : [.. Enumerable.Range(0, Folk.Racing).Select(_ => new Bicycle(scene))]; readonly Rival?[] _on = new Rival?[Folk.Racing];
     readonly uint _mine = Tone(scene, 0.45f, 0.75f, 0.98f, 0.4f), _pacer = Tone(scene, 0.98f, 0.84f, 0.42f, 0.4f), _air = Tone(scene, 0.92f, 0.95f, 0.97f);
     readonly uint[] _steep = [Tone(scene, 0.66f, 0.64f, 0.30f), Tone(scene, 0.86f, 0.64f, 0.22f), Tone(scene, 0.90f, 0.44f, 0.16f), Tone(scene, 0.84f, 0.20f, 0.14f)]; readonly uint _down = Tone(scene, 0.30f, 0.56f, 0.70f);
 
@@ -52,7 +52,7 @@ sealed class RouteDolls(Scene scene, Dolls dolls, Ground land, Moved moved, Folk
             if (folk == null) { if (p.Now.OnFoot) dolls.Runner(b, On(at), yaw, 0, o.Turned, 0.8f, p.Hero, _steep[o.Number % 4]); else dolls.Bike(b, On(at), yaw, 0, 0, o.Turned, o.Metres / 0.34f, push, p.Hero, _steep[o.Number % 4]); continue; }
             var body = folk.Racer1(o.Who.Model); if (p.Now.OnFoot) { folk.Rides(body.Walk(o.Turned, 0.8f, (float)p.Time + i), On(at, 0), yaw, Quaternion.Identity, 3 + i, body); continue; }
             var flat = Vector3.Normalize(ahead with { Y = 0 }); float front = On(at + flat * 0.55f, 0).Y, back = On(at - flat * 0.4f, 0).Y; var tilt = Quaternion.CreateFromAxisAngle(Vector3.UnitX, -MathF.Atan((front - back) / 0.95f)); at.Y = back + (front - back) * 0.42f;
-            _field[i].Put(Pose.Turned(Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw) * tilt, at), o.Turned, o.Metres * Play.Pace / 0.31f, dolls.Tiers[o.Number % dolls.Tiers.Length]); folk.Rides(Bicycle.Sit(body, o.Turned, push, (float)p.Time + i), at, yaw, tilt, 3 + i, body);
+            _field[i].Put(Pose.Turned(Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw) * tilt, at), o.Turned, o.Metres * Play.Pace / 0.31f, o.Number % 8, (o.Number + 3) % 8, o.Number * 5 % 8); folk.Rides(Bicycle.Sit(body, o.Turned, push, (float)p.Time + i), at, yaw, tilt, 3 + i, body);
         }
     }
 
