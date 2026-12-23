@@ -21,11 +21,11 @@ public sealed class Wants
     /// <summary>How much of the picture's width a slow card draws, found out once for each card and screen (<see cref="Fit"/>).</summary>
     public float Share { get; set; } = 1; public string FitFor { get; set; } = "";
     /// <summary>The player's body: a woman's, or else a man's.</summary>
-    public bool Woman { get; set; } /// <summary>What they chose; nothing yet means the body as it was painted.</summary>
-    public Looks? Chosen { get; set; } [System.Text.Json.Serialization.JsonIgnore] public Looks Look { get => Chosen ?? Looks.First(Woman); set => Chosen = value; }
+    /// <summary>Who they are (<see cref="Guise"/>), and what they chose about them; nothing yet means as they were painted.</summary>
+    public string Body { get; set; } = ""; public Looks? Chosen { get; set; } [System.Text.Json.Serialization.JsonIgnore] public Looks Look { get => Chosen ?? Who.Plain; set => Chosen = value; }
     /// <summary>How far somebody got with the first pages who then closed the game.</summary>
     public string HalfName { get; set; } = ""; public Page HalfPage { get; set; }
-    public string Rider => Woman ? "rider_f" : "rider_m";
+    [System.Text.Json.Serialization.JsonIgnore] public Guise Who => Guise.Of(Body); [System.Text.Json.Serialization.JsonIgnore] public string Rider => Who.Id;
 }
 
 /// <summary>The tabs of the side panel, thirteen in a row; Logout hides behind the cross beside the minimap.</summary>
@@ -138,6 +138,7 @@ sealed partial class OldScreen
         if (Pane == Pane.None || !D.Walks) Side(); else { D.Aside = true; Side(); D.Aside = false; }
         if (Pane != Pane.None) Panes();
         D.Aside = true; Done(); D.Aside = false;
+        if (Camera is { } eyes) { if (eyes.Now != OnFoot.Page.None) CameraPage(eyes); else CameraSign(eyes); }
         if (_spell != null) { D.C.Show(Art["spell_" + _spell.Id], D.X - 12, D.Y - 12); }
         D.End();
         if (D.Clicked) _painted = -1;

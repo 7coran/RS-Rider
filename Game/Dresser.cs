@@ -18,10 +18,6 @@ sealed class Dresser(People people, Scene scene)
 
     public static bool Has(string body) => File.Exists(Path.Combine(AppContext.BaseDirectory, "Content", "models", "people", body + ".pack"));
 
-    /// <summary>How many hair styles a body has, none at all being the last.</summary>
-    public static int Hairs(string body) => File.Exists(Path.Combine(AppContext.BaseDirectory, "Content", "models", "people", body, Outfit.Haired(Looks.Bald - 1) + ".pack")) ? Looks.Bald + 1 : 1;
-    public static bool Bearded(string body) => File.Exists(Path.Combine(AppContext.BaseDirectory, "Content", "models", "people", body, "beard.pack"));
-
     /// <summary>A material whose colour is chosen, once in each colour; the picture under it is painted in light greys.</summary>
     readonly Dictionary<string, uint[]> _hues = [];
     uint[] InHues(MaterialNote note, int hue, bool coloured) => _hues.TryGetValue(note.ColourMap + note.Name + coloured, out var known) ? known : _hues[note.ColourMap + note.Name + coloured] = Array.ConvertAll(Looks.Hues[hue].Colours, c =>
@@ -61,9 +57,9 @@ sealed class Dresser(People people, Scene scene)
     public PersonModel Wearing(string body, params (string Piece, int Tier)[] what) => Wearing(body, null, what);
     public PersonModel Wearing(string body, Looks? look, params (string Piece, int Tier)[] what)
     {
-        string key = $"{body} {look?[0]} {look?[1]} {look?[2]} {look?[3]} {look is { Hair: Looks.Bald }}" + string.Concat(what.Select(w => "|" + w.Piece + w.Tier)); if (_worn.TryGetValue(key, out var made)) return made;
+        var kind = Guise.Of(body); bool bald = look != null && kind.Id == body && kind.Haired(look.Hair) == ""; string key = $"{body} {look?[0]} {look?[1]} {look?[2]} {look?[3]} {bald}" + string.Concat(what.Select(w => "|" + w.Piece + w.Tier)); if (_worn.TryGetValue(key, out var made)) return made;
         var b = Body(body); made = new() { Made = b.Made, Far = b.Far, FirstFrame = b.FirstFrame, Detail = b.Detail, Errors = b.Errors, InHand = b.InHand, Steps = b.Steps };
-        foreach (var (piece, tier) in what.Prepend((body, 0))) foreach (var p in Piece(body, piece) ?? []) if (look is not { Hair: Looks.Bald } || p.Hue != 0 || !piece.StartsWith("hat")) made.Parts.Add((p.Shape, p.Tone > 0 ? Things.Of(scene)!.Tones[p.Tone, tier] : p.Hue >= 0 && look != null ? p.Hues[Math.Clamp(look[p.Hue], 0, p.Hues.Length - 1)] : p.Material, p.Levels));
+        foreach (var (piece, tier) in what.Prepend((body, 0))) foreach (var p in Piece(body, piece) ?? []) if (!bald || p.Hue != 0 || !piece.StartsWith("hat")) made.Parts.Add((p.Shape, p.Tone > 0 ? Things.Of(scene)!.Tones[p.Tone, tier] : p.Hue >= 0 && look != null && look[p.Hue] > 0 && kind.Takes(p.Hue) ? p.Hues[Math.Min(look[p.Hue], p.Hues.Length) - 1] : p.Material, p.Levels));
         return _worn[key] = made;
     }
     /// <summary>Room for the fullest dress there can be out of all that was read; before <see cref="People.Ready"/>.</summary>

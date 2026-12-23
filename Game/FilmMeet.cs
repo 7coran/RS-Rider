@@ -17,7 +17,7 @@ static class FilmMeet
 
         Good("somebody new meets the mirror", begin is { Page: Page.Who, New: true, Writing: true }); begin.Type("Ste!ve", false); begin.Type(null, true); begin.Type("e the Great One", false); Good($"a name of at most twelve letters: {play.Hero.Name}", play.Hero.Name == "Steve the Gr");
         view.Frame(0.1f, null); view.Load(); begin.Ready = true; Run(120, false); Shot("who");
-        begin.Press(Bike.Press.UTurn); begin.Press(Bike.Press.Right); Good("the keys change the body", wants.Woman); begin.Surprise(); wants.Woman = true; Shot("who-other"); begin.Next(); Good("on to the bike", begin.Page == Page.How);
+        begin.Press(Bike.Press.UTurn); begin.Press(Bike.Press.Right); Good("the keys change the body", wants.Who == Guise.All[1 % Guise.All.Length]); begin.Surprise(); wants.Body = Guise.All[^1].Id; Shot("who-other"); begin.Row = 2; Shot("who-face"); begin.Next(); Good("on to the bike", begin.Page == Page.How);
         Shot("how"); play.Bike.Look(true); Run(90, false); Good("the trainer is found", begin.Offered != null); Shot("how-found"); begin.Next(); Run(200, false); Good("one press pairs it", begin.HasBike); Shot("how-ready");
         begin.Next(); Good("on to the legs", begin.Page == Page.Legs); Shot("legs"); Good("Esc goes back", begin.Back() && begin.Page == Page.How); begin.Next(); begin.Next(); Shot("plays"); Good("nothing began yet", begin is { Page: Page.Plays, New: true, Open: true });
         begin.Step(); Good("whoever pedals on the last page rides", begin is { Open: false, New: false, Began: true }); begin.Show(); Good("and comes back to the one page", begin.Page == Page.Home); Shot("home");

@@ -10,7 +10,7 @@ namespace Rider.Game;
 sealed class View
 {
     readonly Play _play; readonly Dolls _dolls; readonly Boxes _boxes; readonly Stage _stage; readonly Old.OldScreen _screen; int _moved; readonly Ground _land; readonly Town? _town; readonly Bicycle? _bike; readonly RouteDolls _route; readonly Hours _hours; bool _cut;
-    readonly Renderer _renderer; readonly FootScreen? _foot; readonly Way _way = new() { Sun = true, Corners = true, KeepSun = true, Interface = true, Fill = false };
+    readonly Renderer _renderer; readonly Way _way = new() { Sun = true, Corners = true, KeepSun = true, Interface = true, Fill = false };
     Vector3 _at, _look; bool _first = true; Vector3 _toWork; float _side, _pull, _tip, _still, _fell = -1; string? _foe; Vector3 _foeAt; float _foeYaw; int _spot; Line? _told; Folk.Person? _waved;
 
     readonly Begin? _begin; double _loading;
@@ -42,9 +42,9 @@ sealed class View
             _boxes = new(scene, 1100);
         }
         _stage = new(Path.Combine(AppContext.BaseDirectory, "look"));
-        if (foot != null) _foot = new(_stage, foot); _begin = begin; if (begin != null) (begin.Wants, begin.Hero) = (wants, play.Hero);
+        _begin = begin; if (begin != null) (begin.Wants, begin.Hero) = (wants, play.Hero);
         _renderer = new(gpu, _scene, inFlight) { Over = new(gpu, _stage, inFlight) };
-        _screen = new(gpu, _stage, _renderer.Over, play, _land, _town?.Folk, wants, inFlight) { Emote = Emote, First = begin }; if (_town != null) { var faces = new Old.Faces(Town.Find(play.Level, "gielinor")!, _town.Folk); (_screen.Head, _screen.Chart) = (faces.Of, faces.Land()); }
+        _screen = new(gpu, _stage, _renderer.Over, play, _land, _town?.Folk, wants, inFlight) { Emote = Emote, First = begin, Camera = foot }; if (_town != null) { var faces = new Old.Faces(Town.Find(play.Level, "gielinor")!, _town.Folk); (_screen.Head, _screen.Chart) = (faces.Of, faces.Land()); }
         if (_town != null)
         {
             // the light the place was made for
@@ -150,8 +150,9 @@ sealed class View
         // the first start: they stand, slowly turn from side to side and are looked at, to the right of the page with the choices
         if (_poses)
         {
-            _pose += dt; var (stand, front) = _stand; front = Vector3.Normalize(front + new Vector3(-front.Z, 0, front.X) * 0.12f);
-            _look = stand + Vector3.UnitY * 1.0f + new Vector3(front.Z, 0, -front.X) * 0.85f; _at = stand + front * 3.1f + Vector3.UnitY * 1.35f + (_look - stand) with { Y = 0 } * 0.6f; _round = 0;
+            // close to the face while hair, skin and beard are chosen
+            bool face = _begin!.Face; _near += ((face ? 1 : 0) - _near) * (_pose == 0 ? 1 : MathF.Min(1, dt * 4)); _pose += dt; var (stand, front) = _stand; front = Vector3.Normalize(front + new Vector3(-front.Z, 0, front.X) * 0.12f); stand.Y = _land.Height(stand.X, stand.Z);
+            _look = stand + Vector3.UnitY * (1.0f + 0.4f * _near) + new Vector3(front.Z, 0, -front.X) * (0.85f - 0.43f * _near); _at = stand + front * (3.1f - 1.5f * _near) + Vector3.UnitY * (1.35f + 0.25f * _near) + (_look - stand) with { Y = 0 } * 0.6f; _round = 0;
         }
         if (_things != null) _things.Eye = _at; var camera = _eye = Renderer.Camera(_at, Vector3.Lerp(_look, r.At + Vector3.UnitY, MathF.Min(1, MathF.Abs(_round))) - _at, 58 + Math.Clamp(p.Speed - 6, 0, 8) + (_swollen = (_swollen + Swells) % 8), 0.15f, (float)p.Time); camera.Fx *= Closer; camera.Fy *= Closer; _eye = camera;
         _hours.Rains = Wet ?? (p.Routes.Now == RouteRide.Stage.None ? Showers(p.Time) : p.Routes.Track!.Now(p.Routes.Metres).What == Luck.Rain); _hours.Frame(At ?? (p.Routes.Now == RouteRide.Stage.None ? Clock(p.Time) : p.Routes.Track!.Route.HourAt(p.Routes.Metres / p.Routes.Track.Length)), r.At, ahead, dt, _cut); _cut = false;
@@ -159,13 +160,13 @@ sealed class View
         if (Try is { } parts) { bool fine = parts > 0 && _renderer.Fine != null; (_way.Fine, _way.Interface) = (fine, !Bare); if (fine) { _way.Parts = parts; if (Mood != null) _renderer.Fine!.Mood = _renderer.Fine.Mood.With(Mood); } }
         _renderer.MustSee = _town != null ? ((_poses ? _stand.At : r.At) + Vector3.UnitY * 1.2f, 1f) : default;
         _screen.Foe = g.Fight is { } now ? (_foeAt, Folk.Tall(now.Foe.Id)) : null; if (_moved != p.Moved) { _moved = p.Moved; Cut(); }
-        _screen.Frame(camera, dt, Hand); Hand = new() { At = Hand.At, Down = Hand.Down }; _foot?.Frame();
+        _screen.Frame(camera, dt, Hand); Hand = new() { At = Hand.At, Down = Hand.Down };
         // the first page goes once everything near stands; a slow disk doesn't hold it for more than a minute
         if (_begin is { Ready: false }) _begin.Ready = (_loading += dt) > 1 && (_scene.Stream is not { Settled: false } || _loading > 60);
         _stage.Frame(dt, (int)Renderer.Width, (int)Renderer.Height);
         return _renderer.Draw(camera, _way, to);
     }
-    bool _poses; float _pose, _turns; (Vector3 At, Vector3 Ahead) _stand;
+    bool _poses; float _pose, _turns, _near; (Vector3 At, Vector3 Ahead) _stand;
     /// <summary>Where somebody new is looked at: on the road nearest to the square with nothing in the way of the camera, on the sides or ahead.</summary>
     (Vector3, Vector3) Mirror()
     {

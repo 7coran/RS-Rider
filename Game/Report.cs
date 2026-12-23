@@ -14,7 +14,7 @@ namespace Rider.Game;
 /// </summary>
 public static class Report
 {
-    public static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RS Rider");
+    public static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create), "RS Rider");
     static string Logs => Path.Combine(Home, "Log");
     /// <summary>Whatever has to happen even when the game falls over: the trainer goes light.</summary>
     static Action? s_last;

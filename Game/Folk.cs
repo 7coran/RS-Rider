@@ -68,7 +68,7 @@ sealed class Folk
             _all[i] = new() { Who = d.GetProperty("who").GetString()!, Model = model, At = v, Home = v, Yaw = p.GetProperty("yaw").GetSingle(), Faces = p.GetProperty("yaw").GetSingle(), Size = size, Tall = _models[i].Beast!.Middle * 2 * size, Number = Moving + i };
         }
         _dresser = new(_people, scene); bool own = Dresser.Has(rider);
-        if (own) foreach (string body in s_bodies.Where(Dresser.Has)) { _puppets[body] = new(_dresser.Wearing(body, Outfit.Plain.Pieces())); _mine[body] = new(_puppets[body].Model); foreach (string piece in Outfit.All) _dresser.Ready(body, piece); }
+        if (own) foreach (string body in Guise.All.Select(k => k.Id)) { _puppets[body] = new(_dresser.Wearing(body, Outfit.Plain.Pieces(Guise.Of(body)))); _mine[body] = new(_puppets[body].Model); foreach (string piece in Outfit.All) _dresser.Ready(body, piece); }
         foreach (string model in s_foes.Values.Select(f => f.Model).Where(m => m.StartsWith("rs_") || Ours(m)).Append(own ? "rs_man" : rider).Distinct())
             if ((_beasts[model] = _people.Animal(Ours(model) ? s_ours : packs, "creatures/" + model)).Beast!.Find("walk") < 0) Puppet(model);
         if (own) _bosses = new(_dresser);
@@ -84,7 +84,6 @@ sealed class Folk
         _people.Settle();
     }
 
-    static readonly string[] s_bodies = ["rider_m", "rider_f"];
     readonly Dresser _dresser; readonly Bosses? _bosses;
     /// <summary>The fight as it stands, for whoever in it moves by it.</summary>
     public Bosses.Moment? Fights;
@@ -93,7 +92,7 @@ sealed class Folk
     readonly Dictionary<string, Puppet> _mine = []; Outfit _worn = Outfit.Plain; Looks? _look; string? _wornBy;
     public Puppet Body => _mine.TryGetValue(Rider, out var own) ? own : _puppets[Rider];
     /// <summary>The rider in these clothes from now on. Costs nothing while they stay the same.</summary>
-    public void Wears(in Outfit what, Looks? asked = null) { var look = asked ?? _look; if ((what == _worn && _wornBy == Rider && look == _look) || !_mine.TryGetValue(Rider, out var own)) return; (_worn, _wornBy, _look) = (what, Rider, look); own.Wear(_dresser.Wearing(Rider, look, what.Pieces(look))); }
+    public void Wears(in Outfit what, Looks? asked = null) { var look = asked ?? _look; if ((what == _worn && _wornBy == Rider && look == _look) || !_mine.TryGetValue(Rider, out var own)) return; (_worn, _wornBy, _look) = (what, Rider, look); own.Wear(_dresser.Wearing(Rider, look, what.Pieces(Guise.Of(Rider), look))); }
 
     /// <summary>Whoever a spot is about: the nearest of that name, or nobody.</summary>
     public Person? Of(Spot spot)
