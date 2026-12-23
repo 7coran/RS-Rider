@@ -154,6 +154,13 @@ public static class Statistics
     public static double Points(Outing o) => o.Earned.Points.Values.Sum();
     /// <summary>A step for the lines of a chart, 1, 2 or 5 and noughts, so that no more than <paramref name="lines"/> of them fit into <paramref name="room"/>.</summary>
     public static double Tick(double room, int lines) { if (room <= 0 || lines < 1) return 1; double ten = Math.Pow(10, Math.Floor(Math.Log10(room / lines))); foreach (int k in new[] { 1, 2, 5 }) if (Math.Floor(room / (ten * k) + 1e-9) <= lines) return ten * k; return ten * 10; }
+    }
+
+    /// <summary>Which of the bests is easiest to beat now: the one that late rides came nearest to, by its share. Whole watts, as they are shown. -1 when nothing is behind its best.</summary>
+    public static int Easiest(float[] ever, float[] late)
+    {
+        int best = -1; float least = float.MaxValue; for (int i = 0; i < ever.Length; i++) { float gap = MathF.Round(ever[i]) - MathF.Round(late[i]); if (late[i] <= 0 || gap < 1 || gap / ever[i] >= least) continue; (best, least) = (i, gap / ever[i]); } return best;
+    }
 }
 /// <summary>Something that was better than ever before. <paramref name="Span"/> is one of <see cref="Records.Spans"/>, -1 the farthest, -2 a route's best time, -3 a race won; <paramref name="Stands"/>: nothing since was better.</summary>
 public readonly record struct Feat(int Span, float Much, string Route, bool Stands);

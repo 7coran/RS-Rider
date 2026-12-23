@@ -182,4 +182,10 @@ public static class StatisticsTests
         Check.That(Statistics.Common([]) == 0 && Statistics.Common([5, 0]) == 0, "one is no habit"); Check.That(Statistics.Common([3, 0, 9, 4]) == 4, "the middle one, without gaps"); Check.That(Statistics.Common([99, 99, 99, 99, 99, 1, 1, 1, 1, 1, 1, 1, 1]) == 1, "the last eight");
         Check.That(Statistics.Tick(10, 5) == 2 && Statistics.Tick(11, 5) == 2 && Statistics.Tick(12, 5) == 5 && Statistics.Tick(23, 4) == 5 && Statistics.Tick(25, 4) == 10 && Statistics.Tick(0, 4) == 1, "steps"); Check.Near(Statistics.Tick(0.5, 5), 0.1, 1e-9, "small steps");
     }
+
+    public static void EasiestIsTheNearest()
+    {
+        Check.That(Statistics.Easiest([500, 300, 200], [480, 295, 0]) == 1, "5 of 300 is less than 20 of 500, and what wasn't ridden lately isn't near"); Check.That(Statistics.Easiest([300, 200], [296, 197]) == 0, "by share, not by watts");
+        Check.That(Statistics.Easiest([300.4f, 200], [300, 200]) == -1 && Statistics.Easiest([300], [0]) == -1 && Statistics.Easiest([], []) == -1, "nothing behind its best");
+    }
 }
