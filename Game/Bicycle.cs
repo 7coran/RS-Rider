@@ -101,7 +101,7 @@ sealed class Bicycle
         {
             float a = turn + (s == 0 ? 0 : MathF.PI); var pedal = Pedal(s, turn);
             // the heel comes up on the way back and drops as it pushes
-            float toe = 0.08f - 0.24f * MathF.Sin(a); var ankle = pedal + new Vector3(-(s == 0 ? 1 : -1) * 0.012f, 0.018f + who.Sole * 0.92f + 0.035f * toe, -0.075f);
+            float toe = 0.08f - 0.24f * MathF.Sin(a); var ankle = pedal + new Vector3(-(s == 0 ? 1 : -1) * 0.012f, 0.018f + who.Sole * 0.92f + 0.035f * toe, -who.Ball);
             var hand = s_bars + new Vector3((s == 0 ? 1 : -1) * 0.19f, 0.026f, 0.055f);
             if (s == 0) (p.FootL, p.ToeL, p.HandL) = (ankle, toe, hand); else (p.FootR, p.ToeR, p.HandR) = (ankle, toe, hand);
         }

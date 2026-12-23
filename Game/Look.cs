@@ -36,7 +36,7 @@ static class Look
         if (Start.Option(args, "-size")?.Split('x').Select(uint.Parse).ToArray() is { } size) (Renderer.Width, Renderer.Height) = (size[0], size[1]); else (Renderer.Width, Renderer.Height) = (1280, 720);
         string packs = Path.Combine(Town.Find(Start.Option(args, "-level"), "gielinor") ?? throw new DirectoryNotFoundException("No finished level here: -level DIR"), "packs");
         using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0);
-        foreach (string who in (Start.Option(args, "-who") ?? "rs_man").Split(','))
+        foreach (string who in (Start.Option(args, "-who") ?? "rider_m").Split(','))
         {
             var scene = Scene.Empty(packs); scene.Close();
             uint floor = scene.Material(Scene.Plain, Scene.Srgb(0.55f, 0.53f, 0.50f), Scene.None, Scene.None, 0.1f, Scene.None);
@@ -74,6 +74,13 @@ static class Look
             Take("back", new(-1.2f, 1.9f, -2.9f), new(0, 0.85f, 0.05f), () => Ride(0.8f, 1));
             Take("run", new(2.6f, 1.2f, 1.6f), new(0, 0.85f, 0.05f), () => { bike.Hide(); folk.Rides(folk.Body.Walk(1.1f, 0.8f, time), default, 0, Quaternion.Identity); });
             Take("walk", new(2.6f, 1.2f, 1.6f), new(0, 0.85f, 0.05f), () => { bike.Hide(); folk.Rides(folk.Body.Walk(1.1f, 0.35f, time), default, 0, Quaternion.Identity); });
+            if (folk.Body.Named) { Take("bars", new(1.1f, 1.35f, 1.15f), new(0, 0.95f, 0.15f), () => Ride(1.57f, 0.3f)); Take("feet", new(1.25f, 0.45f, 0.5f), new(0, 0.40f, 0), () => Ride(1.57f, 0.3f)); Take("saddle", new(-0.9f, 1.25f, -1.3f), new(0, 0.95f, -0.1f), () => Ride(1.57f, 0.3f)); }
+            if (folk.Body.Named) for (int k = 0; k < 4; k++)
+            {
+                float a = 0.4f + k * MathF.PI / 2, t = 0.12f + k * 0.22f; void Show(string name, Func<Puppet.Pose> pose) => Take(name + k, new(2.2f, 1.2f, 2.2f), new(0, 0.8f, 0.05f), () => { bike.Hide(); folk.Rides(pose(), default, 0, Quaternion.Identity); });
+                Show("knees", () => folk.Body.Walk(a, 1, time)); Show("aside", () => folk.Body.Aside(a, 1, time)); Show("stumble", () => folk.Body.Stumble(folk.Body.Walk(a, 0.8f, time), t));
+            }
+            if (folk.Body.Named) foreach (float speed in new[] { 1.4f, 3.2f, 6f }) Take($"runs{speed:0}", new(2.6f, 1.2f, 1.6f), new(0, 0.85f, 0.05f), () => { bike.Hide(); folk.Runs(default, 0, speed); });
             Take("still", new(1.2f, 1.2f, 2.9f), new(0, 0.85f, 0.05f), () => { bike.Hide(); folk.Rides(folk.Body.Still(time), default, 0, Quaternion.Identity); });
         }
         return 0;

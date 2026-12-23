@@ -34,6 +34,9 @@ sealed class Things
     /// <summary>The metals of all tiers, from the lowest on.</summary>
     enum Tier { Bronze, Iron, Steel, Mithril, Adamant, Rune, Dragon, Hellforged }
 
+    /// <param name="trim">0 the metal itself, 1 what trims it.</param>
+    public uint Metal(int tier, int trim) => _metal[tier & 7, trim];
+
     /// <summary>A model by its name, read once. Has to be asked for before the first picture.</summary>
     public Made Get(string name)
     {

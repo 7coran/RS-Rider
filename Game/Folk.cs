@@ -44,8 +44,9 @@ sealed class Folk
     readonly Dictionary<string, PersonModel> _beasts = []; readonly Dictionary<string, Puppet> _puppets = []; readonly Act[] _slots = new Act[Moving]; float _dt;
     public readonly string Rider;
 
-    public Folk(Scene scene, string packs, JsonElement places, Ground ground, string rider = "rs_man")
+    public Folk(Scene scene, string packs, JsonElement places, Ground ground, string rider = "rider_m")
     {
+        if (!Dresser.Has(rider) && rider.StartsWith("rider_")) rider = "rs_man";
         (_packs, _ground, Rider) = (packs, ground, rider);
         var there = places.EnumerateArray().Where(p => p.GetProperty("kind").GetString() == "person").ToArray();
         _people = new(scene, new(Clips.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "people.clips")))), Moving + there.Length, Moving, 40);
@@ -57,9 +58,11 @@ sealed class Folk
             Vector3 v = new(at[0].GetSingle(), at[1].GetSingle(), at[2].GetSingle());
             _all[i] = new() { Who = d.GetProperty("who").GetString()!, Model = model, At = v, Home = v, Yaw = p.GetProperty("yaw").GetSingle(), Faces = p.GetProperty("yaw").GetSingle(), Size = size, Tall = _models[i].Beast!.Middle * 2 * size, Number = Moving + i };
         }
-        foreach (string model in s_foes.Values.Select(f => f.Model).Append(rider).Distinct())
+        _dresser = new(_people, scene); bool own = Dresser.Has(rider);
+        if (own) foreach (string body in s_bodies.Where(Dresser.Has)) _puppets[body] = new(_dresser.Wearing(body, s_plain));
+        foreach (string model in s_foes.Values.Select(f => f.Model).Append(own ? "rs_man" : rider).Distinct())
             if ((_beasts[model] = _people.Animal(packs, "creatures/" + model)).Beast!.Find("walk") < 0) Puppet(model);
-        Puppet(rider);
+        if (!own) Puppet(rider); else _dresser.Room(80);
         foreach (string m in Racer.All.Select(r => r.Model).Distinct()) if (!_puppets.ContainsKey(m)) { if (File.Exists(Path.Combine(packs, "creatures", m + ".pack"))) Puppet(m); else _puppets[m] = Puppet(rider); }
         _people.Ready(scene.Material(Scene.Plain, Scene.Srgb(0.12f, 0.12f, 0.13f), Scene.None, Scene.None, 0.3f, Scene.None));
         for (int i = 0; i < _all.Length; i++) { var a = _all[i]; _people.Dress(a.Number, _models[i], a.Size); a.At.Y = MathF.Abs(ground.Height(a.At.X, a.At.Z) - a.At.Y) < 0.6f ? ground.Height(a.At.X, a.At.Z) : a.At.Y; }
@@ -70,6 +73,10 @@ sealed class Folk
         _people.Settle();
     }
 
+    static readonly string[] s_bodies = ["rider_m", "rider_f"];
+    /// <summary>What a rider has on who owns nothing yet.</summary>
+    static readonly (string, int)[] s_plain = [("hair", 0), ("top", 0), ("legs", 0), ("hands", 0), ("shoes", 0)];
+    readonly Dresser _dresser;
     Puppet Puppet(string model) => _puppets.TryGetValue(model, out var p) ? p : _puppets[model] = new(_people, _packs, "creatures/" + model);
     public Puppet Body => _puppets[Rider];
 
@@ -140,6 +147,11 @@ sealed class Folk
     /// <summary>The rider on their own feet, at the pace of the ground under them.</summary>
     public bool Runs(Vector3 at, float yaw, float speed)
     {
+        if (Body.Named)
+        {
+            _people.Dress(0, Body.Model); _people.Show(0, new State { At = at, Yaw = yaw * 180 / MathF.PI, Velocity = new Vector3(MathF.Sin(yaw), 0, MathF.Cos(yaw)) * speed, Is = Is.Grounded, Health = 1, RunSpeed = 3.6f, SprintSpeed = 6f });
+            return true;
+        }
         if (_beasts[Rider].Beast!.Find("run") < 0) return false;
         _people.Dress(0, _beasts[Rider], 1); _people.ShowAnimal(0, new() { At = at, Yaw = yaw * 180 / MathF.PI, Speed = speed, Doing = -1 });
         return true;
