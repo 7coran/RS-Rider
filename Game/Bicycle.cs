@@ -78,6 +78,8 @@ sealed class Bicycle
         if (seats == 1 && things.Has("bike/bag2")) { _bags = [.. ((string[])["bag0", "bag1", "bag2", "roll"]).Select(b => things.Get("bike/" + b))]; _bag = things.Place(_bags[..3]); _roll = things.Place(_bags[3]); }
         // all of them are read here, before the first picture; there is one place for a bell and one for a flag, whichever it is
         if (seats == 1) for (int i = 0; i < 2; i++) if (Trophies.Where(t => t.StartsWith(i == 0 ? "bell_" : "flag_")).ToArray() is { Length: > 0 } kind) { foreach (string t in kind) _shows[t] = things.Get("bike/" + t); _shown[i] = things.Place([.. kind.Select(t => _shows[t])]); }
+        // the flag flies right where the view is kept clear of leaves
+        foreach (var own in (Things.Thing?[])[_bag, _roll, .. _shown]) if (own != null) own.Stays = true;
         if (seats > 1) { _frame = things.Get("bike/triple"); _long = things.Place(_frame); _more = [.. Enumerable.Range(0, (seats - 1) * 4).Select(i => things.Place(_made[(int)Part.Ring + i % 4]))]; }
     }
 
