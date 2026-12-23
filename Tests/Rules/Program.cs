@@ -31,7 +31,7 @@ if (args.Contains("pace"))
         // "pace spread 8": the four usual riders with eight kinds of luck each, a line for every one, without the long way to all skills at 70
         Parallel.ForEach(from s in Enumerable.Range(1, seed) from r in riders where r.Item1.Usual == 0.72f select (s, r), x =>
         {
-            var ((w, style), luck) = (x.r, x.s);
+            var ((like, style), luck) = (x.r, x.s); var w = new Person(like.Name, like.Usual, 0.9f, 2, like.Name.Contains("foot"));      // each run its own: a person holds how tired they are
             var p = new Pace(w, quests, clues, diaries, 45, luck, style); p.Play(400);
             Console.WriteLine($"{w.Name,-22} seed {luck}: {p.Hours,5:0.0} h, gaps {string.Join(" ", Enumerable.Range(1, 8).Select(s => $"{p.Gap(s),4:0.0}"))}, {p.Tried} tries at bosses, lost {string.Join(" ", p.LostTo.Where(l => l.Key.StartsWith("gate")).Select(l => $"{l.Key} {l.Value}"))}");
         });
@@ -48,7 +48,7 @@ if (args.Contains("pace"))
             + $"\n  sold for {p.Earned:N0}, bought {p.Bought} things for {p.Paid:N0}, {p.Hero.Has("coins"):N0} coins left, {p.Hero.Counts.GetValueOrDefault("caskets")} caskets, {p.Hero.Owned.Count(g => g.Prize)} cursed pieces, combat {p.Hero.Combat}"
             + "\n  " + string.Join(", ", p.Spent.OrderByDescending(s => s.Value).Select(s => $"{s.Key} {s.Value:0.0} h"));
         bool good = p.Hero.Seals == 8 && hours >= 90 && p.Hard / p.All < 0.25 && (w.Usual != 0.72f || hours is >= 97 and <= 125 && p.Gap(7) <= 25);
-        string told = p.Moments(); p.Spent.Clear(); double more = p.Everything(70, 700);
+        string told = p.Moments(); p.Spent.Clear(); double more = p.Everything(args.Contains("full") ? 99 : 70, args.Contains("full") ? 6000 : 700);
         lock (riders)
         {
             if (!good) bad++;
