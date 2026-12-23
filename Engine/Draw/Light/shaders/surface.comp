@@ -66,7 +66,7 @@ void GrassSurface(ivec2 p, vec2 uvp, vec3 ray, uint piece, uint t)
         Pebble s = PebbleOf(patch_, first * GRASS_STONES + t / 10); uvec3 k = PebbleTriangle(t % 10); spot = s.spot;
         for (int i = 0; i < 3; i++) { old[i] = PebbleCorner(s, k[i]); at[i] = old[i] - g.now.eye; up[i] = float(k[i] > 3); }
         // light stone, a little of the ground's colour; no two alike
-        float tone = GrassUnit(s.hash, 1); albedo = mix(vec3(0.085, 0.075, 0.07), vec3(0.20, 0.185, 0.175), tone * tone) * mix(vec3(1), spot.tint / max(Lum(spot.tint), 1e-3), 0.18) * (Barren(spot) ? 0.5 : 1);
+        float tone = GrassUnit(s.hash, 1); albedo = mix(vec3(0.085, 0.075, 0.07), vec3(0.20, 0.185, 0.175), tone * tone) * mix(vec3(1), spot.tint / max(Lum(spot.tint), 1e-3), 0.18) * (Barren(spot) ? 0.75 : 1);
     }
     else
     {
