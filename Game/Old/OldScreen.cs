@@ -42,7 +42,7 @@ public sealed partial class Wants
 
 /// <summary>The tabs of the side panel, fourteen in a row; Logout hides behind the cross beside the minimap.</summary>
 public enum Tab { Combat, Skills, Quests, Inventory, Worn, Prayer, Magic, Company, People, Rider, Logout, Settings, Emotes, Workouts, Music }
-public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, Prices, Routes, Bounties, Map, Workout, Times, Trip, Lamp, Trainer, Loot, Options, Next, Statistics, Summary, Try, Own }
+public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, Prices, Routes, Bounties, Map, Workout, Times, Trip, Lamp, Trainer, Loot, Options, Next, Statistics, Summary, Try, Own, Test }
 
 /// <summary>
 /// The whole interface over the ride, built and working as Old School RuneScape's today, in its "Resizable, modern" shape: one row of tabs at the bottom right with
@@ -94,7 +94,7 @@ sealed partial class OldScreen
     /// <summary>What the bars and the buttons of the bike do while they are in the panel instead of on the road.</summary>
     bool Press(Bike.Press press)
     {
-        _walksFirst = true;
+        _walksFirst = true; if (Pane == Pane.Test && TestTakes(ref press)) { _painted = -1; return true; }
         switch (press)
         {
             case Bike.Press.Left: D.Step(-1, 0); break;
@@ -129,13 +129,13 @@ sealed partial class OldScreen
     /// <returns>False when there was nothing left to shut.</returns>
     public bool Escape()
     {
-        if (D.MenuOpen) D.Dismiss(); else if (_spell != null) _spell = null; else if (P.Menu.Shown) P.Menu.Close(); else if (Pane != Pane.None) Shut(); else if (P.Sheet) P.Sheet = false; else if (P.JustRiding && !_away) _away = true; else if (Tab != Tab.Inventory && !_away) Open(Tab.Inventory); else return P.JustRiding && AsksRide();
+        if (P.Testing) Shut(); else if (D.MenuOpen) D.Dismiss(); else if (_spell != null) _spell = null; else if (P.Menu.Shown) P.Menu.Close(); else if (Pane != Pane.None) Shut(); else if (P.Sheet) P.Sheet = false; else if (P.JustRiding && !_away) _away = true; else if (Tab != Tab.Inventory && !_away) Open(Tab.Inventory); else return P.JustRiding && AsksRide();
         return true;
     }
 
     public void Frame(in Eye eye, float dt, in Hand hand)
     {
-        Resize(); if (hand.At != _hand.At) _walksFirst = false; _eye = eye; _clock += dt; _hand = _hand.With(hand); bool first = First is { Open: true }; if (!first) { Learn(dt); Meet(dt); }
+        Resize(); if (hand.At != _hand.At) _walksFirst = false; _eye = eye; _clock += dt; _hand = _hand.With(hand); bool first = First is { Open: true }; if (first) First!.Covered = OverFirst; else { Learn(dt); Meet(dt); } StepTest(dt);
         bool now = _hand.Pressed || _hand.Released || _hand.Right || _hand.Wheel != 0 || _hand.Down;
         if (_glass.Busy || _painted >= 0 && _clock - _painted < 1 / 50.0 && !now) return;
         _painted = _clock; if (OverFirst) PaintOverFirst(); else if (first) FirstPage(First!); else Paint(); _hand = new() { At = _hand.At, Down = _hand.Down }; _glass.Changed();
@@ -143,6 +143,7 @@ sealed partial class OldScreen
 
     void Paint()
     {
+        if (Pane == Pane.Test) { PaintTest(); return; }
         if (P.Menu.Shown) Pane = Pane.Routes; else if (Pane == Pane.Routes) Pane = Pane.None;
         if (Pane is Pane.Bank or Pane.Shop && P.Here?.Kind is not ("bank" or "exchange") && P.Speed > 1 && !_posed) Pane = Pane.None;
         P.Reading = Pane is Pane.Statistics or Pane.Summary;
