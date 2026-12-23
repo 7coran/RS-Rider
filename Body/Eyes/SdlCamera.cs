@@ -8,6 +8,9 @@ namespace Rider.Body.Eyes;
 public sealed unsafe class SdlCamera : ICamera
 {
     SDL_Camera* camera; readonly double opened; double lastPicture; int state;
+    /// <summary>Somebody still has to say that the camera may be used.</summary>
+    public bool Waits => camera != null && state == 0;
+    string Taken => $"{Name} gives no picture. If a stream or a call has it: in OBS, press Start Virtual Camera and I'll use that. If not, is its cover open?";
     public string Name { get; private set; } = "";
     public string? Trouble { get; private set; }
     public double Now => SDL_GetTicksNS() * 1e-9;
@@ -25,7 +28,7 @@ public sealed unsafe class SdlCamera : ICamera
         var pick = ids[0]; for (var i = 0; i < ids.Count; i++) if (wanted != "" && SDL_GetCameraName(ids[i]) == wanted) pick = ids[i];
         Name = SDL_GetCameraName(pick) ?? "Camera";
         var want = Best(pick); camera = SDL_OpenCamera(pick, &want);
-        if (camera == null) Trouble = $"{Name} can't be opened. Another program may be using it: close video calls and try again.";
+        if (camera == null) Trouble = Taken;
     }
 
     /// <summary>The smallest picture that is large enough, at thirty a second or more: the nets look at 256 rows, and small pictures come over the cable faster.</summary>
@@ -56,7 +59,7 @@ public sealed unsafe class SdlCamera : ICamera
         ulong stamp; SDL_Surface* got = null;
         // only the newest one matters: older ones that have piled up are given back unread
         while (true) { ulong t; var next = SDL_AcquireCameraFrame(camera, &t); if (next == null) break; if (got != null) SDL_ReleaseCameraFrame(camera, got); got = next; stamp = t; into.Time = stamp * 1e-9; }
-        if (got == null) { if (Now - lastPicture > 3) Trouble = $"{Name} sends no picture. Is its cover closed, or another program using it?"; return false; }
+        if (got == null) { if (Now - lastPicture > 3) Trouble = Taken; return false; }
         into.Size(got->w, got->h); bool ok;
         fixed (byte* to = into.Rgb) ok = SDL_ConvertPixels(got->w, got->h, got->format, got->pixels, got->pitch, SDL_PixelFormat.SDL_PIXELFORMAT_RGB24, (nint)to, got->w * 3);
         SDL_ReleaseCameraFrame(camera, got);
