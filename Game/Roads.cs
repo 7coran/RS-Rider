@@ -41,9 +41,12 @@ public sealed class Road(int from, int to, float wide, Vector3[] points, float[]
     public float Slope(float along)
     {
         float from = MathF.Max(0, along - Even), to = MathF.Min(Length, along + Even), up = Where(to).At.Y - Where(from).At.Y, far = to - from;
-        return up / MathF.Sqrt(MathF.Max(far * far - up * up, 0.04f));
+        return Rise(up, far);
     }
-    const float Even = 6;
+    const float Even = 6; /// <summary>Metres to both sides over which legs feel a hill: every hump of a rough road would shake a trainer.</summary>
+    public const float Few = 12;
+    /// <summary>Rise over run, from metres up and metres of way.</summary>
+    public static float Rise(float up, float far) => up / MathF.Sqrt(MathF.Max(far * far - up * up, 0.04f));
 }
 
 /// <summary>
@@ -310,12 +313,12 @@ public sealed class Riding
     static float Angle(Vector3 a, Vector3 b) => MathF.Atan2(a.Z * b.X - a.X * b.Z, a.X * b.X + a.Z * b.Z) * 180 / MathF.PI;
 
     /// <summary>Somewhere else at once, at a junction.</summary>
-    public void Put(int node) { Road = Array.FindIndex(_roads.All, r => r.From == node || r.To == node); Forward = _roads.All[Road].From == node; Along = Forward ? 0 : _roads.All[Road].Length; (Across, _picked, _held, _spent, _first) = (0, null, 0, _side, true); Move(0, 0, 0.05f); }
+    public void Put(int node) { Road = Array.FindIndex(_roads.All, r => r.From == node || r.To == node); Forward = _roads.All[Road].From == node; Along = Forward ? 0 : _roads.All[Road].Length; (Across, _picked, _held, _spent, _first, _came) = (0, null, 0, _side, true, null); Move(0, 0, 0.05f); }
     /// <summary>On a road, some metres from where one enters it.</summary>
-    public void Put(int road, bool forward, float along) { (Road, Forward) = (road, forward); Along = forward ? along : _roads.All[road].Length - along; (Across, _picked, _held, _spent, _first) = (0, null, 0, _side, true); Move(0, 0, 0.05f); }
+    public void Put(int road, bool forward, float along) { (Road, Forward) = (road, forward); Along = forward ? along : _roads.All[road].Length - along; (Across, _picked, _held, _spent, _first, _came) = (0, null, 0, _side, true, null); Move(0, 0, 0.05f); }
     /// <summary>Turned round just behind a corner that was missed: there is no time to choose at it once more, so it is taken towards the goal.</summary>
     bool _back;
-    public void Around() { Forward = !Forward; _back = (Forward ? _roads.All[Road].Length - Along : Along) < 20; Across = -Across; _sway = -_sway; (_picked, _held, _spent) = (null, 0, _side); }
+    public void Around() { _came = null; Forward = !Forward; _back = (Forward ? _roads.All[Road].Length - Along : Along) < 20; Across = -Across; _sway = -_sway; (_picked, _held, _spent) = (null, 0, _side); }
 
     /// <param name="steer">-1 to 1.</param><param name="busy">What the hand does while it answers a question, goes through a window or gets out of the way of a blow: it chooses no road then.</param>
     public void Move(float metres, float steer, float dt, float? busy = null)
@@ -323,7 +326,7 @@ public sealed class Riding
         var ways = Ways();
         var road = _roads.All[Road];
         ToNext = Forward ? road.Length - Along : Along;
-        _pace += (metres / MathF.Max(dt, 1e-3f) - _pace) * MathF.Min(1, dt * 3); Within = Planned == null ? Math.Clamp(_pace * Ahead1, 45, 85) : Math.Clamp(_pace * 3.2f, Choosing, Choosing1);
+        _pace += (metres / MathF.Max(dt, 1e-3f) - _pace) * (1 - MathF.Exp(-dt * 3)); Within = Planned == null ? Math.Clamp(_pace * Ahead1, 45, 85) : Math.Clamp(_pace * 3.2f, Choosing, Choosing1);
         Best = Goal == null || Planned != null ? null : ways.MinBy(Left);
         // straight on or towards the goal, unless a hand says otherwise
         var led = Planned is { } plan && Array.FindIndex(ways, w => Same(w, plan)) is >= 0 and var there ? ways[there] : Best is { } best && (!Own || _back) ? best : Drift is { } free && Array.FindIndex(ways, w => Same(w, free)) is >= 0 and var on ? ways[on] : ways.MinBy(w => MathF.Abs(w.Angle));
@@ -335,7 +338,7 @@ public sealed class Riding
         {
             if (!Own && _picked != null && Goal != null && Planned == null && !Same(Next, ways.MinBy(Left))) Strayed = true;
             Missed = !Own || Best is not { } shown || _picked != null || Same(Next, shown) ? 0 : Missed + 1;
-            (Road, Forward) = (Next.Road, Next.Forward);
+            _came = new(Road, Forward, 0); (Road, Forward) = (Next.Road, Next.Forward);
             road = _roads.All[Road];
             Along = Forward ? over : road.Length - over;
             // a hand still held over from this corner doesn't mean the next one too
@@ -343,13 +346,26 @@ public sealed class Riding
         }
         var (left, right) = road.Room(Along); if (!Forward) (left, right) = (right, left);
         // a key is all or nothing, a bike isn't: it comes over softly and stops softly
-        _sway += (steer * 3.4f * Swing * MathF.Min(1, metres / MathF.Max(dt, 1e-3f) / 2) - _sway) * MathF.Min(1, dt * 8);
+        _sway += (steer * 3.4f * Swing * MathF.Min(1, metres / MathF.Max(dt, 1e-3f) / 2) - _sway) * (1 - MathF.Exp(-dt * 8));
         Across = Math.Clamp(Across + _sway * dt, -left, right);
         if (MathF.Abs(steer) < 0.1f) Across += (MathF.Min(Mine, right) - Across) * dt * 0.25f;
         if (_first || metres == 0 && dt > 0.04f) _line.Forget();
         _line.Step(new(Road, Forward), new(Next.Road, Next.Forward), Forward ? Along : road.Length - Along, Across, metres, dt);
-        Slope += (road.Slope(Along) * (Forward ? 1 : -1) - Slope) * (_first ? 1 : 1 - MathF.Exp(-dt * 2)); _first = false;
+        // it follows a little late, so it looks as much ahead
+        if (_first) (Slope, _slopes) = (Rise(0), 0); else Course.Settle(ref Slope, ref _slopes, Rise(dt > 1e-5f ? metres / dt * 0.3f : 0), 0.3f, dt); _first = false;
         (At, _yaw, Lean) = (_line.At, _line.Yaw, _line.Lean); Ahead = new(MathF.Sin(_yaw), 0, MathF.Cos(_yaw));
+    }
+
+    float _slopes; Turn? _came;
+    /// <summary>How steep the way is so many metres on, over the length of a few bikes and from one road into the next.</summary>
+    public float Rise(float on, float few = 6) { var (low, from) = On(on - few); var (high, to) = On(on + few); return Rider.Game.Road.Rise(high - low, to - from); }
+    /// <summary>How high the way is there, and how far it could be looked along.</summary>
+    (float High, float Metres) On(float metres)
+    {
+        var road = _roads.All[Road]; float along = (Forward ? Along : road.Length - Along) + metres, over = 0; bool forward = Forward;
+        if (along > road.Length) { along -= road.Length; (road, forward) = (_roads.All[Next.Road], Next.Forward); over = MathF.Max(0, along - road.Length); }
+        else if (along < 0) { if (_came is { } back) { (road, forward) = (_roads.All[back.Road], back.Forward); along += road.Length; } over = MathF.Min(0, along); }
+        return (road.Where(forward ? along : road.Length - along).At.Y, metres - over);
     }
 
     public Spot? Near() { Spot? best = null; float near = float.MaxValue; foreach (var s in _roads.Spots) { float d = Vector3.Distance(s.At, At); if (d < s.Reach && d < near) (best, near) = (s, d); } return best; }

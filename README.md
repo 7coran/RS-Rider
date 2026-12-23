@@ -28,6 +28,7 @@ dotnet build -c Release -o /tmp/run/t
 /tmp/run/t/Rider try -world gielinor -minutes 40        a made-up rider plays; ends with checks. -foot jogs, -sound counts sounds
 /tmp/run/t/Rider swap [OUT -grey]                       bike and feet, and the keys beside them, changed in the middle of everything; with OUT, pictures at the three sizes
 /tmp/run/t/Rider listen OUT.wav -world gielinor -at square -seconds 30       what a player would hear, as a file (Game/Listen.cs has the rest)
+/tmp/run/t/Rider weight [DIR]                           how the bike answers legs, brakes, hills and keys, in numbers, and whether it does so at any number of frames; with DIR, every frame as a table
 /tmp/run/t/Rider train                                  a workout, its ride file and its records
 /tmp/run/t/Rider outing                                 bike, keyboard and feet in the statistics, each for itself, also after a crash
 /tmp/run/t/Rider routes                                 four made-up people ride every route

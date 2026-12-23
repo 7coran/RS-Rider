@@ -11,6 +11,7 @@ return args.FirstOrDefault() switch
     "keys" => Trial.Keys(args),
     "listen" => Listen.Run(args),
     "swap" => SwapTrial.Run(args),
+    "weight" => WeightTrial.Run(args),
     "train" => Trial.Train(args),
     "outing" => TrialOuting.Run(args),
     "feel" => Feel.Run(args),

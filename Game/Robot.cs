@@ -10,19 +10,22 @@ public sealed class KeyLegs : IPedals
     public bool More, Less, Sprint, Coast; public float Effort; public int From, To;
     /// <summary>What they do when no key is held (<see cref="Play.Unmoved"/>). A key takes over for a few seconds.</summary>
     public float Alone;
-    float _now, _turn, _held;
+    float _now, _pace, _turn, _held, _spent;
+    /// <summary>Slower still, once there is no effort left to take away: then the hands help.</summary>
+    public float Brake => Less && Effort <= 0 ? 0.5f : 0;
     /// <summary>Takes over from real legs in the middle of a ride, at the pace they had.</summary>
-    public void Take(float effort, float cadence) { Effort = _now = effort < 0.1f ? 0 : MathF.Min(effort, 1); (_turn, _held) = (cadence, 0); }
+    public void Take(float effort, float cadence) { Effort = _now = effort < 0.1f ? 0 : MathF.Min(effort, 1); (_turn, _held, _pace) = (cadence, 0, 0); }
     public void Step(float dt, float ftp, out float watts, out float cadence, out float heart)
     {
         if (More) Effort = MathF.Min(1.3f, MathF.Max(Effort, 0.4f) + 0.35f * dt);
         if (Less) Effort = MathF.Max(0, Effort - 0.5f * dt);
         _held = More || Less ? 4 : _held - dt; if (Alone > 0 && _held <= 0) Effort = 0;
-        float want = Coast ? 0 : Sprint ? 1.9f : Effort > 0 || _held > 0 ? Effort : Alone;
-        _now += (want - _now) * MathF.Min(1, dt * (want < _now ? 6 : 4));
-        if (_now < 0.02f) _now = 0;
+        // a kick is there after four tenths of a second, and legs hold the whole of it for five
+        _spent = Sprint && !Coast ? _spent + dt : MathF.Max(0, MathF.Min(_spent, 20) - dt);
+        float want = Coast ? 0 : Sprint ? 1.9f - 0.5f * (1 - MathF.Exp(-MathF.Max(0, _spent - 5) / 5)) : Effort > 0 || _held > 0 ? Effort : Alone;
+        Course.Settle(ref _now, ref _pace, want, want < _now ? 0.35f : Sprint ? 0.2f : 0.25f, dt); if (want < 0.02f && _now < 0.02f) _now = _pace = 0;
         float spin = To > 0 ? (From + To) / 2f : 70 + 22 * MathF.Min(_now, 1.5f);
-        _turn += ((_now == 0 ? 0 : spin) - _turn) * MathF.Min(1, dt * 3);
+        _turn += ((_now == 0 ? 0 : spin) - _turn) * (1 - MathF.Exp(-dt / 0.06f));
         (watts, cadence, heart) = (_now * ftp, _turn, 0);
     }
 }
