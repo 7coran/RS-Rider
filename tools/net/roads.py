@@ -1,6 +1,6 @@
 """The roads of the real map, found from the ground itself: python3 roads.py GRID.npz [PICTURE.png]
 
-gielinor.net.json names the places and which of them belong together; grid.py makes the grid out of the private level (heights, walls, water, plants).
+gielinor.net.json names the places and which of them belong together; grid.py makes the grid out of the level (heights, walls, water, plants).
 Writes ../../Content/world/gielinor.world.json: only nodes and roads change, spots and signs of old places stay.
 """
 import heapq, json, sys

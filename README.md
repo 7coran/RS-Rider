@@ -1,6 +1,6 @@
 # RS Rider
 
-A cycling role-playing game on our own engine: ride a smart trainer, jog in front of a camera or use the keyboard, and do everything a RuneScape fan would want to do with your legs. Private: a fan game for its owner's own use.
+A cycling role-playing game on our own engine: ride a smart trainer, jog in front of a camera or use the keyboard, and do everything a RuneScape fan would want to do with your legs.
 
 **Not yet ridden on a real trainer or in front of a real camera.** Everything so far was tried with made-up riders.
 
@@ -17,7 +17,7 @@ A cycling role-playing game on our own engine: ride a smart trainer, jog in fron
 | `tools` | Packing for Windows, making the sounds |
 | `Tests` | `dotnet run -c Release` in `Rules`, `Bike` and `Body` |
 
-The models of Varrock are bought and private. They are on the branch `level` of this private repository and nowhere public, never in a release or on a rented machine; no other branch holds them. Without them the game runs on plain shapes, so everything but the look can be worked on.
+The models of Varrock are on the branch `level` of this repository. Without them the game runs on plain shapes, so everything but the look can be worked on.
 
 ## Build and look
 
@@ -68,8 +68,8 @@ The level is small, so its bounced light is worked out ahead instead of being tr
 - Long routes change from lap to lap: the laps go other ways (`loop NAME places`, used as `@NAME`), the hours pass (`hours dawn day dusk`), and from 6 km on every lap may have a wind of its own, rain or a market day, always the same for the same route and lap, so that times stay comparable. `-table` complains when a lap repeats more than 70% of the one before.
 - Races are routes with a line `race N`: N others out of `Content/world/racers.txt`, each with a strength and a temper (`Game/Race.cs`). The field is set by the effort that gold asks for, so somebody who rides for gold wins about half of the time; winning makes the next field a little stronger, coming in late a little weaker. `Rider routes race_ -field` rides them on paper and says who wins how often.
 - Trips (`Game/Trip.cs`): several stops in a row (`Stop`: a spot, a place, a route, a quest, or whatever the goal says) with how long each lasts. The trip rides there, works, banks full bags, and goes on without a hand; whoever takes another way or does something else finds it waiting, and after 45 quiet seconds it goes on. It lies beside the save as `SAVE.trip`. `Rider trips [-foot] [-tell]` plays them and everything that may come between. The window: `Plan1` in `Game/Old/OldScreen.Trips.cs`, two presses of the routes button on the bars.
-- The roads of Varrock come from `tools/net`: `grid.py` reads out of the private level what stands where, `roads.py GRID.npz [PICTURE.png]` finds the ways between the places of `gielinor.net.json` and writes them into the world file. It says which wishes are walled off. Places a route or a spot names are `pinned`.
-- `Rider heads -level DIR` and `Rider chart -level DIR`: the talking heads and the picture of the land for the maps, photographed in the level itself into `DIR/heads` and `DIR/map.png`. Like the level they never go into git; without them the chatbox shows words alone and the maps are drawn. `Content/world/heads.txt` says where each head lies in its picture.
+- The roads of Varrock come from `tools/net`: `grid.py` reads out of the level what stands where, `roads.py GRID.npz [PICTURE.png]` finds the ways between the places of `gielinor.net.json` and writes them into the world file. It says which wishes are walled off. Places a route or a spot names are `pinned`.
+- `Rider heads -level DIR` and `Rider chart -level DIR`: the talking heads and the picture of the land for the maps, photographed in the level itself into `DIR/heads` and `DIR/map.png`. Without them the chatbox shows words alone and the maps are drawn. `Content/world/heads.txt` says where each head lies in its picture.
 - The game fills the screen; `-window` or the settings keep it in a window. The interface is painted on 540 lines or a few more, so that each of its pixels is a whole number of the screen's.
 - `Rider film-route OUT ID -at list,5,40,end [-foot] [-twice]`: pictures of one route; `-twice` rides against a ghost; `bag`, `coins` and `mud` in the list are the first of them on the way, `times` and `trip` the windows.
 
