@@ -12,6 +12,9 @@ const float REACH = 1.2, FURTHEST = 40;
 // most of the picture lies near nobody: eight by eight places ask together who is close at all
 shared vec4 places[64]; shared vec4 ball; shared uint close[2];
 
+// the software card of the cloud also reads for places it then leaves out, and with nobody near b is 0: whoever is asked for, the answer is somebody who exists
+uint Who(uint i) { uint who = People(g.bodies).v[min(i, max(b, 1) - 1)].who; return i < b ? who : 0; }
+
 void main()
 {
     ivec2 to = ivec2(gl_GlobalInvocationID.xy), p = to << 1;
@@ -33,7 +36,7 @@ void main()
         ball = hi.x < lo.x ? vec4(0, 0, 0, -1) : vec4((lo + hi) * 0.5, length(hi - lo) * 0.5 + 0.01);
     }
     barrier();
-    if (me < b && ball.w >= 0) { vec4 round = f.moving.v[People(g.bodies).v[me].who].sphere; if (distance(round.xyz, ball.xyz) < round.w + REACH + ball.w) atomicOr(close[me >> 5], 1u << (me & 31)); }
+    if (me < b && ball.w >= 0) { vec4 round = f.moving.v[Who(me)].sphere; if (distance(round.xyz, ball.xyz) < round.w + REACH + ball.w) atomicOr(close[me >> 5], 1u << (me & 31)); }
     barrier();
     if (!inside) return;
     if (asks && (close[0] | close[1]) != 0)
@@ -43,8 +46,8 @@ void main()
         for (uint half_ = 0; half_ < 2; half_++) for (uint left = close[half_]; left != 0; left &= left - 1)
         {
             uint i = half_ * 32 + findLSB(left);
-            Person one = people.v[min(i, b - 1)];      // the clamp is for the software card of the cloud, which reads once more as a loop ends
-            vec4 round = f.moving.v[one.who].sphere;
+            Person one = people.v[min(i, max(b, 1) - 1)];      // clamped for the software card too, which reads once more as a loop ends
+            vec4 round = f.moving.v[Who(i)].sphere;
             vec3 off = round.xyz - at; float far = length(off) - round.w;
             if (far > REACH || dot(off, n) < -round.w) continue;
             float kept = 1;
