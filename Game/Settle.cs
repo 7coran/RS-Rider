@@ -31,7 +31,8 @@ static class Settle
         var renderer = new Renderer(gpu, scene, 0); renderer.UseFine(); var fine = renderer.Fine!; var made = fine.Mood;
         return [.. hours.Select(hour =>
         {
-            fine.Mood = Hours.Fine(made, hour); renderer.Cut(); var way = new Way { Sun = true, Fine = true, Parts = Fine.Low };
+            // how warm the eye wants dawn and dusk is no light: only the sky's own tint of the day goes into the bake
+            fine.Mood = Hours.Fine(made, hour) with { SkyTint = hour == Hour.Night ? made.SkyTint : new(1.05f, 1.2f, 1.55f) }; renderer.Cut(); var way = new Way { Sun = true, Fine = true, Parts = Fine.Low };
             for (int i = 0; i < 2; i++) { renderer.Draw(Renderer.Camera(new(0, 2, -8), new(0, 0, 1), 60, 0.1f, 1), way); renderer.Finish(); }
             Half[] bare = fine.Sheet(40, out int w), clouds = fine.Sheet(41, out int dome), shade = fine.Sheet(42, out _); int h = bare.Length / 4 / w; var (sun, colour) = fine.Now.Shining();
             Vector3 Get(Half[] a, int i) => new((float)a[i * 4], (float)a[i * 4 + 1], (float)a[i * 4 + 2]);

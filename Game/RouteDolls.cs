@@ -154,15 +154,17 @@ sealed class Hours(Renderer renderer, Sapien.Engine.Way way, Roads roads)
     {
         // brighter, clearer and more colourful than our engine's own weather: RuneScape's days are blue and gold
         Hour.Day => Bright(made),
-        Hour.Dawn => Bright(made) with { SunWay = Towards(80, 13), Haze = 1.4f, FogThick = 0.003f, FogColour = new(1, 0.95f, 0.92f), Clouds = 0.35f },
-        Hour.Dusk => Bright(made) with { SunWay = Towards(-75, 11), Haze = 1.8f, FogThick = 0.002f, FogColour = new(1, 0.93f, 0.86f), Clouds = 0.35f },
+        Hour.Dawn => Bright(made) with { SunWay = Towards(80, 13), SkyTint = new(1.2f, 1.02f, 1.15f), Tint = new(1.05f, 0.99f, 0.91f), Haze = 1.4f, FogThick = 0.003f, FogColour = new(1, 0.95f, 0.92f), Clouds = 0.35f },
+        Hour.Dusk => Bright(made) with { SunWay = Towards(-75, 11), SkyTint = new(1.45f, 1.0f, 0.92f), Tint = new(1.09f, 0.985f, 0.84f), ShadowTint = new(1.0f, 0.97f, 1.05f), Haze = 1.8f, FogThick = 0.002f, FogColour = new(1, 0.93f, 0.86f), Clouds = 0.35f },
         // bright enough to see the road by the moon alone, dark enough that a lamp is worth riding to
         Hour.Night => made with { SunWay = Towards(150, -35), MoonWay = Towards(-30, 48), MoonPower = new(0.30f, 0.38f, 0.58f), Stars = 0.5f, NightGlow = new(0.010f, 0.014f, 0.028f), Clouds = 0.2f, ExposeHigh = 5 },
         _ => made,
     };
 
-    static Mood Bright(Mood m) => m with { SkyTint = new(1.05f, 1.2f, 1.55f), Exposure = 1.35f, Saturation = 1.22f, Contrast = 1.15f, Haze = 0.5f, FogThick = 0.0006f, Wind = new(4, 0, 2) };
+    static Mood Bright(Mood m) => m with { SkyTint = new(1.05f, 1.2f, 1.55f), Exposure = 1.2f, Saturation = 1.22f, Contrast = 1.15f, Haze = 0.5f, FogThick = 0.0006f, Wind = new(4, 0, 2) };
 
+    float _wild = -1; Mood? _wildOf, _seen;
+    static Mood Grim(Mood m) => m with { SkyTint = m.SkyTint * new Vector3(0.80f, 0.66f, 0.58f), SunPower = m.SunPower * 0.72f, Clouds = MathF.Max(m.Clouds, 0.72f), Saturation = m.Saturation * 0.92f, FogThick = m.FogThick + 0.0022f, FogColour = new(0.92f, 0.84f, 0.80f) };
     const float Wander = 8; Mood? _from, _to; float _since = Wander;
     static readonly System.Reflection.FieldInfo[] s_parts = typeof(Mood).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
     static Mood Between(Mood a, Mood b, float t)
@@ -188,12 +190,18 @@ sealed class Hours(Renderer renderer, Sapien.Engine.Way way, Roads roads)
             _since += dt; float t = Math.Clamp(_since / Wander, 0, 1); t = t * t * (3 - 2 * t); _mood = Between(_from, _to!, t); renderer.SunChanged(); renderer.Fine!.AheadPart = t;
         }
         else if (renderer.Fine != null) renderer.Fine.AheadPart = 1;
-        if (_mood != null) renderer.Fine!.Mood = _mood;
+        if (_mood != null)
+        {
+            // the Wilderness has a sky of its own: heavy and grey, from the ditch on within forty metres. In steps, for each new sky costs a little
+            float wild = MathF.Round(Math.Clamp((rider.Z - roads.WildFrom + 10) / 40, 0, 1) * 40) / 40;
+            if (_since < Wander || wild != _wild || !ReferenceEquals(_mood, _wildOf)) (_wild, _wildOf, _seen) = (wild, _mood, wild > 0 ? Between(_mood, Grim(_mood), wild) : _mood);
+            renderer.Fine!.Mood = _seen!;
+        }
         _set = true;
         _now = new(_now.Sun, Vector3.Lerp(_now.SunColour, want.SunColour, part), Vector3.Lerp(_now.Around, want.Around, part), Vector3.Lerp(_now.Sky, want.Sky, part), _now.Lamps + (want.Lamps - _now.Lamps) * part);
         renderer.PlainLight(_now.Sun, _now.SunColour, _now.Around, _now.Sky);
         renderer.Lamps.Clear(); way.Lamps = _now.Lamps > 0.02f; if (!way.Lamps) return;
-        renderer.Lamps.Add(new() { At = rider + ahead * 4.5f + Vector3.UnitY * 1.3f, Range = 13, Colour = new Vector3(1, 0.93f, 0.8f) * 5 * _now.Lamps, Closest = 0.6f });
+        renderer.Lamps.Add(new() { At = rider + ahead * 4.5f + Vector3.UnitY * 1.3f, Range = 13, Colour = new Vector3(1, 0.80f, 0.52f) * 3 * _now.Lamps, Closest = 0.6f });
         foreach (var p in _posts) if (Vector3.DistanceSquared(p, rider) < 90 * 90) renderer.Lamps.Add(new() { At = p + Vector3.UnitY * 2.8f, Range = 15, Colour = new Vector3(1, 0.62f, 0.28f) * 7 * _now.Lamps, Closest = 0.7f });
     }
 }

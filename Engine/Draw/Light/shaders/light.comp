@@ -122,7 +122,7 @@ void main()
             if (Styled() && !own) corner *= corner * corner;       // firmly, as painters do: sacks and wheels stand on the road
             open = min(open, corner);
             float under = (g.options & OPT_BODIES) != 0 && !own ? 1 - FromHalf(sheet[S_UNDER], p) : 1;      // what bodies keep off
-            if (Styled()) under *= under;       // painters plant things more firmly than the sun does
+            if (Styled() || AHEAD) under *= under;       // painters plant things more firmly than the sun does
             vec4 y = vec4(0); vec2 c = vec2(0); vec4 m = vec4(0); if (AHEAD) AheadAt(at, face); else Together(p, z, face, y, c, m);
             // the light on this facing, from the light on the flat triangle and the side it mostly comes from
             vec3 lean = y.xyz - face * dot(face, y.xyz);
@@ -167,14 +167,16 @@ void main()
                 if (wrap > 0) colour += f.sunColour * Between(at) * thin * wrap * SunLight(at + f.sun * (kind == K_FOLIAGE ? 0.05 : 0.02), f.sun, f.sun, p);
             }
             // one place asks the sun's map for all of them: written out for each, the program would be four times as long
-            bool faces = nl > 0 && dot(face, f.sun) > 0, leaf = (KINDS & 16) != 0 && kind == LEAVES && nl < 0;
+            // The land has large triangles: under a low sun each would go dark by itself, in its own shadow. So it throws none (Stream.cs) and is lit as the rounded hill it stands for.
+            bool land = (KINDS & 64) != 0 && kind == K_GROUND; float turned = land ? nl : dot(face, f.sun);
+            bool faces = nl > 0 && turned > 0, leaf = (KINDS & 16) != 0 && kind == LEAVES && nl < 0;
             float sun = 0;
             // whether the sun reaches the player is asked over their head
-            if (faces || leaf) sun = SunLight(own ? g.now.eye + vec3(0, 0.6, 0) : at, n, leaf && dot(face, f.sun) <= 0 ? -face : face, p);
+            if (faces || leaf) sun = SunLight(own ? g.now.eye + vec3(0, 0.6, 0) : at, n, leaf && dot(face, f.sun) <= 0 ? -face : land ? n : face, p);
             if (faces)
             {
                 float lit = own && sun > 0 ? sun * OwnSun(OwnTrue(f.now, ray * z), face, Even(p, g.frame)) : sun;
-                lit *= smoothstep(0, 0.1, dot(face, f.sun));
+                lit *= smoothstep(0, land ? 0.2 : 0.1, turned);
                 if ((KINDS & 1024) != 0 && lit > 0 && !own && g.sureSun != 0 && Blocked(at + face * (0.01 + 0.001 * z), f.sun, 200, SOLID)) lit = 0;
                 if (lit > 0)
                 {

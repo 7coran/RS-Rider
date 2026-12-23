@@ -131,7 +131,7 @@ sealed class View
         var camera = _eye = Renderer.Camera(_at, Vector3.Lerp(_look, r.At + Vector3.UnitY, MathF.Min(1, MathF.Abs(_round))) - _at, 58 + Math.Clamp(p.Speed - 6, 0, 8), 0.15f, (float)p.Time);
         _hours.Frame(At ?? (p.Routes.Now == RouteRide.Stage.None ? Hour.Day : p.Routes.Track!.Route.HourAt(p.Routes.Metres / p.Routes.Track.Length)), r.At, ahead, dt, _cut); _cut = false;
         if (Try is { } parts) { bool fine = parts > 0 && _renderer.Fine != null; (_way.Fine, _way.Interface) = (fine, !Bare); if (fine) { _way.Parts = parts; if (Mood != null) _renderer.Fine!.Mood = _renderer.Fine.Mood.With(Mood); } }
-        _renderer.MustSee = _town != null ? (r.At + Vector3.UnitY * 1.2f, 0.9f) : default;
+        _renderer.MustSee = _town != null ? (r.At + Vector3.UnitY * 1.2f, 1f) : default;
         _screen.Foe = g.Fight is { } now ? (_foeAt, Folk.Tall(now.Foe.Id)) : null; if (_moved != p.Moved) { _moved = p.Moved; Cut(); }
         _screen.Frame(camera, dt, Hand); Hand = new() { At = Hand.At, Down = Hand.Down }; _foot?.Frame();
         // the first page goes once everything near stands; a slow disk doesn't hold it for more than a minute

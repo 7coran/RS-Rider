@@ -863,7 +863,7 @@ sealed unsafe class Stream : IDisposable
                 var part = a.Parts[p];
                 int levels = part.Errors.Length, finest = Math.Max(levels - parts, 0);
                 Vector3 lo = new(part.Lo), hi = new(part.Hi);
-                uint flags = it.Flags | (a.Materials[part.Material].Kind == "glass" ? Scene.NoShadow : 0);
+                uint flags = it.Flags | (a.Materials[part.Material].Kind is "glass" or "ground" ? Scene.NoShadow : 0);        // the land: see light.comp
                 for (int i = 0; i < part.Places; i++)
                 {
                     var r = t.Places[place + i];

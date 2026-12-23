@@ -67,7 +67,7 @@ void main()
     {
         vec3 line = f.kept - f.now.eye; float t = clamp(dot(centre - f.now.eye, line) / dot(line, line), 0, 0.85);
         bool leaf = f.materials.v[o.material].kind == MADE_FOLIAGE; float room = leaf ? f.keep : f.keep * 0.5;
-        if ((leaf || radius < 1 && centre.y > f.kept.y) && distance(centre, f.now.eye + line * t) < room + min(radius, room)) return;
+        if ((leaf ? radius < 3 : radius < 1.2 && centre.y > f.kept.y - 0.2) && distance(centre, f.now.eye + line * t) < room + radius) return;
     }
     if (a >= 2 && f.shadeOn != 0 && !moves && (f.keepSun == 0 || a >= 2 + MAPS) && !ShadeSeen(MapOf(a), centre, radius)) return;
     if (a >= 2 && f.keepSun != 0)
