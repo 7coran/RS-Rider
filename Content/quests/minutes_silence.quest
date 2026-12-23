@@ -3,7 +3,7 @@ kind job
 giver Crier
 tier 7
 seals 7
-needs Defence 85
+total 1415
 after flowers
 teaches Prayer 26
 teaches Cooking 20

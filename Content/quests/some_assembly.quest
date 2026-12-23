@@ -3,7 +3,7 @@ kind job
 giver Gertrude
 tier 6
 seals 5
-needs Mining 63
+total 1105
 after locked_out
 teaches Prayer 18
 teaches Hitpoints 14

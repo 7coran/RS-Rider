@@ -16,7 +16,7 @@ public sealed record Number(Gift Gift, string Name, float From, float Each, floa
 /// <summary>What every level of every skill is good for.</summary>
 public static class Unlocks
 {
-    /// <summary>The levels with a named milestone: between the metals, and on them too for skills that no metal belongs to.</summary>
+    /// <summary>The levels with a named milestone: between the metals, and on them too for skills that no metal belongs to. The late ones have more, see <see cref="s_long"/>.</summary>
     static readonly int[] s_between = [5, 15, 25, 35, 46, 57, 69, 81, 90], s_all = [5, 10, 15, 20, 25, 30, 35, 41, 46, 52, 57, 63, 69, 72, 81, 90];
 
     static Number Speed(string verb) => new(Gift.Speed, "Quicker hands", 0, 0.005f, 0.01f, "0.0%", verb + " {0} faster");
@@ -44,7 +44,7 @@ public static class Unlocks
             ["Clean knees", "Indoor voice", "Candle budget", "Back row", "Front row", "On the list", "Knows a saint", "Owed a favour", "Good acoustics", "Halo, second-hand", "Direct line", "Hold music", "Small miracle", "Backstage pass", "Reserved pew", "First name terms"]),
         [Skill.Slayer] = ([new(Gift.Bounty, "Harder on contract foes", 0, 0.001f, 0.002f, "0.0%", "Contract foes hurt {0} more"), new(Gift.Coins, "Coins from contract foes", 0, 0.01f, 0.02f, "0%", "Contract foes carry {0} more"), new(Gift.Luck, "Rare things from contract foes", 0, 0.01f, 0.01f, "0%", "Contract rares {0} likelier")],
             ["Paperwork", "Business cards", "Rubber gloves", "Invoice pad", "Bigger bag", "Known to the clerk", "Quiet shoes", "No witnesses", "Repeat customer", "Cleaning deposit", "Own parking space", "Expense account", "Notorious", "Feared by geese", "Company horse", "Last thing they see"]),
-        [Skill.Agility] = ([new(Gift.Carry, "Packs better", 0, 0.05f, 0.1f, "0.00 kg", "Bags hold {0} more"), new(Gift.Roll, "Rolls faster", 0, 0.001f, 0.002f, "0.0%", "Rolls {0} faster"), new(Gift.Lead, "Head start (m)", 0, 0.2f, 0.4f, "0.0", "Chasers start {0} metres back"), Find("Lost pannier", 34, " kilometres")],
+        [Skill.Agility] = ([new(Gift.Carry, "Packs better", 0, 0.05f, 0.07f, "0.00 kg", "Bags hold {0} more"), new(Gift.Roll, "Rolls faster", 0, 0.001f, 0.002f, "0.0%", "Rolls {0} faster"), new(Gift.Lead, "Head start (m)", 0, 0.2f, 0.4f, "0.0", "Chasers start {0} metres back"), Find("Lost pannier", 34, " kilometres")],
             ["Tied laces", "Loose hips", "Short cut", "Good line", "Late brakes", "No brakes", "Cat landing", "Downhill lungs", "Wind's nephew"]),
         [Skill.Thieving] = ([new(Gift.Purse, "Fuller pockets", 0, 0.02f, 0.03f, "0%", "Pockets hold {0} more"), Speed("Steals"), Find("Purse", 44)],
             ["Soft shoes", "Innocent face", "Long sleeves", "Third hand", "Local accent", "Fake moustache", "Real moustache", "Inside man", "Plausible denial"]),
@@ -77,9 +77,38 @@ public static class Unlocks
     };
 
     public static IReadOnlyList<Number> Of(Skill s) => s_of[s].Numbers;
-    static int[] Named(Skill s) => s_of[s].Names.Length == s_all.Length ? s_all : s_between;
+    /// <summary>Where the late levels get a milestone of their own as well: they are long, and nobody should ride for evenings on end without one.</summary>
+    static readonly int[] s_long = [49, 60, 75, 78, 87, 93, 96];
+    static readonly Dictionary<Skill, string[]> s_late = new()
+    {
+        [Skill.Attack] = ["Reads shoulders", "Polite warning", "Wrong-footed them", "Bored of parrying", "Signature move", "Duel by appointment", "They bring chairs"],
+        [Skill.Strength] = ["Opens pickles", "Carries the bike", "Barn, relocated", "Shirts give up", "Hugs with care", "Tides notice", "Arm-wrestles cranes"],
+        [Skill.Ranged] = ["Leads the target", "One eye shut", "Both eyes shut", "Hits the echo", "Splits the last one", "Around corners, once", "Arrows say sorry"],
+        [Skill.Magic] = ["Fewer explosions", "Better explosions", "Own handwriting", "Corrects the book", "Weather, briefly", "Staff of staff", "Reality, on loan"],
+        [Skill.Defence] = ["Bruises politely", "Part of the wall", "Knocks bounce", "Shield has a dent", "Dent has a shield", "Listed building", "Weather-resistant"],
+        [Skill.Hitpoints] = ["Walks it off", "Spare rib", "Resting face", "Second wind, bottled", "Medical curiosity", "Declined to faint", "Outlives warranties"],
+        [Skill.Prayer] = ["Hums along", "Knows the verses", "Kneels in style", "Answered, eventually", "Choir of one", "Prayer answered twice", "They ask you"],
+        [Skill.Slayer] = ["Repeat business", "Standard rates apply", "Trophy budget", "Monsters move house", "Retainer paid", "Bedtime story villain", "Nothing left to file"],
+        [Skill.Agility] = ["Draughts itself", "What corner", "Bends the bend", "Apologises to wind", "Potholes swerve", "Leaves no shadow", "Arrives early"],
+        [Skill.Thieving] = ["Borrowed ladder", "Alibi, pressed", "Steals the scene", "Guards wave", "Steals time", "Took the door", "Returned it, for fun"],
+        [Skill.Mining] = ["Good dust", "Knows this wall", "Talks to seams", "Own lift", "Hill has concerns", "Finds the core", "Other side"],
+        [Skill.Smithing] = ["Singes evenly", "Hits it once", "Sparks form queue", "Anvil's favourite", "Metal apologises", "Bends light, a bit", "Hammer retires"],
+        [Skill.Woodcutting] = ["Good stump", "Counts the rings", "Whispers 'timber'", "Trees volunteer", "Splinters flee", "Forest takes minutes", "Axe is decorative"],
+        [Skill.Crafting] = ["Matching buttons", "Invisible mending", "Pattern of own", "Cows are flattered", "Fashion week", "Copied abroad", "Too good to wear"],
+        [Skill.Cooking] = ["No smoke today", "Garnish", "Sends it back", "Own tiny spoon", "Critics weep", "Smells next door", "Soup of legend"],
+        [Skill.Runecraft] = ["Chalk everywhere", "Glows on purpose", "Alphabet, extended", "Scenic rune", "Prints money, nearly", "Stones take notes", "Wrote the font"],
+        [Skill.Fishing] = ["Hums to worms", "Own bucket", "This big, honestly", "River knows you", "Fish write home", "Tide waits", "Sea returns calls"],
+        [Skill.Firemaking] = ["One match", "No matches", "Smoke signals, fluent", "Insurance declined", "Warm personality", "Candle of doom", "Sun takes notes"],
+        [Skill.Fletching] = ["Counts fingers: ten", "Curly shavings", "Whittles in sleep", "Feather accountant", "Arrow with opinions", "Perfectly pointless", "Straighter than rulers"],
+        [Skill.Herblore] = ["Labels things now", "Stopped tasting", "Started again", "Fizz under control", "Grandma's rival", "Sample B missing", "Banned in nine sports"],
+        [Skill.Farming] = ["Own wheelbarrow", "Names worms", "Marrow won't fit", "Rain asks first", "Soil sommelier", "Scarecrow salutes", "Outstanding"],
+        [Skill.Hunter] = ["Upwind, on purpose", "Bush with boots", "Borrowed antlers", "Reads tracks aloud", "Prey leaves notes", "Hides from self", "Part of nature"],
+        [Skill.Construction] = ["Left over: one screw", "Doors that shut", "Nearly square", "Fourth wall, sturdy", "Shelf holds books", "Listed, somehow", "Cathedral by Tuesday"],
+    };
+    static readonly Dictionary<Skill, (int Level, string Name)[]> s_named = s_of.ToDictionary(x => x.Key, x => (x.Value.Names.Length == s_all.Length ? s_all : s_between).Zip(x.Value.Names).Concat(s_long.Zip(s_late[x.Key])).OrderBy(n => n.First).ToArray());
+    static int Named(Skill s, int level) => Array.FindIndex(s_named[s], n => n.Level == level);
     /// <summary>The name of what comes with this level, or nothing.</summary>
-    public static string? Milestone(Skill s, int level) { int i = Array.IndexOf(Named(s), level); return i < 0 ? null : s_of[s].Names[i]; }
+    public static string? Milestone(Skill s, int level) { int i = Named(s, level); return i < 0 ? null : s_named[s][i].Name; }
 
     static readonly Dictionary<(Skill, Gift), float[]> s_at = Make();
     static Dictionary<(Skill, Gift), float[]> Make()
@@ -91,7 +120,7 @@ public static class Unlocks
             for (int l = 0; l <= Levels.Most; l++)
             {
                 if (l >= 2 && l % n == i) steps++;
-                if (Array.IndexOf(Named(s), l) is >= 0 and var m && m % n == i) bumps++;
+                if (Named(s, l) is >= 0 and var m && m % n == i) bumps++;
                 at[l] = numbers[i].From + numbers[i].Each * steps + numbers[i].Bump * bumps;
             }
             all[(s, numbers[i].Gift)] = at;
@@ -107,10 +136,10 @@ public static class Unlocks
         List<string> all = [];
         foreach (var j in Jobs.List) if (j.Skill == s && j.Level == level && !j.Id.StartsWith("reap") && !j.Id.StartsWith("build")) all.Add(s switch { Skill.Farming => "Grow " + j.Name.ToLowerInvariant(), Skill.Hunter => "Hunt: " + j.Name.ToLowerInvariant(), _ => j.Name });
         // some gear is made a little before it is worn
-        for (int k = 0; k < 8 && s is (Skill.Crafting or Skill.Fletching); k++)
+        for (int k = 0; k < 8 && s is (Skill.Crafting or Skill.Fletching or Skill.Runecraft); k++)
         {
-            var g = new Gear(s == Skill.Fletching ? Slot.Weapon : Slot.Body, k, Style.Ranged);
-            if (Jobs.Makes(g) == level) all.Add($"Make {Tiers.All[k].Hide.ToLowerInvariant()} {(s == Skill.Fletching ? "bow" : "armour")}{Behind(k)}");
+            var g = new Gear(s == Skill.Fletching ? Slot.Weapon : Slot.Body, k, s == Skill.Runecraft ? Style.Magic : Style.Ranged);
+            if (Jobs.Makes(g) == level) all.Add(s == Skill.Runecraft ? $"Make {Tiers.All[k].Cloth.ToLowerInvariant()} staff and robes{Behind(k)}" : $"Make {Tiers.All[k].Hide.ToLowerInvariant()} {(s == Skill.Fletching ? "bow" : "armour")}{Behind(k)}");
         }
         int t = Array.FindIndex(Tiers.All, x => x.Level == level); if (t < 0) return all;
         var m = Tiers.All[t]; void Wear(string what) => all.Add(what + Behind(t));
@@ -123,7 +152,6 @@ public static class Unlocks
             case Skill.Defence: Wear($"{m.Metal} armour, {m.Hide.ToLowerInvariant()}, {m.Cloth.ToLowerInvariant()} robes"); break;
             case Skill.Agility: Wear(m.Bike + " bike parts"); break;
             case Skill.Smithing: Wear($"Make {m.Metal.ToLowerInvariant()} gear"); break;
-            case Skill.Runecraft: Wear($"Make {m.Cloth.ToLowerInvariant()} staff and robes"); break;
             case Skill.Construction:
                 all.Add("Build with " + Items.Of("load" + t).Name.ToLowerInvariant());
                 int grades = Home.Rooms.Sum(r => Enumerable.Range(1, r.Grades).Count(g => Home.Cost(r.Id, g).Level == level)); if (grades > 0) all.Add($"Home: {grades} new thing{(grades > 1 ? "s" : "")} to build");
@@ -141,7 +169,7 @@ public static class Unlocks
         foreach (var n in s_of[s].Numbers)
         {
             float was = At(s, n.Gift, level - 1), now = At(s, n.Gift, level); if (was == now) continue;
-            bool named = name != null && Array.IndexOf(Named(s), level) % s_of[s].Numbers.Length == Array.IndexOf(s_of[s].Numbers, n);
+            bool named = name != null && Named(s, level) % s_of[s].Numbers.Length == Array.IndexOf(s_of[s].Numbers, n);
             if (named) all.Insert(0, $"{name}: {n.Line(now)}"); else all.Add(n.Line(now));
         }
         if (Perks.Of(s, level) is { } perk) all.Insert(0, $"{perk.Name}: {perk.Says}");

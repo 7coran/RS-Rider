@@ -3,6 +3,7 @@ kind job
 giver Sergeant
 tier 7
 seals 6
+total 1295
 after fun_guard
 teaches Slayer 20
 teaches Agility 16

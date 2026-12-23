@@ -3,7 +3,7 @@ kind job
 giver Zombie
 tier 7
 seals 6
-needs Smithing 66
+total 1245
 after locked_out
 teaches Prayer 20
 teaches Crafting 24

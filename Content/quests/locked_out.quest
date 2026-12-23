@@ -3,6 +3,7 @@ kind job
 giver Zombie
 tier 4
 seals 3
+total 740
 after other_bowls
 teaches Cooking 12
 teaches Prayer 8

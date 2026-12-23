@@ -2,7 +2,7 @@ using Rider.Rules;
 namespace Rider.Tests;
 
 /// <summary>Plays the whole game, ride by ride, by the real rules. What it says about hours is what the numbers really give, not what they were meant to.</summary>
-sealed class Pace(Person who, IReadOnlyDictionary<string, Quest> quests, Clues clues, Diaries diaries, float minutes, int seed, Style style = Style.Melee, Difficulty level = Difficulty.Elite)
+sealed class Pace(Person who, IReadOnlyDictionary<string, Quest> quests, Clues clues, Diaries diaries, float minutes, int seed, Style style = Style.Melee, Difficulty level = Difficulty.Elite, bool asked = true)
 {
     public readonly Hero Hero = new() { Style = style };
     public readonly List<(double Hours, string What)> Diary = [];
@@ -24,8 +24,8 @@ sealed class Pace(Person who, IReadOnlyDictionary<string, Quest> quests, Clues c
         _a.Step(p, speed * Ride.Dt, rides ? speed * 0.008f * Ride.Dt : 0);
         Spent[at] = Spent.GetValueOrDefault(at) + Ride.Dt / 3600.0;
         foreach (var e in _a.News) if (e.What == What.Lost) { Lost++; Fought++; LostTo[e.Who] = LostTo.GetValueOrDefault(e.Who) + 1; } else if (e.What == What.Won) Fought++;
-        Told();
-        if (Hero.Seals > _seal) { _seal = Hero.Seals; _sealed[_seal] = Hours; Diary.Add((Hours, $"seal {_seal}, {Foes.List.First(f => f.Seal == _seal).Name} (style {Hero.Fights(style):0}, Defence {Hero[Skill.Defence]}, Hitpoints {Hero[Skill.Hitpoints]}, combat {Hero.Combat}, total {Hero.Total}, {Hero.Has("coins")} coins)\n             {string.Join(", ", Spent.Select(s => (s.Key, Value: s.Value - _was.GetValueOrDefault(s.Key))).Where(s => s.Value > 0.3).OrderByDescending(s => s.Value).Select(s => $"{s.Key} {s.Value:0.0}"))}")); _was = new(Spent); }
+        Told(); News();
+        if (Hero.Seals > _seal) { _seal = Hero.Seals; _sealed[_seal] = Hours; At.Add(string.Join(' ', new[] { Skill.Defence, Skill.Hitpoints, Skill.Agility, Skill.Slayer, Skill.Smithing, Skill.Mining, Skill.Farming, Skill.Woodcutting }.Select(s => Hero[s]))); Diary.Add((Hours, $"seal {_seal}, {Foes.List.First(f => f.Seal == _seal).Name} (style {Hero.Fights(style):0}, Defence {Hero[Skill.Defence]}, Hitpoints {Hero[Skill.Hitpoints]}, combat {Hero.Combat}, total {Hero.Total}, {Hero.Has("coins")} coins)\n             {string.Join(", ", Spent.Select(s => (s.Key, Value: s.Value - _was.GetValueOrDefault(s.Key))).Where(s => s.Value > 0.3).OrderByDescending(s => s.Value).Select(s => $"{s.Key} {s.Value:0.0}"))}")); _was = new(Spent); }
         if (_a.Session.Seconds > minutes * 60 && _a.Doing is Doing.Riding or Doing.Working && _a.Session.Seconds > minutes * 60)
         {
             Hard += _a.Session.Hard; All += _a.Session.Seconds;
@@ -45,6 +45,82 @@ sealed class Pace(Person who, IReadOnlyDictionary<string, Quest> quests, Clues c
     public string Moments() => "  moments by seals: " + string.Join("; ", _waits.GroupBy(w => w.Seal).OrderBy(g => g.Key).Select(g => $"{g.Key}: {g.Count() / g.Sum(w => w.Wait) * 3600:0} an hour, longest wait {g.Max(w => w.Wait) / 60:0} min, over 8 min {g.Where(w => w.Wait > 480).Sum(w => w.Wait) / g.Sum(w => w.Wait):P0} of the time"))
         + "\n  they were " + string.Join(", ", Counted.OrderByDescending(c => c.Value).Select(c => $"{c.Value} {c.Key}"))
         + $"\n  log {Log.Done(Hero).Have} of {Log.All} ({Hero.Title}), {Pets.List.Count(x => Hero.Got.Contains(x.Id))} pets, diaries {diaries.All.Count(c => Diaries.Done(Hero, c))} of {diaries.All.Count}, home {string.Join(" ", Rider.Rules.Home.Rooms.Select(r => $"{r.Id} {Hero.Grade(r.Id)}"))} for {Built:N0} coins, {Shops:N0} in the shops, {Bounty.Contracts(Hero)} contracts, {Bounty.Points(Hero)} points left";
+
+    // ---- what was never there before: a perk, a milestone, something new to make, wear or meet, a boss, a quest, a room, a pet, a rank, a parcel. Plain levels, finds and entries of the log don't count ----
+    readonly int[] _knew = new int[Levels.Count]; int _tock; double _newAt; readonly HashSet<string> _offered = [];
+    /// <summary>Every stretch without anything new: when it ended and how long it was, in hours, and the same for quests on offer or done.</summary>
+    public readonly List<(double At, double Long, int Seal, string Doing)> Waits = [], Questless = []; double _questAt; Dictionary<string, double> _didNew = [], _didQuest = [];
+    string Since(ref Dictionary<string, double> was) { var had = was; string all = string.Join(", ", Spent.Select(s => (s.Key, Value: s.Value - had.GetValueOrDefault(s.Key))).Where(s => s.Value > 0.1).OrderByDescending(s => s.Value).Select(s => $"{s.Key} {s.Value:0.0}")); was = new(Spent); return all; }
+    static readonly HashSet<(Skill, int)> s_new = [.. from s in Enum.GetValues<Skill>() from l in Enumerable.Range(2, 98) where l == Levels.Most || Perks.Of(s, l) != null || Unlocks.Milestone(s, l) != null || Jobs.List.Any(j => j.Skill == s && j.Level == l) || Tiers.All.Any(t => t.Level == l) && s is Skill.Attack or Skill.Defence or Skill.Ranged or Skill.Magic or Skill.Agility select (s, l)];
+    public readonly List<string> Offered = [];
+    /// <summary>The longest stretch, in hours, when first finds for the log and errands of a diary count too.</summary>
+    public double SmallWait, AnyWait; double _small, _any;
+    public readonly List<int> Totals = [];
+    void New(double now) { Waits.Add((now, now - _newAt, Hero.Seals, now - _newAt > 0.75 ? Since(ref _didNew) : "")); _didNew = new(Spent); _newAt = now; }
+    void News()
+    {
+        if (++_tock % Ride.Ticks != 0 && _a.News.Count == 0) return;
+        double now = Hours; bool any = false, quest = false;
+        foreach (var e in _a.News) { if (e.What == What.Sent) Sent++; any |= e.What is What.Seal or What.QuestDone or What.Pet or What.Rank or What.Page or What.Built or What.Sent; quest |= e.What == What.QuestDone; }
+        if (_tock % Ride.Ticks == 0)
+            for (int i = 0; i < _knew.Length; i++) { int l = Levels.Of(Hero.Points[i]); if (l == _knew[i]) continue; for (int k = Math.Max(1, _knew[i]) + 1; k <= l; k++) any |= s_new.Contains(((Skill)i, k)); _knew[i] = l; }
+        if (_tock % (Ride.Ticks * 60) == 0) foreach (var q in _a.Journal.Offers) if (_offered.Add(q.Id)) { any = quest = true; Offered.Add($"{now:0.0} {q.Id} ({Hero.Seals}, {Hero[Skill.Hitpoints]})"); }
+        if (any || _a.News.Any(e => e.What is What.Level or What.Logged or What.Errand)) { AnyWait = Math.Max(AnyWait, now - _any); _any = now; }
+        if (any) New(now); if (any || _a.News.Any(e => e.What is What.Logged or What.Errand)) { SmallWait = Math.Max(SmallWait, now - _small); _small = now; } if (now >= Totals.Count * 4) Totals.Add(Hero.Total);
+        if (quest) { Questless.Add((now, now - _questAt, Hero.Seals, now - _questAt > 2 ? Since(ref _didQuest) : "")); _didQuest = new(Spent); _questAt = now; }
+    }
+
+    // ---- quests, for whoever does what people ask of them ----
+    public int Asked, Sent; public double Asking;
+    readonly Dictionary<string, double> _later = [];
+    /// <summary>One quest as far as it goes now. False when nobody wants anything that can be done.</summary>
+    bool Quest()
+    {
+        var j = _a.Journal; double from = Hours;
+        string? id = j.Running.Where(r => _later.GetValueOrDefault(r.Quest.Id) <= Hours).Select(r => r.Quest.Id).FirstOrDefault();
+        if (id == null) { if (j.Next() is not { } q) return false; j.Begin(q); id = q.Id; }
+        while (Hero.Quests[id] is >= 0 and var at)
+        {
+            var step = quests[id].Steps[at];
+            if (!Follow(quests[id], step) && Hero.Quests[id] == at) { _later[id] = Hours + 1; break; }
+        }
+        if (Hero.Quests[id] < 0) Asked++;
+        Asking += Hours - from; Home();
+        return Hours > from + 0.1;
+    }
+    /// <summary>Tries a step for a while. True when they got on with it.</summary>
+    bool Follow(Quest q, Step s)
+    {
+        void Tell(Aim aim, string what) { _a.Tell(aim, what); Told(); News(); _a.News.Clear(); }
+        bool Done(int was) => Hero.Quests[q.Id] != was;
+        int at = Hero.Quests[q.Id];
+        switch (s.Aim)
+        {
+            case Aim.Talk: case Aim.Ride: Travel(90); Tell(s.Aim, s.What); return true;
+            case Aim.Climb: for (int i = 0; i < 40 && !Done(at); i++) Travel(60); return Done(at);
+            case Aim.Chase: for (int i = 0; i < 60 && !Done(at); i++) Travel(60, 30); Home(); return Done(at);
+            case Aim.Kill:
+                var f = Foes.Of(s.What); if (f.Boss && f.Seal > Hero.Seals) return false;       // that one falls when they are ready for it
+                for (int i = 0; i < 4 && !Done(at); i++) Hunt(f, 1500, f.Boss, s.Count);
+                return Done(at);
+            case Aim.Hold:
+                var skill = Enum.Parse<Skill>(s.What);
+                for (int i = 0; i < 6 && !Done(at); i++)
+                    if (skill == Skill.Hunter) Track(Jobs.Of("hunt" + Tiers.For(Hero[skill])), s.Count * 2);
+                    else { var able = Jobs.List.Where(x => x.Skill == skill && x.Level <= Hero[skill] && x.Id != "mine_essence").OrderByDescending(x => x.Level).ToArray(); var job = able.FirstOrDefault(x => x.In.All(y => Hero.Has(y.Item) >= 20 * y.Count)); if (job == null) { var (item, c) = able[^1].In[0]; if (!Get(item, 20 * c)) Hunt(Foes.List.First(x => Drops.Of(x.Id).Often.Any(d => d.Item == item)), 300); } else Do(job, 0, s.Count * 1.2 + 10); }
+                return Done(at);
+            case Aim.Make:
+                for (int i = 0; i < 12 && !Done(at); i++) if (Jobs.Making(s.What) is { } make) { if (Hero[make.Skill] < make.Level) Train(make.Skill); else if (make.In.All(x => Hero.Has(x.Item) >= x.Count * s.Count)) Do(make, s.Count, 1200); else foreach (var (item, c) in make.In) if (!Get(item, c * s.Count)) return false; }
+                return Done(at);
+            case Aim.Bring:
+                for (int i = 0; i < 12 && Hero.Has(s.What) < s.Count; i++) if (s.What == "coins") Do(Jobs.Of("steal" + Tiers.For(Hero[Skill.Thieving])), 0, 300); else if (!Get(s.What, s.Count)) { if (Foes.List.FirstOrDefault(x => !x.Boss && x.Level <= Hero.Best + 3 && Drops.Of(x.Id).Often.Any(d => d.Item == s.What)) is { } has) Hunt(has, 300); else return false; }
+                if (Hero.Has(s.What) < s.Count) return false;
+                Travel(90); Tell(s.Aim, s.What); return Done(at);
+        }
+        return false;
+    }
+
+    public readonly List<string> At = [];
     readonly double[] _sealed = new double[9];
     /// <summary>Hours between a seal and the one before it.</summary>
     public double Gap(int seal) => _sealed[seal] - _sealed[seal - 1];
@@ -54,7 +130,7 @@ sealed class Pace(Person who, IReadOnlyDictionary<string, Quest> quests, Clues c
     void Chores()
     {
         foreach (var f in Finds.List) while (_a.Open(f.Id)) ;
-        for (int k = 0; k < 4; k++) while (Hero.Lamps[k] > 0 && _a.Rub(k, _need is { } want && Hero[want] < 74 ? want : Enum.GetValues<Skill>().Where(s => Hero[s] < 99).MinBy(s => Hero[s]))) ;
+        for (int k = 0; k < 4; k++) while (Hero.Lamps[k] > 0 && Hero.Total < Levels.Most * Levels.Count && _a.Rub(k, _need is { } want && Hero[want] < 74 ? want : Enum.GetValues<Skill>().Where(s => Hero[s] < 99).MinBy(s => Hero[s]))) ;
         foreach (string o in new[] { "long", "mask", "scrolls", "flag" }) if (Bounty.May(Hero, o)) { Bounty.Buy(Hero, o); break; }
         foreach (string l in Items.Looks) if (Exchange.Left(Hero, l) > 0 && Hero.Has("coins") > 2.5 * Exchange.Ask(l)) { Shops += Exchange.Ask(l); Exchange.Buy(Hero, l); break; }
         if (Bounty.Has(Hero, "flag") && Bounty.May(Hero, "lamp")) Bounty.Buy(Hero, "lamp");
@@ -238,6 +314,7 @@ sealed class Pace(Person who, IReadOnlyDictionary<string, Quest> quests, Clues c
             if (turn % 3 == 0 && Hero.Contract == null) _a.NewContract();
             var next = Foes.List.First(f => f.Seal == Hero.Seals + 1);
             if (turn % 4 == 0) Scrolls();
+            if (asked && turn % 2 == 0 && Quest()) continue;
             if (turn % 3 == 1 && Fields()) continue;
             if (turn % 5 == 2 && House()) continue;
             if (turn % 10 == 9 && Hero[Skill.Construction] < Hero.Best - 4) { Train(Skill.Construction); continue; }
@@ -305,12 +382,13 @@ sealed class Pace(Person who, IReadOnlyDictionary<string, Quest> quests, Clues c
     /// <summary>Goes on until every skill is this good. The hours it took.</summary>
     public double Everything(int level, double most)
     {
-        double from = Hours;
+        double from = Hours; int turn = 0;
         while (Hours < most && Enum.GetValues<Skill>().Where(s => Hero[s] < level).OrderBy(s => Hero[s]).FirstOrDefault((Skill)255) is var s && s != (Skill)255)
         {
             if (Items.Meals.Sum(Hero.Has) < 12) { int t = Tiers.For(Math.Min(Hero[Skill.Fishing], Hero[Skill.Cooking])); if (Hero.Has("fish" + t) < 8) Get("fish" + t, 24); else { Do(Jobs.Of("cookfish" + t), 0, 420); _a.Pack(); } continue; }
             // a weapon for the styles they never cared about, as good as the level allows
             foreach (var other in Enum.GetValues<Style>()) for (int t = Tiers.For(Hero[Hero.Gate(other)]); t > 0; t--) { var g = new Gear(Slot.Weapon, t, other); if (Hero.Owned.Any(o => o.Slot == Slot.Weapon && o.Style == other && o.Tier >= t)) break; if (Exchange.Left(Hero, g)) { Paid += Exchange.Ask(g); Exchange.Buy(Hero, g); break; } }
+            if (asked && ++turn % 4 == 0 && Quest()) continue;
             Train(s);
         }
         return Hours - from;

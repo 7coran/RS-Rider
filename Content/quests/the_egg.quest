@@ -3,7 +3,7 @@ kind job
 giver Guildmaster
 tier 5
 seals 4
-needs Mining 49
+total 880
 after chicken
 teaches Defence 18
 teaches Firemaking 14

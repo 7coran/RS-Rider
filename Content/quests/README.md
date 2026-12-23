@@ -8,7 +8,8 @@ name Bad Soup                      what riders see
 kind job                           story, city (when left out) or job
 giver Harlow                       one word, and a talk spot in the world file
 tier 1                             0 to 7: how much its lessons are worth, and which open quest is offered first
-seals 1                            bosses that must be down already (needs, after and seals can all be left out)
+seals 1                            bosses that must be down already (total, needs, after and seals can all be left out)
+total 650                          total level needed: what spreads the later quests over the hours between two seals (leave 10 to 20 between two of them)
 needs Defence 10                   a level; one line for each
 after five_a_day                   ids that must be finished
 teaches Cooking 14                 minutes of riding, at the tier's level
