@@ -102,7 +102,7 @@ unsafe struct FineFrame
 /// <summary>
 /// The finer lighting, from the triangle each pixel shows to the finished picture (shaders/fine.glsl and the shaders that use it):
 /// light probes and half-size rays for bounced light, coloured sun through glass, mirrors, air, smooth edges, glow and the film curve.
-/// Needs a card with ray tracing; without one the renderer keeps its plain way (resolve.comp).
+/// Needs a card with ray tracing, or light that was worked out ahead (Settled.cs): then nothing sends a ray. Without either the renderer keeps its plain way (resolve.comp).
 /// </summary>
 sealed unsafe class Fine
 {
@@ -227,7 +227,7 @@ sealed unsafe class Fine
         bool each = name == "light" && (_ways & Ways.Calm) == 0; var key = (name, step + (each ? " each" : ""), kinds); if (_made.TryGetValue(key, out var made)) { _steps[step] = made; return; }
         var entry = new SpecializationMapEntry(0, 0, 4);
         var special = new SpecializationInfo { MapEntryCount = 1, PMapEntries = &entry, DataSize = 4, PData = &kinds };
-        var stage = new PipelineShaderStageCreateInfo { SType = StructureType.PipelineShaderStageCreateInfo, PSpecializationInfo = &special, Stage = ShaderStageFlags.ComputeBit, Module = _g.Shader((each ? "lighteach" : name) + ".comp"), PName = (byte*)SilkMarshal.StringToPtr("main") };
+        var stage = new PipelineShaderStageCreateInfo { SType = StructureType.PipelineShaderStageCreateInfo, PSpecializationInfo = &special, Stage = ShaderStageFlags.ComputeBit, Module = _g.Shader((each ? "lighteach" : name) + (_sendsRays ? ".comp" : ".still.comp")), PName = (byte*)SilkMarshal.StringToPtr("main") };
         var info = new ComputePipelineCreateInfo { SType = StructureType.ComputePipelineCreateInfo, Layout = _layout, Stage = stage };
         Gpu.Check(_vk.CreateComputePipelines(_g.Device, default, 1, &info, null, out var p));
         _steps[step] = _made[key] = p;
@@ -240,7 +240,7 @@ sealed unsafe class Fine
         const int N = 7;
         var bind = stackalloc DescriptorSetLayoutBinding[N]
         {
-            new(0, DescriptorType.StorageBuffer, 1, All), new(1, DescriptorType.AccelerationStructureKhr, 1, All), new(2, Store, SheetCount, All), new(3, Read, SheetCount, All), new(4, Store, 4, All), new(5, Read, 21, All), new(6, Read, 1, All),
+            new(0, DescriptorType.StorageBuffer, 1, All), _sendsRays ? new(1, DescriptorType.AccelerationStructureKhr, 1, All) : new(1, DescriptorType.StorageBuffer, 0, All), new(2, Store, SheetCount, All), new(3, Read, SheetCount, All), new(4, Store, 4, All), new(5, Read, 21, All), new(6, Read, 1, All),
         };
         var flags = stackalloc DescriptorBindingFlags[N] { 0, DescriptorBindingFlags.PartiallyBoundBit, DescriptorBindingFlags.PartiallyBoundBit, DescriptorBindingFlags.PartiallyBoundBit, DescriptorBindingFlags.PartiallyBoundBit, DescriptorBindingFlags.PartiallyBoundBit, 0 };
         var partly = new DescriptorSetLayoutBindingFlagsCreateInfo { SType = StructureType.DescriptorSetLayoutBindingFlagsCreateInfo, BindingCount = N, PBindingFlags = flags };
@@ -251,7 +251,7 @@ sealed unsafe class Fine
         var pi = new PipelineLayoutCreateInfo { SType = StructureType.PipelineLayoutCreateInfo, SetLayoutCount = 2, PSetLayouts = sets, PushConstantRangeCount = 1, PPushConstantRanges = &push };
         Gpu.Check(_vk.CreatePipelineLayout(_g.Device, &pi, null, out var layout));
         var sizes = stackalloc DescriptorPoolSize[] { new(Read, SheetCount + 22), new(Store, SheetCount + 4), new(DescriptorType.StorageBuffer, 1), new(DescriptorType.AccelerationStructureKhr, 1) };
-        var po = new DescriptorPoolCreateInfo { SType = StructureType.DescriptorPoolCreateInfo, MaxSets = 1, PoolSizeCount = 4, PPoolSizes = sizes };
+        var po = new DescriptorPoolCreateInfo { SType = StructureType.DescriptorPoolCreateInfo, MaxSets = 1, PoolSizeCount = _sendsRays ? 4u : 3, PPoolSizes = sizes };
         Gpu.Check(_vk.CreateDescriptorPool(_g.Device, &po, null, out var pool));
         var ai = new DescriptorSetAllocateInfo { SType = StructureType.DescriptorSetAllocateInfo, DescriptorPool = pool, DescriptorSetCount = 1, PSetLayouts = &second };
         DescriptorSet given;

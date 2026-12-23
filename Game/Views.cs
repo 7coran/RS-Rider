@@ -45,7 +45,8 @@ static class Views
         Nvidia.Ask(Start.Option(args, "-nvidia"));
         using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0); var clock = Stopwatch.StartNew();
         var play = Start.Game(args, new KeyLegs(), null); var view = new View(gpu, play, 0) { Bare = !args.Contains("-interface"), Closer = float.Parse(Start.Option(args, "-closer") ?? "1"), Swells = float.Parse(Start.Option(args, "-swell") ?? "0") }; Console.WriteLine($"begun after {clock.Elapsed.TotalSeconds:0} s"); string at = "";
-        foreach (var p in Places.Where(p => only == null || only.Contains(p.Name))) { Go(p); foreach (string light in lights) Take(p.Name, light, $"{p.Name}-{light.Replace('=', '_').Replace(':', '_')}"); }
+        // and "fork8>lake": near the end of the road from one to the other, looking on: for the edges of the map
+        foreach (var p in Places.Where(p => only == null || only.Contains(p.Name)).Concat((only ?? []).Where(o => o.Contains('>')).Select(o => (Name: o.Replace('>', '-'), From: o.Split('>')[0], To: o.Split('>')[1])))) { Go(p); foreach (string light in lights) Take(p.Name, light, $"{p.Name}-{light.Replace('=', '_').Replace(':', '_')}"); }
         // then whatever is asked for in a file, line by line, until it says "end": "square still+Exposure=1.2 NAME", or "shader finish.comp FILE.spv" to try one that was compiled anew
         if (Start.Option(args, "-ask") is { } ask) for (int done = 0; ; Thread.Sleep(200))
         {
@@ -59,7 +60,7 @@ static class Views
 
         void Go((string Name, string From, string To) p)
         {
-            Stand(play, p.From, p.To); play.Step(1 / 60f); clock.Restart(); at = p.Name;
+            Stand(play, p.From, p.To); if (!Places.Contains(p)) { var r = play.Riding; float long_ = play.Roads.All[r.Road].Length, off = MathF.Min(6, long_ / 2); r.Along = r.Forward ? long_ - off : off; r.Move(0.01f, 0, 1 / 60f); } play.Step(1 / 60f); clock.Restart(); at = p.Name;
             Light(view, "plain"); view.Cut(); for (int i = 0; i < 3; i++) view.Frame(0.3f, null);
             view.Load(); Console.WriteLine($"{p.Name}: there after {clock.Elapsed.TotalSeconds:0} s; {view.Work}");
         }

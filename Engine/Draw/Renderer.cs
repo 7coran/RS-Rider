@@ -241,7 +241,7 @@ sealed unsafe class Renderer
         _slots = new Slot[inFlight + 1];
         if (later.Contains(true))
         {
-            Pictures = new(gpu, scene, [.. Enumerable.Range(0, later.Length).Where(i => later[i])], PictureRoom > 0 ? PictureRoom : 1536L << 20);
+            Pictures = new(gpu, scene, [.. Enumerable.Range(0, later.Length).Where(i => later[i])], PictureRoom > 0 ? PictureRoom : (gpu.Whole >= 7L << 30 ? 1536L : gpu.Whole >= 5L << 30 ? 1024 : gpu.Whole >= 7L << 29 ? 768 : 512) << 20);
             Pictures.Start(_materials, _putMap, Enumerable.Range(scene.Maps.Count, (int)MostMaps - scene.Maps.Count).Select(i => (uint)i));
             _f.Seen = Pictures.Seen.Address;
         }
@@ -934,7 +934,7 @@ sealed unsafe class Renderer
         long start = Stopwatch.GetTimestamp();
         Nvidia.Sending();
 
-        bool finer = way.Fine && _g.Rays, first = _fresh;
+        bool finer = way.Fine && (_g.Rays || Fine != null), first = _fresh;
         if (finer)
         {
             UseFine(); Fine.Below = way.Under;
