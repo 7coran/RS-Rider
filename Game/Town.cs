@@ -44,6 +44,7 @@ sealed class Town : Ground, IDisposable
         _ground = new float[_nx * _nz]; _wall = new float[_nx * _nz];
         Array.Fill(_ground, float.NaN); Array.Fill(_wall, float.NegativeInfinity);
         Parallel.ForEach(grounds.GroupBy(g => g.At), square => { foreach (var (model, at) in square) Read(packs, model, at); });
+        Gates();
         Folk = new(scene, packs, text.RootElement.GetProperty("places"), this);
         static Vector3 V(JsonElement e) => new(e[0].GetSingle(), e[1].GetSingle(), e[2].GetSingle());
     }
@@ -54,6 +55,16 @@ sealed class Town : Ground, IDisposable
     /// <summary>The whole level at its finest is 2.9 GB. A card with 8 GB holds that, now that no ray trees lie beside it; a smaller one makes do with coarser shapes far off.</summary>
     static long Roomy(Gpu gpu) => (gpu.Whole >= 7L << 30 ? 3200L : gpu.Whole >= 5L << 30 ? 2048 : gpu.Whole >= 7L << 29 ? 1536 : 1024) << 20;
     public void Open(Gpu gpu, Scene scene) { scene.Stream = _stream = new(gpu, scene, _packs, [new("levels/" + _world)], Roomy(gpu)); scene.SunReach = 600; }
+
+    /// <summary>Doors and gates are solid in the level, though the roads lead through them: they hold no camera back.</summary>
+    void Gates()
+    {
+        foreach (var road in _roads.All) for (float along = 0; along <= road.Length; along += 0.25f)
+        {
+            var (at, ahead) = road.Where(along); var (left, right) = road.Room(along); var side = Vector3.Normalize(new Vector3(ahead.Z, 0, -ahead.X));
+            for (float off = -MathF.Min(left, 2); off <= MathF.Min(right, 2) + 0.01f; off += 0.25f) { var p = at + side * off; int x = (int)((p.X - _x0) / Cell + 0.5f), z = (int)((p.Z - _z0) / Cell + 0.5f); if (x >= 0 && z >= 0 && x < _nx && z < _nz) _wall[z * _nx + x] = float.NegativeInfinity; }
+        }
+    }
 
     void Read(string packs, string name, Vector3 at)
     {
