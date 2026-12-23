@@ -95,6 +95,8 @@ unsafe struct FineFrame
     public ulong ProbeRays, ProbeStates, Expose, RayParts, Bodies;
     public Vector4 GlassNextX0, GlassNextX1, GlassNextY0, GlassNextY1;
     public Vector4 AheadBox, AheadSize; public uint AheadHour, AheadWas; public float AheadPart;
+    public Vector2 CloudGone0, CloudGone1; public Vector3 CloudLit0, CloudLit1; public uint CloudShows0, CloudShows1; public float CloudPart;
+    public Vector2 CloudAt; public float CloudTime, CloudMany; public Vector3 CloudWay, CloudPower; public Vector2 WindNow;
 }
 
 /// <summary>
@@ -112,7 +114,7 @@ sealed unsafe class Fine
     static readonly uint W = Renderer.DrawnWidth, H = Renderer.DrawnHeight, HalfW = (W + 1) / 2, HalfH = (H + 1) / 2, WholeW = Renderer.Width, WholeH = Renderer.Height;
     const uint Grids = 4, Gx = 24, Gy = 12, Gz = 24, Probes = Gx * Gy * Gz * Grids, MostProbes = Probes / Grids, MostRays = 64, GlassSize = 1024, Lumps = 96, FogX = 96, FogY = 54, FogZ = 48;
     static readonly uint Dome = WholeH >= 1000 ? 1024u : 768;      // the clouds' picture; small trial pictures need less
-    const int SheetCount = 48;
+    const int SheetCount = 50;
     public static readonly string[] Steps = ["surfaces", "coloured sun", "probes", "rays", "sharing", "air", "light", "smooth edges", "glow and finish"];
     static readonly float[] Spacing = [1.5f, 3, 6, 12];
 
@@ -156,7 +158,7 @@ sealed unsafe class Fine
     const uint GlassBands = 16;
     readonly (Vector3 sun, Vector3 at)[] _glassShows = new (Vector3, Vector3)[2]; readonly (Vector3 sun, Vector3 at)[] _glassNext = new (Vector3, Vector3)[2]; int _glassMap = -1, _glassDone = -1; uint _glassBand; readonly bool[] _glassNow = new bool[2]; readonly bool _anyGlass;
     readonly Picture[] _glass, _glassNew;
-    (Vector3, Vector3, Vector3, Vector3, Vector3, Vector3, float Haze, float Clouds) _sky; int _skyOld; bool _lumps; Vector3 _cloudSun; float _cloudy;
+    (Vector3, Vector3, Vector3, Vector3, Vector3, Vector3, float Haze, float Clouds) _sky; int _skyOld; bool _lumps; Vector3 _cloudSun;
 
     public Fine(Gpu gpu, Scene scene, DescriptorSetLayout first, ulong vertices, ulong triangles, ImageView sunMap, int rayLevel = 0, Settled? ahead = null, bool rays = true)
     {
@@ -164,7 +166,7 @@ sealed unsafe class Fine
         // under the ground there is no sky for anything to come from
         Mood = Own = scene.Below is { } below ? scene.Mood.Under(below.Nothing) : scene.Mood;
         _sendsRays = rays; Rays = new RayScene(gpu, scene, vertices, triangles, rayLevel, rays); _anyGlass = rays && (scene.Stream != null || scene.Materials.Any(m => m.Pad0 == 1)); _f.RayParts = Rays.Parts; _f.Bodies = Rays.Bodies?.Jobs ?? 0;
-        _frame = gpu.Room((ulong)sizeof(FineFrame)); _expose = gpu.Room(32);
+        _frame = gpu.Room((ulong)sizeof(FineFrame)); _expose = gpu.Room(48);
         _f.ProbeRays = gpu.Room(MostProbes * MostRays * 16).Address; var states = gpu.Room(Probes * 16); _f.ProbeStates = states.Address; _f.Expose = _expose.Address;
         gpu.Once(c => { _vk.CmdFillBuffer(c, states.Buffer, 0, Vk.WholeSize, 0); _vk.CmdFillBuffer(c, _expose.Buffer, 0, Vk.WholeSize, 0); });
 
@@ -179,7 +181,7 @@ sealed unsafe class Fine
         for (int i = 0; i < 6; i++) Add(25 + i, 1, Math.Max(WholeW >> i + 2, 1), Math.Max(WholeH >> i + 2, 1), Half);
         for (int i = 0; i < 5; i++) Add(32 + i, 1, Math.Max(WholeW >> i + 2, 1), Math.Max(WholeH >> i + 2, 1), Half);
         _smooth = [sheets[19]!.Value, sheets[20]!.Value];
-        Add(38, 1, 256, 64, Half); Add(39, 1, 32, 32, Half); Add(40, 1, 256, 128, Half); Add(41, 1, Dome, Dome, Half); Add(42, 1, 256, 256, Half); Add(43, 2, GlassSize, GlassSize, Half); Add(45, 1, HalfW, HalfH, Format.R8Unorm); Add(46, 1, 1, 1, Format.R32Sfloat);
+        Add(38, 1, 256, 64, Half); Add(39, 1, 32, 32, Half); Add(40, 1, 256, 128, Half); Add(41, 1, Dome, Dome, Half); Add(47, 2, Dome, Dome, Half); Add(42, 1, 256, 256, Half); Add(43, 2, GlassSize, GlassSize, Half); Add(45, 1, HalfW, HalfH, Format.R8Unorm); Add(46, 1, 1, 1, Format.R32Sfloat);
         (_glass, _glassNew) = ([sheets[23]!.Value, sheets[24]!.Value], [sheets[43]!.Value, sheets[44]!.Value]);
         var clouds = new[] { gpu.Cloud(FogX, FogY, FogZ, Half), gpu.Cloud(FogX, FogY, FogZ, Half), gpu.Cloud(FogX, FogY, FogZ, Half), gpu.Cloud(Lumps, Lumps, Lumps, Half) };
         (_layout, _set) = Describe(first, sheets, clouds, sunMap);
@@ -205,17 +207,17 @@ sealed unsafe class Fine
     public void Load(string name) { foreach (var k in _made.Keys.Where(k => k.Name == name).ToArray()) _made.Remove(k); Pick(name); }
     void Pick(string name)
     {
-        if (_steps.ContainsKey(name)) Load(name, name, _kinds); if ((name is "surface" or "light") && _sendsRays) Load(name, name + " with rays", _kinds | 1024); if ((name is "light" or "fog") && HasAhead) Load(name, name + " ahead", _kinds | 2048);
+        if (_sendsRays || _steps.ContainsKey(name)) Load(name, name, _kinds); if ((name is "surface" or "light") && _sendsRays) Load(name, name + " with rays", _kinds | 1024); if ((name is "light" or "fog") && HasAhead) Load(name, name + " ahead", _kinds | 2048);
     }
 
     /// <summary>Single ways of saving work or looking better, which a measured run can switch one by one (`pace -light still,still-calm`), so that one build tells what each costs: the soft edges of shadows,
-    /// the river's mirror and ripples, bones read once a pixel, bikes and carts that know where they were, calm places that ask once for four pixels, steps side by side, clouds in few large bundles.</summary>
-    [Flags] public enum Ways : uint { None = 0, Soft = 1, River = 2, Bones = 4, Rides = 8, Calm = 16, Side = 32, Bundles = 64 }
+    /// the river's mirror and ripples, bones read once a pixel, bikes and carts that know where they were, calm places that ask once for four pixels, steps side by side, and the clouds' pictures made seldom and carried by the wind.</summary>
+    [Flags] public enum Ways : uint { None = 0, Soft = 1, River = 2, Bones = 4, Rides = 8, Calm = 16, Side = 32, Drift = 64 }
     /// <summary>What the game does. Not side by side: on the RTX 4060 surfaces and clouds together took longer than one after the other.</summary>
-    public const Ways Usual = Ways.Soft | Ways.River | Ways.Bones | Ways.Rides | Ways.Calm | Ways.Bundles;
+    public const Ways Usual = Ways.Soft | Ways.River | Ways.Bones | Ways.Rides | Ways.Calm | Ways.Drift;
     Ways _ways = Usual;
     /// <summary>Whoever changes it waits for the card first; a program made once is kept, so going to and fro costs nothing.</summary>
-    public Ways Does { get => _ways; set { if (_ways == value) return; _ways = value; Pick("surface"); Pick("light"); } }
+    public Ways Does { get => _ways; set { if (_ways == value) return; _ways = value; (_cloudShows, _cloudPart, _cloudMakes, _cloudDone) = ((0, 0), 1, 1, 0); Pick("surface"); Pick("light"); } }
     readonly Dictionary<(string Name, string Step, uint Kinds), Pipeline> _made = [];
 
     void Load(string name, string step, uint kinds)
@@ -338,7 +340,7 @@ sealed unsafe class Fine
         }
         (_f.SunWay, _f.Haze, _f.SunPower, _f.Stars, _f.MoonWay, _f.MoonPower) = (Vector3.Normalize(m.SunWay), m.Haze, m.SunPower, m.Stars * Math.Clamp((0.02f - m.SunWay.Y) / 0.15f, 0, 1), Vector3.Normalize(m.MoonWay), m.MoonPower);
         _f.Adapt = m.Adapt; (_f.SureSun, _f.Clouds, _f.Wet, _f.Wind) = (m.SureSun ? 1u : 0, (options & Clouds) != 0 ? m.Clouds : 0, m.Wet, new(m.Wind.X, m.Wind.Z));
-        const float shadeStep = 2048f / 256; _f.ShadeAt = new(MathF.Round(_f.Now.At.X / shadeStep) * shadeStep, MathF.Round(_f.Now.At.Z / shadeStep) * shadeStep);
+        if (_f.Clouds > 0) Drift(m);
         (_f.SkyTint, _f.NightGlow, _f.SunSize, _f.FogThick, _f.FogHeight, _f.FogColour, _f.FogFar) = (m.SkyTint, m.NightGlow, m.SunSize, m.FogThick, m.FogHeight, m.FogColour, m.FogFar);
         (_f.Bloom, _f.Exposure, _f.ExposeLow, _f.ExposeHigh, _f.GlassGlow, _f.GlassSun, _f.FloorShine) = (m.Bloom, m.Exposure, m.ExposeLow, m.ExposeHigh, m.GlassGlow, m.GlassSun, m.FloorShine);
         (_f.Tint, _f.ShadowTint, _f.Contrast, _f.Saturation) = (m.Tint, m.ShadowTint, m.Contrast, m.Saturation);
@@ -346,6 +348,39 @@ sealed unsafe class Fine
         var sky = (m.SunWay, m.MoonWay, m.SunPower, m.MoonPower, m.SkyTint, m.NightGlow, m.Haze, m.Clouds);
         if (_sky != sky) { _skyOld = _sky.Haze != sky.Haze ? 2 : 1; _sky = sky; }
         if ((options & Glass) != 0) Glasses(eye, m.Shining().way, fresh);
+    }
+
+    // ---- the clouds. A picture of the whole sky is worked out in small pieces for one moment, while the two before it show, the older giving way to the newer; the wind carries each along meanwhile (Clouds in fine.glsl).
+    // So nothing in a picture is older than the rest of it, and it costs the card next to nothing. Their shadow lies among the clouds and slides with them; it is only redone when the sun or their number changes, and slowly for the sake of its far edge.
+    record struct Moment(Vector2 At, Vector3 Way, Vector3 Power, float Many, bool Day);
+    const uint Pieces = 1024;            // two looks of 512
+    const float Seconds = 8, Hurry = 3;  // for a picture; when the sky is changing
+    readonly Moment[] _moments = new Moment[3]; (uint A, uint B) _cloudShows; float _cloudPart = 1, _cloudPast, _cloudDue, _shadeDue; uint _cloudMakes = 1, _cloudDone, _cloudFrom; bool _cloudAll, _cloudNew; Vector2 _wind; int _shadeRow, _shadeNext, _shadeLeft; (Vector3 Sun, float Many) _shadeOf;
+    void Drift(Mood m)
+    {
+        bool rare = (_ways & Ways.Drift) != 0, day = _f.SunWay.Y > -0.03f; float dt = _cloudPast; _wind += _f.Wind * dt;
+        var now = new Moment(_wind, day ? _f.SunWay : _f.MoonWay, day ? m.SunPower : m.MoonPower, m.Clouds, day);
+        // only a jump of the sun needs the whole sky at once
+        _cloudAll = Vector3.Dot(_f.SunWay, _cloudSun) < 0.9994f; _cloudSun = _f.SunWay; _cloudNew = false; _cloudFrom = _cloudDone;
+        if (_cloudAll) { _moments[0] = now; (_cloudShows, _cloudPart, _cloudMakes, _cloudDone, _cloudFrom, _cloudDue) = ((0, 0), 1, 1, 0, 0, 0); }
+        else if (!rare) _moments[0] = now;
+        else
+        {
+            var of = _moments[_cloudDone == 0 ? _cloudShows.B : _cloudMakes]; float takes = Vector3.Dot(of.Way, now.Way) < 0.9998f || MathF.Abs(of.Many - now.Many) > 0.03f ? Hurry : Seconds;
+            _cloudPart = MathF.Min(1, _cloudPart + dt / takes);
+            if (_cloudDone == Pieces && _cloudPart >= 1) { _cloudShows = (_cloudShows.B, _cloudMakes); _cloudMakes = 3 - _cloudShows.A - _cloudShows.B; (_cloudPart, _cloudDone, _cloudNew) = (0, 0, true); _cloudFrom = 0; }
+            if (_cloudDone == 0) _moments[_cloudMakes] = now;
+            _cloudDue = MathF.Min(_cloudDue + dt * Pieces / takes, 16); if (!_cloudNew && _cloudDue >= 4) { uint n = (uint)_cloudDue & ~3u; _cloudDue -= n; _cloudDone = Math.Min(_cloudDone + n, Pieces); }
+        }
+        var making = _cloudAll || !rare ? now : _moments[_cloudMakes]; (_f.CloudAt, _f.CloudWay, _f.CloudPower, _f.CloudMany) = (making.At, making.Way, making.Power, making.Many); if (_cloudAll || !rare || _cloudFrom == 0) _f.CloudTime = _f.Now.Time;
+        // the same lamp may have grown stronger or weaker since
+        static Vector3 Lit(Moment now, Moment then) => now.Day != then.Day ? Vector3.One : Vector3.Clamp(now.Power / Vector3.Max(then.Power, new(1e-4f)), default, new(4));
+        var (a, b) = (_moments[_cloudShows.A], _moments[_cloudShows.B]);
+        (_f.CloudShows0, _f.CloudShows1, _f.CloudPart, _f.CloudGone0, _f.CloudGone1, _f.CloudLit0, _f.CloudLit1, _f.WindNow) = (_cloudShows.A, _cloudShows.B, _cloudPart * _cloudPart * (3 - 2 * _cloudPart), _wind - a.At, _wind - b.At, Lit(now, a), Lit(now, b), _wind);
+
+        const float step = 2048f / 256; _f.ShadeAt = new(MathF.Round((_f.Now.At.X + _wind.X) / step) * step, MathF.Round((_f.Now.At.Z + _wind.Y) / step) * step);
+        if (Vector3.Dot(_shadeOf.Sun, _f.SunWay) < 0.999999f || MathF.Abs(_shadeOf.Many - m.Clouds) > 0.001f) { _shadeOf = (_f.SunWay, m.Clouds); _shadeLeft = 32; }
+        _shadeDue += dt; bool due = !rare || _shadeLeft > 0 ? _n % 2 == 0 : _shadeDue > 1; _shadeRow = due ? _shadeNext++ % 32 : -1; if (due) { _shadeDue = 0; if (_shadeLeft > 0) _shadeLeft--; }
     }
 
     // The pictures of coloured sun follow the camera in wide steps and the sun as it goes. Each is made a band a frame beside the one in use, for a million rays
@@ -399,7 +434,7 @@ sealed unsafe class Fine
         }
         if (!_sendsRays) options = options & ~(Truth | Glass) | Ahead;
         if (!_anyGlass) options &= ~Glass;
-        Set(options, fresh);
+        _cloudPast = Math.Clamp(_f.Now.Time - _paceTime, 0, 0.1f); Set(options, fresh);
         _pace += (Math.Clamp(_f.Now.Time - _paceTime, 0, 1 / 30f) - _pace) * 0.05f; _paceTime = _f.Now.Time;
         uint slower = (uint)(Math.Clamp(MathF.Sqrt(_pace * 240), 1, 2.5f) * 1000);      // what is gathered over frames settles in about the same time at any FPS
         fixed (FineFrame* f = &_f) _vk.CmdUpdateBuffer(c, _frame.Buffer, 0, (ulong)sizeof(FineFrame), f);
@@ -418,20 +453,20 @@ sealed unsafe class Fine
         if (_f.Clouds > 0)
         {
             if (!_lumps) { for (uint z = 0; z < Lumps; z++) Run("clouds", 0, Lumps / 8, Lumps / 8, z, z == Lumps - 1); _lumps = true; }
-            // a slow sunset goes along with the pieces redone each frame; only a jump needs the whole sky at once
-            bool all = Vector3.Dot(Vector3.Normalize(Now.SunWay), _cloudSun) < 0.9994f || MathF.Abs(Now.Clouds - _cloudy) > 0.1f;
-            (_cloudSun, _cloudy) = (Vector3.Normalize(Now.SunWay), Now.Clouds);
-            // spread evenly, so that no frame is slower than the others
-            if (all) Run("clouds", 2, 32, 32, 0, false); else if (_n % 2 == 0) Run("clouds", 2, 32, 1, _n / 2 % 32 * 8, false);
+            bool rare = (_ways & Ways.Drift) != 0, all = _cloudAll; const uint Whole = 1 << 15, Blend = 1 << 12;
+            // the shadow: whole only after a jump, else by rows
+            if (all) Run("clouds", 2, 32, 32, 0, false); else if (_shadeRow >= 0) Run("clouds", 2, 32, 1, (uint)_shadeRow * 8, false);
             // the first whole look tells how much light the sky with clouds gives, which the next ones then use
-            if (all) { Run("clouds", 1, Dome / 8, Dome / 8, 1024); Run("sky", 3, 1); Run("clouds", 1, Dome / 8, Dome / 8, 1024); Run("clouds", 1, Dome / 8, Dome / 8, 1025); }
-            else if ((_ways & Ways.Bundles) != 0 ? _n % 8 == 1 : _n % 2 == 1)
-            {
-                // the sky and its shadows on the ground take turns. A round takes about four seconds at any FPS: with the gentle wind of these skies no edge looks combed
-                // Each way through the clouds is hundreds of looks one after the other, and the card is nearly idle meanwhile: four times as many ways at once take little longer, so they come together every eighth frame
-                for (int i = Math.Clamp((int)MathF.Round(_pace * 240), 1, 4) * ((_ways & Ways.Bundles) != 0 ? 4 : 1); i > 0; i--) Run("clouds", 1, Dome / 64, (Dome + 511) / 512, _slice++ % 512, false);
-            }
-            if (all || _n % 128 == 0) { _g.Wait(c); Run("sky", 3, 1); }      // the average, now with clouds
+            if (all) { Run("clouds", 1, Dome / 8, Dome / 8, Whole); Run("sky", 3, 1, 1, 1); for (uint i = 0; i < 3; i++) Run("clouds", 1, Dome / 8, Dome / 8, Whole | i << 9); }
+            // the old way: 1/512 of the one picture every other frame, blended into what is there
+            else if (!rare) { if (_n % 2 == 1) for (int i = Math.Clamp((int)MathF.Round(_pace * 240), 1, 4); i > 0; i--) Run("clouds", 1, Dome / 64, (Dome + 511) / 512, _slice++ % 512 | Blend, false); }
+            // Each way through the clouds is hundreds of looks one after the other, while most of the card waits: four pieces at once take little longer than one
+            else for (uint i = _cloudFrom; i < _cloudDone; i++)
+                {
+                    if (i == 512) _g.Wait(c);            // the second look blends into the first
+                    Run("clouds", 1, Dome / 64, (Dome + 511) / 512, i % 512 | i / 512 << 9 | _cloudMakes << 13, false);
+                }
+            if (all || _cloudNew || !rare && _n % 128 == 0) { _g.Wait(c); Run("sky", 3, 1, 1, 1); }      // the average, now with clouds
         }
         _skyOld = 0;
         _g.Wait(c);

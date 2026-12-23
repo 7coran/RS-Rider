@@ -15,7 +15,7 @@ const uint K_METAL = 18, K_CLOTH = 20, K_SKIN = 22, K_HAIR = 23, K_GLASS = 24, K
 const uint SOLID = 1, GLASS = 2, BODY_ = 8;        // what a ray can meet
 
 layout(buffer_reference, scalar) buffer Vec4s { vec4 v[]; };
-layout(buffer_reference, scalar) buffer Exposure { float now, seen; vec3 sky, white; };       // sky: its average; white: what the eye makes of the light's colour
+layout(buffer_reference, scalar) buffer Exposure { float now, seen; vec3 sky, white, made; };       // sky: its average; white: what the eye makes of the light's colour; made: the average the clouds' picture in the making is lit by
 layout(set = 1, binding = 0, scalar) buffer Fine
 {
     View now, before;                   // without the shift that smooths edges
@@ -32,6 +32,10 @@ layout(set = 1, binding = 0, scalar) buffer Fine
     Vec4s probeRays, probeStates; Exposure expose; Uints rayParts; uvec2 bodies;
     vec4 glassNextX[2], glassNextY[2];   // the pictures of coloured sun that are in the making (S_GLASS_NEXT)
     vec4 aheadBox, aheadSize; uint aheadHour, aheadWas; float aheadPart;        // the light worked out ahead: x and z of its first spot, metres between two, how high it goes; how many spots, how far the lowest lie under the ground
+    // the clouds' pictures, worked out over seconds for one moment and then carried along by the wind: the two that show (which, how far the wind has gone since, how much stronger the sun is now) and how much of the second;
+    vec2 cloudGone[2]; vec3 cloudLit[2]; uint cloudShows[2]; float cloudPart;
+    // the moment the next is made for: how far the wind had come, its clock, the lamp in the sky, how many clouds; and how far the wind is now
+    vec2 cloudAt; float cloudTime, cloudMany; vec3 cloudWay, cloudPower; vec2 windNow;
 } g;
 // what the scene can show (Scene.Surfaces): 16 the style street, 32 finished buildings, 64 things from the bake, 128 the player's own hands, 256 the nave's stone; the rest is left out of every program.
 // 2048: bounced light comes from what was worked out ahead (ahead.glsl), not from probes and rays.
@@ -42,15 +46,15 @@ const bool WITHOUT_SOFT = (KINDS & 1u << 20) != 0, WITHOUT_RIVER = (KINDS & 1u <
 const uint LOOK = KINDS >> 16 & 15;         // the look on trial (shaders/looks), 0: none
 const uint OPT_GATHER = 1, OPT_MIRROR = 2, OPT_FOG = 4, OPT_GLASS = 8, OPT_SMOOTH = 16, OPT_CHEAPER = 128, OPT_BODIES = 256;
 layout(set = 1, binding = 1) uniform accelerationStructureEXT world_;
-layout(set = 1, binding = 2) uniform writeonly image2D paper[48];
-layout(set = 1, binding = 3) uniform sampler2D sheet[48];
+layout(set = 1, binding = 2) uniform writeonly image2D paper[50];
+layout(set = 1, binding = 3) uniform sampler2D sheet[50];
 layout(set = 1, binding = 4) uniform writeonly image3D cloudOut[4];
 layout(set = 1, binding = 5) uniform sampler3D cloud[21];
 layout(set = 1, binding = 6) uniform sampler2DArray sunDepth;
 
 // the pictures; Fine.cs has the same list
 const int S_ALBEDO = 0, S_FACING = 1, S_MATTER = 2, S_MOTION = 3, S_GI_Y = 4 /* 2 */, S_GI_C = 6 /* 2 */, S_GI_NEW_Y = 8, S_GI_NEW_C = 9, S_GI_TMP_Y = 10, S_GI_TMP_C = 11, S_MIRROR = 12 /* 2 */, S_MIRROR_NEW = 14, S_MIRROR_TMP = 15,
-    S_WHERE = 16 /* 2 */, S_LIT = 18, S_SMOOTH = 19 /* 2 */, S_PROBE_LIT = 21, S_PROBE_FAR = 22, S_GLASS = 23 /* 2 */, S_DOWN = 25 /* 6 */, S_UP = 32 /* 5 */, S_THROUGH = 38, S_ABOUT = 39, S_SKY = 40, S_CLOUD = 41, S_SHADE = 42, S_GLASS_NEXT = 43 /* 2 */, S_UNDER = 45;
+    S_WHERE = 16 /* 2 */, S_LIT = 18, S_SMOOTH = 19 /* 2 */, S_PROBE_LIT = 21, S_PROBE_FAR = 22, S_GLASS = 23 /* 2 */, S_DOWN = 25 /* 6 */, S_UP = 32 /* 5 */, S_THROUGH = 38, S_ABOUT = 39, S_SKY = 40, S_CLOUD = 41, S_SHADE = 42, S_GLASS_NEXT = 43 /* 2 */, S_UNDER = 45, S_CLOUD_2 = 47 /* 2 */;
 const int C_FOG = 0 /* 2 */, C_SUM = 2, C_NOISE = 3; const float SHADE_M = 2048;       // metres the clouds' shadow covers
 
 // ---- numbers
@@ -96,7 +100,18 @@ vec3 BareSky(vec3 d)
 // the half of the sky above, laid out flat with little stretching
 vec2 Dome(vec3 d) { vec2 e = d.xz / (abs(d.x) + abs(d.z) + max(d.y, 0)); return vec2(e.x + e.y, e.x - e.y) * 0.5 + 0.5; }
 vec3 UnDome(vec2 u) { u = u * 2 - 1; vec2 e = vec2(u.x + u.y, u.x - u.y) * 0.5; return normalize(vec3(e.x, 1 - abs(e.x) - abs(e.y), e.y)); }
-vec4 Clouds(vec3 d) { return g.clouds > 0 && d.y > 0 ? textureLod(sheet[S_CLOUD], Dome(d), 0) : vec4(0, 0, 0, 1); }
+int CloudSheet(uint i) { return i == 0 ? S_CLOUD : S_CLOUD_2 + int(i) - 1; }
+vec4 Clouds(vec3 d)
+{
+    if (g.clouds <= 0 || d.y <= 0) return vec4(0, 0, 0, 1);
+    // where the wind has carried them since, as if all were 1800 m up
+    vec2 a = g.cloudGone[0] * (d.y / 1800), b_ = g.cloudGone[1] * (d.y / 1800);
+    vec4 c = textureLod(sheet[CloudSheet(g.cloudShows[0])], Dome(normalize(d + vec3(a.x, 0, a.y))), 0), e = textureLod(sheet[CloudSheet(g.cloudShows[1])], Dome(normalize(d + vec3(b_.x, 0, b_.y))), 0);
+    c.rgb *= g.cloudLit[0]; e.rgb *= g.cloudLit[1]; c = mix(c, e, g.cloudPart);
+    // far ones sink into the air: Settle.cs has the same
+    float up = d.y * 6360000, air = exp((up - sqrt(up * up + 2000.0 * 12720000)) / 26000);
+    return vec4(c.rgb * air, mix(1, c.a, air));
+}
 vec3 Sky(vec3 d) { vec4 c = Clouds(d); return BareSky(d) * c.a + c.rgb; }
 // what the eye sees besides: the sun's and the moon's face, and stars
 vec3 SkyFaces(vec3 d)
@@ -163,7 +178,7 @@ vec3 GlassAt(vec3 at)
 float Shade(vec3 at)
 {
     if (g.clouds <= 0) return 1;
-    vec2 p = (at.xz - f.sun.xz * (at.y / max(f.sun.y, 0.12))) / SHADE_M;       // the map repeats
+    vec2 p = (at.xz - f.sun.xz * (at.y / max(f.sun.y, 0.12)) + g.windNow) / SHADE_M;       // the map repeats, and lies among the clouds: the wind carries it along
     return textureLod(sheet[S_SHADE], p, 0).r;
 }
 vec3 Between(vec3 at) { return GlassAt(at) * Shade(at); }
