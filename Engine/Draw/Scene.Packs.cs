@@ -129,15 +129,16 @@ sealed partial class Scene
     }
 
     /// <summary>When which level is drawn: the coarsest whose error is less than about a pixel of a picture 1080 high.</summary>
-    internal static Group Ladder(PartNote part, Vector3 centre, float size, float stretch)
+    internal static Group Ladder(PartNote part, Vector3 centre, float size, float stretch, float rough = 1)
     {
-        const float Pixel = 1 / 1080f;
+        // rough: how many pixels it may be off
+        float Pixel = rough / 1080f;
         Span<float> cuts = stackalloc float[8];
         cuts.Fill(float.MaxValue);
         int n = part.Errors.Length;
         for (int l = 0; l < n; l++)
             // twice the group's size as a share of the screen's height (objects.comp has Unity's bias of 2) when the next level's error is a pixel at the thing's near side
-            cuts[l] = l == n - 1 ? 2 * Pixel : part.Below.Length > 0 ? part.Below[l] : 2 * size / (part.Errors[l + 1] * stretch / Pixel + size / 2);
+            cuts[l] = l == n - 1 ? 2 * Pixel : part.Below.Length > 0 ? part.Below[l] * rough : 2 * size / (part.Errors[l + 1] * stretch / Pixel + size / 2);
         return new() { Centre = centre, Size = size, Cuts = new(cuts[..4]), More = new(cuts[4..]) };
     }
 
@@ -151,6 +152,12 @@ sealed partial class Scene
         return material;
     }
 
+    /// <summary>By the name of a colour map: materials that shine once it is dark (Fine.Dark), and whether only the bright and warm part of the picture does.</summary>
+    public readonly Dictionary<string, (Vector3 Glow, bool Brightest)> AfterDark = [];
+    const uint Dark = 1024, DarkBrightest = 2048, LeavesBlow = 4096, PlantsBlow = 8192;
+    /// <summary>By the name of a colour map: what the wind moves, and whether it is a tree's leaves (true) or something small that grows (false).</summary>
+    public readonly Dictionary<string, bool> Blows = [];
+
     internal uint MadeMaterial(MaterialNote m, string packs)
     {
         uint Of(string? picture, bool colour)
@@ -161,6 +168,7 @@ sealed partial class Scene
             if (i < 0) { i = Maps.Count; Maps.Add((file, colour)); }
             return (uint)i;
         }
+        if (m.ColourMap != null && AfterDark.TryGetValue(m.ColourMap, out var lit)) m = m with { Glow = [lit.Glow.X, lit.Glow.Y, lit.Glow.Z], GlowMap = m.ColourMap }; else lit = default;
         if (m.Role > 0 && m.Look != null) Look = LookNumber(m.Look);
         float most = MathF.Max(m.Glow[0], MathF.Max(m.Glow[1], m.Glow[2]));
         uint glow = 0;
@@ -173,7 +181,7 @@ sealed partial class Scene
         Materials.Add(new()
         {
             Kind = Made + (uint)Math.Max(Array.IndexOf(MadeKinds, m.Kind), 0), Colour = new(m.Colour[0], m.Colour[1], m.Colour[2], m.Colour[3]), Map = Of(m.ColourMap, true), Facing = Of(m.FacingMap, false),
-            Extra = Of(m.PackedMap, false), Smoothness = 1 - m.Rough, Pad0 = m.Kind == "glass" ? 1u : 0, Pad1 = (uint)MathF.Round(m.Metal * 255) | (m.BothSides ? Sheet : 0) | (uint)Math.Clamp(MathF.Round(m.CutOut * 255), 0, 255) << 16 | (uint)Math.Clamp(m.Role, 0, 255) << 24, Pad2 = glow, GlowMap = most > 0 ? Of(m.GlowMap, true) : None,
+            Extra = Of(m.PackedMap, false), Smoothness = 1 - m.Rough, Pad0 = m.Kind == "glass" ? 1u : 0, Pad1 = (uint)MathF.Round(m.Metal * 255) | (m.BothSides ? Sheet : 0) | (lit.Glow != default ? Dark : 0) | (lit.Brightest ? DarkBrightest : 0) | (m.ColourMap != null && Blows.TryGetValue(m.ColourMap, out bool leaves) ? leaves ? LeavesBlow : PlantsBlow : 0) | (uint)Math.Clamp(MathF.Round(m.CutOut * 255), 0, 255) << 16 | (uint)Math.Clamp(m.Role, 0, 255) << 24, Pad2 = glow, GlowMap = most > 0 ? Of(m.GlowMap, true) : None,
         });
         return (uint)Materials.Count - 1;
     }

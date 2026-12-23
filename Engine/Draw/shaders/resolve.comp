@@ -102,7 +102,8 @@ void main()
         at[i] = v.at; n[i] = Unpack(v.normal); uv[i] = v.uv;
         Skinned(o, t[i], at[i], n[i]);
         real[i] = at[i];
-        at[i] = Move(o.x, o.y, o.z, at[i]) - f.now.eye;
+        at[i] = Move(o.x, o.y, o.z, at[i]); if (Blows(o)) at[i] = Blown(o, at[i], f.now.time);
+        at[i] -= f.now.eye;
     }
     // where the pixel's ray, and its neighbours' rays, meet the triangle
     vec3 c0 = cross(at[1], at[2]), c1 = cross(at[2], at[0]), c2 = cross(at[0], at[1]);
@@ -142,7 +143,7 @@ void main()
         s.at = local[0] * w.x + local[1] * w.y + local[2] * w.z;
         s.atX = local[0] * wx.x + local[1] * wx.y + local[2] * wx.z - s.at; s.atY = local[0] * wy.x + local[1] * wy.y + local[2] * wy.z - s.at;
         s.world = world; s.worldX = at[0] * wx.x + at[1] * wx.y + at[2] * wx.z - place; s.worldY = at[0] * wy.x + at[1] * wy.y + at[2] * wy.z - place;
-        s.turn = mat3(cross(o.y.xyz, o.z.xyz), cross(o.z.xyz, o.x.xyz), cross(o.x.xyz, o.y.xyz));
+        s.turn = mat3(cross(o.y.xyz, o.z.xyz), cross(o.z.xyz, o.x.xyz), cross(o.x.xyz, o.y.xyz)) * Hand(o);
         if (determinant(s.turn) < 0) s.turn = -s.turn;       // a mirrored piece
         s.eye = eye; s.normal = normalize(normal); s.turned = normalize(s.normal * s.turn);
         s.uv = u; s.uvX = ux; s.uvY = uy;
@@ -184,7 +185,7 @@ void main()
     else
     {
         // directions turn by the inverse transpose when the object is stretched: the rows' cross products
-        mat3 turn = mat3(cross(o.y.xyz, o.z.xyz), cross(o.z.xyz, o.x.xyz), cross(o.x.xyz, o.y.xyz));
+        mat3 turn = mat3(cross(o.y.xyz, o.z.xyz), cross(o.z.xyz, o.x.xyz), cross(o.x.xyz, o.y.xyz)) * Hand(o);
         if ((LIGHTS & 512) != 0 && m.kind == CARVED) normal = textureGrad(maps[nonuniformEXT(m.facing)], u, ux, uy).xyz * 2 - 1;       // in the piece's own axes
         normal = own ? normalize(f.now.right * normal.x + f.now.up * normal.y + f.now.ahead * normal.z) : normalize(normal * turn);
         if (m.kind == CLOTHED)

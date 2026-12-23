@@ -1,0 +1,21 @@
+# What our own models stand where in the finished level: model, x, z, yaw (0 looks north, 90 east), size. The height is the ground's. None of them stands where a rider can steer to.
+# How the places were found and how far from the road they are: tools/models/README.md
+# the city's two open gates, their leaves swung into the city; the openings are 3.3 m wide
+things/gate_used 33.00 73.85 180 0.74
+things/gate_used 60.90 1.00 270 0.74
+# signposts: west of the square, inside the east gate, Grand Exchange gate, outside the south gate, east bank, east crossroads, west road
+things/signpost3 -14.88 3.62 181 1
+things/signpost3 54.12 4.37 179 1
+things/signpost3 -46.88 33.37 111 1
+things/signpost4 3.37 -50.38 257 1
+things/signpost4 30.12 -1.88 88 1
+things/signpost4 69.37 -3.38 73 1
+things/signpost3 -42.13 -3.38 349 1
+# further out: Rat hill, Edgeville bridge, west woods, farmhouse, Grey flats
+things/signpost3 33.12 99.87 285 1
+things/signpost3 -72.88 95.62 90 1
+things/signpost3 -96.63 -10.13 26 1
+things/signpost3 56.12 -67.88 293 1
+things/signpost3 -62.63 145.12 94 1
+# a stall on the Grand Exchange lawn
+things/stall -61.90 52.10 60 1

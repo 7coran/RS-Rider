@@ -339,6 +339,8 @@ def strands(cv, b, whose, many, fine=1.):
     return lit(np.where((on > many)[:, None], C(*CLOTH['band']), c), cv, .26, .60)
 
 
+def joined(a, b): return dict(a, tris=np.concatenate([a['tris'], b['tris'] + len(a['at'])]), **{k: np.concatenate([a[k], b[k]]) for k in ('at', 'normal', 'uv', 'joints', 'weights')})
+
 def make(out, who, size=1024):
     b = Body(**WHO[who]); b.who, b.man = who, who == 'm'; mine = TONE[who]; t = plain(mine); J = b.joints; name = f'rider_{who}'; folder = f'{out}/people/{name}'; os.makedirs(folder, exist_ok=True)
     head = b.piece((b.weight('Head', 'Neck') > .10) & (b.at[:, 1] > J[3][1] - .045) | ((b.at[:, 1] > J[3][1] - .045) & (np.abs(b.at[:, 0]) < .085) & (b.at[:, 1] > J[2][1])))
@@ -357,6 +359,7 @@ def make(out, who, size=1024):
             for m, faces in split.items():
                 if faces is not None and not faces.any(): continue
                 key = (m, pic); made[key] = made.get(key) or [M.material(m, kind='plain', rough=rough, colour_map=pic, **(dict(colour=dye(m, DYE[m])) if m in DYE else {}))]; done.append(part(cv, made[key][0], cv.piece, slice(None) if faces is None else faces))
+                if 'shorts' in split and m != 'cream' and (under := tucked(cv.piece, faces)) and under[1] is not None: done[-1] = joined(done[-1], part(cv, made[key][0], under[0], under[1], cv.piece.normals()))
         M.place(M.mesh(done), name=file, **({} if body else dict(body=name))); M.save(f'{folder}/{file}.glb'); dress[file] = sum(len(d['tris']) for d in done)
     ey.piece = ey; bald = lambda cv: skin(cv, b, t)
     def scalped(cv): c = skin(cv, b, t, True, False); on = brow[cv.face]; q = C(*t['hair']) * .62 * (1 + .25 * np.sin(cv.P[:, 0] * 2600 + cv.P[:, 1] * 1500))[:, None]; return np.where(on[:, None], q, c)

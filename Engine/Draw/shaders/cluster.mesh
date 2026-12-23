@@ -16,10 +16,11 @@ void main()
     uint i = gl_LocalInvocationIndex, vertices = k.counts & 255, count = k.counts >> 8;
     SetMeshOutputsEXT(vertices, count);
     if (i < vertices) gl_MeshVerticesEXT[i].gl_Position = ToClip(f.now, pair.x, f.clusterVertices.v[k.vertices + i]);
+    bool over = (f.objects.v[pair.x].flags & MIRRORED) != 0;
     for (; i < count; i += 64)
     {
         uint p = f.localTriangles.v[k.triangles + i];
-        gl_PrimitiveTriangleIndicesEXT[i] = uvec3(p & 255, p >> 8 & 255, p >> 16 & 255);
+        gl_PrimitiveTriangleIndicesEXT[i] = over ? uvec3(p & 255, p >> 16 & 255, p >> 8 & 255) : uvec3(p & 255, p >> 8 & 255, p >> 16 & 255);
         payload[i] = n << 7 | i;
     }
 }

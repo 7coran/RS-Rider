@@ -25,7 +25,11 @@ readonly record struct Pose(Vector3 Right, Vector3 Up, Vector3 Ahead, Vector3 At
     public Vector3 Turn(Vector3 d) => Right * d.X + Up * d.Y + Ahead * d.Z;
     public Vector3 Move(Vector3 p) => Turn(p) + At;
     public Pose Then(Pose inner) => new(Turn(inner.Right), Turn(inner.Up), Turn(inner.Ahead), Move(inner.At));
-    public float Widest => MathF.Max(Right.Length(), MathF.Max(Up.Length(), Ahead.Length()));
+    public float Widest => MathF.Max(Right.Length(), MathF.Max(Up.Length(), Ahead.Length())) * Leans;
+    /// <summary>1 while its three sides stand square to each other; else how much wider than its longest side it may stretch something.</summary>
+    public float Leans { get { float c = MathF.Abs(Vector3.Dot(Right, Up)) + MathF.Abs(Vector3.Dot(Right, Ahead)) + MathF.Abs(Vector3.Dot(Up, Ahead)), l = MathF.Max(Right.LengthSquared(), MathF.Max(Up.LengthSquared(), Ahead.LengthSquared())); return c < 1e-3f * l ? 1 : MathF.Sqrt(1 + c / l); } }
+    /// <summary>Turned over as in a mirror: its triangles run the other way round.</summary>
+    public bool Mirrored => Vector3.Dot(Vector3.Cross(Right, Up), Ahead) < 0;
 
     public static Pose Turned(Quaternion q, Vector3 at) => new(Vector3.Transform(Vector3.UnitX, q), Vector3.Transform(Vector3.UnitY, q), Vector3.Transform(Vector3.UnitZ, q), at);
     public Pose Scaled(float s) => new(Right * s, Up * s, Ahead * s, At);
@@ -46,7 +50,7 @@ readonly record struct Pose(Vector3 Right, Vector3 Up, Vector3 Ahead, Vector3 At
 sealed partial class Scene
 {
     public const int Bays = 12;
-    public const uint None = uint.MaxValue, NoShadow = 1, OnlyShadow = 2, OwnView = 4, Holes = 8;
+    public const uint None = uint.MaxValue, NoShadow = 1, OnlyShadow = 2, OwnView = 4, Holes = 8, Mirrored = 16, Leans = 32, Sways = 64, Stirs = 128, Stays = 256;
     /// <summary>The part of an object's flags that says which of two faces in the same place is seen (ToClip in common.glsl), for things that do not always get the same place in the lists.</summary>
     public static uint Turn(int item, int part, int place) => (uint)((item * 7L + part * 3L + place) % 63 + 1) << 26;
     public const uint Plain = 0, Stone = 1, Polished = 2, Clothed = 3, Bare = 4, Carved = 5, Painted = 6;
@@ -237,6 +241,8 @@ sealed partial class Scene
     /// <summary>The three rows of a pose, as the card reads them.</summary>
     public static Row3 Rows(in Pose p) => new() { X = new(p.Right.X, p.Up.X, p.Ahead.X, p.At.X), Y = new(p.Right.Y, p.Up.Y, p.Ahead.Y, p.At.Y), Z = new(p.Right.Z, p.Up.Z, p.Ahead.Z, p.At.Z) };
 
+    /// <summary>What the wind does with an object of this material: Sways, Stirs or nothing.</summary>
+    public static uint Wind(in Material m) => (m.Pad1 & LeavesBlow) != 0 ? Sways : (m.Pad1 & PlantsBlow) != 0 ? Stirs : 0;
     /// <summary>Drawn by a pass that asks its colour map for every pixel, and from both sides: such an object carries the flag Holes.</summary>
     public static bool MayHaveHoles(in Material m) => (m.Pad1 & (Sheet | 255u << 16)) != 0;
     const uint Sheet = 512;
@@ -247,7 +253,7 @@ sealed partial class Scene
     {
         BoundsList.Add(new() { Sphere = new(p.Move(s.Centre), s.Radius * p.Widest), Group = group, Levels = group == None ? levels | 1 : levels });        // without any level it is a free place: objects.comp
         var r = Rows(p);
-        if (MayHaveHoles(Materials[(int)material])) (flags, AnyHoles) = (flags | Holes, true);
+        if (MayHaveHoles(Materials[(int)material])) (flags, AnyHoles) = (flags | Holes | Wind(Materials[(int)material]), true);
         Objects.Add(new()
         {
             X = r.X, Y = r.Y, Z = r.Z, Clusters = s.Clusters, ClusterCount = s.ClusterCount, Triangles = s.Triangles, TriangleCount = s.TriangleCount, Material = material, Bones = bones, Flags = flags, Body = None,
