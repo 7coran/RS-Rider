@@ -32,6 +32,7 @@ return args.FirstOrDefault() switch
     "film-bike" => FilmBike.Run(args),
     "film-meet" => FilmMeet.Run(args),
     "film-just" => FilmJust.Run(args),
+    "sight" => SightTrial.Run(args),
     "film-options" => FilmOptions.Run(args),
     "film-next" => FilmNext.Run(args),
     "film-statistics" => FilmStatistics.Run(args),
