@@ -15,7 +15,7 @@ readonly record struct Picture(Image Image, ImageView View, ImageView[] Levels, 
 /// <summary>The graphics card through Vulkan 1.3: the few things the renderer needs. Taken from ../CityRenderer, plus packed maps, layers and a window to show pictures in.</summary>
 sealed unsafe class Gpu : IDisposable
 {
-    public readonly Vk Vk = Vk.GetApi();
+    public readonly Vk Vk = Nvidia.Api();
     public readonly string Name;
     public readonly float TickMs;
     public readonly ExtMeshShader? Mesh;
@@ -113,6 +113,7 @@ sealed unsafe class Gpu : IDisposable
         var create = new DeviceCreateInfo { SType = StructureType.DeviceCreateInfo, PNext = &f, QueueCreateInfoCount = CopyFamily == Family ? 1u : 2, PQueueCreateInfos = queue, EnabledExtensionCount = (uint)names.Count, PpEnabledExtensionNames = extension };
         Check(Vk.CreateDevice(Card, &create, null, out Device));
         Vk.CurrentDevice = Device;
+        Nvidia.Open(Card);
         Vk.GetDeviceQueue(Device, Family, 0, out Queue);
         Vk.GetDeviceQueue(Device, CopyFamily, 0, out _copyQueue);
         if (mesh && Vk.TryGetDeviceExtension(Instance, Device, out ExtMeshShader m)) Mesh = m;
@@ -413,5 +414,6 @@ sealed unsafe class Gpu : IDisposable
     {
         // the process ends right after, and the driver takes everything back
         Vk.DeviceWaitIdle(Device);
+        Nvidia.Close();
     }
 }

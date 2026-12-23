@@ -40,6 +40,7 @@ static class Views
     {
         string dir = args[1]; Directory.CreateDirectory(dir); var only = Start.Option(args, "-only")?.Split(','); string[] lights = (Start.Option(args, "-light") ?? "fine").Split(',');
         var size = (Start.Option(args, "-size") ?? "960x540").Split('x').Select(uint.Parse).ToArray(); (Renderer.Width, Renderer.Height) = (size[0], size[1]); if (Start.Option(args, "-drawn") is { } drawn) Renderer.Drawn = View.Share(drawn); float ride = float.Parse(Start.Option(args, "-ride") ?? "0");
+        Nvidia.Ask(Start.Option(args, "-nvidia"));
         using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0); var clock = Stopwatch.StartNew();
         var play = Start.Game(args, new KeyLegs(), null); var view = new View(gpu, play, 0) { Bare = !args.Contains("-interface"), Closer = float.Parse(Start.Option(args, "-closer") ?? "1"), Swells = float.Parse(Start.Option(args, "-swell") ?? "0") }; Console.WriteLine($"begun after {clock.Elapsed.TotalSeconds:0} s"); string at = "";
         foreach (var p in Places.Where(p => only == null || only.Contains(p.Name))) { Go(p); foreach (string light in lights) Take(p.Name, light, $"{p.Name}-{light.Replace('=', '_').Replace(':', '_')}"); }
@@ -74,7 +75,7 @@ static class Views
     public static int Pace(string[] args)
     {
         string file = args[1]; string[] lights = (Start.Option(args, "-light") ?? "fine").Split(','); double seconds = double.Parse(Start.Option(args, "-seconds") ?? "60"); int rest = int.Parse(Start.Option(args, "-rest") ?? "0"), counted = int.Parse(Start.Option(args, "-count") ?? "0");
-        if (Start.Option(args, "-size")?.Split('x').Select(uint.Parse).ToArray() is { } size) (Renderer.Width, Renderer.Height) = (size[0], size[1]); Renderer.Drawn = View.Share(Start.Option(args, "-drawn") ?? "1");
+        if (Start.Option(args, "-size")?.Split('x').Select(uint.Parse).ToArray() is { } size) (Renderer.Width, Renderer.Height) = (size[0], size[1]); Renderer.Drawn = View.Share(Start.Option(args, "-drawn") ?? "1"); Nvidia.Ask(Start.Option(args, "-nvidia"));
         using var gpu = new Gpu(false, Start.Option(args, "-card"), 0, 0); var race = Start.Option(args, "-race"); var who = new Somebody("pace", 200, 75, 0.74f, 1, false);
         // a race is really ridden by a made-up rider, in the time that passes, with everybody else in it
         var (play, legs) = race != null ? RouteTrial.Game([.. args, "-ftp", "200"], who, 90, 8) : (Start.Game(args, new KeyLegs(), null), null!); var robot = race != null ? new RouteRobot(play, legs, who, 4) : null; double owed = 0;

@@ -104,6 +104,9 @@ sealed unsafe class Renderer
     Memory _objectsBefore, _bones, _bonesBefore, _moving, _movingBefore;        // the two of each change places every frame
     readonly Picture _ids, _depth, _hzb, _sunMap, _kept, _corners0, _corners1, _light, _shine;
     public readonly Picture Target;
+    /// <summary>The picture before the interface goes over it: only made-up frames need it (Nvidia.cs).</summary>
+    readonly Picture _plain; const ImageUsageFlags PlainUse = ImageUsageFlags.TransferDstBit | ImageUsageFlags.SampledBit;
+    public const ImageUsageFlags LightUse = ImageUsageFlags.StorageBit | ImageUsageFlags.ColorAttachmentBit | ImageUsageFlags.SampledBit;
     /// <summary>Somebody who must be seen, and how many metres round the line from them to the eye are kept free of leaves and twigs (clusters.comp).</summary>
     public (Vector3 At, float Round) MustSee;
     /// <summary>The finer lighting, made when it is first asked for.</summary>
@@ -210,7 +213,8 @@ sealed unsafe class Renderer
         _corners0 = gpu.Canvas(DrawnWidth, DrawnHeight, Format.R8G8B8A8Unorm, ImageUsageFlags.StorageBit | ImageUsageFlags.SampledBit);
         _corners1 = gpu.Canvas(DrawnWidth, DrawnHeight, Format.R8G8B8A8Unorm, ImageUsageFlags.StorageBit | ImageUsageFlags.SampledBit);
         Target = gpu.Canvas(Width, Height, Format.R8G8B8A8Unorm, ImageUsageFlags.StorageBit | ImageUsageFlags.TransferSrcBit | ImageUsageFlags.ColorAttachmentBit);
-        _light = gpu.Canvas(DrawnWidth, DrawnHeight, Format.R16G16B16A16Sfloat, ImageUsageFlags.StorageBit | ImageUsageFlags.ColorAttachmentBit);
+        if (Nvidia.Frames) _plain = gpu.Canvas(Width, Height, Format.R8G8B8A8Unorm, PlainUse);
+        _light = gpu.Canvas(DrawnWidth, DrawnHeight, Format.R16G16B16A16Sfloat, LightUse);
         uint half = scene.What.Count > 0 ? 2u : 16u;         // a small stand-in where nothing uses it
         _shine = gpu.Canvas(DrawnWidth / half, DrawnHeight / half, Format.R16G16B16A16Sfloat, ImageUsageFlags.StorageBit | ImageUsageFlags.SampledBit, 6);
         var sheet = letters ?? (new byte[] { 255 }, 1u, 1u);
@@ -928,6 +932,7 @@ sealed unsafe class Renderer
         var slot = _slots[_n++ % (ulong)_slots.Length];
         Timing? old = Collect(slot);
         long start = Stopwatch.GetTimestamp();
+        Nvidia.Sending();
 
         bool finer = way.Fine && _g.Rays, first = _fresh;
         if (finer)
@@ -1138,7 +1143,7 @@ sealed unsafe class Renderer
         }
         if (finer)
         {
-            Fine!.Draw(c, _frame.Address, way.Parts, first, () => { if (way.Effects) Glows(); }, way.Effects ? _fx.Buffer : default, (ulong)FxRun);
+            Fine!.Draw(c, set, _light, _depth, _frame.Address, way.Parts, first, () => { if (way.Effects) Glows(); }, way.Effects ? _fx.Buffer : default, (ulong)FxRun);
             _vk.CmdBindDescriptorSets(c, PipelineBindPoint.Compute, _layout, 0, 1, &set, 0, null);
             Stamp();
         }
@@ -1170,6 +1175,12 @@ sealed unsafe class Renderer
             _g.Wait(c);
             Quads.Clear();
         }
+        if (Nvidia.Frames && finer)
+        {
+            var all = new ImageCopy { SrcSubresource = new(ImageAspectFlags.ColorBit, 0, 0, 1), DstSubresource = new(ImageAspectFlags.ColorBit, 0, 0, 1), Extent = new(Width, Height, 1) };
+            _vk.CmdCopyImage(c, Target.Image, ImageLayout.General, _plain.Image, ImageLayout.General, 1, &all); _g.Wait(c);
+            Nvidia.Plain(c, _plain, PlainUse);
+        }
         if (way.Interface) Over?.Draw(c, Target);
         var copy = new BufferCopy(0, 0, (ulong)sizeof(Counts));
         _vk.CmdCopyBuffer(c, _counts.Buffer, slot.Counts.Buffer, 1, &copy);
@@ -1184,7 +1195,7 @@ sealed unsafe class Renderer
         {
             Gpu.Check(_vk.EndCommandBuffer(c));
             var submit = new SubmitInfo { SType = StructureType.SubmitInfo, CommandBufferCount = 1, PCommandBuffers = &commands };
-            _g.Submit(submit, slot.Fence);
+            _g.Submit(submit, slot.Fence); Nvidia.Mark(3); Nvidia.End();
         }
         slot.Busy = true;
         slot.Timing = new() { Cpu = Stopwatch.GetElapsedTime(start).TotalMilliseconds };

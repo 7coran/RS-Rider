@@ -67,7 +67,10 @@ sealed unsafe class Window : IShow, IDisposable
     public Window(string title, int width, int height, bool full, bool wait)
     {
         (_wait, _full) = (wait, full);
+        if (Nvidia.Frames) _wait = false;       // made-up frames cannot wait for the screen here
         if (!SDL_Init(SDL_InitFlags.SDL_INIT_VIDEO)) throw new InvalidOperationException("SDL: " + SDL_GetError());
+        // the window's surface has to go the same way as the pictures shown in it
+        if (Nvidia.Loaded && !SDL_Vulkan_LoadLibrary(Nvidia.Name)) throw new InvalidOperationException("SDL: " + SDL_GetError());
         _window = SDL_CreateWindow(title, width, height, SDL_WindowFlags.SDL_WINDOW_VULKAN | SDL_WindowFlags.SDL_WINDOW_RESIZABLE | (full ? SDL_WindowFlags.SDL_WINDOW_FULLSCREEN : 0));
         if (_window == null) throw new InvalidOperationException("SDL: " + SDL_GetError());
         SDL_SetWindowRelativeMouseMode(_window, true);
@@ -97,6 +100,7 @@ sealed unsafe class Window : IShow, IDisposable
 
     void Build()
     {
+        Nvidia.Window(0, 0, default, 0);
         _g!.Vk.DeviceWaitIdle(_g.Device);
         _surfaces.GetPhysicalDeviceSurfaceCapabilities(_g.Card, _surface, out var can);
         int w, h;
@@ -125,6 +129,7 @@ sealed unsafe class Window : IShow, IDisposable
         fixed (Image* p = _images) _chains.GetSwapchainImages(_g.Device, _chain, &n, p);
         foreach (var s in _shown) _g.Vk.DestroySemaphore(_g.Device, s, null);
         _shown = _images.Select(_ => Signal()).ToArray();
+        Nvidia.Window(_size.Width, _size.Height, format.Format, n);
         Console.WriteLine($"Window {_size.Width} by {_size.Height}, {mode}");
     }
 
@@ -153,15 +158,16 @@ sealed unsafe class Window : IShow, IDisposable
         var done = show ? _shown[at] : default;
         var stage = PipelineStageFlags.AllCommandsBit;
         var submit = new SubmitInfo { SType = StructureType.SubmitInfo, CommandBufferCount = 1, PCommandBuffers = &c, WaitSemaphoreCount = show ? 1u : 0, PWaitSemaphores = &taken, PWaitDstStageMask = &stage, SignalSemaphoreCount = show ? 1u : 0, PSignalSemaphores = &done };
-        _g.Submit(submit, fence);
+        _g.Submit(submit, fence); Nvidia.Mark(3);
         if (show)
         {
             var chain = _chain;
             var info = new PresentInfoKHR { SType = StructureType.PresentInfoKhr, WaitSemaphoreCount = 1, PWaitSemaphores = &done, SwapchainCount = 1, PSwapchains = &chain, PImageIndices = &at };
             Result said;
-            lock (_g.QueueLock) said = _chains.QueuePresent(_g.Queue, &info);
+            Nvidia.Showing(); lock (_g.QueueLock) said = _chains.QueuePresent(_g.Queue, &info); Nvidia.Mark(5);
             if (said is Result.ErrorOutOfDateKhr or Result.SuboptimalKhr) _stale = true; else Gpu.Check(said);
         }
+        Nvidia.End();
     }
 
     bool _stale;

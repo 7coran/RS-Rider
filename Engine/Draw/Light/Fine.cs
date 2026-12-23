@@ -179,7 +179,7 @@ sealed unsafe class Fine
         for (int i = 0; i < 6; i++) Add(25 + i, 1, Math.Max(WholeW >> i + 2, 1), Math.Max(WholeH >> i + 2, 1), Half);
         for (int i = 0; i < 5; i++) Add(32 + i, 1, Math.Max(WholeW >> i + 2, 1), Math.Max(WholeH >> i + 2, 1), Half);
         _smooth = [sheets[19]!.Value, sheets[20]!.Value];
-        Add(38, 1, 256, 64, Half); Add(39, 1, 32, 32, Half); Add(40, 1, 256, 128, Half); Add(41, 1, Dome, Dome, Half); Add(42, 1, 256, 256, Half); Add(43, 2, GlassSize, GlassSize, Half); Add(45, 1, HalfW, HalfH, Format.R8Unorm);
+        Add(38, 1, 256, 64, Half); Add(39, 1, 32, 32, Half); Add(40, 1, 256, 128, Half); Add(41, 1, Dome, Dome, Half); Add(42, 1, 256, 256, Half); Add(43, 2, GlassSize, GlassSize, Half); Add(45, 1, HalfW, HalfH, Format.R8Unorm); Add(46, 1, 1, 1, Format.R32Sfloat);
         (_glass, _glassNew) = ([sheets[23]!.Value, sheets[24]!.Value], [sheets[43]!.Value, sheets[44]!.Value]);
         var clouds = new[] { gpu.Cloud(FogX, FogY, FogZ, Half), gpu.Cloud(FogX, FogY, FogZ, Half), gpu.Cloud(FogX, FogY, FogZ, Half), gpu.Cloud(Lumps, Lumps, Lumps, Half) };
         (_layout, _set) = Describe(first, sheets, clouds, sunMap);
@@ -364,7 +364,7 @@ sealed unsafe class Fine
     [StructLayout(LayoutKind.Sequential)] struct Push { public ulong Frame; public uint A, B; }
 
     /// <summary>Everything from the triangle numbers to the finished picture; between, whatever glows by itself is drawn into the light.</summary>
-    public void Draw(CommandBuffer c, ulong frame, uint options, bool fresh, Action sparks, Buffer many = default, ulong at = 0)
+    public void Draw(CommandBuffer c, DescriptorSet shared, in Picture light, in Picture depth, ulong frame, uint options, bool fresh, Action sparks, Buffer many = default, ulong at = 0)
     {
         var pool = _times[_n % (uint)_times.Length];
         if (_asked[_n % (uint)_times.Length]) Read(pool);
@@ -456,7 +456,17 @@ sealed unsafe class Fine
         sparks();
         _vk.CmdBindDescriptorSets(c, PipelineBindPoint.Compute, _layout, 1, 1, &set, 0, null);
         Stamp();
-        Run("steady", 0, (WholeW + 7) / 8, (WholeH + 7) / 8, slower); Stamp();
+        if (Nvidia.Dlss || Nvidia.Frames) Nvidia.Tell(c, _f.Now, _f.Before, _f.Shift, fresh, depth, _sheets[3]!.Value);
+        if (Nvidia.Dlss && (options & Smooth) != 0)
+        {
+            // how bright the eye takes the picture, which it is told as a picture of one pixel
+            var one = new BufferImageCopy { ImageSubresource = new(ImageAspectFlags.ColorBit, 0, 0, 1), ImageExtent = new(1, 1, 1) }; var exposure = _sheets[46]!.Value;
+            _vk.CmdCopyBufferToImage(c, _expose.Buffer, exposure.Image, ImageLayout.General, 1, &one); _g.Wait(c);
+            Nvidia.Smooth(c, light, Renderer.LightUse, _smooth[_n & 1], exposure); _g.Wait(c);
+            var both = stackalloc DescriptorSet[] { shared, set }; _vk.CmdBindDescriptorSets(c, PipelineBindPoint.Compute, _layout, 0, 2, both, 0, null);
+        }
+        else Run("steady", 0, (WholeW + 7) / 8, (WholeH + 7) / 8, slower);
+        Stamp();
         End();
 
         void End()

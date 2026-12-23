@@ -189,12 +189,13 @@ static class Rides
     {
         string home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RS Rider"), save = Start.Option(args, "-save") ?? Path.Combine(home, "rider.save");
         string self = Path.Combine(home, "person.json"); var person = Person.Load(self); bool whole = !args.Contains("-window") && (args.Contains("-full") || person.Wants.Whole);
+        Nvidia.Ask(Start.Option(args, "-nvidia"));
         var (wide, high) = Screens(); bool small = high < 1160; using var window = new Window("RS Rider", small ? 1600 : 1920, small ? 900 : 1080, whole, !args.Contains("-free")) { OwnEscape = true, Free = true };
         // the picture is as large as the screen, or half as large on a very fine one, so that the interface keeps whole pixels
         (Renderer.Width, Renderer.Height) = !whole || high < 700 ? (small ? 1600u : 1920u, small ? 900u : 1080u) : high > 1650 ? (wide / 2, high / 2) : (wide, high);
-        Renderer.Drawn = View.Share(Start.Option(args, "-drawn") ?? (person.Wants.EveryPixel ? "1" : null));
+        void Share() => Renderer.Drawn = View.Share(Start.Option(args, "-drawn") ?? (Nvidia.Dlss ? "0.667" : person.Wants.EveryPixel ? "1" : null)); Share();
         var needs = Sapien.Engine.Window.Needs();
-        using var gpu = new Gpu(false, Start.Option(args, "-card"), needs.names, needs.count);
+        using var gpu = new Gpu(false, Start.Option(args, "-card"), needs.names, needs.count); Share();        // again: this card may not take DLSS
         window.Attach(gpu);
         var legs = new KeyLegs(); var play = Start.Game(args, legs, save, person);
         using var foot = new OnFoot(play.Bike, Path.Combine(home, "jog.json"));
@@ -206,10 +207,12 @@ static class Rides
         void Leave() { play.Training.End(); play.Keep(); Remember(); foot.StopLean(); begin.Show(); }
         bool asked = wants.Whole; void Want() { noise.Volume(wants.Volume); if (wants.Whole != asked) window.Full = asked = wants.Whole; (play.Game.Grade, play.Game.EatsAlone, play.BanksAlone) = (Grade.Of(wants.Level), wants.EatsAlone, wants.BanksAlone); }
         Want(); screen.Changed = () => { Want(); Remember(); }; screen.Leaves = Leave; (screen.Leans, screen.Lean) = (() => foot.Leans, foot.ToggleLean);
-        var clock = Stopwatch.StartNew(); double was = 0;
+        var clock = Stopwatch.StartNew(); double was = 0, told = 0; int drawn = 0;
         while (!window.Closed)
         {
-            if ((begin.Open ? 60 : wants.Frames) is > 0 and var most) window.Rest(1d / most - (clock.Elapsed.TotalSeconds - was));
+            if ((begin.Open ? 60 : wants.Frames) is > 0 and var most) window.Rest((Nvidia.Frames ? 2d : 1d) / most - (clock.Elapsed.TotalSeconds - was));        // a made-up frame counts too
+            Nvidia.Begin();
+            if (Nvidia.Frames) { drawn++; if (clock.Elapsed.TotalSeconds - told > 5) { var (shown, wrong) = Nvidia.Count(); double took = clock.Elapsed.TotalSeconds - told; Console.WriteLine($"{drawn / took:0} FPS drawn, {shown / took:0} shown{(wrong != 0 ? $", NVIDIA says {wrong}" : "")}"); (told, drawn) = (clock.Elapsed.TotalSeconds, 0); } }
             window.Read();
             bool Down(SDL_Scancode k) => window.Down.Contains(k);
             bool Hit(SDL_Scancode k) => window.Pressed.Contains(k);
