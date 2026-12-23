@@ -18,7 +18,7 @@ sealed class View
     public Old.OldScreen Screen => _screen; public Old.Hand Hand;
     /// <summary>Where the eye can be, metres behind the rider and up, the usual one first. tools/net/roads.py picks among the same ones for every place of the road.</summary>
     public static readonly Vector2[] Eyes = [new(5.5f, 3), new(5.5f, 2.3f), new(4.2f, 2.4f), new(5.5f, 4.4f), new(3.4f, 2.9f), new(3, 2.1f)]; Vector2 _from = Eyes[0];
-    readonly Scene _scene; readonly Things? _things; readonly Blows? _blows; readonly Spoils? _spoils; readonly Workplace? _workplace; readonly Treasure? _treasure; float _rise; Eye _eye;
+    readonly Scene _scene; readonly Things? _things; readonly Blows? _blows; readonly Spoils? _spoils; readonly Workplace? _workplace; readonly Treasure? _treasure; readonly Placed? _placed; float _rise; Eye _eye;
 
     readonly Old.Wants _wants;
     public View(Gpu gpu, Play play, int inFlight, OnFoot? foot = null, Begin? begin = null, Old.Wants? wants = null)
@@ -30,7 +30,7 @@ sealed class View
             var scene = _scene = Scene.Empty(Path.Combine(level, "packs"));
             scene.Close();
             _dolls = new(scene); _land = _town = new(scene, level, play.Roads.Name, play.Roads);
-            var moved = new Moved(scene); _bike = new(scene); _things = Things.Of(scene); _workplace = new(scene, _land); _workplace.Open(); _treasure = new(scene, _land); _treasure.Open(play.Roads); _blows = new(scene); _spoils = new(scene); _route = new(scene, _dolls, _land, moved, _town.Folk); _boxes = new(scene, 1100);
+            var moved = new Moved(scene); _bike = new(scene); _things = Things.Of(scene); _workplace = new(scene, _land); _workplace.Open(); _treasure = new(scene, _land); _treasure.Open(play.Roads); _placed = new(scene, _land); _blows = new(scene); _spoils = new(scene); _route = new(scene, _dolls, _land, moved, _town.Folk); _boxes = new(scene, 1100);
             _town.Open(gpu, scene);
         }
         else
@@ -154,7 +154,7 @@ sealed class View
             bool face = _begin!.Face; _near += ((face ? 1 : 0) - _near) * (_pose == 0 ? 1 : MathF.Min(1, dt * 4)); _pose += dt; var (stand, front) = _stand; front = Vector3.Normalize(front + new Vector3(-front.Z, 0, front.X) * 0.12f); stand.Y = _land.Height(stand.X, stand.Z);
             _look = stand + Vector3.UnitY * (1.0f + 0.4f * _near) + new Vector3(front.Z, 0, -front.X) * (0.85f - 0.43f * _near); _at = stand + front * (3.1f - 1.5f * _near) + Vector3.UnitY * (1.35f + 0.25f * _near) + (_look - stand) with { Y = 0 } * 0.6f; _round = 0;
         }
-        if (_things != null) _things.Eye = _at; var camera = _eye = Renderer.Camera(_at, Vector3.Lerp(_look, r.At + Vector3.UnitY, MathF.Min(1, MathF.Abs(_round))) - _at, 58 + Math.Clamp(p.Speed - 6, 0, 8) + (_swollen = (_swollen + Swells) % 8), 0.15f, (float)p.Time); camera.Fx *= Closer; camera.Fy *= Closer; _eye = camera;
+        if (_things != null) _things.Eye = _at; _placed?.Frame(); var camera = _eye = Renderer.Camera(_at, Vector3.Lerp(_look, r.At + Vector3.UnitY, MathF.Min(1, MathF.Abs(_round))) - _at, 58 + Math.Clamp(p.Speed - 6, 0, 8) + (_swollen = (_swollen + Swells) % 8), 0.15f, (float)p.Time); camera.Fx *= Closer; camera.Fy *= Closer; _eye = camera;
         _hours.Frame(At ?? (p.Routes.Now == RouteRide.Stage.None ? Clock(p.Time) : p.Routes.Track!.Route.HourAt(p.Routes.Metres / p.Routes.Track.Length)), r.At, ahead, dt, _cut); _cut = false;
         if (Try is { } parts) { bool fine = parts > 0 && _renderer.Fine != null; (_way.Fine, _way.Interface) = (fine, !Bare); if (fine) { _way.Parts = parts; if (Mood != null) _renderer.Fine!.Mood = _renderer.Fine.Mood.With(Mood); } }
         _renderer.MustSee = _town != null ? ((_poses ? _stand.At : r.At) + Vector3.UnitY * 1.2f, 1f) : default;
@@ -294,7 +294,7 @@ sealed class View
     bool _looked;
     public byte[] From(Vector3 eye, Vector3 look)
     {
-        _town?.Folk.Begin(); _boxes.Begin(); if (_town != null) Rider(_play.Riding.Yaw, 0.02f); _boxes.End(); _town?.Folk.End(eye, 0.02f); _hours.Frame(Hour.Day, _play.Riding.At, _play.Riding.Ahead, 1 / 60f, true);
+        if (_things != null) _things.Eye = eye; _placed?.Frame(); _town?.Folk.Begin(); _boxes.Begin(); if (_town != null) Rider(_play.Riding.Yaw, 0.02f); _boxes.End(); _town?.Folk.End(eye, 0.02f); _hours.Frame(Hour.Day, _play.Riding.At, _play.Riding.Ahead, 1 / 60f, true);
         var way = _way with { Interface = false, Fine = false, KeepSun = true }; _eye = Renderer.Camera(eye, look - eye, 60, 0.15f, (float)_play.Time); _renderer.Cut(); _renderer.Load(_eye, way, _looked ? 14 : 50); _looked = true;
         for (int i = 0; i < 3; i++) _renderer.Draw(_eye, way, null);
         return Picture();

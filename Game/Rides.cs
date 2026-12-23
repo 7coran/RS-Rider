@@ -57,6 +57,21 @@ static class Rides
         if (Start.Option(args, "-size")?.Split('x').Select(uint.Parse).ToArray() is { } size) (Renderer.Width, Renderer.Height) = (size[0], size[1]);
         using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0);
         var play = Start.Game([.. args, "-plain"], new KeyLegs(), null); var view = new View(gpu, play, 0); int n = 0;
+        // "-placed": what of our own stands in the level, as somebody sees it who comes along the road
+        if (args.Contains("-placed"))
+        {
+            foreach (var p in Placed.Read())
+            {
+                var (road, along) = play.Roads.On(p.At with { Y = 2.2f }); var r = play.Roads.All[road]; string name = $"{n++:00}-{Path.GetFileName(p.Model)}"; if (what != null && !what.Contains(n - 1 + "")) continue;
+                foreach (int way in new[] { 1, -1 })
+                {
+                    float back = way * 7; if (along - back < 0 || along - back > r.Length) back = -back; var from = r.Where(along - back).At; (play.Riding.Road, play.Riding.Along) = (road, along); play.Riding.Move(0.01f, 0, 1 / 60f);
+                    Save(Path.Combine(dir, $"{name}{(way > 0 ? "a" : "b")}.png"), view.From(from + Vector3.UnitY * 2.6f, p.At with { Y = from.Y + 1.3f }));
+                }
+                Console.WriteLine($"{name}: near {play.Roads.Nodes[r.From]} to {play.Roads.Nodes[r.To]}");
+            }
+            return 0;
+        }
         foreach (var s in play.Roads.Spots.Where(s => what == null ? s.Kind is not ("talk" or "foe") : what.Contains(s.What) || what.Contains(s.Kind)))
         {
             var (road, along) = play.Roads.On(s.At); (play.Riding.Road, play.Riding.Along) = (road, along); play.Riding.Move(0.01f, 0, 1 / 60f); var at = play.Riding.At; var ahead = play.Riding.Ahead;
