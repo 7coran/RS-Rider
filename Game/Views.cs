@@ -70,7 +70,7 @@ static class Views
         {
             double sent = 0; int timed = 0; var looks = new double[Renderer.Looks]; clock.Restart(); Light(view, light); if (ride > 0) { var p = Places.First(p => p.Name == place); Stand(play, p.From, p.To); play.Step(1 / 60f); view.Cut(); } view.Fresh(); int frames = light.StartsWith("plain") ? 3 : light.StartsWith("exact") ? 1 : int.Parse(Start.Option(args, "-frames") ?? "30");
             for (int i = 0; i < frames; i++) { if (ride > 0) { play.Riding.Along += (play.Riding.Forward ? ride : -ride) / 120; play.Riding.Move(1e-4f, 0, 1e-3f); } if (view.Frame(ride > 0 ? 1 / 120f : 1e-4f, null) is { } k && i > 5) { sent += k.Counts.Triangles; timed++; Add(looks, k.Counts); } }
-            Rides.Save(Path.Combine(dir, name + ".png"), view.Picture()); Console.WriteLine($"{name}: {frames} frames in {clock.Elapsed.TotalSeconds:0} s, {sent / Math.Max(timed, 1):0} triangles each; pieces of about a hundred: {Pieces(looks, timed)}");
+            Rides.Save(Path.Combine(dir, name + ".png"), view.Picture()); Console.WriteLine($"{name}: {frames} frames in {clock.Elapsed.TotalSeconds:0} s, {sent / Math.Max(timed, 1):0} triangles each and {view.Blades} of grass; pieces of about a hundred: {Pieces(looks, timed)}");
         }
         return 0;
     }

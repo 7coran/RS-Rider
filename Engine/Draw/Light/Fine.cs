@@ -164,7 +164,7 @@ sealed unsafe class Fine
 
     public Fine(Gpu gpu, Scene scene, DescriptorSetLayout first, ulong vertices, ulong triangles, ImageView sunMap, int rayLevel = 0, Settled? ahead = null, bool rays = true)
     {
-        (_g, _vk, _kinds) = (gpu, gpu.Vk, scene.Surfaces);
+        (_g, _vk, _kinds, _grass) = (gpu, gpu.Vk, scene.Surfaces, scene.Grass != null);
         // under the ground there is no sky for anything to come from
         Mood = Own = scene.Below is { } below ? scene.Mood.Under(below.Nothing) : scene.Mood;
         _sendsRays = rays; Rays = new RayScene(gpu, scene, vertices, triangles, rayLevel, rays); _anyGlass = rays && (scene.Stream != null || scene.Materials.Any(m => m.Pad0 == 1)); _f.RayParts = Rays.Parts; _f.Bodies = Rays.Bodies?.Jobs ?? 0;
@@ -217,7 +217,7 @@ sealed unsafe class Fine
     [Flags] public enum Ways : uint { None = 0, Soft = 1, River = 2, Bones = 4, Rides = 8, Calm = 16, Side = 32, Drift = 64, Beyond = 128, Wind = 256, Grass = 512, Mist = 1024, Shore = 2048 }
     /// <summary>What the game does, by what was measured on an RTX 4060 (12-23): calm places cost a third of the light's time instead of saving any, bones read once a pixel a third of the surfaces', and steps side by side took longer than one after the other.</summary>
     public const Ways Usual = Ways.Soft | Ways.River | Ways.Rides | Ways.Drift | Ways.Beyond | Ways.Wind | Ways.Grass | Ways.Mist | Ways.Shore;
-    Ways _ways = Usual; bool _shore;
+    Ways _ways = Usual; bool _shore; readonly bool _grass;
     /// <summary>Whoever changes it waits for the card first; a program made once is kept, so going to and fro costs nothing.</summary>
     public Ways Does { get => _ways; set { if (_ways == value) return; _ways = value; (_cloudShows, _cloudPart, _cloudMakes, _cloudDone) = ((0, 0), 1, 1, 0); Pick("surface"); Pick("light"); } }
     readonly Dictionary<(string Name, string Step, uint Kinds), Pipeline> _made = [];
@@ -225,7 +225,7 @@ sealed unsafe class Fine
     void Load(string name, string step, uint kinds)
     {
         // fine.glsl's WITHOUT_ bits, only for the two that know them
-        if (name is "surface" or "light") kinds |= (~(uint)_ways & 15) << 20 | (_shore && (_ways & Ways.Shore) != 0 ? 0 : 1u << 24);
+        if (name is "surface" or "light") kinds |= (~(uint)_ways & 15) << 20 | (_shore && (_ways & Ways.Shore) != 0 ? 0 : 1u << 24) | (_grass && (_ways & Ways.Grass) != 0 ? 0 : 1u << 26);
         bool each = name == "light" && (_ways & Ways.Calm) == 0; var key = (name, step + (each ? " each" : ""), kinds); if (_made.TryGetValue(key, out var made)) { _steps[step] = made; return; }
         var entry = new SpecializationMapEntry(0, 0, 4);
         var special = new SpecializationInfo { MapEntryCount = 1, PMapEntries = &entry, DataSize = 4, PData = &kinds };
