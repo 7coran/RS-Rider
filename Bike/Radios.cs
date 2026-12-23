@@ -15,7 +15,7 @@ public static class Radios
         try
         {
             Directory.CreateDirectory(diary); var now = Path.Combine(diary, "bike.txt"); if (File.Exists(now)) File.Move(now, Path.Combine(diary, "bike before.txt"), true);
-            var to = TextWriter.Synchronized(new Short(new StreamWriter(now) { AutoFlush = true })); to.WriteLine($"{DateTime.Now:yyyy-MM-dd HH:mm}\t{Environment.OSVersion.Version}");
+            var to = TextWriter.Synchronized(new Short(now)); to.WriteLine($"{DateTime.Now:yyyy-MM-dd HH:mm}\t{Environment.OSVersion.Version}");
             foreach (var r in all) if (r.Trouble is { } t) to.WriteLine("trouble\t" + t);
             return [.. all.Select(r => new Tape(r, to))];
         }
@@ -36,12 +36,17 @@ public static class Radios
         return bad;
     }
 
-    /// <summary>Stops writing at ten megabytes, about ten hours, and never lets a full disk stop a ride.</summary>
-    sealed class Short(TextWriter to) : TextWriter
+    /// <summary>Adds to the file every two seconds and closes it again, so that a report can read it at any time. Stops at ten megabytes, about ten hours, and neither a full disk nor a locked file ever stops a ride.</summary>
+    sealed class Short(string file) : TextWriter
     {
-        long left = 10 << 20;
-        public override System.Text.Encoding Encoding => to.Encoding;
-        public override void WriteLine(string? line) { if (left <= 0) return; left -= line?.Length ?? 0; try { to.WriteLine(line); } catch (IOException) { left = 0; } }
+        readonly System.Text.StringBuilder waiting = new(); long left = 10 << 20, wrote = Environment.TickCount64;
+        public override System.Text.Encoding Encoding => System.Text.Encoding.UTF8;
+        public override void WriteLine(string? line) { if (left <= 0) return; left -= line?.Length ?? 0; waiting.Append(line).Append('\n'); if (Environment.TickCount64 - wrote > 2000) Flush(); }
+        public override void Flush()
+        {
+            wrote = Environment.TickCount64;
+            try { File.AppendAllText(file, waiting.ToString()); waiting.Clear(); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { if (waiting.Length > 1 << 20) left = 0; } // somebody reads it just now: next time
+        }
     }
 
     static IRadio[] Every()
