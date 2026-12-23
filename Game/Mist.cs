@@ -86,7 +86,7 @@ static class Fireflies
             // a glow that swells quickly and dies slowly
             float t = time * (0.28f + 0.14f * Chance(seed, 10)) + Chance(seed, 11); t -= MathF.Floor(t); float glow = t < 0.15f ? t / 0.15f : MathF.Max(0, 1 - (t - 0.15f) / 0.65f); glow *= MathF.Min(1, MathF.Min(life, 1 - life) * 8) * Math.Clamp((Area * 0.9f - far) / 10, 0, 1); if (glow < 0.02f) continue;
             var c = Vector3.Lerp(new(0.75f, 1, 0.22f), new(1, 0.80f, 0.25f), Chance(seed, 12)) * glow; float size = 0.020f + far * 0.0022f; lit++;
-            Put(to, at, size, c * 14, 0.25f); Put(to, at, size * 6, c * 0.40f, 0);
+            Put(to, at, size, c * 11, 0.20f); Put(to, at, size * 5, c * 0.18f, 0);
         }
     }
     static void Put(Renderer to, Vector3 at, float size, Vector3 c, float covers) => to.Sparks.Add(new() { X = at.X, Y = at.Y, Z = at.Z, Size = size, Soft = 1, R = c.X, G = c.Y, B = c.Z, A = covers });
