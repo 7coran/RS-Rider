@@ -59,14 +59,22 @@ public static class Foes
         new("ghost", "Ghost", 43, 60, 0.36f, 12, Mixed, Style.Magic),
         new("black_knight", "Black knight", 46, 75, 0.4f, 13, All, Style.Ranged),
         new("gate4", "The Curator", 49, 270, 0.85f, 12, [.. All, Blow.Brace], Style.Ranged, 4, 3, "You break it, you ARE it.", Blow.Brace, "Nobody. Touch. Anything."),
+        new("moss_giant", "Moss giant", 51, 72, 0.4f, 13, All, Style.Magic),
         new("black_unicorn", "Black unicorn", 53, 75, 0.4f, 13, All, Style.Magic),
+        new("ice_giant", "Ice giant", 55, 72, 0.41f, 13, All, Style.Melee),
         new("hill_giant", "Hill giant", 58, 70, 0.42f, 12, All, Style.Magic),
         new("gate5", "The Landlady", 61, 300, 0.9f, 12, [.. All, Blow.Grind, Blow.Gust], Style.Ranged, 5, 4, "You're not getting that deposit back.", Blow.Grind, "Rent is due. With interest."),
+        new("lesser_demon", "Lesser demon", 62, 78, 0.42f, 12, All, Style.Ranged),
         new("dark_mage", "Mage of the pit", 65, 80, 0.42f, 12, All, Style.Ranged),
+        new("ankou", "Ankou", 68, 78, 0.44f, 12, Mixed, Style.Melee),
         new("champion", "Skeleton champion", 70, 90, 0.45f, 12, All, Style.Melee),
+        new("green_dragon", "Green dragon", 72, 95, 0.45f, 13, All, Style.Ranged),
         new("gate6", "Bruin, Off His Meds", 74, 330, 0.95f, 12, [.. All, Blow.Spin, Blow.Grind], Style.Melee, 6, 5, "RAWR. Sorry. Reflex.", Blow.Spin, "Run. I don't want to, but I'll like it."),
         new("foreman", "Giant foreman", 76, 95, 0.45f, 12, All, Style.Ranged),
+        new("hellhound", "Hellhound", 79, 85, 0.46f, 11, All, Style.Melee),
         new("gate7", "The Triplets", 82, 440, 1.62f, 11, [.. All, Blow.Spin, Blow.Grind, Blow.Brace], Style.Melee, 7, 6, "Mum says it's OUR turn on the bike.", Blow.Grind, "Everybody on the back!"),
+        new("greater_demon", "Greater demon", 85, 100, 0.47f, 12, All, Style.Magic),
+        new("black_dragon", "Black dragon", 90, 115, 0.48f, 12, All, Style.Ranged),
         new("gate8", "The Headwind", 93, 440, 1.2f, 11, [.. All, Blow.Brace, Blow.Gust], Style.Magic, 8, 7, "I have been in your face since the day you started.", Blow.Gust, "Go home. It is warm there."),
     ];
     /// <summary>Who turns round instead of the usual one, and what they are known for.</summary>
@@ -78,6 +86,9 @@ public static class Foes
         ["ghost"] = ("Your ex's ghost", Blow.Brace, "You always do this."), ["black_knight"] = ("Black knight, divorced", Blow.Grind, "She got the castle!"), ["black_unicorn"] = ("Black unicorn, 3 a.m.", Blow.Spin, "One more place, come on!"),
         ["hill_giant"] = ("Hill giant's mum", Blow.Gust, "WHAT did you do to my boy?"), ["dark_mage"] = ("Mage of the deeper pit", Blow.Brace, "Do not breathe. Or do."), ["champion"] = ("Skeleton world champion", Blow.Spin, "Personal best coming up!"),
         ["foreman"] = ("The regional manager", Blow.Gust, "Let's circle back. TO YOU."),
+        ["moss_giant"] = ("Moss giant, artisanal", Blow.Grind, "Locally sourced!"), ["ice_giant"] = ("Ice giant on a cleanse", Blow.Gust, "Have you TRIED cold plunges?"), ["lesser_demon"] = ("Demon of minor inconvenience", Blow.Spin, "Your session has expired!"),
+        ["ankou"] = ("Ankou with a gym tan", Blow.Brace, "Skin day was yesterday."), ["green_dragon"] = ("Carbon neutral dragon", Blow.Gust, "I OFFSET this!"), ["hellhound"] = ("Hellhound who was told to stay", Blow.Spin, "Who's a good boy? NOT YOU."),
+        ["greater_demon"] = ("The even greater demon", Blow.Grind, "There's been a reorganisation."), ["black_dragon"] = ("Black dragon, final draft", Blow.Brace, "As per my last fire."),
     };
     public static bool HasBetter(string id) => s_better.ContainsKey(id);
     /// <summary>The superior kind of a foe: half again as long, harder, with a blow of its own, and everything it leaves is better.</summary>
