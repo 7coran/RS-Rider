@@ -287,7 +287,7 @@ sealed unsafe class Gpu : IDisposable
         var info = new ImageCreateInfo
         {
             SType = StructureType.ImageCreateInfo, ImageType = ImageType.Type3D, Format = format, Extent = new(width, height, depth), MipLevels = 1, ArrayLayers = 1,
-            Samples = SampleCountFlags.Count1Bit, Tiling = ImageTiling.Optimal, Usage = ImageUsageFlags.StorageBit | ImageUsageFlags.SampledBit, InitialLayout = ImageLayout.Undefined,
+            Samples = SampleCountFlags.Count1Bit, Tiling = ImageTiling.Optimal, Usage = ImageUsageFlags.StorageBit | ImageUsageFlags.SampledBit | ImageUsageFlags.TransferDstBit, InitialLayout = ImageLayout.Undefined,
         };
         Check(Vk.CreateImage(Device, &info, null, out var image));
         Vk.GetImageMemoryRequirements(Device, image, out var r);

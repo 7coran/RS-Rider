@@ -47,6 +47,7 @@ unsafe struct Frame
     public ulong BonesBefore, MovingBefore; public uint FirstBody, FirstBodyGroup, BodyObjects, Pad3;
     public ulong Casts, Layers, Fx, Order; public uint CastFirst, CastCount, CastNow; public float FxBudget; public ulong Colours, Building; public ulong Shade; public uint ShadeOn; public float ShadeSoft; public ulong LampCells; public Vector3 LampLo; public uint Arena, SeenEvery; public float LampsEnd;
     public ulong Seen, FarLamps; public float FarPower; public uint Pad4; public Vector3 Kept; public float Keep;
+    public ulong ObjectsBefore;
     public ulong What; public StyleLook Look;        // Trials/Style only
 }
 
@@ -100,7 +101,7 @@ sealed unsafe class Renderer
     Memory _farLamps; LevelLamps? _farOf;
     const int LampsX = 64, LampsY = 16, LampsZ = 64; const float LampCell = 4;      // LAMP_CELLS and LAMP_CELL
     readonly Memory _blocks;        // the bodies of scene.People
-    Memory _bones, _bonesBefore, _moving, _movingBefore;        // the two of each change places every frame
+    Memory _objectsBefore, _bones, _bonesBefore, _moving, _movingBefore;        // the two of each change places every frame
     readonly Picture _ids, _depth, _hzb, _sunMap, _kept, _corners0, _corners1, _light, _shine;
     public readonly Picture Target;
     /// <summary>Somebody who must be seen, and how many metres round the line from them to the eye are kept free of leaves and twigs (clusters.comp).</summary>
@@ -151,7 +152,7 @@ sealed unsafe class Renderer
         _counts = gpu.Room((ulong)sizeof(Counts));
         var more = scene.Stream;       // room behind the scene's own things, for what comes and goes
         uint moreObjects = more?.ObjectRoom ?? 0;
-        _bounds = gpu.Put(scene.BoundsList, moreObjects); _objects = gpu.Put(scene.Objects, moreObjects); _groups = gpu.Put(scene.Groups, more?.GroupRoom ?? 0);
+        _bounds = gpu.Put(scene.BoundsList, moreObjects); _objects = gpu.Put(scene.Objects, moreObjects); _objectsBefore = gpu.Room((ulong)(Math.Max(scene.Objects.Count - scene.Still, 1) * sizeof(Placed))); _groups = gpu.Put(scene.Groups, more?.GroupRoom ?? 0);
         var worn = scene.People?.Wardrobe;      // room for what people wear comes first: whatever hangs on bones lies near together
         uint vertexRoom = (more?.VertexRoom ?? 0) + (worn?.VertexRoom ?? 0), triangleRoom = (more?.TriangleRoom ?? 0) + (worn?.TriangleRoom ?? 0);
         Memory vertices = gpu.Put(scene.Vertices, vertexRoom), clusters = gpu.Put(scene.ClusterList, (more?.ClusterRoom ?? 0) + (worn?.ClusterRoom ?? 0)), corners = gpu.Put(scene.ClusterVertices, (more?.CornerRoom ?? 0) + (worn?.CornerRoom ?? 0));
@@ -170,7 +171,7 @@ sealed unsafe class Renderer
         {
             Vertices = vertices.Address, Skins = skins.Address, Bones = _bones.Address, Clusters = clusters.Address,
             ClusterVertices = corners.Address, LocalTriangles = local.Address, Triangles = triangles.Address, Bounds = _bounds.Address,
-            Objects = _objects.Address, Groups = _groups.Address, Materials = (_materials = gpu.Put(scene.Materials)).Address, Lamps = _lamps.Address, Quads = _quads.Address,
+            Objects = _objects.Address, ObjectsBefore = _objectsBefore.Address, Groups = _groups.Address, Materials = (_materials = gpu.Put(scene.Materials)).Address, Lamps = _lamps.Address, Quads = _quads.Address,
             Jobs = gpu.Room(JobRoom * Looks * 12).Address, Visible = gpu.Room(Room / 4 * Looks * 8).Address, LaterObjects = gpu.Room(((ulong)scene.Objects.Count + moreObjects) * 4).Address, LaterClusters = gpu.Room(Room / 2 * 8).Address,
             Tiles = gpu.Room(((DrawnWidth + 15) / 16) * ((DrawnHeight + 15) / 16) * LampWords * 4).Address, Counts = _counts.Address,
             Sparks = _sparks.Address, Moving = _moving.Address, Poses = scene.People != null ? gpu.Put<Vector4>(CollectionsMarshal.AsSpan(scene.People.Frames)).Address : scene.Poses == null ? 0 : gpu.Put<float>(scene.Poses.Frames).Address, Rest = scene.People != null ? _blocks.Address : scene.Poses == null ? 0 : gpu.Put<Vector3>(scene.Poses.Rest).Address, BoneCount = (uint)(scene.Poses?.Rest.Length ?? 0),
@@ -417,6 +418,11 @@ sealed unsafe class Renderer
 
     void Send(CommandBuffer c, Slot slot, Way way)
     {
+        // where everything that moves stood, before it is told where it stands now
+        void Keep(int from, int to) { if (to <= from) return; var copy = new BufferCopy((ulong)(from * sizeof(Placed)), (ulong)((from - _scene.Still) * sizeof(Placed)), (ulong)((to - from) * sizeof(Placed))); _vk.CmdCopyBuffer(c, _objects.Buffer, _objectsBefore.Buffer, 1, &copy); }
+        int stood = _scene.Moving.Length * _scene.BodyObjects;
+        if (stood == 0) Keep(_scene.Still, _scene.Objects.Count); else { Keep(_scene.Still, _scene.FirstBody); Keep(_scene.FirstBody + stood, _scene.Objects.Count); }
+        _g.Wait(c);
         ulong used = 0;
         void Part<T>(ReadOnlySpan<T> from, Memory to, int first) where T : unmanaged
         {
