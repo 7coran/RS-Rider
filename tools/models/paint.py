@@ -97,7 +97,7 @@ def about(name):
     f, _, rest = name.partition('_')
     if f in ('hide', 'robe'): t, trim = (int(rest[0]) if rest[:1].isdigit() else 0), name.endswith('trim'); return ('cloth' if f == 'robe' else 'metal' if trim and t == 2 else 'leather', (HIDE if f == 'hide' else ROBE)[t][int(trim)], 'cloth' if f == 'robe' else 'leather', 0.9 if f == 'robe' else 0.6, 0)
     if f == 'cape' and rest[:1].isdigit(): return ('cloth', CAPE[int(rest.split('_')[0])][int(name.endswith('trim'))], 'cloth', 0.85, 0)
-    if f == 'hair': return ('bark', (0.40, 0.235, 0.115) if rest == 'm' else (0.47, 0.165, 0.075), 'plain', 0.7, 0)
+    if f == 'hair': return ('bark', (0.606, 0.356, 0.174) if rest == 'm' else (0.712, 0.250, 0.114), 'plain', 0.7, 0)                                # as rider.py's own: a chosen colour goes in its place
     if f == 'jewel': return ('plain', JEWEL[int(rest or 0)], 'plain', 0.2, 0)
     if name in KINDS: return KINDS[name][:5]
     if name.startswith('bark'): return ('bark', BARK[int(name[4:])], 'wood', 0.95, 0)
@@ -112,4 +112,4 @@ def material(M, name):
     if real in ('hide_7_trim', 'robe_7_trim'): more = dict(glow=tuple(0.35 * v ** 2 for v in colour))
     if real.startswith('jewel'): more = dict(glow=tuple(0.7 * v ** 2 for v in colour), glow_power=1.6)
     if len(KINDS.get(real, ())) > 5: more = dict(glow=KINDS[real][5], glow_power=KINDS[real][6])
-    return M.material(name, kind, lin(*colour), rough, metal, colour_map=c, normal_map=f, **more)
+    return M.material('hair' if name.startswith('hair_') else name, kind, lin(*colour), rough, metal, colour_map=c, normal_map=f, **more)
