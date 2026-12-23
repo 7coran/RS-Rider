@@ -64,7 +64,6 @@ sealed class Workplace(Scene scene, Ground land)
         {
             if (track != _track || _since >= 0) { _track = track; _since = -1; var (at, ahead) = track.At(track.Length); _end = Pose.Yaw(MathF.Atan2(-ahead.X, -ahead.Z) * 180 / MathF.PI, at with { Y = MathF.Abs(land.Height(at.X, at.Z) - at.Y) < 0.8f ? land.Height(at.X, at.Z) : at.Y }); }
             // a round comes past here every lap: only the last one has the ribbon
-            if (time % 1 < 0.02) Console.WriteLine($"DBG arch {_end.At} up {_end.Up} left {track.Length - r.Metres} parts {_arch!.Parts.Length} lo {_arch.Lo} hi {_arch.Hi}");
             _finish.Put(track.Length - r.Metres < 400 ? _arch! : _torn!, _end);
         }
         else if (_track != null) { if (_since < 0) _since = time; if (time - _since > 25) { _finish.Hide(); _track = null; _since = -1; } else _finish.Put(_torn!, _end); }
