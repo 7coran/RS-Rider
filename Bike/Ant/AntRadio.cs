@@ -54,6 +54,7 @@ public sealed class AntRadio(Func<IStick?>? find = null) : IRadio
 
     /// <summary>Nobody has to own a stick, so there is never anything wrong.</summary>
     public string? Trouble => null;
+    public string Prefix => "ant:";
     public void Scan(bool on) { scanning = on; if (on) Begin(); }
     public bool TryFound(out Found found) => news.TryDequeue(out found!);
 
