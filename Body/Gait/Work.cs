@@ -21,6 +21,9 @@ public static class Work
     }
 }
 
+/// <summary>One way of going, measured: see the same names in <see cref="JogProfile"/>.</summary>
+public sealed record Marks(float Chat, float Sprint, float Rate, float Lift, float Pulse, bool Guessed);
+
 /// <summary>What is kept of a player between days. Numbers only, never a picture.</summary>
 public sealed record JogProfile
 {
@@ -33,6 +36,10 @@ public sealed record JogProfile
     /// <summary>Steps a minute at <see cref="Chat"/>, and how high the legs come there. 0: not measured, then the game's own marks for quick feet and high knees count as they are.</summary>
     public float Rate { get; init; }
     public float Lift { get; init; }
+    /// <summary>The other way of going, if it was ever measured: a jogger's walk, a walker's jog.</summary>
+    public Marks? Other { get; init; }
+    /// <summary>These marks are worked out from the other way of going. The first quarter minute that nothing is asked for makes them this player's own.</summary>
+    public bool Guessed { get; init; }
     /// <summary>The pulse at <see cref="Chat"/>, once a strap was worn. 0: not known.</summary>
     public float ChatPulse { get; init; }
     /// <summary>The camera shows a mirror image.</summary>
@@ -45,6 +52,15 @@ public sealed record JogProfile
     /// <summary>The rider has said yes to the camera for steering by leaning on the bike.</summary>
     public bool Leans { get; init; }
 
+    /// <summary>Walking instead of jogging, or back. An easy walk is then as good as an easy jog was.</summary>
+    public JogProfile Swapped()
+    {
+        var kept = new Marks(Chat, Sprint, Rate, Lift, ChatPulse, Guessed); var to = !Gentle;
+        // easy walking costs about two fifths of easy jogging on the spot, by the made-up and the recorded people alike
+        var m = Other ?? (to ? new(Chat > 0 ? Math.Clamp(Chat * .42f, .2f, .9f) : 0, 0, 104, Lift > 0 ? Math.Clamp(Lift, .12f, .35f) : 0, 0, true) : new(Chat > 0 ? Math.Clamp(Chat / .42f, .8f, 2) : 0, 0, 152, Lift > 0 ? Math.Clamp(Lift, .2f, .35f) : 0, 0, true));
+        return this with { Gentle = to, Chat = m.Chat, Sprint = m.Sprint, Rate = m.Rate, Lift = m.Lift, ChatPulse = m.Pulse, Guessed = m.Guessed, Other = kept };
+    }
+
     /// <summary>Until the setup has measured it: a jog of 150 steps with low knees, or a march of 110.</summary>
     public float ChatInUse => Chat > 0 && float.IsFinite(Chat) ? Math.Clamp(Chat, .1f, 4) : Gentle ? .62f : 1.35f;
     public float SprintInUse
@@ -55,16 +71,16 @@ public sealed record JogProfile
 
 /// <summary>
 /// Quick feet and high knees as the game counts them. The game has one mark for each, right for somebody who jogs; a walker's feet never get there, however hard they try. So the mark is
-/// clearly quicker, or clearly higher, than this player's own easy pace, and never more than the game's. Up to the easy pace nothing is changed, and for nobody it gets harder.
+/// clearly quicker, or clearly higher, than this player's own easy pace, and never more than the game's. Walking leaves less room above the easy pace than jogging does, so there a smaller step counts. Up to the easy pace nothing is changed, and for nobody it gets harder.
 /// </summary>
 public static class Own
 {
     /// <summary>The game's marks (Ride.QuickStrides and Ride.HighKnees): steps a minute, and lift.</summary>
     public const float Quick = 170, High = .55f;
     /// <summary>The steps a minute that count as quick feet for this player, and the lift that counts as high knees.</summary>
-    public static float QuickFor(JogProfile who) => Known(who.Rate) ? Math.Clamp(who.Rate * 1.13f, 90, Quick) : Quick;
-    public static float HighFor(JogProfile who) => Known(who.Lift) ? Math.Clamp(Math.Max(who.Lift * 1.4f, who.Lift + .1f), .18f, High) : High;
-    public static float Steps(float rate, JogProfile who) => Bend(rate, who.Rate, QuickFor(who), Quick, 320);
+    public static float QuickFor(JogProfile who) => Known(who.Rate) ? Math.Clamp(who.Rate * (who.Gentle ? 1.09f : 1.13f), 88, Quick) : Quick;
+    public static float HighFor(JogProfile who) => Known(who.Lift) ? who.Gentle ? Math.Clamp(Math.Max(who.Lift * 1.25f, who.Lift + .05f), .14f, High) : Math.Clamp(Math.Max(who.Lift * 1.4f, who.Lift + .1f), .18f, High) : High;
+    public static float Steps(float rate, JogProfile who) => Bend(rate, who.Rate * 1.03f, QuickFor(who), Quick, 320);
     public static float Knees(float lift, JogProfile who) => Bend(lift, who.Lift, HighFor(who), High, 1);
     static bool Known(float v) => v > 0 && float.IsFinite(v);
     // the easy pace stays what it is, the player's mark becomes the game's, and what is beyond goes on to the same most
@@ -132,5 +148,5 @@ public static class JogStore
 {
     static readonly System.Text.Json.JsonSerializerOptions Nice = new() { WriteIndented = true };
     public static JogProfile Load(string file) { try { return File.Exists(file) ? System.Text.Json.JsonSerializer.Deserialize<JogProfile>(File.ReadAllText(file)) ?? new() : new(); } catch (Exception e) when (e is IOException or System.Text.Json.JsonException or UnauthorizedAccessException) { return new(); } }
-    public static void Save(string file, JogProfile who) { Directory.CreateDirectory(Path.GetDirectoryName(file)!); File.WriteAllText(file + ".new", System.Text.Json.JsonSerializer.Serialize(who, Nice)); File.Move(file + ".new", file, true); }
+    public static void Save(string file, JogProfile who) { Directory.CreateDirectory(Path.GetDirectoryName(file)!); using (var f = File.Create(file + ".new")) { f.Write(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(who, Nice)); f.Flush(true); } File.Move(file + ".new", file, true); }
 }

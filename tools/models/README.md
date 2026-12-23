@@ -1,6 +1,6 @@
 # RS Rider's own models
 
-Everything here is made from numbers by scripts, so it may live in git; nothing comes from the paid level. Finished packs lie in `Content/models` and ship with the game.
+Everything here is made from numbers by scripts, so it may live in git; nothing comes from the paid level except the characters of `locals.py`. Finished packs lie in `Content/models` and ship with the game.
 
     pip install bpy numpy pillow scipy scikit-image
     export MH=.../mpfb2/                                      # MakeHuman's open data, for anything with a human body: see person.py
@@ -14,8 +14,10 @@ Everything here is made from numbers by scripts, so it may live in git; nothing 
 - `Game/Things.cs` shows any of these models anywhere, with coarser levels by distance: `Things.Of(scene).Get("bike/frame_1")`, `Place(...)`, `Put(...)`.
 - `things.py`: rocks, trees, fires, chests, gates and signs, new and used up. `bags.py`: the bike's bags in three sizes, chosen by what the bag can hold (`Bicycle.Holds`).
 - `person.py`, `rider.py`: bodies on the engine's 21 named bones, in pieces a slot. `gear.py`: what goes into those slots, three shapes a way of fighting in the colours of eight tiers (`Game/Dresser.cs`).
+- `locals.py`: the characters a player chooses from. It takes people of the level whose bodies fit the gear (`RIDERS`), moves them into our rider's pose and onto its joints, sorts their triangles into head, hair, beard, top, legs, hands and shoes, and writes `people/riders.json`, the list the character page shows. Gear is worn from `rider_m` or `rider_f`, whose joints they share. `python3 locals.py LEVEL_GLBS WORK/people [names]`, bake, then `Rider people OUT -who local_man -guises` for all of them in the saddle, in gear and in colours, and `Rider heads OUT -own DIR` for their portraits. This is the one script whose results come from the level.
 - What a player may choose: `people/rider_m` and `rider_f` have `hair` and `hair_2` to `hair_5` (none is bald), the man `beard`. Materials named `hair` (brows, beard and what shows under a hat too), `skin`, `jersey` (also the stripes on shorts and socks) and `shorts` are painted in light grey; the colour is the material's own, so another one there is all it takes. Leave the beard out under `hood2` and `hood3` (its tip shows) and, to save work, under `helm2` and `helm3`; leave parts named `hair` out of hats for somebody bald. Twelve looks: [looks.jpg](looks.jpg).
 - `bosses.py`, `monsters.py`: those on two legs, moved by `Game/Bosses.cs`. `creatures.py`: hound and dragons, with clips of their own; in `windup` the blow lands at 4.0 s.
+- `prey.py`: the seven that are hunted (`hunt0` to `hunt6`; the eighth is the hellhound), with the clips stand, walk, run and caught. `View.Prey` leads them along the road; look with `Rider film OUT -level DIR -rich -job hunt1 -when hunt,caught`.
 - `loot.py`: one model for each id of `Rules/Items.cs` that is not worn. A new item without one shows as a casket (`Game/Spoils.cs`).
 - `look.py`, `peek.py`: pictures without the engine. Magenta there means a face seen from behind.
 - In the engine: `Rider things OUT loot/coins,bike/bag2`, `Rider people OUT -level DIR -bikes | -gear | -bosses -only gate1,hellhound`, and in the real town `Rider film OUT -level DIR -when fight,loot -foe gate1 -rich -plain`.

@@ -11,6 +11,8 @@ public sealed class KeyLegs : IPedals
     /// <summary>What they do when no key is held (<see cref="Play.Unmoved"/>). A key takes over for a few seconds.</summary>
     public float Alone;
     float _now, _turn, _held;
+    /// <summary>Takes over from real legs in the middle of a ride, at the pace they had.</summary>
+    public void Take(float effort, float cadence) { Effort = _now = effort < 0.1f ? 0 : MathF.Min(effort, 1); (_turn, _held) = (cadence, 0); }
     public void Step(float dt, float ftp, out float watts, out float cadence, out float heart)
     {
         if (More) Effort = MathF.Min(1.3f, MathF.Max(Effort, 0.4f) + 0.35f * dt);
@@ -31,6 +33,8 @@ public sealed class KeyLegs : IPedals
 /// </summary>
 public sealed class Robot(Play play, KeyLegs legs)
 {
+    /// <summary>Goes on with a hunt nobody sent it on, for a picture of it.</summary>
+    public bool Stays;
     /// <summary>"mine 10": the spot's work, and how many pieces; "make": whatever the smithy offers.</summary>
     public readonly Queue<(string What, int Count)> Wishes = [];
     public Action<string> Did = _ => { };
@@ -61,11 +65,12 @@ public sealed class Robot(Play play, KeyLegs legs)
             if (g.Work is { } job && job.Job.Id.StartsWith(what) && job.Made >= wish.Count) { Did($"{what} {job.Made}"); Wishes.Dequeue(); play.Bike.Press(Press.Back); _next = play.Time + 2; }
         }
         if (Wishes.Count == 0 && g.Doing == Doing.Working && play.Time > _next && !(play.Goal is { Kind: "job" } on && g.Work!.Job.Id.StartsWith(on.What))) { play.Bike.Press(Press.Back); _next = play.Time + 2; }
-        if (g.Doing == Doing.Hunting && play.Time > _next && play.Goal is not { Kind: "job", What: "hunt" }) { play.Bike.Press(Press.Back); _next = play.Time + 2; }
+        if (!Stays && g.Doing == Doing.Hunting && play.Time > _next && play.Goal is not { Kind: "job", What: "hunt" }) { play.Bike.Press(Press.Back); _next = play.Time + 2; }
         if (g.Doing == Doing.Riding && play.Riding.GoalBehind && play.Time - _around > 6) { _around = play.Time; play.Bike.Press(Press.UTurn); }
         if (play.Time < _next || g.Doing != Doing.Riding || play.Offer == null) return;
         bool more = play.Goal is { Kind: "foe" } prey && play.Offer == "Fight another " + Play.Low(Foes.Of(prey.What));
-        if (!more && (play.Here == null || play.Here != play.Goal)) return;
+        bool detour = play.Routes.Now == RouteRide.Stage.On && play.Offer.StartsWith("Detour");
+        if (!more && !detour && (play.Here == null || play.Here != play.Goal)) return;
         if (play.Offer.StartsWith("Make ") && !quest && Wishes.TryPeek(out var make) && make.What == "make") Wishes.Dequeue();
         if (play.Offer != _doing) Did(_doing = play.Offer);
         play.Bike.Press(Press.Ok);

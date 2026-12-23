@@ -21,11 +21,11 @@ sealed partial class OldScreen
     /// <summary>Opens the window, on the first page as well.</summary>
     public void AllOptions(int page = -1) { if (page >= 0) _all = page; (Pane, _fromAll) = (Pane.Options, false); D.Forget(); _painted = -1; }
     /// <summary>One window of ours lies over the first page, and has the keys and the bars.</summary>
-    public bool OverFirst => First is { Open: true } && Pane is Pane.Options or Pane.Trainer;
-    /// <summary>A key or a button of the bike on the first page. False when no window is open there.</summary>
+    public bool OverFirst => First is { Open: true } && Pane is Pane.Options or Pane.Trainer or Pane.Statistics;
+    /// <summary>A key or a button of the bike on the first page or on a window over it. False when it is for the page itself.</summary>
     public bool PressFirst(Bike.Press press)
     {
-        if (!OverFirst) return false; _walksFirst = true;
+        if (!OverFirst && (First is not { Page: not Page.Who } || press is Bike.Press.Back or Bike.Press.Map)) return false; _walksFirst = true;
         if (press is Bike.Press.ShiftUp or Bike.Press.ShiftDown) { if (!P.Bike.Settings.LeversChoose) return true; press = press == Bike.Press.ShiftUp ? Bike.Press.Right : Bike.Press.Left; }
         Press(press); return true;
     }
@@ -35,7 +35,7 @@ sealed partial class OldScreen
     void PaintOverFirst()
     {
         D.Walks = _walksFirst; D.Begin(_hand, _clock); _dim += ((First!.Ready ? 0.5f : 1) - _dim) * 0.04f; C.Fill(0, 0, W, Tall, 0x0A0704, (int)(_dim * 255));
-        if (Pane == Pane.Options) All((W - AllW) / 2, (Tall - AllH) / 2); else Trainer((W - AllW) / 2, (Tall - AllH) / 2);
+        if (Pane == Pane.Options) All((W - AllW) / 2, (Tall - AllH) / 2); else if (Pane == Pane.Statistics) StatisticsPage((W - AllW) / 2, (Tall - AllH) / 2); else Trainer((W - AllW) / 2, (Tall - AllH) / 2);
         C.Whole(); D.End(); if (D.Clicked) _painted = -1;
     }
 
@@ -123,8 +123,8 @@ sealed partial class OldScreen
         Tick(x, "Full screen", "Off puts the game in a window.", _wants.Whole, () => _wants.Whole = !_wants.Whole);
         Pick(x, "Size of the interface", "Large is easiest to read from the bike.", ["Small", "Normal", "Large"], _wants.Size, 104, i => _wants.Size = i);
         Pick(x, "Most FPS", "Fewer keep the computer cooler and quieter.", ["60", "120", "No limit"], Array.IndexOf(s_frames, _wants.Frames), 118, i => _wants.Frames = s_frames[i]);
-        if (Renderer.Height > 1080 || _wants.Share < 1) { bool every = _wants.EveryPixel && _wants.Share == 1; Tick(x, "Every pixel", "Sharper, and more work for the graphics card. It counts from the next start.", every, () => { _wants.EveryPixel = !every; _wants.Share = 1; }); }
-        Tick(x, "Watts and rpm on screen", "The numbers of your legs, above the map.", _wants.Numbers, () => _wants.Numbers = !_wants.Numbers);
+        { bool every = _wants.EveryPixel && _wants.Share == 1; Tick(x, "Every pixel", "Sharper, and more work for the graphics card. It counts from the next start.", every, () => { if (Renderer.Height > 1080) (_wants.EveryPixel, _wants.Share) = (!every, 1); else (_wants.EveryPixel, _wants.Share) = (true, every ? 0.7f : 1); }); }
+        Tick(x, "Watts and rpm on screen", "The numbers of your legs, at the upper left.", _wants.Numbers, () => _wants.Numbers = !_wants.Numbers);
         Tick(x, "See through the chatbox", "The world shows behind the words.", _wants.SeeChat, () => _wants.SeeChat = !_wants.SeeChat);
         Tick(x, "See through the side panel", "The world shows behind the tabs.", _wants.SeePanel, () => _wants.SeePanel = !_wants.SeePanel);
     }
@@ -133,7 +133,10 @@ sealed partial class OldScreen
     {
         void Loud(string name, string why, float now, Action<float> set) => Set(x, name, why, now <= 0 ? "off" : $"{now * 100:0}%", d => set(Math.Clamp(MathF.Round(now * 10 + d) / 10, 0, 1)));
         Loud("Everything", "All of the sounds together.", _wants.Volume, v => _wants.Volume = v);
-        Loud("The city", "Its people, its air and its bell.", _wants.CityLoud, v => _wants.CityLoud = v);
+        Loud("Music", "It changes with the place. The Music tab has all of it.", _wants.MusicLoud, v => _wants.MusicLoud = v);
+        Loud("Voices", "Everybody who has something to say to you.", _wants.VoiceLoud, v => _wants.VoiceLoud = v);
+        Loud("Coach", "The voice that says when to push and when to dodge.", _wants.CoachLoud, v => _wants.CoachLoud = v);
+        Loud("The world", "People, animals, water, wind and bells.", _wants.CityLoud, v => _wants.CityLoud = v);
         Loud("Bike and feet", "The chain, the tyres and your steps.", _wants.BikeLoud, v => _wants.BikeLoud = v);
         Loud("Fights and work", "Blows, spells, anvils and coins.", _wants.DeedsLoud, v => _wants.DeedsLoud = v);
         Loud("Warnings", "The tones that tell you to dodge or push without looking. Better left on.", _wants.WarnLoud, v => _wants.WarnLoud = v);
@@ -141,8 +144,8 @@ sealed partial class OldScreen
 
     static readonly (string Key, string Does)[] s_allKeys =
     [
-        ("W, S", "pedal more, less"), ("Space, C", "sprint, coast"), ("A, D", "steer and choose"), ("B", "brake"), ("Enter", "yes, do it"), ("Back", "leave, go back"), ("Down", "turn round"), ("Up", "how you fight"), ("F", "eat"),
-        ("1, 2, 3", "answers"), ("Tab", "into the panel"), ("Esc", "close, then leave"), ("F1 to F12", "the tabs"), ("R", "routes"), ("J", "jog by camera"), ("L", "steer by leaning"), ("Right click", "all choices"), ("Wheel", "scroll"),
+        ("W, S", "pedal more, less"), ("Space, C", "sprint, coast"), ("A, D", "steer and choose"), ("B", "brake"), ("Enter", "yes, do it"), ("N", "what next?"), ("Back", "leave, go back"), ("Down", "turn round"), ("Up", "how you fight"), ("F", "eat"),
+        ("1, 2, 3", "answers"), ("Tab", "into the panel"), ("Esc", "close, then leave"), ("F1 to F12", "the tabs"), ("R", "routes"), ("J", "go on foot"), ("K", "walk or jog"), ("L", "steer by leaning"), ("T", "statistics"), ("Right click", "all choices"),
     ];
     void Help(int x)
     {

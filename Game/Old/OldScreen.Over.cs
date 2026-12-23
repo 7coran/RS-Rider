@@ -33,11 +33,12 @@ sealed partial class OldScreen
         float down = 0; Vector3 ground = default; { float px = D.X / (float)W * 2 - 1, py = 1 - D.Y / (float)Tall * 2; var ray = Vector3.Normalize(_eye.Ahead + _eye.Right * (px / _eye.Fx) + _eye.Up * (py / _eye.Fy)); down = ray.Y; if (ray.Y < -0.03f) ground = _eye.At + ray * MathF.Min(90, (P.Riding.At.Y - _eye.At.Y) / ray.Y); }
         List<Option> all = []; if (P.Offer != null && P.Said == null) all.Add(P.Offer.StartsWith("Talk to ") ? new("Talk-to", Cap(P.Offer[8..]), P.Go, Tint.Person) : new(P.Offer, "", P.Go));
         // whoever and whatever stands under the mouse
-        bool busy = G.Fight != null; foreach (var (s, at) in busy ? [] : _stand)
+        bool busy = G.Fight != null; foreach (var (s, at) in _stand.Where(_ => !busy).OrderByDescending(q => Vector3.DistanceSquared(q.Value, _eye.At)))
         {
             if (Vector3.DistanceSquared(at, P.Riding.At) > 70 * 70 || !On(at, out int x, out int y, out float far)) continue; float tall = _land.Tall(s); int h = (int)Math.Clamp(tall * _eye.Fy * Tall / 2 / MathF.Max(far, 1), 14, 240), w = Math.Max(16, h / 2);
-            if (D.X < x - w / 2 || D.X > x + w / 2 || D.Y < y - 6 || D.Y > y + h) continue; var spot = s; bool here = P.Here == s && P.Offer != null;
-            all.Insert(here ? 0 : all.Count, new(Verb(s), Named(s), () => { if (P.Here == spot && spot.Kind is "bank" or "exchange") P.Opens?.Invoke(spot.Kind); else P.Do(spot); }, s.Kind is "talk" or "contract" or "foe" ? Tint.Person : Tint.Object)); all.Add(new("Lead me to", Named(s), () => P.Lead(spot), s.Kind is "talk" or "foe" ? Tint.Person : Tint.Object)); all.Add(AddTo(spot)); if (s.Kind == "foe") all.Add(new("Drops", Named(s), () => { (_foe, _scroll) = (spot.What, 0); Pane = Pane.Loot; }, Tint.Person)); all.Add(new("Examine", Named(s), () => P.Put(Look(spot)), s.Kind is "talk" or "foe" ? Tint.Person : Tint.Object));
+            if (D.X < x - w / 2 || D.X > x + w / 2 || D.Y < y - 6 || D.Y > y + h) continue; var spot = s;
+            // what the mouse is on comes before what could be done here anyway, the nearest first
+            all.Insert(0, new(Verb(s), Named(s), () => { if (P.Here == spot && spot.Kind is "bank" or "exchange") P.Opens?.Invoke(spot.Kind); else P.Do(spot); }, s.Kind is "talk" or "contract" or "foe" ? Tint.Person : Tint.Object)); all.Add(new("Lead me to", Named(s), () => P.Lead(spot), s.Kind is "talk" or "foe" ? Tint.Person : Tint.Object)); all.Add(AddTo(spot)); if (s.Kind == "foe") all.Add(new("Drops", Named(s), () => { (_foe, _scroll) = (spot.What, 0); Pane = Pane.Loot; }, Tint.Person)); all.Add(new("Examine", Named(s), () => P.Put(Look(spot)), s.Kind is "talk" or "foe" ? Tint.Person : Tint.Object));
         }
         if (down < -0.03f) all.Add(new("Ride here", "", () => { P.Lead(ground); }));
         if (all.Count > 0 && _spell == null) D.Place(0, 0, W, Tall, all.ToArray()); else D.Place(0, 0, W, Tall);
@@ -117,13 +118,13 @@ sealed partial class OldScreen
         // how hard, against how hard it needs to be. Always there while somebody rides, larger when something is asked
         bool begun = now.Effort > 0.02f || now.Cadence > 0 || P.Need.Must; if (begun && !P.Menu.Shown) top = PushBar(mid, top); _low = top + 6;
 
-        var ways = r.Ways(); if (f == null && G.Doing is Doing.Riding or Doing.Hunted && ways.Length > 1 && r.ToNext < 45 && Pane == Pane.None) Ways(mid, top + 4, ways);
-        if (r.Leaving > 0.35f) D.Middle(D.Bold, "Keep holding to turn off. The route waits", mid - 200, 232, 400, Tint.Yellow);
+        var ways = r.Ways(); if (f == null && G.Doing is Doing.Riding or Doing.Hunted && ways.Length > 1 && r.ToNext < MathF.Max(r.Within, 45) && Pane == Pane.None) { Ways(mid, top + 4, ways); top += 40; }
+        if (P.Steers is { Length: > 0 } steers) { Told2(mid, top + 4, steers); top += 26; }
 
         // what is called out in a fight, and other big words
         int wy = Math.Max(112, top + 6);
         if (f != null && P.Time - P.HitAt < 0.9) D.Middle(D.Large, "Dodged!", mid - 150, wy, 300, Tint.Green); else if (f != null && P.Time - P.StruckAt < 0.9) D.Middle(D.Large, "Ouch!", mid - 150, wy, 300, 0xFF3020);
-        else if (G.Doing == Doing.Down) { D.Middle(D.Large, "Oh dear, you are dead tired!", mid - 200, wy, 400, 0xFF3020); D.Middle(D.Bold, $"Easy legs for {(int)G.Down + 1} seconds", mid - 200, wy + 28, 400, Tint.Yellow); }
+        else if (G.Doing == Doing.Down) { D.Middle(D.Large, "Oh dear, you are dead tired!", mid - 200, wy, 400, 0xFF3020); D.Middle(D.Bold, $"You were beaten. Go easy for {(int)G.Down + 1} seconds, then you get up", mid - 200, wy + 28, 400, Tint.Yellow); }
         else if (P.Time < P.BigUntil && P.Big != "") D.Middle(D.Large, P.Big, mid - 250, wy, 500, Tint.Orange); else if (P.Time < P.Routes.WordUntil && !P.Menu.Shown) D.Middle(D.Large, P.Routes.Word, mid - 250, wy, 500, Tint.Yellow);
 
         // the one thing Enter does now
@@ -137,8 +138,8 @@ sealed partial class OldScreen
 
     void Goal(int y)
     {
-        var p = P; string name = p.GoalName, text = p.GoalText, far = G.Doing != Doing.Riding || p.Goal == null || p.Riding.Goal == null ? "" : p.Riding.GoalBehind ? "Behind you: Down turns round" : $"{(int)p.Riding.GoalFar / 10 * 10} m";
-        if (p.Routes.Now is RouteRide.Stage.ToStart or RouteRide.Stage.Waits && p.Routes.Detour == null) (name, text, far) = (p.Routes.Now == RouteRide.Stage.ToStart ? "Way to the start" : "It waits for you", p.Routes.Track!.Route.Name, G.Doing != Doing.Riding ? "" : p.Riding.GoalBehind ? "Behind you: Down turns round" : $"{(int)p.Routes.ToGo / 10 * 10} m");
+        var p = P; string name = p.GoalName, text = p.GoalText, far = G.Doing != Doing.Riding || p.Goal == null || p.Riding.Goal == null ? "" : p.Riding.GoalBehind ? "Behind you: press Down" : $"{(int)p.Riding.GoalFar / 10 * 10} m";
+        if (p.Routes.Now is RouteRide.Stage.ToStart or RouteRide.Stage.Waits && p.Routes.Detour == null) (name, text, far) = (p.Routes.Now == RouteRide.Stage.ToStart ? "Way to the start" : "It waits for you", p.Routes.Track!.Route.Name, G.Doing != Doing.Riding ? "" : p.Riding.GoalBehind ? "Behind you: press Down" : $"{(int)p.Routes.ToGo / 10 * 10} m");
         else if (p.Routes.Now == RouteRide.Stage.On) far = "";
         if (name == "" || G.Fight != null || p.Routes.Now == RouteRide.Stage.On && name == "Get stronger") return; const int w = 168; var head = D.Bold.Break(name, w - 14); var body = D.Plain.Break(text, w - 14); var riddle = p.Scroll is { } s ? D.Plain.Break(s, w - 14) : []; int h = head.Count * 14 + body.Count * 14 + (far != "" ? 16 : 0) + (riddle.Count > 0 ? riddle.Count * 13 + 20 : 0) + 11;
         Box(4, y, w, h);
@@ -146,6 +147,8 @@ sealed partial class OldScreen
         if (p.Goal is { } goal && G.Doing == Doing.Riding && p.Routes.Now == RouteRide.Stage.None && D.Over(4, y, w, h)) { D.Cover(4, y, w, h); C.Edge(4, y, w, h, Tint.Yellow); D.Place(4, y, w, h, new Option("Go", Called(goal), () => p.Do(goal), Tint.Object)); D.Tip("Ride there and do it"); }
         int ly = y + 5; foreach (string l in head) { D.Text(D.Bold, l, 11, ly, Tint.Orange); ly += 14; } foreach (string l in body) { D.Text(D.Plain, l, 11, ly, Tint.White); ly += 14; } if (far != "") { D.Text(D.Plain, far, 11, ly + 1, p.Riding.GoalBehind ? 0xFF6040 : Tint.Green); ly += 16; }
         if (riddle.Count > 0) { D.Text(D.Bold, "Clue scroll", 11, ly + 4, Tint.Orange); ly += 19; foreach (string l in riddle) { D.Text(D.Plain, l, 11, ly, 0xE8DCB8); ly += 13; } }
+        // and always, under it, what else there is
+        if (G.Doing != Doing.Riding || p.Routes.Now != RouteRide.Stage.None) return; bool on = D.Over(4, y + h + 3, w, 20); D.Cover(4, y + h + 3, w, 20); Box(4, y + h + 3, w, 20); if (on) C.Edge(4, y + h + 3, w, 20, Tint.Yellow); D.Text(D.Plain, "What next?", 11, y + h + 7, on ? Tint.White : Tint.Orange); D.Right(D.Plain, p.ByKeys ? "N" : "Back button", w - 3, y + h + 7, 0xB8B0A0); D.Place(4, y + h + 3, w, 20, new Option("Open", "What next?", Next));
     }
 
     int FoeBar(int mid, string name, float part, string numbers, string under)
@@ -194,7 +197,8 @@ sealed partial class OldScreen
         int n = Math.Min(4, ways.Length); int[] wide = new int[n]; int all = 0; for (int i = 0; i < n; i++) { wide[i] = Math.Max(54, D.Plain.Wide(P.Riding.Sign(ways[i])) + 14); all += wide[i] + 4; }
         int x = mid - all / 2; for (int i = 0; i < n; i++)
         {
-            var w = ways[i]; bool next = (w.Road, w.Forward) == (P.Riding.Next.Road, P.Riding.Next.Forward); Box(x, y, wide[i], 32); if (next) C.Edge(x, y, wide[i], 32, Tint.Yellow); D.Middle(D.Small, i == 0 ? "< Left" : i == ways.Length - 1 ? "Right >" : "Ahead", x, y + 4, wide[i], Tint.Orange); D.Middle(D.Plain, P.Riding.Sign(w), x, y + 16, wide[i], next ? Tint.Yellow : Tint.White); x += wide[i] + 4;
+            var w = ways[i]; bool next = (w.Road, w.Forward) == (P.Riding.Next.Road, P.Riding.Next.Forward); bool over = D.Over(x, y, wide[i], 32); Box(x, y, wide[i], 32); if (next) { if (P.Riding.Picked) C.Fill(x + 2, y + 2, wide[i] - 4, 28, 0x8A6A10, 150); C.Edge(x, y, wide[i], 32, Tint.Yellow); } else if (over) C.Edge(x, y, wide[i], 32, 0xC8B890);
+            D.Cover(x, y, wide[i], 32); D.Place(x, y, wide[i], 32, new Option("Take", P.Riding.Sign(w), () => P.Riding.Pick(w))); D.Middle(D.Small, w.Angle < -130 ? "< Sharp left" : w.Angle < -28 ? "< Left" : w.Angle > 130 ? "Sharp right >" : w.Angle > 28 ? "Right >" : "Ahead", x, y + 4, wide[i], Tint.Orange); D.Middle(D.Plain, P.Riding.Sign(w), x, y + 16, wide[i], next ? Tint.Yellow : Tint.White); x += wide[i] + 4;
         }
     }
 }

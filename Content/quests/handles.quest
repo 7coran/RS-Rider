@@ -1,0 +1,41 @@
+name Handles on the Inside
+kind job
+giver Zombie
+tier 7
+seals 6
+needs Smithing 66
+after locked_out
+teaches Prayer 20
+teaches Crafting 24
+gives food6 12
+gives coins 24000
+
+talk Zombie Ask the zombie what he's writing
+  Zombie: It's a complaint about my coffin. The handles are on the OUTSIDE.
+  You: That's so people can carry it.
+  Zombie: Nobody ever asks the customer. They ask the family, and the family's never in it.
+  + ore5 36
+
+hold Smithing 180 Forge the dead some handles for the inside
+  Zombie: And a letterbox, if there's any left over. It's the draught I miss.
+  Zombie: Trevor wants a cup holder. He hasn't got a throat, but he likes to be asked.
+
+kill ankou 4 Beat four ankou who want the lids left as they are
+  Ankou: In MY day we scratched at the wood, and we were GRATEFUL!
+  You: Did it ever work?
+  Ankou: No! But you should've SEEN our nails!
+
+talk Lawrence Ask Father Lawrence how the first night went
+  Lawrence: They got OUT. Dozens of them. They went straight home, sat down and asked what's for tea.
+  You: Were they pleased to see them?
+  Lawrence: It's been YEARS! And they've all come up in the good suit, and they want it CLEANED!
+
+talk Zombie Ask how Trevor got on at home
+  Zombie: He's back in. He asked me to do the lid.
+  You: Was nobody there?
+  Zombie: They all were. She's married the undertaker. The kids call him Dad.
+  Zombie: Trevor says he's a good man. And he does a lovely handle.
+  ? Should I take them off again? -> handles_off
+    Zombie: Don't you dare. He goes up on Sundays. He just knocks first.
+  ? Is Trevor all right? -> handles_trevor
+    Zombie: He's dead. But he's been worse.

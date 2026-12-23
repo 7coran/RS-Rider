@@ -1,0 +1,34 @@
+name Big Game
+kind job
+giver Brugsen
+tier 7
+seals 7
+needs Defence 80
+after wages
+teaches Hunter 26
+teaches Farming 20
+gives scroll3 1
+gives coins 30000
+
+talk Brugsen Ask Brugsen who all those people with sandwiches are
+  Brugsen: Safari! They've paid six thousand coins each to see a rider chased by killers, in the wild.
+  You: What rider?
+  Brugsen: Shh! It's looking at us. Nobody move.
+
+chase hunter 2 Get chased twice in the Wilderness. The tourists have paid
+  [wheels] Tourist: Ooh, it's got a little BELL!
+  [foot] Tourist: Ooh, it's got little SHOES!
+  Brugsen: Keep left, they've got the sun in their eyes. And could you limp?
+
+talk Brugsen Ask Brugsen if they liked it
+  Brugsen: One complaint. You got away.
+  Brugsen: They ask if the hunters ever catch it. I say yes, but it's back in the morning, good as new.
+  Brugsen: Then the children REALLY cry.
+
+kill greater_demon 3 Beat three greater demons who booked the petting hour
+  Greater Demon: We've washed our HANDS! The leaflet said it LIKES it!
+  You: Not behind the ears. ... Left a bit.
+
+talk Brugsen Collect your share of the safari
+  Brugsen: Five stars! Here's one from a little girl. "It was very brave and it kept going. Can we have one?"
+  Brugsen: Her dad's written underneath. "No, darling. That one belongs to somebody."

@@ -1,0 +1,35 @@
+name First-Time Buyer
+kind job
+giver Banker
+tier 7
+seals 6
+needs Smithing 70
+after security_question
+teaches Slayer 20
+teaches Thieving 16
+gives dragon_bones 8
+gives coins 26000
+
+talk Banker Ask the banker why there's no small change
+  Banker: There's none left. That man's bought sixty buns, trying to break one big coin.
+  You: Where's it all gone?
+  Banker: Dragons. They SIT on it. What's a dragon got to save up for?
+
+kill green_dragon 4 Beat four green dragons and shake out their savings
+  Green Dragon: Not the jar! That's the DEPOSIT!
+  You: On what?
+  Green Dragon: A cave! It's one bed and it faces north! I've been saving for six hundred YEARS!
+
+talk Treznor Ask Treznor what a cave costs these days
+  Treznor: That one? It was eighty coins when he started. It's two million now.
+  You: Why does it keep going up?
+  Treznor: Because he keeps nearly having it.
+  Treznor: I told him to cut down on sheep. He's only got the one now. He's named it.
+
+talk Banker Take the banker the dragons' small change
+  Banker: Lovely! And what's this, stuck to the bottom of the jar?
+  You: It's a drawing of the cave. He's put curtains in. There's a big dragon, and two little ones.
+  ? Give him a mortgage. -> dragon_mortgage
+    Banker: I could do him a thousand years, fixed. But somebody'd have to stop killing him.
+  ? Just count the coins. -> dragon_coins
+    Banker: Eleven, twelve... He's drawn a doorbell. ... Next window, please.

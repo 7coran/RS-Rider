@@ -1,13 +1,14 @@
 name The Queue
 kind job
 giver Tea
-tier 6
-seals 5
+tier 7
+seals 6
+needs Smithing 71
 after nice_sit_down
 teaches Thieving 20
 teaches Strength 16
 gives potion6 5
-gives coins 12000
+gives coins 26000
 
 talk Tea Ask the tea seller where the queue goes now
   Tea Seller: No idea, love. It goes out of the gate and over the hill.

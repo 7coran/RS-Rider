@@ -24,7 +24,7 @@ public sealed class RideLog : IDisposable
         if (path == null) return;
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         journal = new(path, FileMode.Create, FileAccess.Write, FileShare.Read);
-        Span<byte> head = stackalloc byte[16]; "RIDE1\0\0\0"u8.CopyTo(head); BinaryPrimitives.WriteSingleLittleEndian(head[8..], ftp); journal.Write(head); journal.Flush(true);
+        Span<byte> head = stackalloc byte[16]; "RIDE1\0\0\0"u8.CopyTo(head); BinaryPrimitives.WriteSingleLittleEndian(head[8..], ftp); BinaryPrimitives.WriteUInt32LittleEndian(head[12..], Seconds(startUtc)); journal.Write(head); journal.Flush(true);
     }
 
     /// <param name="elapsed">Seconds since the start by the clock on the wall.</param>
@@ -70,11 +70,13 @@ public sealed class RideLog : IDisposable
                 BinaryPrimitives.ReadSingleLittleEndian(b[20..]), BinaryPrimitives.ReadSingleLittleEndian(b[24..]), BinaryPrimitives.ReadSingleLittleEndian(b[28..])));
         }
         if (list.Count == 0) return null;
-        var r = new RideLog(Epoch.AddSeconds(list[0].Time), BinaryPrimitives.ReadSingleLittleEndian(d.AsSpan(8))); r.Samples.AddRange(list); return r;
+        // the start as it was, so that the file gets the same name again; older journals don't have it
+        uint began = BinaryPrimitives.ReadUInt32LittleEndian(d.AsSpan(12)); if (list[0].Time - began > 3600) began = list[0].Time;
+        var r = new RideLog(Epoch.AddSeconds(began), BinaryPrimitives.ReadSingleLittleEndian(d.AsSpan(8))); r.Samples.AddRange(list); return r;
     }
     /// <summary>The ride is kept elsewhere now: the journal can go.</summary>
     public void Saved() { journal?.Dispose(); if (path != null) File.Delete(path); }
-    public void Dispose() { if (journal is { CanWrite: true }) { Flush(); journal.Dispose(); } }
+    public void Dispose() { if (journal is { CanWrite: true }) try { Flush(); } finally { journal.Dispose(); } }
 
     // ---------- what it was ----------
     /// <summary>Sports watches count seconds from the last day of 1989.</summary>

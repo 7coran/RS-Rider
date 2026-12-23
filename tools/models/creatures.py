@@ -84,6 +84,7 @@ class Moves:
     def frame(self, p, feet=None):
         p = {**BODY, **p}; T = {'Hips': ry(p['yaw']) @ rx(p['pitch']) @ rz(p['roll']), 'Spine': rx(p['chest'] * .5) @ ry(p['bend'] * .5), 'Chest': rx(p['chest'] * .5) @ ry(p['bend'] * .5), 'Neck1': ry(p['neckY'] * .5) @ rx(p['neck'] * .5), 'Neck2': ry(p['neckY'] * .5) @ rx(p['neck'] * .5), 'Head': ry(p['headY']) @ rx(p['head']) @ rz(p['headZ']), 'Jaw': rx(p['jaw'])}
         for i in range(self.tails): T[f'Tail{i + 1}'] = ry(p['tailY'] * (.6 + .3 * i) * math.cos(i * .9 - p.get('wave', 0))) @ rx(p['tail'] / self.tails)
+        for e in ('Ear.L', 'Ear.R'): T[e] = rx(p.get('ear', 0)) @ rz(p.get('flick', 0) * (e == 'Ear.L'))
         if self.wings:
             for s, x in (('L', -1), ('R', 1)): T['W1.' + s] = rz(x * p['lift']) @ ry(x * p['open']); T['W2.' + s] = rz(x * p['lift'] * -.35 + x * p['sag']) @ ry(x * p['open'] * -.9); T['W3.' + s] = rz(x * p['lift'] * .25) @ ry(x * p['open'] * .9)
         k = self.tall; off = np.array([p['x'], p['y'], p['z']]) * k; all_ = {}

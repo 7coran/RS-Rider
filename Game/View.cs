@@ -42,7 +42,9 @@ sealed class View
             _boxes = new(scene, 1100);
         }
         _stage = new(Path.Combine(AppContext.BaseDirectory, "look"));
-        _begin = begin; if (begin != null) (begin.Wants, begin.Hero) = (wants, play.Hero);
+        _begin = begin; if (begin != null) (begin.Wants, begin.Hero, begin.Play) = (wants, play.Hero, play);
+        // only the finer light makes a whole picture of fewer pixels
+        Fills = _town != null && !play.Plain && (gpu.Rays || File.Exists(play.Light ?? Path.Combine(play.Level!, play.Roads.Name + ".light"))); if (!Fills) Renderer.Drawn = 1;
         _renderer = new(gpu, _scene, inFlight) { Over = new(gpu, _stage, inFlight) };
         _screen = new(gpu, _stage, _renderer.Over, play, _land, _town?.Folk, wants, inFlight) { Emote = Emote, First = begin, Camera = foot }; if (_town != null) { var faces = new Old.Faces(Town.Find(play.Level, "gielinor")!, _town.Folk); (_screen.Head, _screen.Chart) = (faces.Of, faces.Land()); }
         if (_town != null)
@@ -60,6 +62,8 @@ sealed class View
 
     /// <summary>For trials of the picture (<see cref="Views"/>): the finer light's parts, 0 for the plain light; changes of its mood; no interface.</summary>
     public Hour? At; public bool? Wet; public uint? Try; public string? Mood; public bool Bare; public Fine.Ways Does { set { if (_renderer.Fine is { } fine) fine.Does = value; if (_town != null) _town.Wider = value.HasFlag(Fine.Ways.Beyond); _renderer.Blow = value.HasFlag(Fine.Ways.Wind) ? 1 : 0; } }
+    /// <summary>Fewer pixels can be drawn than there are.</summary>
+    public bool Fills { get; }
     /// <summary>What the last frame drew, in words; and what each step of the finer light took on average since <see cref="Restart"/>.</summary>
     public string Work => $"{_renderer.Finish().Counts.Triangles} triangles, {_scene.Stream?.State}"; public string Means => Fine.Means(_way.Fine ? _renderer.Fine : null); public void Restart() => _renderer.Fine?.Restart();
     /// <summary>What the finer light's steps took in the newest frame the card has told of, in milliseconds; and how many bytes of pictures have come so far, and how many were changed for another size.</summary>
@@ -118,9 +122,9 @@ sealed class View
         }
         if (_spoils != null && _town != null) { _spoils.Frame(p.Fallen, p.FellAt, _foeAt, r.At + Vector3.UnitY * 0.8f, _town.Height, p.Time); }
         if (g.Doing == Doing.Hunted && g.Chase is { } c) { var at = r.At - ahead * MathF.Min(c.Gap, 30); at.Y = OnRoad(at); Foe("black_knight", 1, at, yaw, (float)p.Time * 12, 5, 0, false); }
-        if (g.Hunt is { } hunt) { var at = r.At + ahead * MathF.Min(hunt.Gap + 2.5f, 40) + right * 0.5f; at.Y = OnRoad(at); Foe("prey" + hunt.Prey.Id[^1], 2, at, yaw, (float)p.Time * 11, 5, 0, false); }
+        Prey(g.Hunt, dt);
         _route.Frame(_boxes, p);
-        if (p.Goal != null && r.Goal != null && p.Routes.Now == RouteRide.Stage.None && g.Doing == Doing.Riding && !r.GoalBehind) Trail(r);
+        if (p.Goal != null && r.Goal != null && p.Routes.Now == RouteRide.Stage.None && g.Doing == Doing.Riding && !r.GoalBehind || r.Picked && g.Doing == Doing.Riding) Trail(r);
         if (p.Goal != null && (p.Routes.Now == RouteRide.Stage.None || p.Routes.Detour != null) && g.Doing == Doing.Riding && Vector3.Distance(p.Goal.At, r.At) < 120) _dolls.Beacon(_boxes, p.Goal.At, (float)p.Time);
         _boxes.End();
 
@@ -246,6 +250,39 @@ sealed class View
         float push = Math.Clamp(p.Now.Effort - 0.4f, 0, 1);
         folk.Rides(Fighting(Bicycle.Sit(folk.Body, p.Turned, push, (float)p.Time, p.Now.Effort > 1.5f), true), at, yaw, tilt);
     }
+    string? _prey; int _caught, _lost; float _preyGap, _preyPace, _preyFell = -1, _preyFled = -1, _preyYaw; Vector3 _preyAt;
+    /// <summary>What is hunted keeps to the road ahead and goes as fast as it seems to; caught it stays behind where it fell, lost it runs off.</summary>
+    void Prey(Hunt? hunt, float dt)
+    {
+        var p = _play; var r = p.Riding;
+        if (hunt != null && _prey != "prey" + hunt.Prey.Id[^1]) (_prey, _caught, _lost, _preyGap, _preyFell, _preyFled) = ("prey" + hunt.Prey.Id[^1], hunt.Caught, hunt.Away, hunt.Gap, -1, -1);
+        if (_prey == null) return;
+        if (hunt != null && hunt.Caught < _caught) _caught = hunt.Caught; if (hunt != null && hunt.Away < _lost) _lost = hunt.Away;
+        if (hunt != null && hunt.Caught > _caught) (_caught, _preyFell) = (hunt.Caught, 0);
+        if (hunt != null && hunt.Away > _lost) (_lost, _preyFled) = (hunt.Away, 0);
+        if (_preyFell >= 0)
+        {
+            // it goes on tumbling the way it ran, or the rider would be past before anybody saw it
+            _preyPace *= MathF.Exp(-1.5f * dt); _preyAt += new Vector3(MathF.Sin(_preyYaw), 0, MathF.Cos(_preyYaw)) * (_preyPace * dt); _preyAt.Y = OnRoad(_preyAt);
+            _preyFell += dt; if (_town == null || _preyFell > 9 || !_town.Folk.Foe(_prey, 2, _preyAt, _preyYaw, 0, 0, false, (float)p.Time, _preyFell)) (_preyFell, _prey) = (-1, null);
+            return;
+        }
+        if (_preyFled < 0 && hunt is null or { Phase: Stalk.Rest }) { if (hunt == null) _prey = null; else _preyGap = Hunt.Start; return; }
+        float before = _preyGap;
+        if (_preyFled >= 0) { _preyFled += dt; _preyGap += 9 * dt; if (_preyFled > 3) { _preyFled = -1; _prey = null; return; } }
+        else _preyGap += (hunt!.Gap - _preyGap) * MathF.Min(1, dt * 2.5f);
+        float pace = MathF.Max(0, p.Speed * Play.Pace + (dt > 0 ? (_preyGap - before) / dt : 0)); _preyPace += (pace - _preyPace) * MathF.Min(1, dt * 5);
+        var (at, ahead) = Along(r, MathF.Min(_preyGap + 4, 40)); at += new Vector3(ahead.Z, 0, -ahead.X) * 0.7f; at.Y = OnRoad(at); (_preyAt, _preyYaw) = (at, MathF.Atan2(ahead.X, ahead.Z));
+        Foe(_prey, 2, at, _preyYaw, (float)p.Time * 11, _preyPace < 0.15f ? 0 : _preyPace, 0, false);
+    }
+    /// <summary>A point of the way ahead, round the next corner if need be.</summary>
+    (Vector3 At, Vector3 Ahead) Along(Riding r, float metres)
+    {
+        var road = _play.Roads.All[r.Road]; bool forward = r.Forward; float along = r.Along + (forward ? metres : -metres), over = forward ? along - road.Length : -along;
+        if (over > 0) { road = _play.Roads.All[r.Next.Road]; forward = r.Next.Forward; along = Math.Clamp(forward ? over : road.Length - over, 0, road.Length); }
+        var (at, ahead) = road.Where(along); return (at, forward ? ahead : -ahead);
+    }
+
     /// <summary>Small gold strokes on the road, the way to the goal: some paths are hard to tell from the grass beside them.</summary>
     void Trail(Riding r)
     {
@@ -254,7 +291,7 @@ sealed class View
         {
             float step = i == 0 ? 6 + Every + gone : Every; along += forward ? step : -step; float over = forward ? along - road.Length : -along;
             if (over > 0) { if (turned) return; turned = true; road = _play.Roads.All[r.Next.Road]; forward = r.Next.Forward; along = forward ? over : road.Length - over; }
-            if (_play.Riding.GoalFar < 6 + i * Every) return;
+            if (r.Goal != null && !r.Picked && r.GoalFar < 6 + i * Every) return;
             var (at, ahead) = road.Where(along); if (!forward) ahead = -ahead; at += new Vector3(ahead.Z, 0, -ahead.X) * 0.1f; float half = (0.9f - i * 0.05f) / 2, front = OnRoad(at + ahead * half), rear = OnRoad(at - ahead * half); at.Y = (front + rear) / 2 - 0.085f;
             var lies = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.Atan2(ahead.X, ahead.Z)) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, -MathF.Atan((front - rear) / (2 * half)));
             _boxes.Put(Pose.Turned(lies, at), new(0.17f, 0.012f, half * 2), _dolls.Ring);

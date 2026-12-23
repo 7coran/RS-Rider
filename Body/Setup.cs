@@ -28,7 +28,7 @@ public sealed class Setup
     public float Progress { get; private set; }
     public string Title { get; private set; } = "Step into the picture";
     /// <summary>One plain sentence: what to do now, or what is in the way.</summary>
-    public string Help { get; private set; } = "Stand about two and a half metres away, so that your head and feet both show.";
+    public string Help { get; private set; } = "Stand about two and a half metres away, with your whole body in the picture if you can. Head and shoulders are enough.";
     public bool Done => Part == Part.Done;
 
     public bool Gentle => gentle;
@@ -41,9 +41,9 @@ public sealed class Setup
     {
         Sight.Nobody => "I can't see you. Stand in front of the camera, about two and a half metres away.",
         Sight.TooDark => "It's too dark to see you. Turn on a light in front of you, not behind you.",
-        Sight.TooClose => "A little further back, please. Your feet should show.",
+        Sight.TooClose => "A little further back, please. Your head and shoulders should show.",
         Sight.TooFar => "Come a little closer.",
-        Sight.LegsHidden => "I can't see your legs. Step back, or tilt the screen down.",
+        Sight.LegsHidden => "I can't see your legs. That's fine, I'll count your steps by your head and shoulders.",
         Sight.SomebodyInTheWay => "Somebody is in the way. I'll wait for you.",
         _ => "",
     };
@@ -60,12 +60,12 @@ public sealed class Setup
     {
         var dt = double.IsNaN(last) ? 0 : (float)Math.Clamp(time - last, 0, .3); last = time; if (double.IsNaN(since)) since = time;
         if (Part == Part.Done) return;
-        if (sight != Sight.Good) { good = 0; if (Part == Part.Place || Say(sight) != "") Help = Say(sight); if (Part != Part.Place && (lostFor += dt) > 3) Go(Part.Place); return; }
+        if (!sight.Works()) { good = 0; if (Part == Part.Place || Say(sight) != "") Help = Say(sight); if (Part != Part.Place && (lostFor += dt) > 3) Go(Part.Place); return; }
         lostFor = 0; good += dt;
         switch (Part)
         {
             case Part.Place:
-                (Title, Help, Progress) = ("Step into the picture", "Good. Stay there.", Math.Min(1, good / 1.5f));
+                (Title, Help, Progress) = ("Step into the picture", sight == Sight.LegsHidden ? Say(sight) : "Good. Stay there.", Math.Min(1, good / 1.5f));
                 if (good > 1.5f) Go(Part.Stand); break;
             case Part.Stand:
                 (Title, Help) = ("Stand still", "Arms down, feet a little apart. This is your middle.");
@@ -76,7 +76,7 @@ public sealed class Setup
                 if (!j.Going) { if (at > 1) Help = "Keep going. Lift your feet clear of the floor."; break; }
                 at += dt; Progress = at / JogFor;
                 if (at > Warm) { sum += j.Working * dt; rates += j.Pace * dt; lifts += j.Lifting * dt; n++; counted += dt; }
-                if (at >= JogFor && n > 20) { j.Who = j.Who with { Chat = sum / counted, Rate = rates / counted, Lift = lifts / counted, Gentle = gentle, Sprint = 0, ChatPulse = 0 }; Go(Part.Aside); }
+                if (at >= JogFor && n > 20) { j.Who = j.Who with { Chat = sum / counted, Rate = rates / counted, Lift = lifts / counted, Gentle = gentle, Sprint = 0, ChatPulse = 0, Guessed = false, Other = j.Who.Gentle == gentle ? j.Who.Other : null }; Go(Part.Aside); }
                 break;
             case Part.Aside:
                 (Title, Help) = ("Step to your right", "One step to the side, then back. That's how you steer and dodge.");

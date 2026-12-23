@@ -1,0 +1,69 @@
+using Rider.Bike;
+using Rider.Bike.Sim;
+using Rider.Bike.Training;
+
+namespace Rider.Game;
+
+/// <summary>
+/// `Rider film-statistics OUT`: five months of made-up rides, runs and keyboard, then a real few minutes on a made-up trainer, then every page of the statistics and the
+/// summary at the end, gone through with the buttons of the bike alone. `-new` begins with nothing. Fails when a button doesn't do what it should.
+/// </summary>
+static class FilmStatistics
+{
+    /// <summary>One made-up ride with hills and pushes in it.</summary>
+    static RideLog Made(DateTime at, int minutes, float ftp, float hard, Random r)
+    {
+        var log = new RideLog(at, ftp); double metres = 0; float height = 60, slope = 0; double pulse = 95; float push = 0;
+        for (int i = 0; i < minutes * 60; i++)
+        {
+            if (i % 150 == 0) slope = (float)(r.NextDouble() * 0.09 - 0.04); if (i % 240 == 0) push = r.NextDouble() < 0.35 ? (float)(0.25 + r.NextDouble() * 0.5) : 0; float warm = Math.Min(1, i / 400f);
+            float w = Math.Max(0, ftp * (hard * (0.6f + 0.4f * warm) + slope * 3 + (i % 240 < 50 ? push : 0)) + (float)(r.NextDouble() - 0.5) * 30); pulse += (90 + w / ftp * 75 - pulse) * 0.02; float speed = Math.Clamp(8.5f - slope * 70 + (w / ftp - 0.7f) * 4, 2.5f, 15); metres += speed; height += speed * slope;
+            log.Samples.Add(new((uint)(RideLog.Seconds(at) + i), (ushort)w, (byte)(82 + r.Next(9)), (byte)pulse, speed, metres, height, float.NaN, float.NaN));
+        }
+        return log;
+    }
+    static void Past(string dir)
+    {
+        var r = new Random(7); var book = new Records(); var kept = new Outings(dir, new()); var today = DateTime.Today; string[] foes = ["rat", "imp", "thug", "guard"];
+        for (int day = 150; day > 0; day--)
+        {
+            var at = today.AddDays(-day).AddHours(18).AddMinutes(r.Next(90)).ToUniversalTime(); float ftp = 188 + (150 - day) * 0.16f; double what = r.NextDouble(); if (day is > 60 and < 72) continue;
+            if (what < 0.36)
+            {
+                var log = Made(at, 25 + r.Next(60), ftp, 0.62f + (float)r.NextDouble() * 0.2f, r); string file = $"{at.ToLocalTime():yyyy-MM-dd HH.mm} RS Rider.fit"; File.WriteAllBytes(Path.Combine(dir, file), FitFile.Write(log)); book.Rides.Add(Records.Note(log, file)); var (leg, power, lines) = Outing.Of(log, true, false);
+                // the oldest ones are from before outings were kept
+                if (day < 100) kept.Add(new() { Start = at, Bike = leg, Power = power, Lines = lines, File = file, Keys = r.Next(3) == 0 ? new(240, 1400, 12) : null, Earned = new() { Points = new() { ["Strength"] = 900 + r.Next(3000), ["Agility"] = 400 + r.Next(900), ["Hitpoints"] = 300 + r.Next(500), ["Mining"] = r.Next(800) }, Levels = new() { ["Strength"] = [20, 21] }, Beaten = new() { [foes[r.Next(4)]] = 1 + r.Next(6) }, Coins = r.Next(4000), Made = r.Next(20), Routes = [new("walls", "Once round the walls", 640 + r.Next(90), 2, 0, false, true, false)] } });
+            }
+            else if (what < 0.44) kept.Add(new() { Start = at, Foot = new(600 + r.Next(900), 1600 + r.Next(2500), 20 + r.Next(40), 158, 0), Earned = new() { Points = new() { ["Agility"] = 500 } } });
+            else if (what < 0.5) kept.Add(new() { Start = at, Keys = new(900 + r.Next(900), 2600 + r.Next(2500), 20), Earned = new() { Points = new() { ["Cooking"] = 700 }, Coins = 300 } });
+        }
+        File.WriteAllText(Path.Combine(dir, "records.json"), System.Text.Json.JsonSerializer.Serialize(book));
+    }
+
+    public static int Run(string[] args)
+    {
+        string dir = args[1], rides = Path.Combine(Path.GetTempPath(), $"rider-statistics-{Environment.ProcessId}"); Directory.CreateDirectory(dir); Directory.CreateDirectory(rides); bool bare = args.Contains("-new"); if (!bare) Past(rides);
+        var legs = new SimRider("0.8 at 88"); var radio = new SimRadio(new SimTrainer(SimKind.Kickr, "sim:1", legs) { Rolls = 75, Ratio = 2.27f }, new SimTrainer(SimKind.HeartStrap, "sim:2", legs)); using var gpu = new Sapien.Engine.Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0);
+        var play = Start.Game([.. args, "-ftp", "212"], null, null, null, rides, radio); play.Bike.Pair(new("sim:1", "KICKR", [], -50)); play.Bike.Pair(new("sim:2", "Strap", [], -50)); play.Bike.Settings.Checked = true; var view = new View(gpu, play, 0, null, null, new Old.Wants { Size = int.Parse(Start.Option(args, "-ui") ?? "1") }); var screen = view.Screen;
+        double t = 0; const float dt = 1 / 30f; List<string> wrong = []; bool finished = false; screen.Finished = () => finished = true; int had = play.Training.Ledger.Outings.All.Count;
+        void Go(double seconds) { for (double end = t + seconds; t < end;) { t += dt; radio.Step(t); play.Bike.Pump(t); play.Step(dt); if (play.Said != null) play.Bike.Press(Bike.Press.Ok); } }
+        void Wait(int frames) { for (int i = 0; i < frames; i++) { t += dt; radio.Step(t); play.Bike.Pump(t); play.Step(dt); view.Frame(0.05f, null); } }
+        void Picture(string name) { Wait(4); Rides.Save(Path.Combine(dir, name + ".png"), view.Picture()); Console.WriteLine(name); }
+        void Press(params Press[] all) { foreach (var p in all) { play.Bike.Press(p); Wait(3); } }
+        void Must(bool so, string what) { if (!so) wrong.Add(what); }
+
+        if (bare) { screen.AllStatistics(0); foreach (string page in new[] { "now", "history", "progress", "records", "lifetime" }) { Picture("new-" + page); Press(Bike.Press.Map); } screen.ToggleStatistics(); }
+        Go(20); Must(!screen.Sums(), "A summary came after twenty seconds"); Go(double.Parse(Start.Option(args, "-seconds") ?? "700")); Must(play.Training.Now is { Bike: not null, Power.Known: true }, "Nothing was counted");
+        screen.ToggleStatistics(); Picture("now"); Must(play.Reading, "The window doesn't have the bars");
+        if (!bare)
+        {
+            Press(Bike.Press.Map); Picture("history"); Press([.. Enumerable.Repeat(Bike.Press.Right, 5)]); Press(Bike.Press.Ok); Picture("ride"); Press(Bike.Press.Back); Must(screen.Pane == Old.Pane.Statistics, "Back from a ride shut the whole window");
+            foreach (string page in new[] { "progress", "records", "lifetime" }) { Press(Bike.Press.Map); Picture(page); }
+            void Sub(string name, int page, int right) { screen.AllStatistics(page); Wait(2); Press([.. Enumerable.Repeat(Bike.Press.Right, right - page)]); Press(Bike.Press.Ok); Picture(name); }
+            Sub("progress-months", 2, 6); Sub("progress-hour", 2, 10); Sub("records-rides", 3, 6); Sub("records-routes", 3, 7); Sub("now-brought", 0, 6);
+        }
+        Press(Bike.Press.Back); Must(screen.Pane == Old.Pane.None && !play.Reading, "Back didn't shut the statistics"); Must(screen.Sums(), "No summary came"); Picture("summary"); Press(Bike.Press.Right, Bike.Press.Ok); Must(screen.Pane == Old.Pane.None && !finished, "Ride on didn't go on");
+        Must(screen.Sums(), "No second summary came"); play.JustRide(); Must(!screen.Sums(), "The summary came twice"); Picture("summary-just"); Wait(2); screen.Escape(); Wait(2); Must(screen.Pane == Old.Pane.Summary, "Leaving a mere ride shows no summary"); Wait(2); Press(Bike.Press.Ok); Must(finished, "Save and finish did nothing"); play.Training.End(); Must(play.Training.Ledger.Outings.All.Count == had + 1, "The ride isn't in the history");
+        Directory.Delete(rides, true); foreach (string w in wrong) Console.WriteLine("WRONG: " + w); return wrong.Count == 0 ? 0 : 1;
+    }
+}

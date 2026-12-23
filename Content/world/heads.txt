@@ -37,3 +37,14 @@ baraek 350 232 210
 wilough 350 245 220
 rider_f 332 260 165
 rider_m 330 255 160
+local_man 330 262 170
+local_man_001 330 262 170
+local_thug 330 262 170
+local_lowe 330 262 170
+local_cook 330 262 170
+local_gunthor_the_brave 328 248 200
+local_woman_001 325 246 180
+local_woman_002 325 246 180
+local_katrine 325 246 180
+local_aris 325 262 170
+local_warrior_woman 325 262 170

@@ -3,7 +3,7 @@ kind job
 giver Chef
 tier 6
 seals 5
-needs Smithing 57
+needs Smithing 61
 after one_star
 teaches Cooking 20
 gives coins 11000

@@ -44,7 +44,7 @@ sealed partial class OldScreen
         C.Clip(4, bottom - (bottom - top) / 14 * 14, ChatW - 26, (bottom - top) / 14 * 14 + 2);
         for (int i = 0; i < lines.Count; i++) { int ly = high < bottom - top ? bottom - (lines.Count - i) * 14 : top + i * 14 - from; if (ly >= bottom - (bottom - top) / 14 * 14 - 1 && ly < bottom - 8) D.Text(D.Plain, lines[i].Text, left, ly + 1, lines[i].Colour, clear); }
         C.Whole(); C.Fill(6, bottom + 2, ChatW - 14, 1, clear ? 0x808080 : 0x807660);
-        string hint = P.Bike.Pretend != null ? "W and S ride, A and D steer, Enter does, Tab goes into the panel" : "pedal to move, lean to steer, Enter does, Tab goes into the panel";
+        string hint = P.Now.OnFoot && !P.ByKeys ? "jog or walk to move, step aside to steer, raise a hand for yes" : P.Bike.Pretend != null ? "W and S ride, A and D steer, Enter says yes, N: what next?" : "pedal to move, lean to steer, Enter says yes, Back: what next?";
         D.Text(D.Plain, $"{H.Name}: <{(clear ? "9090ff" : "0000ff")}>{(P.Time < 180 ? hint : "")}*</>", left, bottom + 6, clear ? Tint.White : 0, clear);
         D.Place(4, bottom + 3, ChatW - 10, 18); D.Place(4, top, ChatW - 30, bottom - top);
     }
@@ -58,7 +58,7 @@ sealed partial class OldScreen
         {
             D.Middle(D.Bold, "Select an Option", x, y + 16, ChatW, Tint.Name, false); int half = D.Bold.Wide("Select an Option") / 2; Sword(x + ChatW / 2 - half - 48, y + 23, false); Sword(x + ChatW / 2 + half + 8, y + 23, true);
             int n = P.Choices.Length, gap = n > 3 ? 20 : 26, ly = y + 42 + (3 - Math.Min(n, 3)) * 10;
-            for (int i = 0; i < n; i++) { int k = i, py = ly + i * gap; bool on = D.Place(x + 20, py - 4, ChatW - 40, gap - 2, new Option("Continue", "", () => P.Choose(k))); string way = i == 0 ? "   (lean left)" : i == n - 1 ? "   (lean right)" : ""; D.Middle(D.Plain, P.Choices[i].Says + $"<8a7a58>{way}</>", x, py, ChatW, on ? Tint.White : 0, false); }
+            for (int i = 0; i < n; i++) { int k = i, py = ly + i * gap; bool on = D.Place(x + 20, py - 4, ChatW - 40, gap - 2, new Option("Continue", "", () => P.Choose(k))); string way = i == 0 ? P.ByKeys ? "   (A)" : "   (left)" : i == n - 1 ? P.ByKeys ? "   (D)" : "   (right)" : ""; D.Middle(D.Plain, P.Choices[i].Says + $"<8a7a58>{way}</>", x, py, ChatW, on ? Tint.White : 0, false); }
             return;
         }
         if (P.Said is { } l)
