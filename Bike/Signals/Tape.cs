@@ -14,8 +14,11 @@ public sealed class Tape(IRadio radio, TextWriter to) : IRadio
         lock (gate) to.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{Stopwatch.GetElapsedTime(start).TotalSeconds:0.000}\t{what}\t{(id.EndsWith("-0000-1000-8000-00805f9b34fb") ? id[4..8] : id)}\t{text}"));
     }
     public string? Trouble => radio.Trouble;
+    public string Prefix => radio.Prefix;
+    readonly HashSet<string> known = [];
     public void Scan(bool on) => radio.Scan(on);
-    public bool TryFound(out Found found) { if (!radio.TryFound(out found)) return false; lock (gate) to.WriteLine($"found\t{found.Name}\t{found.Signal}\t{string.Join(' ', found.Services)}"); return true; }
+    public void Note(string line) { lock (gate) to.WriteLine("note\t" + line); }
+    public bool TryFound(out Found found) { if (!radio.TryFound(out found)) return false; if (found.Name.Length > 0 && known.Add(found.Address)) lock (gate) to.WriteLine($"found\t{found.Name}\t{found.Signal}\t{string.Join(' ', found.Services)}"); return true; }
     public async Task<ILink> Open(string address, CancellationToken stop)
     {
         try { var l = await radio.Open(address, stop).ConfigureAwait(false); Line("opened", default, []); return new Taped(this, l); } catch (Exception e) { lock (gate) to.WriteLine("not opened\t" + e.Message); throw; }

@@ -14,6 +14,7 @@ namespace Rider.Bike.Network;
 /// </summary>
 public sealed class DirectRadio : IRadio
 {
+    public string Prefix => "net:";
     const string Service = "_wahoo-fitness-tnp._tcp.local";
     static readonly IPEndPoint Everybody = new(IPAddress.Parse("224.0.0.251"), 5353);
     readonly ConcurrentQueue<Found> found = new();

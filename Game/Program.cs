@@ -21,6 +21,8 @@ return args.FirstOrDefault() switch
     "pace" => Views.Pace(args),
     "people" => Look.People(args),
     "things" => Shelf.Show(args),
+    "film-bike" => FilmBike.Run(args),
+    "look" => Rider.Bike.Radios.Look(Console.Out),
     null or "ride" => Rides.Window(args),
     _ => Unknown(args[0]),
 };

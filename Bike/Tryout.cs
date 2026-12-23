@@ -9,7 +9,7 @@ public sealed class Tryout
     public enum Verdict : byte { Waiting, Now, Good, Bad }
     static readonly (string Name, string Say, float Seconds)[] s_parts =
         [("Your legs are seen", "Pedal easily and evenly", 10), ("It makes a hill", "Keep the same rhythm. It gets heavier", 16), ("It lets go again", "Same rhythm. It gets light", 12), ("It holds a power", "Just keep turning", 20)];
-    public const float Hill = .04f, Held = .5f;
+    public const float Hill = .025f, Held = .5f;
     readonly Verdict[] is_ = [Verdict.Now, 0, 0, 0]; readonly string[] found = ["", "", "", ""];
     float at, sum, count, flat, hill; int part;
     public int Part => part; public bool Done => part >= s_parts.Length;
