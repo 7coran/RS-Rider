@@ -73,11 +73,11 @@ public sealed class Guard
         // downhill at half: a trainer cannot push the pedals, it only gets so light that legs spin out
         var felt = ask.Exact ? whole : whole * Math.Clamp(rider.HillFeel, 0, 1) * (whole < 0 ? .5f : 1);
         // sand and mud drag at the wheel; the draft and the wind are left to the speed, trainers reckon with their own
-        felt += (RideModel.Rolling(ask.Surface) - RideModel.Rolling(Surface.Paved)) * .6f;
+        felt += (RideModel.Rolling(ask.Surface) - RideModel.Rolling(Surface.Paved)) * .6f * Math.Clamp(rider.GroundFeel, 0, 1);
         felt = Math.Clamp(felt, -.05f, Math.Clamp(rider.SteepestFelt, 0, .2f));
         if (legs.Still > 3 && felt > 0) { felt = 0; Easing = Easing.NotRiding; } // so starting again on a hill is easy
         if (heartHigh && felt > 0) { felt = 0; Easing = Easing.HeartHigh; }
-        slope = Toward(slope, felt, SlopeUp * dt, SlopeDown * dt);
+        slope = Toward(slope, felt, SlopeUp * Math.Clamp(rider.HillPace, .3f, 2) * dt, SlopeDown * dt);
         return new(false, 0, slope);
     }
 
