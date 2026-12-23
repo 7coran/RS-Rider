@@ -94,8 +94,8 @@ static class Views
         {
             if (rest > 0) Thread.Sleep(rest * 1000);
             Light(view, light); var frames = new List<double>(200000); var at = new List<(double Took, string Where)>(200000); var steps = new double[Renderer.Steps.Length]; double cpu = 0, card = 0, sent = 0; int timed = 0; var looks = new double[Renderer.Looks];
-            var each = new List<string>(200000); long came = 0; int turned = 0;
-            if (race == null) Go(0); view.Cut(); view.Frame(0.016f, null); view.Load(); GC.Collect(); long begin = Stopwatch.GetTimestamp(), before = begin; const double Warm = 2; int made = 0;
+            var each = new List<string>(200000); long came = 0, given = GC.GetTotalAllocatedBytes(); int turned = 0;
+            if (race == null) Go(0); view.Cut(); view.Frame(0.016f, null); view.Load(); if (args.Contains("-no-calm")) GC.Collect(); else Sapien.Calm.Begin(); long begin = Stopwatch.GetTimestamp(), before = begin, taken = GC.GetTotalAllocatedBytes(); int cleaned = GC.CollectionCount(0); const double Warm = 2; int made = 0;
             while (true)
             {
                 double now = Stopwatch.GetElapsedTime(begin).TotalSeconds - Warm; if (counted > 0) { now = made++ / 120d - 0.2; seconds = counted / 120d; } if (now >= seconds && frames.Count > 2) break;
@@ -105,11 +105,12 @@ static class Views
                 if (frames.Count == 0) view.Restart(); frames.Add(took); at.Add((took, where));
                 if (time is { } k) { cpu += k.Cpu; card += k.Gpu; sent += k.Counts.Triangles; Add(looks, k.Counts); for (int i = 0; i < steps.Length; i++) steps[i] += k.Steps[i]; timed++; }
                 // the card's times are those of a frame or two earlier, the finer light's of four
-                var (nowCame, nowTurned) = view.Pictures; each.Add(string.Create(CultureInfo.InvariantCulture, $"{light},{round},{frames.Count},{where},{took * 1e6:0},{time?.Cpu * 1000 ?? 0:0},{time?.Gpu * 1000 ?? 0:0},{time?.Counts.Triangles ?? 0},{(nowCame - came) >> 10},{nowTurned - turned},{GC.CollectionCount(0)},{string.Join(",", steps.Select((_, i) => ((time?.Steps[i] ?? 0) * 1000).ToString("0")))},{string.Join(",", view.Steps.Select(s => (s * 1000).ToString("0")))}")); (came, turned) = (nowCame, nowTurned);
+                var (nowCame, nowTurned) = view.Pictures; each.Add(string.Create(CultureInfo.InvariantCulture, $"{light},{round},{frames.Count},{where},{took * 1e6:0},{time?.Cpu * 1000 ?? 0:0},{time?.Gpu * 1000 ?? 0:0},{time?.Counts.Triangles ?? 0},{(nowCame - came) >> 10},{nowTurned - turned},{GC.CollectionCount(0)},{(GC.GetTotalAllocatedBytes() - given) >> 10},{string.Join(",", steps.Select((_, i) => ((time?.Steps[i] ?? 0) * 1000).ToString("0")))},{string.Join(",", view.Steps.Select(s => (s * 1000).ToString("0")))}")); (came, turned, given) = (nowCame, nowTurned, GC.GetTotalAllocatedBytes());
             }
-            string all = Path.ChangeExtension(file, ".frames.csv"); if (!File.Exists(all)) File.WriteAllText(all, "light,round,frame,where,took_us,cpu_us,gpu_us,triangles,pictures_kb,pictures_turned,gc," + string.Join(",", Renderer.Steps.Concat(Fine.Steps.Select(s => "fine " + s)).Select(s => s.Replace(' ', '_') + "_us")) + "\n"); File.AppendAllLines(all, each);
+            string all = Path.ChangeExtension(file, ".frames.csv"); if (!File.Exists(all)) File.WriteAllText(all, "light,round,frame,where,took_us,cpu_us,gpu_us,triangles,pictures_kb,pictures_turned,gc,memory_kb," + string.Join(",", Renderer.Steps.Concat(Fine.Steps.Select(s => "fine " + s)).Select(s => s.Replace(' ', '_') + "_us")) + "\n"); File.AppendAllLines(all, each);
             view.Finish(); frames.Sort(); double fps = frames.Count / frames.Sum(), low = Slowest(frames); timed = Math.Max(timed, 1);
             File.AppendAllText(file, string.Create(CultureInfo.InvariantCulture, $"{light},{round},{fps:0},{low:0},{1 / frames[^1]:0},{cpu / timed * 1000:0},{card / timed * 1000:0},{sent / timed:0},{string.Join(",", steps.Select(s => (s / timed * 1000).ToString("0")))},{view.Means}\n"));
+            Console.WriteLine($"{(GC.GetTotalAllocatedBytes() - taken) / Math.Max(made > 0 ? made : frames.Count, 1) >> 10} KB of memory a frame, cleaned {GC.CollectionCount(0) - cleaned} times");
             Console.WriteLine($"{light}: {fps:0} FPS, slowest 1% {low:0}, slowest frame {1 / frames[^1]:0}; {sent / timed:0} triangles, pieces {Pieces(looks, timed)}; the slow ones: {string.Join(", ", at.OrderByDescending(a => a.Took).Take(Math.Max(1, at.Count / 100)).GroupBy(a => a.Where).OrderByDescending(g => g.Count()).Take(4).Select(g => $"{g.Key} {g.Count()}"))}");
         }
         return 0;

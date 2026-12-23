@@ -102,7 +102,7 @@ sealed unsafe class Window : IShow, IDisposable
     void Build()
     {
         Nvidia.Window(0, 0, default, 0);
-        _g!.Vk.DeviceWaitIdle(_g.Device);
+        _g!.Idle();
         _surfaces.GetPhysicalDeviceSurfaceCapabilities(_g.Card, _surface, out var can);
         int w, h;
         SDL_GetWindowSizeInPixels(_window, &w, &h);
@@ -210,7 +210,9 @@ sealed unsafe class Window : IShow, IDisposable
     }
 
     /// <summary>Waits so many seconds, to a small part of a millisecond.</summary>
-    public void Rest(double seconds) { if (seconds > 0) SDL_DelayPrecise((ulong)(Math.Min(seconds, 0.1) * 1e9)); }
+    public void Rest(double seconds) => Pause(seconds);
+    /// <summary>The same without a window.</summary>
+    public static void Pause(double seconds) { if (seconds > 0) SDL_DelayPrecise((ulong)(Math.Min(seconds, 0.1) * 1e9)); }
 
     /// <summary>The side buttons count among the keys, under numbers no key has.</summary>
     static SDL_Scancode? Side(int button) => button is 4 or 5 ? (SDL_Scancode)(596 + button) : null;

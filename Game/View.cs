@@ -56,7 +56,7 @@ sealed class View
         }
         _hours = new(_renderer, _way, play.Roads);
         // loading leaves four times as much behind as the ride needs: handed back now, while nobody rides yet
-        _scene.Loaded(); GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, true, true);
+        gpu.Programs.Keep(); _scene.Loaded(); GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, true, true);
         Sapien.Core.Log.Say($"{play.Roads.Name}: {_scene.Objects.Count} objects, {(_town != null ? "the finished level" : "plain shapes")}, {(_way.Fine ? "fine" : "plain")} light, {Environment.WorkingSet >> 20} MB of memory");
     }
 

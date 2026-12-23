@@ -18,7 +18,7 @@ void main()
     if (b == 1)
     {
         uint n = gl_WorkGroupID.x * 64 + gl_LocalInvocationIndex;
-        if (n >= f.counts.laterClusters) return;
+        if (n >= min(f.counts.laterClusters, f.room / 2)) return;
         i = f.laterClusters.v[n].x; c = f.laterClusters.v[n].y;
     }
     else
@@ -99,6 +99,7 @@ void main()
             if (a == 0 && f.occlusion != 0 && Hidden(f.before, ToView(f.before, centre), radius))
             {
                 uint later = atomicAdd(f.counts.laterClusters, 1);
+                atomicMax(f.counts.runLaterClusters.x, min(later, f.room / 2 - 1) / 64 + 1);
                 if (later < f.room / 2) f.laterClusters.v[later] = uvec2(i, c); else atomicOr(f.counts.overflow, 4);
                 return;
             }
