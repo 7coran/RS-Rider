@@ -144,7 +144,7 @@ public sealed partial class Play
             if (Sheet && Game.Doing is Doing.Riding or Doing.Working && Page?.Invoke(press) == true) continue;
             switch (press)
             {
-                case Press.Ok: if (Game.Doing is Doing.Fighting) _ok = true; else if (Said != null) _saidFor = 0; else if (Finished != null) Finished = null; else if (Offer != null) Use(); else if (Grown != null) Read(); else if (Tour.Held) Tour.GoOn(); break;
+                case Press.Ok: if (Game.Doing is Doing.Fighting) _ok = true; else if (Said != null) _saidFor = 0; else if (Finished != null) Finished = null; else if (Offer != null) { if (Time - _hushed > 0.8) Use(); } else if (Grown != null) Read(); else if (Tour.Held) Tour.GoOn(); break;
                 case Press.Back: if (Sheet) Sheet = false; else if (Said != null) { _lines.Clear(); Said = null; Choices = _after; _after = []; _chooseFor = 10; } else if (Game.Doing is Doing.Working or Doing.Fighting or Doing.Hunting) { _left = Here; Game.Leave(); } else if (Game.Doing == Doing.Riding) Menu.Open(); break;
                 case Press.Action3: Menu.Open(); break;
                 case Press.UTurn or Press.Down: if (Game.Doing != Doing.Working) { Riding.Around(); if (Riding.Goal != null && Riding.GoalBehind) Tour.Hold(); } break;
@@ -156,6 +156,7 @@ public sealed partial class Play
     }
     public static string StyleHow(Style s) => s switch { Style.Melee => "push hard", Style.Ranged => "spin fast", _ => "hold steady" };
 
+    double _hushed = -9;
     void Talk(float dt)
     {
         if (Choices.Length > 0)
@@ -168,7 +169,8 @@ public sealed partial class Play
         _saidFor -= dt;
         if (Said != null && _saidFor > 0) return;
         if (_lines.TryDequeue(out var line)) { Said = line; Put(line.Says, Channel.Private, line.Who); _saidFor = 1.4f + 0.33f * line.Says.Split(' ').Length; _spokeAt = Time; return; }
-        Said = null;
+        // one press too many at the end of a talk doesn't begin the work beside it
+        if (Said != null) _hushed = Time; Said = null;
         if (_after.Length > 0) { Choices = _after; _after = []; _chooseFor = 10; }
     }
     void Pick(int i) { var c = Choices[i]; Choices = []; if (_picks is { } own) { _picks = null; own(i); return; } Game.Journal.Choose(c); Said = null; _lines.Clear(); Say([new("You", c.Says), .. c.After, .. _later]); _later.Clear(); }
@@ -217,6 +219,7 @@ public sealed partial class Play
     string? Offered(Spot s) => s.Kind switch
     {
         "talk" or "route" => s.Say,
+        "bank" => Speed < 2 ? "Open the bank" : null,
         "contract" => Hero.Contract == null ? s.Say : null,
         "foe" => Game.MayFight(Foes.Of(s.What)) ? s.Say : null,
         "job" => s.What == "smelt" && Best() is { } g ? $"Make {g.Name}" : Pickable(s.What) is { } j ? $"{s.Say}: {j.Name.ToLowerInvariant()}" : null,
@@ -442,9 +445,13 @@ public sealed partial class Play
     /// <summary>Somewhere the rider asked to be led to, before any quest.</summary>
     public Spot? Wish;
 
+    bool _unsaved;
     public void Keep()
     {
-        _saved = Time; Routes.Keep(); Tour.Write();
-        if (SaveTo != null) Save.Write(SaveTo, Hero);
+        _saved = Time; Hero.At = Roads.Nodes[Roads.Nearest(Riding.At)];
+        // a full disk or somebody else holding the file costs a minute, never the ride: it is tried again with the next one
+        try { Routes.Keep(); Tour.Write(); if (SaveTo != null) Save.Write(SaveTo, Hero); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Sapien.Core.Log.Warn("The rider couldn't be saved: " + e.Message); if (!_unsaved) Put("Your rider couldn't be saved just now. Is the disk full?"); _unsaved = true; return; }
+        _unsaved = false;
     }
 }

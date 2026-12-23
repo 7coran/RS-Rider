@@ -3,6 +3,8 @@ using Rider.Game;
 
 // Rider ride | film OUT | try: README.md. Only ride opens a window.
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+// options alone mean the game itself
+if (args.FirstOrDefault()?.StartsWith('-') == true) args = ["ride", .. args];
 return args.FirstOrDefault() switch
 {
     "try" => Trial.Run(args),

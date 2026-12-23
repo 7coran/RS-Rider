@@ -52,6 +52,14 @@ public static class Save
         return h;
     }
 
+    /// <summary>One file in one go: on the disk before it takes the old one's place, so that a power cut leaves one of the two.</summary>
+    public static void Put(string path, string text)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!); string fresh = path + ".new";
+        using (var f = System.IO.File.Create(fresh)) { f.Write(System.Text.Encoding.UTF8.GetBytes(text)); f.Flush(true); }
+        System.IO.File.Move(fresh, path, true);
+    }
+
     public static void Write(string path, Hero h)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);

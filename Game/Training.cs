@@ -28,7 +28,7 @@ public sealed class Training
         if (folder == null) return;
         Directory.CreateDirectory(folder);
         try { if (File.Exists(Book)) Records = JsonSerializer.Deserialize<Records>(File.ReadAllText(Book)) ?? new(); }
-        catch (Exception e) when (e is JsonException or IOException) { File.Move(Book, Book + ".damaged", true); }
+        catch (JsonException) { File.Move(Book, Book + ".damaged", true); }
         // the last ride ended with a power cut: what the journal has is a ride all the same
         if (RideLog.Recover(Journal) is { } lost) { Write(lost); File.Delete(Journal); }
     }
@@ -76,13 +76,15 @@ public sealed class Training
     public string? End()
     {
         if (_log is not { } log) return null;
-        _log = null; string? file = log.Samples.Count >= 120 ? Write(log) : null; log.Saved(); return file;
+        _log = null; if (log.Samples.Count < 120) { log.Saved(); return null; }
+        // a full disk or a guarded folder: the journal stays, and the next start makes the file of it
+        try { string file = Write(log); log.Saved(); return file; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _play.Note("The file of this ride couldn't be written: " + e.Message, 2); return null; }
     }
     string Write(RideLog log)
     {
         string name = $"{log.Start.ToLocalTime():yyyy-MM-dd HH.mm} RS Rider.fit", to = Path.Combine(_folder!, name); File.WriteAllBytes(to, FitFile.Write(log));
         foreach (var b in Records.Add(Records.Note(log, name))) _play.Note($"Best {Span(b.Seconds)}: {b.Watts:0} watts", 2);
-        File.WriteAllText(Book + ".new", JsonSerializer.Serialize(Records)); File.Move(Book + ".new", Book, true);
+        Save.Put(Book, JsonSerializer.Serialize(Records));
         return to;
     }
     public static string Span(int seconds) => seconds < 60 ? $"{seconds} seconds" : seconds == 60 ? "minute" : $"{seconds / 60} minutes";

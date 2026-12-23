@@ -43,6 +43,8 @@ sealed class View
         }
         _stage = new(Path.Combine(AppContext.BaseDirectory, "look"));
         _begin = begin; if (begin != null) (begin.Wants, begin.Hero) = (wants, play.Hero);
+        // only the finer light makes a whole picture of fewer pixels
+        Fills = _town != null && !play.Plain && (gpu.Rays || File.Exists(play.Light ?? Path.Combine(play.Level!, play.Roads.Name + ".light"))); if (!Fills) Renderer.Drawn = 1;
         _renderer = new(gpu, _scene, inFlight) { Over = new(gpu, _stage, inFlight) };
         _screen = new(gpu, _stage, _renderer.Over, play, _land, _town?.Folk, wants, inFlight) { Emote = Emote, First = begin, Camera = foot }; if (_town != null) { var faces = new Old.Faces(Town.Find(play.Level, "gielinor")!, _town.Folk); (_screen.Head, _screen.Chart) = (faces.Of, faces.Land()); }
         if (_town != null)
@@ -60,6 +62,8 @@ sealed class View
 
     /// <summary>For trials of the picture (<see cref="Views"/>): the finer light's parts, 0 for the plain light; changes of its mood; no interface.</summary>
     public Hour? At; public uint? Try; public string? Mood; public bool Bare; public Fine.Ways Does { set { if (_renderer.Fine is { } fine) fine.Does = value; } }
+    /// <summary>Fewer pixels can be drawn than there are.</summary>
+    public bool Fills { get; }
     /// <summary>What the last frame drew, in words; and what each step of the finer light took on average since <see cref="Restart"/>.</summary>
     public string Work => $"{_renderer.Finish().Counts.Triangles} triangles, {_scene.Stream?.State}"; public string Means => Fine.Means(_way.Fine ? _renderer.Fine : null); public void Restart() => _renderer.Fine?.Restart();
     /// <summary>What the finer light's steps took in the newest frame the card has told of, in milliseconds; and how many bytes of pictures have come so far, and how many were changed for another size.</summary>

@@ -17,6 +17,8 @@ public static class CrashNote
     const int Most = 20, Again = 3;
     static string _folder = "", _mark = "";
     static int _written;
+    /// <summary>The run before this one ended without a word, as only a driver or something inside it does.</summary>
+    public static bool Died { get; private set; }
 
     /// <summary>More about this run, such as the card and the level: added to while things are found out.</summary>
     public static string About = "";
@@ -30,7 +32,7 @@ public static class CrashNote
             Directory.CreateDirectory(_folder = Path.GetFullPath(folder));
             string log = Path.Combine(_folder, "game.log");
             _mark = Path.Combine(_folder, "running");
-            bool died = File.Exists(_mark) && File.Exists(log);
+            bool died = Died = File.Exists(_mark) && File.Exists(log);
             if (died) File.Copy(log, Path.Combine(_folder, Name("silent")), true);
             File.WriteAllText(_mark, "");
             foreach (string old in Directory.GetFiles(_folder, "crash_*.txt").OrderDescending().Skip(Most)) File.Delete(old);

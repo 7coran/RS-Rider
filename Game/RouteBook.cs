@@ -39,8 +39,7 @@ public sealed class RouteBook
     public void Write()
     {
         if (_file == null) return;
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(_file))!);
-        File.WriteAllText(_file + ".new", JsonSerializer.Serialize(new File1(1, Bests, Waits, TodayDone, Tries))); File.Move(_file + ".new", _file, true);
+        Save.Put(_file, JsonSerializer.Serialize(new File1(1, Bests, Waits, TodayDone, Tries)));
     }
     /// <summary>Times are only held against each other over the same hills: on foot and on wheels, and for each share of them, apart.</summary>
     static string Key(Track t, bool onFoot) => t.Route.Id + (onFoot ? "/foot" : t.Share < 1 ? $"/{t.Share * 10:0}" : "");

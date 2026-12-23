@@ -50,7 +50,7 @@ public sealed partial class Play
             try { var f = JsonSerializer.Deserialize<File1>(File.ReadAllText(file))!; Stops.AddRange(f.Stops.Where(Known)); Round = f.Round; if (f.On && Stops.Count == f.Stops.Count && f.At < Stops.Count) (On, Held, At, Did, Time) = (true, true, f.At, f.Did, f.Time); }
             catch (Exception e) when (e is JsonException or NullReferenceException) { File.Move(file, file + ".damaged", true); }
         }
-        public void Write() { if (_file == null) return; File.WriteAllText(_file + ".new", JsonSerializer.Serialize(new File1(Stops, At, Did, Time, On, Round))); File.Move(_file + ".new", _file, true); }
+        public void Write() { if (_file == null) return; Save.Put(_file, JsonSerializer.Serialize(new File1(Stops, At, Did, Time, On, Round))); }
 
         bool Known(Stop s) => s.Led ? s.Goals || _p.Game.Journal.All.ContainsKey(s.Quest) : s.Route != "" ? _p.Routes.All.Any(r => r.Id == s.Route) : Where(s) != null;
         /// <summary>The place of a stop, or null when it has none of its own.</summary>

@@ -30,6 +30,8 @@ sealed class Noise : IDisposable
     Old.Wants _wants = new();
     float Kind(string name) => name.StartsWith("Warn") ? _wants.WarnLoud : name.StartsWith("Air") ? _wants.CityLoud : name.StartsWith("Step") || name is "ChainRun" or "FreeWheel" or "TyresRoll" ? _wants.BikeLoud : _wants.DeedsLoud;
     void Own(string name, float loud = 1, float pitch = 1, float after = 0) { float kind = Kind(name); if (kind > 0) _sound.Own(name, loud * kind, pitch, after); }
+    /// <summary>A heavy board hits stone and breaks.</summary>
+    public void Slam() { Own("LandMud", 1, 0.55f); Own("HitStone", 0.8f, 0.6f); Own("BreakWood", 1, 0.8f); Own("BreakWood", 0.35f, 1.3f, 0.45f); }
     void Bed(string name, float loud) => _sound.Bed(name, loud * Kind(name));
 
     void Hear(Event e)

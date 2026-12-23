@@ -16,12 +16,15 @@ public sealed record Person
         try { return File.Exists(file) ? JsonSerializer.Deserialize<Person>(File.ReadAllText(file)) ?? new() : new(); }
         catch (Exception e) when (e is JsonException or IOException) { return new(); }      // a broken file costs a pairing, never the game
     }
-    public void Save(string file) { Directory.CreateDirectory(Path.GetDirectoryName(file)!); File.WriteAllText(file + ".new", JsonSerializer.Serialize(this)); File.Move(file + ".new", file, true); }
+    public void Save(string file)
+    {
+        try { Rules.Save.Put(file, JsonSerializer.Serialize(this)); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Sapien.Core.Log.Warn("The settings couldn't be written: " + e.Message); }
+    }
 }
 
 public enum Mode : byte { Bike, Foot, Keys }
 /// <summary>Whoever is new goes through the first four; everybody else starts at Home, where all of it fits on one page.</summary>
-public enum Page : byte { Who, How, Legs, Plays, Home }
+public enum Page : byte { How, Who, Legs, Plays, Home }
 
 /// <summary>
 /// The first page: how somebody wants to ride today, whether their bike is there, and what they weigh. The city is loaded behind it. The rider doesn't move
@@ -42,13 +45,15 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, IPedals legs, Mode mode)
     public Old.Wants Wants = new(); public Rules.Hero Hero = new();
     /// <summary>The name is being typed: letters are letters then.</summary>
     public bool Writing; public int Row;
-    public void Meet(string name = "", Page page = Page.Who) { (New, Page, Writing) = (true, page, page == Page.Who); Hero.Name = name; }
+    public void Meet(string name = "", Page page = Page.How) { (New, Page, Writing) = (true, page, page == Page.Who); Hero.Name = name; }
     /// <summary>Back to the mirror, from the page everybody knows.</summary>
     public void Mirror() { Page = Page.Who; Row = 1; }
     const int LongestName = 12;
+    /// <summary>The name is only what we call somebody who gave none, so the first letter takes its place.</summary>
+    bool _nobody;
     public void Type(string? typed, bool erase)
     {
-        if (!Writing) return; if (erase && Hero.Name.Length > 0) Hero.Name = Hero.Name[..^1];
+        if (!Writing) return; if (_nobody && (erase || typed?.Length > 0)) (Hero.Name, _nobody) = ("", false); if (erase && Hero.Name.Length > 0) Hero.Name = Hero.Name[..^1];
         foreach (char c in typed ?? "") if (Hero.Name.Length < LongestName && (char.IsAsciiLetterOrDigit(c) || c is ' ' or '-' or '_' && Hero.Name != "")) Hero.Name += c;
     }
 
@@ -71,8 +76,8 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, IPedals legs, Mode mode)
     {
         switch (Page)
         {
-            case Page.Who: Writing = false; Hero.Name = Hero.Name.Trim() is { Length: > 0 } name ? name : "Rider"; Page = New ? Page.How : Page.Home; break;
-            case Page.How: if (At == Mode.Bike && !HasBike) { if (Offered is { } f) { bike.Pair(f); _trainer = 0; } } else Page = Page.Legs; break;
+            case Page.Who: Writing = false; Hero.Name = Hero.Name.Trim(); if (Hero.Name == "") (Hero.Name, _nobody) = ("Rider", true); Page = New ? Page.Legs : Page.Home; break;
+            case Page.How: if (At == Mode.Bike && !HasBike) { if (Offered is { } f) { bike.Pair(f); _trainer = 0; } } else (Page, Writing, Row) = (Page.Who, true, 0); break;
             case Page.Legs: Page = Page.Plays; break;
             default: if (Page == Page.Home && At == Mode.Bike && !HasBike) { if (Offered is { } g) { bike.Pair(g); _trainer = 0; } break; } Waiting = true; break;
         }
@@ -80,9 +85,9 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, IPedals legs, Mode mode)
     /// <summary>One page back; false on the first one, where there is nothing behind.</summary>
     public bool Back()
     {
-        if (Writing && Hero.Name != "") { Writing = false; return true; }
+        Writing = false;
         if (!New) { bool was = Page != Page.Home; if (was) Next(); return was; }
-        if (Page is Page.Who or Page.Home) return false; Page--; Waiting = false; return true;
+        if (Page is Page.How or Page.Home) return false; Page--; if (Page == Page.Who) Row = 0; Waiting = false; return true;
     }
 
     public Found[] Around => [.. bike.Around.Where(f => bike.Devices.All(d => d.Address != f.Address)).OrderByDescending(f => f.Signal)];
