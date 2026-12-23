@@ -12,6 +12,10 @@ public sealed class Wants
     public float CityLoud { get; set; } = 1; public float BikeLoud { get; set; } = 1; public float DeedsLoud { get; set; } = 1; public float WarnLoud { get; set; } = 1; public float MusicLoud { get; set; } = 0.6f; public float VoiceLoud { get; set; } = 1; public float CoachLoud { get; set; } = 1; /// <summary>How hard the whole game is.</summary>
     public Difficulty Level { get; set; } = Difficulty.Elite; public bool EatsAlone { get; set; } = true; public bool BanksAlone { get; set; } = true; public bool Sorts { get; set; } = true; /// <summary>The world shows through the chatbox and through the side panel.</summary>
     public bool SeeChat { get; set; } = true; public bool SeePanel { get; set; } = true;
+    /// <summary>For whoever tells some colours apart badly, for whoever sees faint letters badly, and a push bar for eyes that are two metres away (OldScreen.Comfort.cs).</summary>
+    public Sight Sight { get; set; } public bool Contrast { get; set; } public bool LargePush { get; set; }
+    /// <summary>How much the riding coach says, and whether their words are written as well.</summary>
+    public Talks Coach { get; set; } public bool CoachWrites { get; set; }
     /// <summary>How large the interface is: 0 small, 1 as meant, 2 large.</summary>
     public int Size { get; set; } = 1; public bool Numbers { get; set; } = true; public bool Whole { get; set; } = true;
     /// <summary>The most frames a second, 0 for as many as the screen shows. On a screen with 240 a laptop would run hot for the whole ride.</summary>
