@@ -40,6 +40,7 @@ return args.FirstOrDefault() switch
     "film-statistics" => FilmStatistics.Run(args),
     "look" => Rider.Bike.Radios.Look(Console.Out),
     null or "ride" => Report.Safely(args, Rides.Window),
-    _ => Unknown(args[0]),
+    // everything newer finds itself: [Verb("name")] on a static int X(string[] args), see Extras.cs
+    _ => Extras.Do(args[0], args) ?? Unknown(args[0]),
 };
 static int Unknown(string what) { Console.WriteLine($"There is no \"{what}\". ride | film OUT [-moments 5,60] | try [-minutes 30] | routes [part of an id]"); return 1; }

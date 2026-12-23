@@ -2,7 +2,7 @@ using Rider.Bike.Sim;
 
 namespace Rider.Game;
 
-/// <summary>`Rider film-options OUT [-try]`: the options over the first page, gone through with the buttons of a bike alone: every page is filmed, a hill is made weaker, the trainer's window opened and shut again. With -try only the options and the page where they are tried. Fails when one of it doesn't work.</summary>
+/// <summary>`Rider film-options OUT [-try|-parts]`: the options over the first page, gone through with the buttons of a bike alone: every page is filmed, a hill is made weaker, the trainer's window opened and shut again. With -try only the options and the page where they are tried, with -parts only every part of every page, which is the quick look for whoever wrote one. Fails when one of it doesn't work.</summary>
 static class FilmOptions
 {
     public static int Run(string[] args)
@@ -16,6 +16,14 @@ static class FilmOptions
         void Press(params Bike.Press[] all) { foreach (var p in all) { if (!screen.PressFirst(p)) wrong.Add($"{p} went to the first page"); Wait(2); } }
         void Must(bool so, string what) { if (!so) wrong.Add(what); }
 
+        // every part of every page, whoever wrote it: none longer than its page
+        void EveryPart()
+        {
+            foreach (var (page, _, name) in Old.OldScreen.Sections) { screen.ShowSection(page, name); Picture($"part-{page}-{name}".Replace(' ', '-').ToLowerInvariant()); Must(!screen.TooLong, $"\"{name}\" under {page} has more lines than there is room for"); }
+            Must(screen.ShutFirst(), "The options didn't shut");
+        }
+
+        if (args.Contains("-parts")) { EveryPart(); return Told(); }
         if (!args.Contains("-try"))
         {
             // the only trainer around connects by itself, and one press says that it is somebody else's
@@ -32,8 +40,10 @@ static class FilmOptions
         // the page where it is all tried: bike, feet and keys, each with somebody made up or the trainer that is there
         screen.TryOut(Bench.With.Bike); Long(6); Picture("try-bike"); Must(screen.OverFirst, "The try-out didn't open over the first page"); Press(Bike.Press.Map); Long(28); Picture("try-feet"); Long(6); Picture("try-feet-aside"); Press(Bike.Press.Map); Long(6); Picture("try-keys"); Must(screen.ShutFirst() && !screen.OverFirst, "The try-out didn't shut");
         screen.AllOptions(1); Wait(2); Press([.. Enumerable.Repeat(Bike.Press.Right, 8)]); Press(Bike.Press.Ok); Picture("options-feet-feel"); Press(Bike.Press.Back);
+        EveryPart();
         // the statistics lie over the first page in the same way
         screen.AllStatistics(1); Wait(2); Press(Bike.Press.Map); Picture("options-statistics"); Must(screen.OverFirst && screen.ShutFirst() && !screen.OverFirst, "The statistics didn't open over the first page and shut again");
-        foreach (string w in wrong) Console.WriteLine("WRONG: " + w); return wrong.Count == 0 ? 0 : 1;
+        return Told();
+        int Told() { foreach (string w in wrong) Console.WriteLine("WRONG: " + w); return wrong.Count == 0 ? 0 : 1; }
     }
 }
