@@ -44,7 +44,7 @@ static class Settle
                 for (int j = 0; j < block; j++) for (int i = 0; i < block; i++)
                 {
                     int px = x * block + i, py = y * block + j; float u = (px + 0.5f) / dome * 2 - 1, v = (py + 0.5f) / dome * 2 - 1, ex = (u + v) * 0.5f, ez = (u - v) * 0.5f; var d = Vector3.Normalize(new(ex, 1 - MathF.Abs(ex) - MathF.Abs(ez), ez));
-                    int k = py * dome + px; sum += Bare(d) * (float)clouds[k * 4 + 3] + Get(clouds, k);
+                    int k = py * dome + px; float rise = d.Y * 6360000, air = MathF.Exp((rise - MathF.Sqrt(rise * rise + 2000f * 12720000)) / 26000), left = 1 + ((float)clouds[k * 4 + 3] - 1) * air; sum += Bare(d) * left + Get(clouds, k) * air;
                 }
                 sky[y * S + x] = sum / (block * block);
             }
