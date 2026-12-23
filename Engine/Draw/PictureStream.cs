@@ -190,7 +190,7 @@ sealed unsafe class PictureStream : IDisposable
             {
                 while (_gone.TryPeek(out var g) && g.frame < Volatile.Read(ref _done)) { _gone.TryDequeue(out g); Drop(g.old); _under--; }
                 if (Round()) { Volatile.Write(ref _idle, 0); continue; }
-                bool more = Early();        // nobody waits for these
+                bool more = !Hurry && Early();        // nobody waits for these, and they would keep a loading screen waiting
                 if (Volatile.Read(ref _frame) >= _from) Volatile.Write(ref _idle, _idle + 1);
                 if (!more) _look.WaitOne(20);
             }
@@ -243,7 +243,7 @@ sealed unsafe class PictureStream : IDisposable
         _slots.TryDequeue(out made.Slot); Hand(e, made); _early++;
         return true;
     }
-    int _early;
+    int _early; long _beside; ulong _besideOf;       // how far the pictures ahead of need have come; the bytes sent beside which frame
 
     static long Round64(long n) => (n + Page - 1) / Page * Page;
 
@@ -323,7 +323,8 @@ sealed unsafe class PictureStream : IDisposable
             var clock = _clock; ulong time = ++_time; var commands = _commands;
             var value = new TimelineSemaphoreSubmitInfo { SType = StructureType.TimelineSemaphoreSubmitInfo, SignalSemaphoreValueCount = 1, PSignalSemaphoreValues = &time };
             _g.SubmitCopy(new SubmitInfo { SType = StructureType.SubmitInfo, PNext = &value, CommandBufferCount = 1, PCommandBuffers = &commands, SignalSemaphoreCount = 1, PSignalSemaphores = &clock });
-            parts.Clear(); filled = 0;
+            if (Volatile.Read(ref _frame) is var now && now != _besideOf) (_beside, _besideOf) = (0, now);
+            parts.Clear(); _beside += filled; filled = 0;
         }
         bool sent = false; at = 0;
         // whole rows of blocks, small enough to go beside a frame
@@ -378,11 +379,12 @@ sealed unsafe class PictureStream : IDisposable
         _slots.Enqueue(p.Slot);
     }
 
-    /// <summary>Lets a frame go by after each piece, unless somebody waits behind a loading screen or no frames are drawn.</summary>
+    /// <summary>Lets a frame go by once enough has gone beside this one, unless somebody waits behind a loading screen or no frames are drawn.</summary>
     void NextFrame()
     {
         if (_thread == null || Hurry) return;
-        ulong now = Volatile.Read(ref _frame);
+        ulong now = _besideOf;
+        if (_beside < Piece) return;
         for (long since = System.Diagnostics.Stopwatch.GetTimestamp(); !_stop && !Hurry && Volatile.Read(ref _frame) == now && System.Diagnostics.Stopwatch.GetElapsedTime(since).TotalMilliseconds < 50;) _look.WaitOne(5);
     }
 
