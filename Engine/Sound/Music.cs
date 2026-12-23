@@ -1,7 +1,6 @@
 using System;
 using System.Diagnostics;
 using System.Threading;
-using NVorbis;
 
 namespace Sapien.Sound
 {
@@ -24,7 +23,7 @@ namespace Sapien.Sound
         {
             public int State;
             public string Name = "", Path = "";
-            public VorbisReader? File;
+            public Piece? File;
             public readonly float[] Ring = new float[Ahead * 2];
             /// <summary>Frames since the piece was opened: written by the reader, taken by the card.</summary>
             public long Written, Taken;
@@ -57,6 +56,10 @@ namespace Sapien.Sound
         public int Late => _late;
         /// <summary>What plays, or is about to.</summary>
         public string? Name => _current < 0 ? null : _slots[_current].Name;
+        /// <summary>Seconds of the piece heard so far and how long it is; 0 while it is being opened. Heard past its length, it has begun again.</summary>
+        public (float Heard, float Long) Way => _current >= 0 && _slots[_current] is var s && Volatile.Read(ref s.State) == (int)State.Ready ? ((float)Volatile.Read(ref s.Taken) / Mixer.Rate, (float)s.Length / Mixer.Rate) : default;
+        /// <summary>The last piece asked for could not be read.</summary>
+        public bool Broken => _current >= 0 && _slots[_current] is var s && Volatile.Read(ref s.State) == (int)State.Ready && s.Length == 0;
         /// <summary>0 to 1: the player's setting.</summary>
         public float Volume = 1f;
 
@@ -156,14 +159,13 @@ namespace Sapien.Sound
             (s.Written, s.Taken, s.First, s.Length, s.Way, s.Now, s.Begun) = (0, 0, 0, 0, 0f, 0f, false);
             try
             {
-                s.File = new VorbisReader(s.Path);
-                if (s.File.SampleRate != Mixer.Rate || s.File.TotalSamples < Mixer.Rate) throw new InvalidOperationException("music is at least a second of 48 kHz");
-                s.Length = s.File.TotalSamples;
+                s.File = new Piece(s.Path);
+                s.Length = s.File.Length;
                 if (s.With >= 0 && _slots[s.With] is { Length: > 0 } old)
                 {
                     // a little ahead of the other: the card lets it in at the very frame the other reaches
                     s.First = (old.Place + Mixer.Rate / 4) % s.Length;
-                    s.File.SeekTo(s.First);
+                    s.File.Seek(s.First);
                 }
             }
             catch (Exception e)
@@ -180,15 +182,14 @@ namespace Sapien.Sound
         void Fill(Slot s)
         {
             if (s.File == null) return;
-            int channels = s.File.Channels;
             while (Ahead - (s.Written - Volatile.Read(ref s.Taken)) >= Part)
             {
-                int got = s.File.ReadSamples(_part, 0, Part * Math.Min(channels, 2)) / channels;
-                if (got == 0) { s.File.SeekTo(0); continue; }
+                int got = s.File.Read(_part, Part);
+                if (got == 0) { s.File.Seek(0); continue; }
                 for (int i = 0, o = (int)(s.Written % Ahead) * 2; i < got; i++, o = o + 2 == s.Ring.Length ? 0 : o + 2)
                 {
-                    s.Ring[o] = _part[i * channels];
-                    s.Ring[o + 1] = _part[i * channels + (channels > 1 ? 1 : 0)];
+                    s.Ring[o] = _part[i * 2];
+                    s.Ring[o + 1] = _part[i * 2 + 1];
                 }
                 Volatile.Write(ref s.Written, s.Written + got);
             }
