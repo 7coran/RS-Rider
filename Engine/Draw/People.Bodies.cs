@@ -225,6 +225,7 @@ sealed partial class People
         var names = bones.Select(b => b.Name).ToList();
         var parents = bones.Select(b => b.Parent < 0 ? null : bones[b.Parent].Name).ToList();
         var places = rest.ToList();
+        var skins = finest.Where(l => l != null).Select(l => (l!, bones)).ToList();
         // what a body has of its own may bring bones the skin itself has no use for: the fans of feathered wings
         foreach (var own in body.About.Own.DistinctBy(o => o.Kind))
             using (var pack = Open(packs, $"people/{race}/{own.File}"))
@@ -234,16 +235,18 @@ sealed partial class People
                 var there = more.Bones().rest;
                 for (int i = 0; i < more.About.Bones.Length; i++)
                     if (more.About.Bones[i] is { Parent: >= 0 } b && !names.Contains(b.Name)) { names.Add(b.Name); parents.Add(more.About.Bones[b.Parent].Name); places.Add(there[i]); }
+                // a body in pieces is as thick as its clothes: arms stay out of them
+                foreach (var level in more.Step(more.Steps - 1)) if (level is { Skin.Length: > 0 }) skins.Add((level, more.About.Bones));
             }
         var made = new Skeleton(race, names, parents, [.. places.Select(r => new Vector3(r.X.W, r.Y.W, r.Z.W))], [.. places.Select(r => Motion.Skeleton.AxesAlong(new(r.X.Y, r.Y.Y, r.Z.Y)))]);
         var at = new List<Vector3>(); var bone = new List<int>();
-        foreach (var level in finest)
-            for (int i = 0; level != null && i < level.Corners.Length; i++)
+        foreach (var (level, own) in skins)
+            for (int i = 0; i < level.Corners.Length; i++)
             {
                 uint which = level.Skin[2 * i], weights = level.Skin[2 * i + 1];
                 int most = 0;
                 for (int b = 1; b < 4; b++) if ((weights >> 8 * b & 255) > (weights >> 8 * most & 255)) most = b;
-                at.Add(level.Corners[i].At); bone.Add(made.Find(bones[(int)(which >> 8 * most & 255)].Name));
+                at.Add(level.Corners[i].At); bone.Add(made.Find(own[(int)(which >> 8 * most & 255)].Name));
             }
         Measure.Shape(made, [.. at], [.. bone]);
         return worn ? made.WithWorn() : made;

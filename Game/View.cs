@@ -194,7 +194,7 @@ sealed class View
         var at = r.At with { Y = back + (front - back) * 0.42f }; var folk = _town!.Folk; float lean = p.Game.Work == null ? r.Lean : 0;
         if (p.Now.OnFoot)
         {
-            _bike!.Hide(); if (p.Game.Work == null && p.Speed > 0.2f && folk.Runs(at, yaw, p.Speed)) return;
+            _bike!.Hide(); if (p.Game.Work == null && (p.Speed > 0.2f || folk.Body.Named && p.Now.Cadence <= 0) && folk.Runs(at, yaw, p.Speed)) return;
             float stride = p.Now.Cadence > 0 ? 0.35f + p.Now.Knees * 0.65f : 0;
             folk.Rides(folk.Body.Walk(p.Turned, stride, (float)p.Time), at, yaw, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, lean * 0.5f));
             return;
