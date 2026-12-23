@@ -25,13 +25,15 @@ static class Rides
         // -looks hat_cone,cape_towel,bell_duck: with these on
         foreach (var look in (Start.Option(args, "-looks") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)) play.Hero.Shown[look[..look.IndexOf('_')]] = look;
         var begin = args.Contains("-begin") ? new Begin(play.Bike, null, legs, Mode.Bike) : null; var view = new View(gpu, play, 0, null, begin, new() { Size = int.Parse(Start.Option(args, "-ui") ?? "1") });
+        // -tracks DIR: with the music in that folder, unheard, for a picture of its tab
+        using var noise = Start.Option(args, "-tracks") is { } tracks ? new Noise(play, Path.Combine(Start.Content, "sound"), tracks) : null; if (noise != null) { noise.OpenSilent(); view.Screen.Music = noise.Music; }
         var moments = (Start.Option(args, "-moments") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(double.Parse).ToList();
         var when = (Start.Option(args, "-when") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).ToList();
         double most = 60 * (double.TryParse(Start.Option(args, "-minutes"), out double m) ? m : 30);
         const float dt = 1 / 60f;
         for (int n = 0; play.Time < most && moments.Count + when.Count > 0; n++)
         {
-            play.Bike.Pump(play.Time); robot.Stays = args.Contains("-job"); robot.Step(); play.Step(dt);
+            play.Bike.Pump(play.Time); robot.Stays = args.Contains("-job"); robot.Step(); play.Step(dt); noise?.Frame(play.Riding.At, play.Riding.Ahead, dt, false);
             if (when.Contains("workout") && play.Time > 5 && play.Training.Run == null) play.Training.Begin(play.Training.All[6]); if (play.Time > 12 && play.Training.Run is { Index: 0 } warm) warm.Skip();
             if (when.Contains("chest") && play.Time > 12 && play.ChestAt < 0) play.ChestAt = play.Time;
             // straight into a fight or a piece of work, for a picture of it: -foe gate1 (with ! the superior kind), -job mine2
@@ -247,7 +249,7 @@ static class Rides
         using var note = Start.Option(args, "-note") is { } to ? new FootNote(to, foot, play.Bike) : null;
         var wants = person.Wants; var begin = new Begin(play.Bike, foot, legs, person.Mode) { Play = play, Grey = play.Level == null, Wants = wants, Hero = play.Hero }; begin.Show(); if (!File.Exists(save)) begin.Meet(wants.HalfName, wants.HalfPage);
         var view = new View(gpu, play, 1, foot, begin, wants); var screen = view.Screen; play.Bike.Start();
-        using var noise = new Noise(play, Path.Combine(Start.Content, "sound")); if (!args.Contains("-silent")) noise.Open(); view.Screen.Slams = noise.Slam;
+        using var noise = new Noise(play, Path.Combine(Start.Content, "sound")); if (!args.Contains("-silent")) noise.Open(); (view.Screen.Slams, view.Screen.Music) = (noise.Slam, noise.Music);
         void Remember() => (person with { Wants = wants, Kilograms = play.Bike.Rider.Kilograms, Ftp = play.Bike.Rider.Ftp, Mode = begin.At, Bike = play.Bike.Settings }).Save(self);
         if (wants.JustRide) play.JustRide(); play.Doors = () => { wants.JustRide = play.JustRiding; Remember(); };
         void Leave() { if (!screen.Sums()) Finish(); }
@@ -308,7 +310,7 @@ static class Rides
     static readonly (SDL_Scancode, Old.Tab)[] s_tabs =
     [
         (SDL_Scancode.SDL_SCANCODE_F1, Old.Tab.Combat), (SDL_Scancode.SDL_SCANCODE_F2, Old.Tab.Skills), (SDL_Scancode.SDL_SCANCODE_F3, Old.Tab.Quests), (SDL_Scancode.SDL_SCANCODE_F4, Old.Tab.Worn), (SDL_Scancode.SDL_SCANCODE_F5, Old.Tab.Prayer), (SDL_Scancode.SDL_SCANCODE_F6, Old.Tab.Magic),
-        (SDL_Scancode.SDL_SCANCODE_F7, Old.Tab.Company), (SDL_Scancode.SDL_SCANCODE_F8, Old.Tab.People), (SDL_Scancode.SDL_SCANCODE_F9, Old.Tab.Rider), (SDL_Scancode.SDL_SCANCODE_F10, Old.Tab.Settings), (SDL_Scancode.SDL_SCANCODE_F11, Old.Tab.Emotes), (SDL_Scancode.SDL_SCANCODE_F12, Old.Tab.Workouts),
+        (SDL_Scancode.SDL_SCANCODE_F7, Old.Tab.Company), (SDL_Scancode.SDL_SCANCODE_F8, Old.Tab.People), (SDL_Scancode.SDL_SCANCODE_F9, Old.Tab.Rider), (SDL_Scancode.SDL_SCANCODE_F10, Old.Tab.Settings), (SDL_Scancode.SDL_SCANCODE_F11, Old.Tab.Emotes), (SDL_Scancode.SDL_SCANCODE_F12, Old.Tab.Workouts), (SDL_Scancode.SDL_SCANCODE_M, Old.Tab.Music),
     ];
     /// <summary>What no part may have for itself.</summary>
     public static IEnumerable<SDL_Scancode> Taken => [.. s_tabs.Select(t => t.Item1), .. s_numbers, .. Keys.Select(k => k.Item1), SDL_Scancode.SDL_SCANCODE_ESCAPE, SDL_Scancode.SDL_SCANCODE_LEFT, SDL_Scancode.SDL_SCANCODE_RIGHT, SDL_Scancode.SDL_SCANCODE_PAGEUP, SDL_Scancode.SDL_SCANCODE_PAGEDOWN,

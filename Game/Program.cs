@@ -10,6 +10,7 @@ return args.FirstOrDefault() switch
     "try" => Trial.Run(args),
     "keys" => Trial.Keys(args),
     "listen" => Listen.Run(args),
+    "sounds" => SoundTrial.Run(args),
     "swap" => SwapTrial.Run(args),
     "bench" => BenchTrial.Run(),
     "train" => Trial.Train(args),

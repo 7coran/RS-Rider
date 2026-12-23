@@ -116,8 +116,8 @@ def flag_ghost():
         v = min(max(v, 0), 1); r, h = np.interp(v, t, prof[:, 0]), np.interp(v, t, prof[:, 1]); a = u * 2 * math.pi; loose = max(0, v - .38) / .62; r *= 1 + (.13 * math.sin(7 * a + 1.0) + .05 * math.sin(4 * a)) * loose ** 1.1; o = side * math.sin(a) + back * math.cos(a); arm = sum(math.exp(-((abs(math.remainder(a - s * 1.25, 2 * math.pi)) / .34) ** 2 + ((v - .53) / .10) ** 2)) for s in (-1, 1))
         return c - UP * (h - .055 * arm + .026 * math.sin(5 * a) * loose ** 2) + o * (r + .085 * arm) + back * .235 * loose ** 1.5 + side * .02 * math.sin(6 * v) * loose
     g.ball(at(top) - UP * .035, (.092, .070, .092), 'rope', n=12); hem = ('cloth#F6FAFC', 'cloth#7FA6C9'); sheet(g, f, 56, 22, lambda i, j: hem[j in (19,)], size=(1.2, .6), closed=True, thick=.006, back='cloth#C3CFD8')
-    e = lambda u, v, a, b: patch(g, f, (u, v), (a / (2 * math.pi * .106), b / .5), 'black', lift=.003); e(-.062, .275, .020, .032); e(.062, .275, .020, .032); e(0, .395, .017, .026)
-    p = (.10, .72); r = (.045, .055); patch(g, f, p, r, 'cloth#5C86B0', SQUARE(.1)); [stitch(g, f, [(p[0] - s * .022, p[1] - .028), (p[0] + s * .022, p[1] + .028)], .007, 'cloth#F4F4EE', .0065) for s in (-1, 1)]; return g
+    e = lambda u, v, a, b: patch(g, f, (u, v), (a / (2 * math.pi * .106), b / .5), 'black', lift=.016); e(-.062, .275, .020, .032); e(.062, .275, .020, .032); e(0, .395, .017, .026)
+    p = (.10, .72); r = (.045, .055); patch(g, f, p, r, 'cloth#5C86B0', SQUARE(.1), lift=.012); [stitch(g, f, [(p[0] - s * .022, p[1] - .028), (p[0] + s * .022, p[1] + .028)], .007, 'cloth#F4F4EE', .0155) for s in (-1, 1)]; return g
 
 def flag_lantern():
     """the red lantern of the last: hung from a crook, blown back"""
