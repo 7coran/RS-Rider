@@ -46,6 +46,7 @@ sealed class Town : Ground, IDisposable
         Array.Fill(_ground, float.NaN); Array.Fill(_wall, float.NegativeInfinity);
         Parallel.ForEach(grounds.GroupBy(g => g.At), square => { foreach (var (model, at) in square) Read(packs, model, at); });
         // where a square is missing its neighbour stands in, turned over: see Again
+        _waters = [.. text.RootElement.GetProperty("items").EnumerateArray().Where(i => i.GetProperty("kind").GetString() == "water").Select(i => (i.GetProperty("model").GetString()!, V(i.GetProperty("at"))))];
         Tops = Roofs.Of(world, _ground.Length); int cells = (int)(side / Cell);
         for (int k = 0; k * cells < _nz - 1; k++) for (int i = 1; i * cells < _nx - 1; i++) if (!_squares.Contains((i, k)))
             for (int z = k * cells; z <= (k + 1) * cells; z++) for (int x = i * cells + 1; x <= (i + 1) * cells; x++) { int here = z * _nx + x, there = z * _nx + 2 * i * cells - x; if (float.IsNaN(_ground[here])) _ground[here] = _ground[there]; if (Tops is { } tops && tops[here] < -99) tops[here] = tops[there]; }
@@ -61,6 +62,25 @@ sealed class Town : Ground, IDisposable
     }
     /// <summary>For each cell of the ground (<see cref="Roofs"/>); null without the file.</summary>
     public float[]? Tops { get; private set; }
+
+    readonly (string Model, Vector3 At)[] _waters; Mist? _mist;
+    /// <summary>Where mist gathers and fireflies fly.</summary>
+    public Mist Mist => _mist ??= new(_ground, Tops, Waters(), _nx, _nz, Cell, new(_x0, _z0), _roads, Height);
+    /// <summary>How high the water stands over each cell of the ground; far below everything where there is none.</summary>
+    float[] Waters()
+    {
+        var all = new float[_nx * _nz]; Array.Fill(all, float.NegativeInfinity);
+        foreach (var (name, at) in _waters)
+        {
+            using var pack = Pack.Open($"{_packs}/{name}.pack", out _); if (pack == null) continue; var model = new Model(pack); var places = model.Places(); int place = 0; if (model.Steps == 0) continue; var shapes = model.Step(0);
+            for (int p = 0; p < model.About.Parts.Length; place += model.About.Parts[p++].Places) if (shapes[p] is { } shape) for (int i = 0; i < model.About.Parts[p].Places; i++)
+            {
+                var r = places[place + i]; Vector3 On(int c) { var v = new Vector4(shape.Corners[shape.Triangles[c]].At, 1); return at + new Vector3(Vector4.Dot(r.X, v), Vector4.Dot(r.Y, v), Vector4.Dot(r.Z, v)); }
+                for (int t = 0; t + 2 < shape.Triangles.Length; t += 3) Fill(all, On(t), On(t + 1), On(t + 2));
+            }
+        }
+        return all;
+    }
 
     /// <summary>The corners of the ground, x and z.</summary>
     public (Vector2 Lo, Vector2 Hi) Edges => (new(_x0, _z0), new(_x0 + (_nx - 1) * Cell, _z0 + (_nz - 1) * Cell));

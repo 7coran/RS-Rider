@@ -28,7 +28,8 @@ layout(set = 1, binding = 0, scalar) buffer Fine
     ivec4 corner[GRIDS], cornerBefore[GRIDS];
     vec4 spacing;
     vec4 glassX[2], glassY[2];          // the picture of coloured sun: where on it a place falls
-    vec3 skyTint; float sunSize; vec3 nightGlow; float fogThick; vec3 fogColour; float fogHeight; vec3 fogBase; float fogTurn;
+    vec3 skyTint; float sunSize; vec3 nightGlow; float fogThick; vec3 fogColour; float fogHeight; vec4 mist;       // Mood.Mist, .MistHigh, .Beams
+   
     float bloom, exposure, exposeLow, exposeHigh; float glassGlow, glassSun, fogFar, floorShine;
     vec3 tint; float contrast; vec3 shadowTint; float saturation;
     vec3 sunWay; float haze; vec3 sunPower; float stars; vec3 moonWay; float adapt; vec3 moonPower; uint steady; vec2 wind, shadeAt; float clouds, wet; uint sureSun, steadyFrom; uvec2 whole;       // before the air takes its share; steady: the first so many lamps always burn, and those after steadyFrom
@@ -58,6 +59,7 @@ layout(set = 1, binding = 4) uniform writeonly image3D cloudOut[4];
 layout(set = 1, binding = 5) uniform sampler3D cloud[21];
 
 const int C_GROUND = 4;             // among the pictures `cloud`: how high the ground lies, and the highest thing over it (UseAhead)
+const int C_MIST = 13;             // where mist gathers: how high it lies there, and how much of it (Fine.Mists)
 // beyond an edge: the place it is a copy of, in metres from that edge inwards; way: whether it is turned over; up: how far it has risen
 float Fold(float out_, inout float way, inout float up)
 {

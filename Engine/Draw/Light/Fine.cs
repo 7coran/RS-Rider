@@ -21,6 +21,8 @@ sealed record Mood
     public float SunSize = 0.014f;
     public float FogThick = 0.0012f, FogHeight = 14; public Vector3 FogColour = new(1, 0.98f, 0.95f);
     public float FogFar = 100;
+    /// <summary>Mist that hangs on the ground where <see cref="Fine.Mists"/> says: how thick it is at its thickest, how many metres it stands, and how much stronger the sun's beams show in the air than its dust alone would show them.</summary>
+    public float Mist, MistHigh = 1.2f, Beams;
     /// <summary>Brightness aimed for, and the limits the eye adapts within.</summary>
     public float Exposure = 1, ExposeLow = 0.05f, ExposeHigh = 4, Bloom = 0.045f;
     /// <summary>In halls: a ray confirms the sun where its map says it shines, so that no light slips in where pieces meet.</summary>
@@ -88,7 +90,7 @@ unsafe struct FineFrame
     public fixed int Corner[16], CornerBefore[16];
     public Vector4 Spacing;
     public Vector4 GlassX0, GlassX1, GlassY0, GlassY1;
-    public Vector3 SkyTint; public float SunSize; public Vector3 NightGlow; public float FogThick; public Vector3 FogColour; public float FogHeight; public Vector3 FogBase; public float FogTurn;
+    public Vector3 SkyTint; public float SunSize; public Vector3 NightGlow; public float FogThick; public Vector3 FogColour; public float FogHeight; public Vector4 Mist;
     public float Bloom, Exposure, ExposeLow, ExposeHigh, GlassGlow, GlassSun, FogFar, FloorShine;
     public Vector3 Tint; public float Contrast; public Vector3 ShadowTint; public float Saturation;
     public Vector3 SunWay; public float Haze; public Vector3 SunPower; public float Stars; public Vector3 MoonWay; public float Adapt; public Vector3 MoonPower; public uint Steady; public Vector2 Wind, ShadeAt; public float Clouds, Wet; public uint SureSun, SteadyFrom; public uint WholeW, WholeH;
@@ -211,10 +213,10 @@ sealed unsafe class Fine
     }
 
     /// <summary>Single ways of saving work or looking better, which a measured run can switch one by one (`pace -light still,still-calm`), so that one build tells what each costs: the soft edges of shadows,
-    /// the river's mirror and ripples, bones read once a pixel, bikes and carts that know where they were, calm places that ask once for four pixels, steps side by side, the clouds' pictures made seldom and carried by the wind, and the land beyond the level's edges and the wind in leaves and grass (which the game shows and hides).</summary>
-    [Flags] public enum Ways : uint { None = 0, Soft = 1, River = 2, Bones = 4, Rides = 8, Calm = 16, Side = 32, Drift = 64, Beyond = 128, Wind = 256 }
+    /// the river's mirror and ripples, bones read once a pixel, bikes and carts that know where they were, calm places that ask once for four pixels, steps side by side, the clouds' pictures made seldom and carried by the wind, and the land beyond the level's edges the wind in leaves and grass, and the mist on the ground and the fireflies (which the game shows and hides).</summary>
+    [Flags] public enum Ways : uint { None = 0, Soft = 1, River = 2, Bones = 4, Rides = 8, Calm = 16, Side = 32, Drift = 64, Beyond = 128, Wind = 256, Mist = 1024 }
     /// <summary>What the game does, by what was measured on an RTX 4060 (12-23): calm places cost a third of the light's time instead of saving any, bones read once a pixel a third of the surfaces', and steps side by side took longer than one after the other.</summary>
-    public const Ways Usual = Ways.Soft | Ways.River | Ways.Rides | Ways.Drift | Ways.Beyond | Ways.Wind;
+    public const Ways Usual = Ways.Soft | Ways.River | Ways.Rides | Ways.Drift | Ways.Beyond | Ways.Wind | Ways.Mist;
     Ways _ways = Usual;
     /// <summary>Whoever changes it waits for the card first; a program made once is kept, so going to and fro costs nothing.</summary>
     public Ways Does { get => _ways; set { if (_ways == value) return; _ways = value; (_cloudShows, _cloudPart, _cloudMakes, _cloudDone) = ((0, 0), 1, 1, 0); Pick("surface"); Pick("light"); } }
@@ -320,12 +322,15 @@ sealed unsafe class Fine
     public void Sure() { if (_aheadOf == null) return; for (; ; Thread.Sleep(1)) { Hours(); if (_aheadIs[_f.AheadHour] == _aheadWants) return; } }
     /// <summary>Set before a level's light is handed over: the highest thing over each of its spots, which keeps the rain off (Mood.Wet).</summary>
     public static float[]? Roofs;
+    /// <summary>Set before a level's light is handed over: where mist gathers, over the same ground in wider steps, a row after the other. X: how high it lies, Y: how much of it, 0 to 1.</summary>
+    public static (Vector2[] Of, int Wide)? Mists; bool _misty;
     /// <summary>Hands over what was worked out for a level, at most four hours of it; from then on <see cref="Ahead"/> among the parts takes it.</summary>
     void UseAhead(Settled of)
     {
         var s = of.Box; (_f.AheadBox, _f.AheadSize) = (new(s.X0, s.Z0, s.Cell, s.High), new(s.X, s.Y, s.Z, s.Under));
         var ground = new Vector2[s.Ground.Length]; for (int i = 0; i < ground.Length; i++) ground[i] = new(s.Ground[i], Roofs != null && Roofs.Length == ground.Length ? Roofs[i] : -100);
         _aheadIn(4, _g.Solid(MemoryMarshal.AsBytes(ground.AsSpan()), (uint)s.X, (uint)s.Z, 1, Format.R32G32Sfloat).View);
+        if (_misty = Mists != null) _aheadIn(13, _g.Solid(MemoryMarshal.AsBytes(Mists!.Value.Of.AsSpan()), (uint)Mists.Value.Wide, (uint)(Mists.Value.Of.Length / Mists.Value.Wide), 1, Format.R32G32Sfloat).View);
         (_aheadHours, _aheadOf, _aheadTo) = ([.. of.Names.Take(4)], of, new(_g)); _aheadWants = _aheadHours[0]; _aheadRests = 4;
         for (uint i = 0; i < 2; i++) for (uint k = 0; k < 4; k++) { var p = _g.Solid(default, (uint)s.X, (uint)s.Y, (uint)s.Z, k == 0 ? Format.B10G11R11UfloatPack32 : Format.R8G8B8A8SNorm); _aheadRoom[i, k] = p.Image; _aheadIn(5 + i * 4 + k, p.View); }
         Load("light", "light ahead", _kinds | 2048); Load("fog", "fog ahead", _kinds | 2048); _aheadIn = null!;
@@ -369,6 +374,7 @@ sealed unsafe class Fine
         _f.Adapt = m.Adapt; (_f.SureSun, _f.Clouds, _f.Wet, _f.Wind) = (m.SureSun ? 1u : 0, (options & Clouds) != 0 ? m.Clouds : 0, m.Wet, new(m.Wind.X, m.Wind.Z));
         if (_f.Clouds > 0) Drift(m);
         (_f.SkyTint, _f.NightGlow, _f.SunSize, _f.FogThick, _f.FogHeight, _f.FogColour, _f.FogFar) = (m.SkyTint, m.NightGlow, m.SunSize, m.FogThick, m.FogHeight, m.FogColour, m.FogFar);
+        _f.Mist = _misty && (_ways & Ways.Mist) != 0 && (options & Ahead) != 0 ? new(m.Mist, m.MistHigh, m.Beams, 0) : default;
         (_f.Bloom, _f.Exposure, _f.ExposeLow, _f.ExposeHigh, _f.GlassGlow, _f.GlassSun, _f.FloorShine) = (m.Bloom, m.Exposure, m.ExposeLow, m.ExposeHigh, m.GlassGlow, m.GlassSun, m.FloorShine);
         (_f.Tint, _f.ShadowTint, _f.Contrast, _f.Saturation) = (m.Tint, m.ShadowTint, m.Contrast, m.Saturation);
 
