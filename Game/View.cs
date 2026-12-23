@@ -20,8 +20,10 @@ sealed class View
     public static readonly Vector2[] Eyes = [new(5.5f, 3), new(5.5f, 2.3f), new(4.2f, 2.4f), new(5.5f, 4.4f), new(3.4f, 2.9f), new(3, 2.1f)]; Vector2 _from = Eyes[0];
     readonly Scene _scene; readonly Things? _things; readonly Blows? _blows; readonly Workplace? _workplace; float _rise; Eye _eye;
 
+    readonly Old.Wants _wants;
     public View(Gpu gpu, Play play, int inFlight, OnFoot? foot = null, Begin? begin = null, Old.Wants? wants = null)
     {
+        _wants = wants ??= new();
         _play = play;
         if (play.Level is { } level)
         {
@@ -42,7 +44,7 @@ sealed class View
         _stage = new(Path.Combine(AppContext.BaseDirectory, "look"));
         if (foot != null) _foot = new(_stage, foot); _begin = begin;
         _renderer = new(gpu, _scene, inFlight) { Over = new(gpu, _stage, inFlight) };
-        _screen = new(gpu, _stage, _renderer.Over, play, _land, _town?.Folk, wants ?? new(), inFlight) { Emote = Emote, First = begin }; if (_town != null) { var faces = new Old.Faces(Town.Find(play.Level, "gielinor")!, _town.Folk); (_screen.Head, _screen.Chart) = (faces.Of, faces.Land()); }
+        _screen = new(gpu, _stage, _renderer.Over, play, _land, _town?.Folk, wants, inFlight) { Emote = Emote, First = begin }; if (_town != null) { var faces = new Old.Faces(Town.Find(play.Level, "gielinor")!, _town.Folk); (_screen.Head, _screen.Chart) = (faces.Of, faces.Land()); }
         if (_town != null)
         {
             // the light the place was made for
@@ -74,6 +76,7 @@ sealed class View
     {
         var p = _play; var r = p.Riding; var g = p.Game;
         _boxes.Begin(); _town?.Folk.Begin(); _spot = 0;
+        if (_town != null) _town.Folk.Rider = _wants.Rider;
         float yaw = r.Yaw; var ahead = r.Ahead; var right = new Vector3(ahead.Z, 0, -ahead.X);
         if (_town != null) { _town.Folk.Passes = (r.At, g.Doing == Doing.Riding && g.Fight == null ? Vector3.Normalize(ahead with { Y = 0 }) * p.Speed : default); Rider(yaw, dt); _workplace!.Frame(g.Work, r.At, g.Work != null && p.Bench is { } bench && _town.Beside(bench).At - r.At is var there_ && there_.LengthSquared() > 1 ? there_ : ahead, dt); _workplace.Finish(p.Routes, p.Time); }
         else if (p.Now.OnFoot) _dolls.Runner(_boxes, r.At + Vector3.UnitY * 0.06f, yaw, g.Work == null ? r.Lean * 0.5f : 0, p.Turned, p.Now.Cadence > 0 ? 0.35f + p.Now.Knees * 0.65f : 0, p.Hero);
@@ -197,9 +200,11 @@ sealed class View
         Puppet.Pose Fighting(Puppet.Pose pose, bool holds) => folk.Body.Named ? folk.Body.Fights(pose, _blows.Style, _blows.At, _blows.Back, _blows.Up, holds, (float)p.Time) : pose;
         if (p.Now.OnFoot)
         {
-            _bike!.Hide(); if (p.Game.Work == null && _blows.Up <= 0 && (p.Speed > 0.2f || folk.Body.Named && p.Now.Cadence <= 0) && folk.Runs(at, yaw, p.Speed)) return;
+            const double Trip = 0.9; double since = p.Time - p.TrippedAt; bool trips = since < Trip, aside = p.Speed < 0.6f && p.Now.Cadence > 0 && MathF.Abs(p.Now.Steer) > 0.4f;
+            _bike!.Hide(); if (!trips && !aside && p.Game.Work == null && _blows.Up <= 0 && (p.Speed > 0.2f || folk.Body.Named && p.Now.Cadence <= 0) && folk.Runs(at, yaw, p.Speed)) return;
             float stride = p.Now.Cadence > 0 ? 0.35f + p.Now.Knees * 0.65f : 0;
-            folk.Rides(Fighting(folk.Body.Walk(p.Turned, stride, (float)p.Time), false), at, yaw, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, lean * 0.5f));
+            var stands = aside ? folk.Body.Aside(p.Turned, -MathF.Sign(p.Now.Steer), (float)p.Time) : folk.Body.Walk(p.Turned, stride, (float)p.Time); if (trips) stands = folk.Body.Stumble(stands, (float)(since / Trip));
+            folk.Rides(Fighting(stands, false), at, yaw, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, lean * 0.5f));
             return;
         }
         var tilt = Quaternion.CreateFromAxisAngle(Vector3.UnitX, -MathF.Atan(_rise)) * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -lean);

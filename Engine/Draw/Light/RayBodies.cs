@@ -35,7 +35,7 @@ sealed unsafe class RayBodies
     {
         (_g, _scene, _into, _shape) = (gpu, scene, into, shape);
         var all = new List<Part>();
-        if (scene.People is { } people) foreach (var m in people.Models) Add(m, m.Parts.Select(p => (p.shape.Triangles, p.shape.TriangleCount, p.material, p.levels)));
+        if (scene.People is { } people) foreach (var m in people.Models) Add(m, m.Parts.Where(p => p.shape != null).Select(p => (p.shape.Triangles, p.shape.TriangleCount, p.material, p.levels)));
         else Add(scene, Enumerable.Range(scene.FirstBody, scene.BodyObjects).Select(i => (scene.Objects[i], scene.BoundsList[i])).Select(o => (o.Item1.Triangles, o.Item1.TriangleCount, o.Item1.Material, o.Item2.Levels)));
         _blocks = gpu.Put(all);
         _jobs = gpu.Room((ulong)(sizeof(Head) + Most * sizeof(Job)));

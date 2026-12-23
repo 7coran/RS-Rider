@@ -11,19 +11,19 @@ static class Look
 {
     sealed class Flat : Ground { public override float Height(float x, float z) => 0; public override (Vector3 At, float Yaw) Beside(Spot spot) => (spot.At, 0); }
 
-    /// <summary>`Rider heads -level DIR`: the head of everybody in the level, small and with nothing behind it, for the chatbox. They go into the level's folder, which never goes into git.</summary>
+    /// <summary>`Rider heads -level DIR`: the head of everybody in the level, small and with nothing behind it, for the chatbox. They go into the level's folder, which never goes into git. `-own FOLDER`: the player's own bodies instead, for Content/models/people.</summary>
     public static int Heads(string[] args)
     {
-        (Renderer.Width, Renderer.Height) = (640, 640); string level = Town.Find(Start.Option(args, "-level"), "gielinor") ?? throw new DirectoryNotFoundException("No finished level here: -level DIR"), to = Path.Combine(level, "heads"); Directory.CreateDirectory(to);
-        using var text = JsonDocument.Parse(File.ReadAllText(Path.Combine(level, "gielinor.level.json"))); string[] models = [.. text.RootElement.GetProperty("places").EnumerateArray().Where(p => p.GetProperty("kind").GetString() == "person").Select(p => p.GetProperty("data").GetProperty("model").GetString()!).Append("creatures/rs_man").Distinct()];
+        (Renderer.Width, Renderer.Height) = (640, 640); string level = Town.Find(Start.Option(args, "-level"), "gielinor") ?? throw new DirectoryNotFoundException("No finished level here: -level DIR"), to = Start.Option(args, "-own") ?? Path.Combine(level, "heads"); bool own = args.Contains("-own"); Directory.CreateDirectory(to);
+        using var text = JsonDocument.Parse(File.ReadAllText(Path.Combine(level, "gielinor.level.json"))); string[] models = [.. text.RootElement.GetProperty("places").EnumerateArray().Where(p => p.GetProperty("kind").GetString() == "person").Select(p => p.GetProperty("data").GetProperty("model").GetString()!).Append("creatures/rs_man").Distinct()]; if (own) models = ["rider_m", "rider_f"];
         // in one long row, looking at the camera
-        using var row = JsonDocument.Parse(JsonSerializer.Serialize(models.Select((m, i) => new { kind = "person", at = new[] { i * 30f, 0, 0 }, yaw = -22f, data = new { who = m, model = m, size = 1f } }))); using var gpu = new Gpu(false, Start.Option(args, "-card"), 0, 0);
+        using var row = JsonDocument.Parse(JsonSerializer.Serialize((own ? [] : models).Select((m, i) => new { kind = "person", at = new[] { i * 30f, 0, 0 }, yaw = -22f, data = new { who = m, model = m, size = 1f } }))); using var gpu = new Gpu(false, Start.Option(args, "-card"), 0, 0);
         string packs = Path.Combine(level, "packs"); var scene = Scene.Empty(packs); scene.Close(); var folk = new Folk(scene, packs, row.RootElement, new Flat()); var renderer = new Renderer(gpu, scene, 0); var way = new Way { Sun = true, Corners = true, Fill = false }; var got = new byte[2][];
         for (int i = 0; i < models.Length; i++)
         {
-            float tall = folk.People[i].Tall; var at = new Vector3(i * 30, tall * 0.8f, 0); var from = at + new Vector3(0, tall * 0.06f, tall * 1.9f); var eye = Renderer.Camera(from, at - from, 26, 0.1f, 1);
+            if (own) folk.Rider = models[i]; float tall = own ? folk.Body.Tall : folk.People[i].Tall; var at = new Vector3(i * 30, tall * 0.8f, 0); var from = at + new Vector3(0, tall * 0.06f, tall * 1.9f); var eye = Renderer.Camera(from, at - from, 26, 0.1f, 1);
             // once before black and once before white: what differs is not there
-            for (int k = 0; k < 2; k++) { renderer.PlainLight(new(0.35f, 0.75f, 0.8f), new(1.9f), new(0.8f), new(k)); renderer.Cut(); for (int n = 0; n < 5; n++) { folk.Begin(); folk.End(from, 1 / 60f); renderer.Draw(eye, way); } renderer.Finish(); got[k] = renderer.Read(); }
+            for (int k = 0; k < 2; k++) { renderer.PlainLight(new(0.35f, 0.75f, 0.8f), new(1.9f), new(0.8f), new(k)); renderer.Cut(); for (int n = 0; n < 5; n++) { folk.Begin(); if (own) folk.Rides(folk.Body.Still(0), at with { Y = 0 }, -22 * MathF.PI / 180, Quaternion.Identity); folk.End(from, 1 / 60f); renderer.Draw(eye, way); } renderer.Finish(); got[k] = renderer.Read(); }
             var pixels = got[0]; int Off(int p) => Math.Max(got[1][p] - got[0][p], Math.Max(got[1][p + 1] - got[0][p + 1], got[1][p + 2] - got[0][p + 2])); int all = Math.Max(1, Off(0)); byte[] there = new byte[pixels.Length / 4]; for (int p = 0; p < there.Length; p++) there[p] = (byte)Math.Clamp(255 - 255 * Off(p * 4) / all, 0, 255); for (int p = 0; p < there.Length; p++) pixels[p * 4 + 3] = there[p];
             using var f = File.Create(Path.Combine(to, Path.GetFileName(models[i]) + ".png")); new StbImageWriteSharp.ImageWriter().WritePng(pixels, 640, 640, StbImageWriteSharp.ColorComponents.RedGreenBlueAlpha, f);
         }

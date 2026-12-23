@@ -35,3 +35,5 @@ zombie 430 300 230
 aubury 350 232 210
 baraek 350 232 210
 wilough 350 245 220
+rider_f 332 260 165
+rider_m 330 255 160

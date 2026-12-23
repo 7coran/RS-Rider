@@ -9,14 +9,15 @@ sealed class Faces(string level, Folk folk)
 
     public Sprite? Of(string who)
     {
+        if (who == "You") who = folk.Rider;
         if (_known.TryGetValue(who, out var known)) return known;
-        string? model = who == "You" ? folk.Rider : folk.Model(who); string file = Path.Combine(level, "heads", Path.GetFileName(model ?? "nobody") + ".png");
+        string? model = who == folk.Rider ? who : folk.Model(who); string own = Path.Combine(AppContext.BaseDirectory, "Content", "models", "people", who + ".png"), file = File.Exists(own) ? own : Path.Combine(level, "heads", Path.GetFileName(model ?? "nobody") + ".png");
         return _known[who] = File.Exists(file) ? Cut(file) : null;
     }
 
     static Sprite Cut(string file)
     {
-        var (pixels, w, h) = Sprites.Picture(file); int[] at = s_where.GetValueOrDefault(Path.GetFileNameWithoutExtension(file)["rs_".Length..]) ?? [320, 232, 210]; float left = at[0] - at[2] / 2f, top = at[1] - at[2] / 2f, step = at[2] / (float)Side; var to = new uint[Side * Side];
+        var (pixels, w, h) = Sprites.Picture(file); int[] at = s_where.GetValueOrDefault(Path.GetFileNameWithoutExtension(file).Replace("rs_", "")) ?? [320, 232, 210]; float left = at[0] - at[2] / 2f, top = at[1] - at[2] / 2f, step = at[2] / (float)Side; var to = new uint[Side * Side];
         // the middle of all that falls on a pixel; the fourth number counts with it, so an edge keeps its colour
         for (int y = 0; y < Side; y++) for (int x = 0; x < Side; x++)
         {

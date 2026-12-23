@@ -42,12 +42,14 @@ sealed class Folk
     readonly People _people; readonly string _packs; readonly Ground _ground;
     readonly Person[] _all; readonly PersonModel[] _models; readonly Dictionary<Spot, Person?> _of = [];
     readonly Dictionary<string, PersonModel> _beasts = []; readonly Dictionary<string, Puppet> _puppets = []; readonly Act[] _slots = new Act[Moving]; float _dt;
-    public readonly string Rider;
+    string _rider;
+    /// <summary>Whose body the player has; another one from one frame to the next, as long as it was made for this.</summary>
+    public string Rider { get => _rider; set { if (_puppets.ContainsKey(value)) _rider = value; } }
 
     public Folk(Scene scene, string packs, JsonElement places, Ground ground, string rider = "rider_m")
     {
         if (!Dresser.Has(rider) && rider.StartsWith("rider_")) rider = "rs_man";
-        (_packs, _ground, Rider) = (packs, ground, rider);
+        (_packs, _ground, _rider) = (packs, ground, rider);
         var there = places.EnumerateArray().Where(p => p.GetProperty("kind").GetString() == "person").ToArray();
         _people = new(scene, new(Clips.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "people.clips")))), Moving + there.Length, Moving, 40);
         _all = new Person[there.Length]; _models = new PersonModel[there.Length];
