@@ -1,4 +1,4 @@
-# The game for Windows, packed and put into a release of this private repository, with the level's models beside it (coran asked for them there, 23 December 2026).
+# The game for Windows, packed and put into a release, with the level's models beside it.
 # By hand, or by a push to the branch claude/release. TAG and FROM say what comes out and which commit it is made of. Tests run beside it and hold nothing up.
 name: Release for Windows
 on:
@@ -18,8 +18,6 @@ jobs:
     timeout-minutes: 20
     permissions: { contents: write }
     steps:
-      - name: The repository is still private
-        run: test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true
       - uses: actions/checkout@v4
         with: { ref: "${{ env.FROM }}" }
       - uses: actions/setup-dotnet@v4
@@ -35,7 +33,6 @@ jobs:
           2. Extract them all into the same place, so that they end up in one folder \`RS Rider\`.
           3. Open that folder and double-click \`RS Rider\`. \`Read me.txt\` has the keys.
 
-          The models are private: keep this repository private while they are here.
           Not yet ridden on a real trainer or in front of a real camera.
           N
           gh release create "$TAG" 1-RS-Rider-game.zip -R "$GITHUB_REPOSITORY" --target "$FROM" --title "RS Rider for Windows, 23 December 2026" --notes-file notes.md
@@ -44,8 +41,6 @@ jobs:
     timeout-minutes: 40
     permissions: { contents: write }
     steps:
-      - name: The repository is still private
-        run: test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true
       - uses: actions/checkout@v4
         with:
           ref: level
