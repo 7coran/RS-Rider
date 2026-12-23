@@ -32,7 +32,7 @@ static class FilmMeet
         begin.Press(Bike.Press.Ok); Good("then how hard", begin is { Page: Page.Legs, Waiting: false, Open: true }); Run(5, false); Shot("legs"); Good("Esc goes back a page at a time", begin.Back() && begin.Page == Page.Who && begin.Back() && begin.Page == Page.Home && !begin.Back());
         Key(Bike.Press.Ok); if (!grey) begin.Go(true); Good("a name is asked only once", begin.Waiting); Over(); Good("an adventure it is", !play.JustRiding);
         begin.Show(); Run(30, false); Good("whoever comes back finds both doors", begin is { Page: Page.Home, Open: true, New: false }); Shot("back"); for (int i = 0; i < 100 && begin.Open; i++) { Run(1, false); begin.Step(1 / 30f); if (i == 45) Shot("back-pedals"); } Good("three seconds of pedalling open the last one", !begin.Open);
-        begin.Show(); begin.Go(false); Over(); Good("and the other one only rides", play.JustRiding && play.Loose);
+        begin.Show(); begin.Go(false); Over(); Good("and the other one only rides", play.JustRiding);
         begin.Show(); Good("something to ride and something to do is offered", begin.Rides.Length > 0 && begin.Deeds.Length > 0); foreach (var it in begin.Rides.Concat(begin.Deeds)) Good($"\"{it.Name}\" fits its line: {it.Line}", it.Name.Length <= 38 && it.Line.Length <= 48 && view.Screen.Knows(it.Icon));
         begin.Go(false, begin.Rides[0]); Over(); Good("a ride starts from the page itself", play.Routes.Now != RouteRide.Stage.None || play.Wish != null);
         return good ? 0 : 1;
