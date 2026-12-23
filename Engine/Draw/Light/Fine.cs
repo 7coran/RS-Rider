@@ -202,16 +202,33 @@ sealed unsafe class Fine
 
     public bool Has(string step) => _steps.ContainsKey(step);
 
-    public void Load(string name) { if (_steps.ContainsKey(name)) Load(name, name, _kinds); if ((name is "surface" or "light") && _sendsRays) Load(name, name + " with rays", _kinds | 1024); if ((name is "light" or "fog") && HasAhead) Load(name, name + " ahead", _kinds | 2048); }
+    public void Load(string name) { foreach (var k in _made.Keys.Where(k => k.Name == name).ToArray()) _made.Remove(k); Pick(name); }
+    void Pick(string name)
+    {
+        if (_steps.ContainsKey(name)) Load(name, name, _kinds); if ((name is "surface" or "light") && _sendsRays) Load(name, name + " with rays", _kinds | 1024); if ((name is "light" or "fog") && HasAhead) Load(name, name + " ahead", _kinds | 2048);
+    }
+
+    /// <summary>Single ways of saving work or looking better, which a measured run can switch one by one (`pace -light still,still-calm`), so that one build tells what each costs: the soft edges of shadows,
+    /// the river's mirror and ripples, bones read once a pixel, bikes and carts that know where they were, calm places that ask once for four pixels, steps side by side, clouds in few large bundles.</summary>
+    [Flags] public enum Ways : uint { None = 0, Soft = 1, River = 2, Bones = 4, Rides = 8, Calm = 16, Side = 32, Bundles = 64 }
+    /// <summary>What the game does. Not side by side: on the RTX 4060 surfaces and clouds together took longer than one after the other.</summary>
+    public const Ways Usual = Ways.Soft | Ways.River | Ways.Bones | Ways.Rides | Ways.Calm | Ways.Bundles;
+    Ways _ways = Usual;
+    /// <summary>Whoever changes it waits for the card first; a program made once is kept, so going to and fro costs nothing.</summary>
+    public Ways Does { get => _ways; set { if (_ways == value) return; _ways = value; Pick("surface"); Pick("light"); } }
+    readonly Dictionary<(string Name, string Step, uint Kinds), Pipeline> _made = [];
 
     void Load(string name, string step, uint kinds)
     {
+        // fine.glsl's WITHOUT_ bits, only for the two that know them
+        if (name is "surface" or "light") kinds |= (~(uint)_ways & 15) << 20;
+        bool each = name == "light" && (_ways & Ways.Calm) == 0; var key = (name, step + (each ? " each" : ""), kinds); if (_made.TryGetValue(key, out var made)) { _steps[step] = made; return; }
         var entry = new SpecializationMapEntry(0, 0, 4);
         var special = new SpecializationInfo { MapEntryCount = 1, PMapEntries = &entry, DataSize = 4, PData = &kinds };
-        var stage = new PipelineShaderStageCreateInfo { SType = StructureType.PipelineShaderStageCreateInfo, PSpecializationInfo = &special, Stage = ShaderStageFlags.ComputeBit, Module = _g.Shader(name + ".comp"), PName = (byte*)SilkMarshal.StringToPtr("main") };
+        var stage = new PipelineShaderStageCreateInfo { SType = StructureType.PipelineShaderStageCreateInfo, PSpecializationInfo = &special, Stage = ShaderStageFlags.ComputeBit, Module = _g.Shader((each ? "lighteach" : name) + ".comp"), PName = (byte*)SilkMarshal.StringToPtr("main") };
         var info = new ComputePipelineCreateInfo { SType = StructureType.ComputePipelineCreateInfo, Layout = _layout, Stage = stage };
         Gpu.Check(_vk.CreateComputePipelines(_g.Device, default, 1, &info, null, out var p));
-        _steps[step] = p;
+        _steps[step] = _made[key] = p;
     }
 
     (PipelineLayout, DescriptorSet) Describe(DescriptorSetLayout first, Picture?[] sheets, (Image image, ImageView view)[] clouds, ImageView sunMap)
@@ -393,9 +410,9 @@ sealed unsafe class Fine
         if (!_sendsRays && (options & Bodies) != 0 && Rays.Bodies is { } bodies) { bodies.Pick(c, _f.Now.At, 0); _g.Wait(c); if (bodies.Count > 0) Run("raybodies", 0, bodies.Count); }
         uint W8 = (W + 7) / 8, H8 = (H + 7) / 8, Hw8 = (HalfW + 7) / 8, Hh8 = (HalfH + 7) / 8;
         Stamp();
-        // clouds and surfaces need nothing from each other, so the card works on both at once; what the times say of the two is then only right together
-        bool mirrors = _f.Wet > 0 && _sendsRays;
-        Run(mirrors ? "surface with rays" : "surface", 0, W8, H8, 0, mirrors); Stamp();
+        // clouds and surfaces need nothing from each other, so the card can work on both at once; what the times say of the two is then only right together
+        bool mirrors = _f.Wet > 0 && _sendsRays, side = (_ways & Ways.Side) != 0;
+        Run(mirrors ? "surface with rays" : "surface", 0, W8, H8, 0, mirrors || !side); Stamp();
         if (_skyOld == 2) { Run("sky", 0, 32, 8); Run("sky", 1, 4, 4); }
         if (_skyOld > 0) { Run("sky", 2, 32, 16); Run("sky", 3, 1); }
         if (_f.Clouds > 0)
@@ -408,10 +425,11 @@ sealed unsafe class Fine
             if (all) Run("clouds", 2, 32, 32, 0, false); else if (_n % 2 == 0) Run("clouds", 2, 32, 1, _n / 2 % 32 * 8, false);
             // the first whole look tells how much light the sky with clouds gives, which the next ones then use
             if (all) { Run("clouds", 1, Dome / 8, Dome / 8, 1024); Run("sky", 3, 1); Run("clouds", 1, Dome / 8, Dome / 8, 1024); Run("clouds", 1, Dome / 8, Dome / 8, 1025); }
-            else if (_n % 2 == 1)
+            else if ((_ways & Ways.Bundles) != 0 ? _n % 8 == 1 : _n % 2 == 1)
             {
                 // the sky and its shadows on the ground take turns. A round takes about four seconds at any FPS: with the gentle wind of these skies no edge looks combed
-                for (int i = Math.Clamp((int)MathF.Round(_pace * 240), 1, 4); i > 0; i--) Run("clouds", 1, Dome / 64, (Dome + 511) / 512, _slice++ % 512, false);
+                // Each way through the clouds is hundreds of looks one after the other, and the card is nearly idle meanwhile: four times as many ways at once take little longer, so they come together every eighth frame
+                for (int i = Math.Clamp((int)MathF.Round(_pace * 240), 1, 4) * ((_ways & Ways.Bundles) != 0 ? 4 : 1); i > 0; i--) Run("clouds", 1, Dome / 64, (Dome + 511) / 512, _slice++ % 512, false);
             }
             if (all || _n % 128 == 0) { _g.Wait(c); Run("sky", 3, 1); }      // the average, now with clouds
         }
@@ -437,14 +455,15 @@ sealed unsafe class Fine
         }
         Stamp();
         if (!ahead) Run("remember", 0, Hw8, Hh8);
-        if (near + _nearBefore > 0) Run("underbody", 0, Hw8, Hh8, near, !ahead);       // with light worked out ahead the air can be done beside it
+        if (near + _nearBefore > 0) Run("underbody", 0, Hw8, Hh8, near, !(ahead && side));       // with light worked out ahead the air can be done beside it
         _nearBefore = near;
         if (!ahead) for (uint a = 0; a < 3; a++) if (a != 1 || (options & 128) == 0) Run("soften", a, Hw8, Hh8);
         Stamp();
         if (ahead && (options & Fog) == 0) _g.Wait(c);
         if ((options & Fog) != 0) { Run(ahead ? "fog ahead" : "fog", 0, (FogX + 7) / 8, (FogY + 7) / 8, slower); Run(ahead ? "fog ahead" : "fog", 1, (FogX + 7) / 8, (FogY + 7) / 8); }
         Stamp();
-        Run(ahead ? "light ahead" : _f.SureSun != 0 || Flashes ? "light with rays" : "light", 0, (W + 15) / 16, (H + 15) / 16);
+        uint square = (_ways & Ways.Calm) != 0 ? 16u : 8;
+        Run(ahead ? "light ahead" : _f.SureSun != 0 || Flashes ? "light with rays" : "light", 0, (W + square - 1) / square, (H + square - 1) / square);
         if ((options & Fog) != 0 && many.Handle != 0)
         {
             _vk.CmdBindPipeline(c, PipelineBindPoint.Compute, _steps["smoke"]);

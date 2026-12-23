@@ -37,6 +37,8 @@ layout(set = 1, binding = 0, scalar) buffer Fine
 // 2048: bounced light comes from what was worked out ahead (ahead.glsl), not from probes and rays.
 // 1024: surface.comp and light.comp may send rays (rain, a sure sun); without it they hold no ray at all, which leaves the card room for more pixels side by side
 layout(constant_id = 0) const uint KINDS = 0;
+// what a measured run leaves out to see what it costs: Fine.Parts
+const bool WITHOUT_SOFT = (KINDS & 1u << 20) != 0, WITHOUT_RIVER = (KINDS & 1u << 21) != 0, WITHOUT_BONES = (KINDS & 1u << 22) != 0, WITHOUT_RIDES = (KINDS & 1u << 23) != 0;
 const uint LOOK = KINDS >> 16 & 15;         // the look on trial (shaders/looks), 0: none
 const uint OPT_GATHER = 1, OPT_MIRROR = 2, OPT_FOG = 4, OPT_GLASS = 8, OPT_SMOOTH = 16, OPT_CHEAPER = 128, OPT_BODIES = 256;
 layout(set = 1, binding = 1) uniform accelerationStructureEXT world_;

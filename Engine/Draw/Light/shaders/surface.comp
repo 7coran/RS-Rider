@@ -51,7 +51,7 @@ vec4 Shares(Hold h, uint vertex)
 // Things that move without being a body: bikes, carts, coins. One that seems to have come from far off is another thing in the same place of the list, or has just appeared.
 bool Rides(Object o, uint which)
 {
-    if (o.body != NONE || (o.flags & OWN_VIEW) != 0 || which < f.still || which >= f.arena) return false;
+    if (WITHOUT_RIDES || o.body != NONE || (o.flags & OWN_VIEW) != 0 || which < f.still || which >= f.arena) return false;
     Object was = f.objectsBefore.v[which - f.still]; vec3 d = vec3(o.x.w - was.x.w, o.y.w - was.y.w, o.z.w - was.z.w); return dot(d, d) < 1.5 * 1.5;
 }
 vec3 RodeBefore(uint which, vec3 at) { Object was = f.objectsBefore.v[which - f.still]; return Move(was.x, was.y, was.z, at); }
@@ -78,7 +78,7 @@ void main()
     Object o = f.objects.v[pair.x];
     uvec3 t = f.triangles.v[triangle];
     vec3 at[3], n[3], old[3]; vec2 uv[3]; bool rides = g.fresh == 0 && Rides(o, pair.x);
-    uint bones = f.clusters.v[pair.y].bones; Hold h; bool held = o.bones != NONE && bones != NONE;
+    uint bones = f.clusters.v[pair.y].bones; Hold h; bool held = !WITHOUT_BONES && o.bones != NONE && bones != NONE;
     if (held)
     {
         h.which = uvec4(bones & 255u, bones >> 8 & 255u, bones >> 16 & 255u, bones >> 24);
@@ -215,7 +215,7 @@ void main()
         albedo = k.albedo; normal = normalize(k.normal); rough = clamp(k.rough, 0.04, 1); metal = k.metal; open = k.open;
     }
     else if ((KINDS & 64) != 0 && kind >= MADE) MadeSurface(m, t, w, at, uv, u, ux, uy, albedo, normal, rough, metal, open, glow);
-    if ((KINDS & 64) != 0 && kind == K_WATER && abs(face.y) > 0.7)
+    if ((KINDS & 64) != 0 && kind == K_WATER && !WITHOUT_RIVER && abs(face.y) > 0.7)
     {
         // ripples: waves of a few lengths that run across each other. What is finer than the picture can show makes the water duller instead of flickering
         vec2 q = world.xz + 0.35 * sin(world.zx * 0.31 + g.now.time * 0.13), slope = vec2(0); float lost = 0;

@@ -22,6 +22,8 @@ static class Views
     static void Light(View view, string kind)
     {
         string[] part = kind.Split('+', 2), hour = part[0].Split('@'); part[0] = hour[0]; view.At = hour.Length > 1 ? Enum.Parse<Hour>(hour[1], true) : null;
+        // "still-calm": without the calm places; "still-side": with steps side by side, which are off as a rule
+        string[] turns = part[0].Split('-'); part[0] = turns[0]; view.Does = turns.Skip(1).Aggregate(Fine.Usual, (all, t) => all ^ Enum.Parse<Fine.Ways>(t, true));
         view.Try = part[0] switch { "plain" => 0, "still" => Fine.Still, "fine" => Fine.Play, "exact" => Fine.Truth, var n => uint.Parse(n) };
         view.Mood = part.Length > 1 ? part[1].Replace('+', ',') : null;
     }
