@@ -96,6 +96,8 @@ static class Look
             }
             if (args.Contains("-bikes"))
             {
+                for (int k = 0; k < 3; k++) { bike.Bags = k; void Bagged() => bike.Put(Pose.Yaw(0, default), 1.1f, 0.3f, k * 2, k * 2, k * 2, null, 0.35f); Take($"bags{k}-side", new(2.1f, 1.0f, -0.9f), new(0, 0.55f, 0), Bagged); Take($"bags{k}-back", new(-1.1f, 1.3f, -1.7f), new(0, 0.55f, 0), Bagged); }
+                bike.Bags = -1;
                 // the bike alone, in every tier, and close to
                 for (int k = 0; k < 8; k++)
                 {

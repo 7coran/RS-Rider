@@ -44,7 +44,7 @@ unsafe struct Frame
     public uint Width, Height, ObjectCount, Room, JobRoom, Occlusion, FullDetail, HzbLevels, Backfaces, ShadowLevels, HalfCorners, BoneCount; public float ShadowFade, ShadowFadeOver, ShadowLift;
     public uint KeepSun, Still; public fixed uint RegionCount[2 * Renderer.Maps]; public fixed float Regions[8 * 16 * Renderer.Maps];
     public uint Even;        // addresses sit at multiples of eight on the card
-    public ulong BonesBefore, MovingBefore; public uint FirstBody, FirstBodyGroup, BodyObjects, Pad3;
+    public ulong BonesBefore, MovingBefore; public uint FirstBody, FirstBodyGroup, BodyObjects, PlainBodies;
     public ulong Casts, Layers, Fx, Order; public uint CastFirst, CastCount, CastNow; public float FxBudget; public ulong Colours, Building; public ulong Shade; public uint ShadeOn; public float ShadeSoft; public ulong LampCells; public Vector3 LampLo; public uint Arena, SeenEvery; public float LampsEnd;
     public ulong Seen, FarLamps; public float FarPower; public uint Pad4; public Vector3 Kept; public float Keep;
     public ulong What; public StyleLook Look;        // Trials/Style only
@@ -175,7 +175,7 @@ sealed unsafe class Renderer
             Tiles = gpu.Room(((DrawnWidth + 15) / 16) * ((DrawnHeight + 15) / 16) * LampWords * 4).Address, Counts = _counts.Address,
             Sparks = _sparks.Address, Moving = _moving.Address, Poses = scene.People != null ? gpu.Put<Vector4>(CollectionsMarshal.AsSpan(scene.People.Frames)).Address : scene.Poses == null ? 0 : gpu.Put<float>(scene.Poses.Frames).Address, Rest = scene.People != null ? _blocks.Address : scene.Poses == null ? 0 : gpu.Put<Vector3>(scene.Poses.Rest).Address, BoneCount = (uint)(scene.Poses?.Rest.Length ?? 0),
             ShadowLevels = scene.ShadowLevels, ShadowLift = scene.ShadowLift,
-            FirstBody = (uint)scene.FirstBody, FirstBodyGroup = (uint)scene.FirstBodyGroup, BodyObjects = (uint)scene.BodyObjects, Colours = colours.Address, Arena = (uint)scene.Objects.Count,
+            FirstBody = (uint)scene.FirstBody, FirstBodyGroup = (uint)scene.FirstBodyGroup, BodyObjects = (uint)scene.BodyObjects, PlainBodies = (uint)scene.FullBodies << 16 | (uint)scene.PlainObjects, Colours = colours.Address, Arena = (uint)scene.Objects.Count,
             Width = DrawnWidth, Height = DrawnHeight, ObjectCount = (uint)scene.Objects.Count, Room = Room, JobRoom = JobRoom, HzbLevels = HzbLevels, Skinned = (uint)scene.Skinned, LodBias = 2,
             Casts = _casts.Address, Layers = _layers.Address, Fx = _fx.Address, Order = _order.Address, Shade = (_shade = gpu.Room(2 * 87376 * 4)).Address, LampCells = (_lampCells = gpu.Room((LampsX * LampsY * LampsZ + 1) * LampWords * 4)).Address,
             // NaveBuilder.Sun, Fill and Tone
@@ -443,17 +443,17 @@ sealed unsafe class Renderer
         foreach (int i in CollectionsMarshal.AsSpan(_changed)[..now]) { Part<Placed>(CollectionsMarshal.AsSpan(_scene.Objects).Slice(i, 1), _objects, i); Part<Bounds>(CollectionsMarshal.AsSpan(_scene.BoundsList).Slice(i, 1), _bounds, i); }
         _changed.RemoveRange(0, now);
         int bodies = _scene.Moving.Length;
-        Around(_scene.Objects, _objects, _scene.Still, _scene.FirstBody, bodies * _scene.BodyObjects);
-        Around(_scene.BoundsList, _bounds, _scene.Still, _scene.FirstBody, bodies * _scene.BodyObjects);
+        Around(_scene.Objects, _objects, _scene.Still, _scene.FirstBody, _scene.BodyAt(bodies) - _scene.FirstBody);
+        Around(_scene.BoundsList, _bounds, _scene.Still, _scene.FirstBody, _scene.BodyAt(bodies) - _scene.FirstBody);
         Around(_scene.Groups, _groups, _scene.StillGroups, _scene.FirstBodyGroup, bodies);
         if (_scene.People is { } people)
         {
             // whoever changed clothes, race or weapon since the last frame, and the bones of those near by
             while (people.Changed(out int who))
             {
-                int first = _scene.FirstBody + who * _scene.BodyObjects;
-                Part<Placed>(CollectionsMarshal.AsSpan(_scene.Objects).Slice(first, _scene.BodyObjects), _objects, first);
-                Part<Bounds>(CollectionsMarshal.AsSpan(_scene.BoundsList).Slice(first, _scene.BodyObjects), _bounds, first);
+                int first = _scene.BodyAt(who), room = _scene.BodyRoom(who);
+                Part<Placed>(CollectionsMarshal.AsSpan(_scene.Objects).Slice(first, room), _objects, first);
+                Part<Bounds>(CollectionsMarshal.AsSpan(_scene.BoundsList).Slice(first, room), _bounds, first);
                 Part<Group>(CollectionsMarshal.AsSpan(_scene.Groups).Slice(_scene.FirstBodyGroup + who, 1), _groups, _scene.FirstBodyGroup + who);
                 Part<Motion.CardBone>(people.Blocks.AsSpan(who * People.Bones, People.Bones), _blocks, who * People.Bones);
             }
@@ -706,7 +706,7 @@ sealed unsafe class Renderer
         Array.Clear(moving);
         foreach (ref var m in _scene.Moving.AsSpan()) MarkBall(m.Sphere);
         var bounds = CollectionsMarshal.AsSpan(_scene.BoundsList);
-        int first = _scene.Moving.Length > 0 ? _scene.FirstBody : bounds.Length, after = first + _scene.Moving.Length * _scene.BodyObjects;
+        int first = _scene.Moving.Length > 0 ? _scene.FirstBody : bounds.Length, after = _scene.Moving.Length > 0 ? _scene.BodyAt(_scene.Moving.Length) : first;
         for (int i = _scene.Still; i < bounds.Length; i++) if (i < first || i >= after) MarkBall(bounds[i].Sphere);
         void MarkBall(Vector4 ball)
         {
@@ -1018,7 +1018,7 @@ sealed unsafe class Renderer
 
         if (_scene.Moving.Length > 0)
         {
-            uint pieces = (uint)(_scene.Moving.Length * _scene.BodyObjects + 63) / 64;
+            uint pieces = (uint)(_scene.BodyAt(_scene.Moving.Length) - _scene.FirstBody + 63) / 64;
             Run(c, _steps["bodies"], (uint)_scene.Moving.Length, 0, Math.Min(pieces, 32768), (pieces + 32767) / 32768);
         }
         if (_scene.People != null) Run(c, _steps["people"], 0, (uint)_scene.Moving.Length, (uint)(_scene.Moving.Length + 63) / 64);

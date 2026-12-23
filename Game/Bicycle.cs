@@ -60,6 +60,11 @@ sealed class Bicycle
     }
     /// <summary>Metres from one saddle to the next on a frame for several (tools/models/bosses.py, tandem).</summary>
     public const float Step = 0.66f;
+    readonly Things.Made[] _bags = []; readonly Things.Thing? _bag, _roll;
+    /// <summary>0 to 2: a pouch, more on the frame and the bars, all of it with panniers; -1 without any.</summary>
+    public int Bags = -1;
+    /// <summary>Which of them holds so many kilos.</summary>
+    public static int Holds(float kilos) => kilos < 14 ? 0 : kilos < 20 ? 1 : 2;
     readonly int _seats; readonly Things.Made? _frame; readonly Things.Thing? _long; readonly Things.Thing[] _more = [];
     /// <param name="seats">Three: the brothers' bike, one frame with three of everything that turns.</param>
     public Bicycle(Scene scene, int seats = 1)
@@ -67,6 +72,7 @@ sealed class Bicycle
         _seats = seats;
         var things = Things.Of(scene) ?? throw new FileNotFoundException("The bike's models are missing: Content/models");
         _made = [.. s_parts.Select(p => Enumerable.Range(1, 4).Select(k => things.Get($"bike/{p}_{k}")).ToArray())]; _at = [.. _made.Select(m => things.Place(m))];
+        if (seats == 1 && things.Has("bike/bag2")) { _bags = [.. ((string[])["bag0", "bag1", "bag2", "roll"]).Select(b => things.Get("bike/" + b))]; _bag = things.Place(_bags[..3]); _roll = things.Place(_bags[3]); }
         if (seats > 1) { _frame = things.Get("bike/triple"); _long = things.Place(_frame); _more = [.. Enumerable.Range(0, (seats - 1) * 4).Select(i => things.Place(_made[(int)Part.Ring + i % 4]))]; }
     }
 
@@ -80,7 +86,7 @@ sealed class Bicycle
     public void Put(in Pose pose, float turn, float wheel, Hero h, uint? ghost = null, float steer = 0)
     {
         int Tier(Slot s) => h.Worn[0, (int)s]?.Tier ?? 0;
-        Put(pose, turn, wheel, Tier(Slot.Frame), Tier(Slot.Wheels), Tier(Slot.Drivetrain), ghost, steer);
+        Bags = Holds(h.Room); Put(pose, turn, wheel, Tier(Slot.Frame), Tier(Slot.Wheels), Tier(Slot.Drivetrain), ghost, steer);
     }
     public void Put(in Pose pose, float turn, float wheel, int frame, int wheels, int drive, uint? ghost = null, float steer = 0)
     {
@@ -98,10 +104,11 @@ sealed class Bicycle
         var fork = pose.Then(Steered(steer)); var rear = Turned(pose, s_rear, wheel);
         One(Part.Frame, pose, frame); One(Part.Fork, fork, frame); One(Part.Front, Turned(fork, s_front - s_neck, wheel), wheels); One(Part.Rear, rear, wheels); One(Part.Sprockets, rear, drive); One(Part.Chain, pose, drive);
         One(Part.Ring, Turned(pose, s_bottom, turn + MathF.PI), drive); One(Part.Arm, Turned(pose, s_bottom, turn), drive); One(Part.PedalR, Turned(pose, Pedal(0, turn), 0), drive); One(Part.PedalL, Turned(pose, Pedal(1, turn), 0), drive);
+        if (_bag != null) { if (Bags >= 0) _bag.Put(_bags[Bags], pose, 0, ghost); else _bag.Hide(); if (Bags > 0) _roll!.Put(_bags[3], fork, 0, ghost); else _roll!.Hide(); }
     }
     /// <summary>The fork and all it carries, turned about the head tube.</summary>
     static Pose Steered(float a) => Pose.Turned(Quaternion.CreateFromAxisAngle(Vector3.Normalize(s_head - s_neck), a), s_neck);
-    public void Hide() { foreach (var t in _at) t.Hide(); foreach (var t in _more) t.Hide(); _long?.Hide(); }
+    public void Hide() { foreach (var t in _at) t.Hide(); foreach (var t in _more) t.Hide(); _long?.Hide(); _bag?.Hide(); _roll?.Hide(); }
 
     /// <summary>How somebody of this build sits on it.</summary>
     /// <param name="push">0 upright to 1 low over the bars.</param>

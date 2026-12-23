@@ -228,7 +228,7 @@ def ringed(g, b, bone, f, off, wide, mat, n=18):
 
 def cloth(g, rows, w, mat, thick=.004, trim=None, sides=False, tint=None):
     """a sheet given as rows of points (n x m x 3), with a back of its own and a border below, and beside it with sides; w: n x m x 21"""
-    R = np.array(rows, float); n, m = R.shape[:2]; w = np.asarray(w, float); many = w.shape[-1]; w = np.broadcast_to(w, (n, m, many)); gx, gy = np.gradient(R, axis=0), np.gradient(R, axis=1); N = unit(np.cross(gx, gy)); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(R, axis=0), axis=2).mean(1))]; U = np.r_[0, np.cumsum(np.linalg.norm(np.diff(R, axis=1), axis=2).mean(0))]
+    R = np.array(rows, float); n, m = R.shape[:2]; w = np.asarray(w, float); many = w.shape[-1] if w.ndim else 1; w = np.broadcast_to(w, (n, m, many)); gx, gy = np.gradient(R, axis=0), np.gradient(R, axis=1); N = unit(np.cross(gx, gy)); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(R, axis=0), axis=2).mean(1))]; U = np.r_[0, np.cumsum(np.linalg.norm(np.diff(R, axis=1), axis=2).mean(0))]
     uv = np.stack(np.broadcast_arrays(U[None], L[:, None]), -1); I = np.arange(n * m).reshape(n, m); f = lambda r0, r1: np.concatenate([np.stack([I[r0:r1 - 1, :-1], I[r0:r1 - 1, 1:], I[r0 + 1:r1, 1:]], -1).reshape(-1, 3), np.stack([I[r0:r1 - 1, :-1], I[r0 + 1:r1, 1:], I[r0 + 1:r1, :-1]], -1).reshape(-1, 3)])
     t = f(0, n); a, b, c = R.reshape(-1, 3)[t[0]]; s = np.sign(np.dot(np.cross(b - a, c - a), N[0, 0])); Tn = np.ones((n * m, 3)) if tint is None else np.repeat(np.asarray(tint).reshape(-1, 1), 3, 1); cut = n - 2 if trim else n
     for side in (1, -1):
@@ -425,7 +425,7 @@ def bow(b, k, string=True):
         if string: s.tube(tip, V(0, 0, tip[2]), .0035, 'string', n=5)
     return s
 def arrow(tier=True):
-    s = Shape(); s.tube((0, -.22, 0), (0, .20, 0), .007, 'light_wood', n=7); s.put(blade([(-.010, .20), (-.011, .212), (-.006, .235), (0, .258), (0, .258), (.006, .235), (.011, .212), (.010, .20)], .008, 'tier' if tier else 'steel'))
+    s = Shape(); s.tube((0, -.22, 0), (0, .20, 0), .007, 'light_wood', n=7); s.ball((0, .203, 0), (.0115, .009, .0055), 'tier' if tier else 'steel', n=8); s.put(blade([(-.010, .20), (-.011, .212), (-.006, .235), (0, .258), (0, .258), (.006, .235), (.011, .212), (.010, .20)], .008, 'tier' if tier else 'steel'))
     for a in (0, 120, 240): s.put(Shape().plate([(.002, -.205), (.016, -.212), (.016, -.165), (.002, -.145)], .0015, 'white_cloth', bevel=.0004), turn(UP, a))
     return s
 def quiver(b):

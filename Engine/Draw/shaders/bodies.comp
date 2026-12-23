@@ -8,12 +8,15 @@ layout(buffer_reference, scalar) writeonly buffer ObjectsOut { Object v[]; };
 layout(buffer_reference, scalar) writeonly buffer GroupsOut { Group v[]; };
 void main()
 {
-    uint n = gl_WorkGroupID.y * 32768 * 64 + gl_WorkGroupID.x * 64 + gl_LocalInvocationIndex, i = n / f.bodyObjects;
+    uint n = gl_WorkGroupID.y * 32768 * 64 + gl_WorkGroupID.x * 64 + gl_LocalInvocationIndex;
+    // the first ones have room to change clothes, everybody after them only for what they always wear
+    uint full = f.plainBodies >> 16, plain = f.plainBodies & 0xffff, after = full * f.bodyObjects;
+    bool one = n < after; uint i = one ? n / f.bodyObjects : full + (n - after) / plain;
     if (i >= a) return;
     Moving m = f.moving.v[i];
     uint o = f.firstBody + n;
     ObjectsOut to = ObjectsOut(f.objects);
     to.v[o].x = m.x; to.v[o].y = m.y; to.v[o].z = m.z; to.v[o].flags = f.objects.v[o].flags & HOLES | m.flags; to.v[o].body = i;
     BoundsOut(f.bounds).v[o].sphere = m.sphere;
-    if (n % f.bodyObjects == 0) GroupsOut(f.groups).v[f.firstBodyGroup + i].centre = m.sphere.xyz;
+    if ((one ? n % f.bodyObjects : (n - after) % plain) == 0) GroupsOut(f.groups).v[f.firstBodyGroup + i].centre = m.sphere.xyz;
 }

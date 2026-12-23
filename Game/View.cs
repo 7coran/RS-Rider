@@ -18,7 +18,7 @@ sealed class View
     public Old.OldScreen Screen => _screen; public Old.Hand Hand;
     /// <summary>Where the eye can be, metres behind the rider and up, the usual one first. tools/net/roads.py picks among the same ones for every place of the road.</summary>
     public static readonly Vector2[] Eyes = [new(5.5f, 3), new(5.5f, 2.3f), new(4.2f, 2.4f), new(5.5f, 4.4f), new(3.4f, 2.9f), new(3, 2.1f)]; Vector2 _from = Eyes[0];
-    readonly Scene _scene; readonly Things? _things; readonly Blows? _blows; readonly Workplace? _workplace; float _rise; Eye _eye;
+    readonly Scene _scene; readonly Things? _things; readonly Blows? _blows; readonly Spoils? _spoils; readonly Workplace? _workplace; float _rise; Eye _eye;
 
     readonly Old.Wants _wants;
     public View(Gpu gpu, Play play, int inFlight, OnFoot? foot = null, Begin? begin = null, Old.Wants? wants = null)
@@ -30,7 +30,7 @@ sealed class View
             var scene = _scene = Scene.Empty(Path.Combine(level, "packs"));
             scene.Close();
             _dolls = new(scene); _land = _town = new(scene, level, play.Roads.Name, play.Roads);
-            var moved = new Moved(scene); _bike = new(scene); _things = Things.Of(scene); _workplace = new(scene, _land); _workplace.Open(); _blows = new(scene); _route = new(scene, _dolls, _land, moved, _town.Folk); _boxes = new(scene, 1100);
+            var moved = new Moved(scene); _bike = new(scene); _things = Things.Of(scene); _workplace = new(scene, _land); _workplace.Open(); _blows = new(scene); _spoils = new(scene); _route = new(scene, _dolls, _land, moved, _town.Folk); _boxes = new(scene, 1100);
             _town.Open(gpu, scene);
         }
         else
@@ -112,6 +112,7 @@ sealed class View
             if (_fell < 0) _fell = p.FellAt > p.Time - 1 ? 0 : 99;
             _fell += dt; if (_fell > 9 || !_town.Folk.Foe(_foe, 0, _foeAt with { Y = _town.Height(_foeAt.X, _foeAt.Z) }, _foeYaw, 0, 0, false, (float)p.Time, _fell)) (_foe, _fell) = (null, -1);
         }
+        if (_spoils != null && _town != null) { _spoils.Frame(p.Fallen, p.FellAt, _foeAt, r.At + Vector3.UnitY * 0.8f, _town.Height, p.Time); }
         if (g.Doing == Doing.Hunted && g.Chase is { } c) { var at = r.At - ahead * MathF.Min(c.Gap, 30); at.Y = OnRoad(at); Foe("black_knight", 1, at, yaw, (float)p.Time * 12, 5, 0, false); }
         if (g.Hunt is { } hunt) { var at = r.At + ahead * MathF.Min(hunt.Gap + 2.5f, 40) + right * 0.5f; at.Y = OnRoad(at); Foe("prey" + hunt.Prey.Id[^1], 2, at, yaw, (float)p.Time * 11, 5, 0, false); }
         _route.Frame(_boxes, p);

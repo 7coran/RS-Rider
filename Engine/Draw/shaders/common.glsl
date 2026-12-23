@@ -103,7 +103,7 @@ layout(buffer_reference, scalar) readonly buffer Frame
     vec3 sun; float lodBias; vec3 sunColour; uint skinned; vec3 fill; uint lampCount; vec3 fillColour; float aoStrength; vec3 ambient; float aoRadius; vec3 clear; uint showMode;    // skinned: first vertex that has bones
     uvec2 size; uint objectCount, room, jobRoom, occlusion, fullDetail, hzbLevels, backfaces, shadowLevels, halfCorners, boneCount; float shadowFade, shadowFadeOver, shadowLift;
     uint keepSun, still; uint regionCount[2 * MAPS]; Region regions[16 * MAPS];       // eight for each of the sun's looks
-    uint even; Bones bonesBefore; MovingBodies movingBefore; uint firstBody, firstBodyGroup, bodyObjects, pad3;     // bodies as they were in the last frame, for anything that needs to know how a pixel moved
+    uint even; Bones bonesBefore; MovingBodies movingBefore; uint firstBody, firstBodyGroup, bodyObjects, plainBodies;     // bodies as they were in the last frame, for anything that needs to know how a pixel moved
     Casts casts; Layers layers; Fx fx; Uints order; uint castFirst, castCount, castNow; float fxBudget; Uints colours; Building building; Uints shade; uint shadeOn; float shadeSoft; Uints lampCells; vec3 lampLo; uint arena, seenEvery; float lampsEnd;       // effects.comp and sparksort.comp
     Uints seen;                  // for each material, how fine a picture it could use: PictureStream.cs
     Uints farLamps;              // LevelLamps.Far: the light of all lamps on a map, for what lies beyond lampsEnd, metres; 0 there is none
