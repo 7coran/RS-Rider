@@ -172,7 +172,7 @@ sealed class View
         return Dry ? null : _renderer.Draw(camera, _way, to);
     }
     /// <summary>For trials: everything moves, nothing is drawn. And what the last frame showed: the eye, and where the bike was, its heading and lean.</summary>
-    public bool Dry; public Eye Sees => _eye; public (Vector3 At, float Yaw, float Lean) Bike => (_play.Riding.At, _play.Riding.Yaw, _play.Riding.Lean);
+    public bool Dry, Beside; public Eye Sees => _eye; public (Vector3 At, float Yaw, float Lean) Bike => (_play.Riding.At, _play.Riding.Yaw, _play.Riding.Lean);
     bool _poses; float _pose, _turns, _near; (Vector3 At, Vector3 Ahead) _stand;
     /// <summary>Where somebody new is looked at: on the road nearest to the square with nothing in the way of the camera, on the sides or ahead.</summary>
     (Vector3, Vector3) Mirror()
@@ -227,6 +227,8 @@ sealed class View
         if (_town != null) _town.Folk.Foe(id, key, at with { Y = _town.Height(at.X, at.Z) }, yaw, speed, strike, hurt, (float)_play.Time); else _dolls.Foe(_boxes, id, at, yaw, stride, strike, hurt);
     }
 
+    float _sidles, _way1; /// <summary>The steps of whoever plays on foot, for what is heard of them.</summary>
+    public Strides? Strides => _town?.Folk is { Body.Named: true } folk ? folk.Strides : null;
     /// <summary>Whoever plays, on the finished level's ground.</summary>
     void Rider(float yaw, float dt)
     {
@@ -240,11 +242,19 @@ sealed class View
         Puppet.Pose Fighting(Puppet.Pose pose, bool holds) => folk.Body.Named ? folk.Body.Fights(pose, _blows.Style, _blows.At, _blows.Back, _blows.Up, holds, (float)p.Time) : pose;
         if (p.Now.OnFoot)
         {
-            const double Trip = 0.9; double since = p.Time - p.TrippedAt; bool trips = since < Trip, aside = p.Speed < 0.6f && p.Now.Cadence > 0 && MathF.Abs(p.Now.Steer) > 0.4f;
-            _bike!.Hide(); if (!trips && !aside && p.Game.Work == null && _blows.Up <= 0 && (p.Speed > 0.2f || folk.Body.Named && p.Now.Cadence <= 0) && folk.Runs(at, yaw, p.Speed)) return;
+            const double Trip = 0.9; double since = p.Time - p.TrippedAt; bool trips = since is >= 0 and < Trip, aside = p.Speed < 0.6f && p.Now.Cadence > 0 && MathF.Abs(p.Now.Steer) > 0.4f; _bike!.Hide();
+            if (folk.Body.Named)
+            {
+                // the feet keep the player's steps; what else there is to do is laid over them
+                var going = new Strides.Going(at, yaw, p.Game.Work == null ? p.Speed * p.Hero.Roll * Play.Pace : 0, p.Turned, p.Now.Cadence, p.Now.Knees, p.Now.Effort, _rise + p.Routes.Hill, lean, r.Bend); folk.Strides.Step(folk.Body.Model.Body(default), going, _land, dt);
+                if (aside) _way1 = -MathF.Sign(p.Now.Steer); _sidles += ((aside ? 1 : 0) - _sidles) * (1 - MathF.Exp(-dt * 12)); if (!aside && _sidles < 0.01f) _sidles = 0; float falls = trips ? MathF.Min(1, MathF.Min((float)since / 0.1f, (float)(Trip - since) / 0.2f)) : 0;
+                var over = _sidles > 0 ? folk.Body.Aside(p.Turned, _way1, (float)p.Time) : _blows.Up > 0 || trips ? folk.Strides.As(folk.Body) : default; over = Fighting(over, false); if (trips) over = folk.Body.Stumble(over, (float)(since / Trip));
+                folk.Walks(going, over, _blows.Up > 0 ? _blows.Up * _blows.Up * (3 - 2 * _blows.Up) : 0, MathF.Max(_sidles, falls)); return;
+            }
+            if (!trips && !aside && p.Game.Work == null && _blows.Up <= 0 && p.Speed > 0.2f && folk.Runs(at, yaw, p.Speed)) return;
             float stride = p.Now.Cadence > 0 ? 0.35f + p.Now.Knees * 0.65f : 0;
             var stands = aside ? folk.Body.Aside(p.Turned, -MathF.Sign(p.Now.Steer), (float)p.Time) : folk.Body.Walk(p.Turned, stride, (float)p.Time); if (trips) stands = folk.Body.Stumble(stands, (float)(since / Trip));
-            folk.Rides(Fighting(stands, false), at, yaw, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, lean * 0.5f));
+            folk.Rides(Fighting(stands, false), at, yaw, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -lean * 0.45f));
             return;
         }
         var tilt = Quaternion.CreateFromAxisAngle(Vector3.UnitX, -MathF.Atan(_rise)) * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -lean);

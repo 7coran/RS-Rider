@@ -247,7 +247,7 @@ static class Rides
         using var note = Start.Option(args, "-note") is { } to ? new FootNote(to, foot, play.Bike) : null;
         var wants = person.Wants; var begin = new Begin(play.Bike, foot, legs, person.Mode) { Play = play, Grey = play.Level == null, Wants = wants, Hero = play.Hero }; begin.Show(); if (!File.Exists(save)) begin.Meet(wants.HalfName, wants.HalfPage);
         var view = new View(gpu, play, 1, foot, begin, wants); var screen = view.Screen; play.Bike.Start();
-        using var noise = new Noise(play, Path.Combine(Start.Content, "sound")); if (!args.Contains("-silent")) noise.Open(); view.Screen.Slams = noise.Slam;
+        using var noise = new Noise(play, Path.Combine(Start.Content, "sound")) { Feet = () => view.Strides }; if (!args.Contains("-silent")) noise.Open(); view.Screen.Slams = noise.Slam;
         void Remember() => (person with { Wants = wants, Kilograms = play.Bike.Rider.Kilograms, Ftp = play.Bike.Rider.Ftp, Mode = begin.At, Bike = play.Bike.Settings }).Save(self);
         if (wants.JustRide) play.JustRide(); play.Doors = () => { wants.JustRide = play.JustRiding; Remember(); };
         void Leave() { if (!screen.Sums()) Finish(); }
