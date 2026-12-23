@@ -1,7 +1,5 @@
 # The level `gielinor`: baked, for our engine
 
-PRIVATE: coran's own use only. It may be in this private repository, on the branch `level` alone (coran, 22 December 2026). Never on another branch, in a public place, in a release, on rented machines or in anything handed to others.
-
 - Put together: `pip install zstandard`, then `python3 join.py TO`. It joins the pieces (GitHub takes no file over 100 MB), checks their sums and gives `packs/`, `gielinor.light` (the bounced light, by `Rider settle`), `heads/` and the map.
   With `--source` also `content/`: the GLBs before baking. When the engine's bake recipe changes: `Sapien bake content packs` (12 minutes on 4 cores, 3 GB).
 - This branch has no history in common with the game's. Every new version of the models adds its whole size to the repository: replace pieces only when they really changed.
