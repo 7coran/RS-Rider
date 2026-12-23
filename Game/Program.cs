@@ -12,6 +12,7 @@ return args.FirstOrDefault() switch
     "swap" => SwapTrial.Run(args),
     "train" => Trial.Train(args),
     "feel" => Feel.Run(args),
+    "coach" => CoachTrial.Run(args),
     "routes" => RouteTrial.Run(args),
     "trips" => TripTrial.Run(args),
     "just" => JustTrial.Run(args),
