@@ -1,0 +1,96 @@
+RS RIDER: PLACES. Read from the ground, the buildings and where people stand; 2026-12-22
+Whole area 320 x 320 m, game tiles x 3072-3391 (east), y 3328-3647 (north), 1 tile = 1 m. Engine metres: x = tile x - 3212.5, z = tile y - 3427.5, so Varrock Square is near 0,0.
+MISSING: the square x 3328-3391, y 3328-3391 (south east corner) is not in the files. Beyond the edge there is only rough far scenery to look at.
+Object names: none. Everything on a 64 m square and floor is one merged mesh, so the file can not say "this is an oven" or "this is an iron rock". Names here come from my knowledge of the game map at these positions plus who stands there. "Uncertain" says so.
+Buildings have insides with furniture on the ground floor, upper floors and roofs are separate parts.
+Sizes are rough, east x north in metres. h = height of the ground there.
+
+Varrock Square | square | tile 3213,3428 | engine 0,0 | 24x24 m | h 1.9 | four statues round a fountain, market stalls; centre of the town
+South gate of Varrock | gate | tile 3211,3381 | engine -2,-46 | 6 m | h 1.9 | road south to the dark wizards
+East gate of Varrock | gate | tile 3274,3428 | engine 62,0 | 5 m | h 2.5 | road east to the dig site
+West road entrance | road | tile 3172,3427 | engine -40,-0 | 8 m | h 2.1 | open, no gate house; guards stand here
+North gate of Varrock | gate | tile 3245,3501 | engine 32,74 | 8 m | h 2.5 | road to the Wilderness
+Varrock Palace | big building | tile 3214,3473 | engine 2,46 | 50x45 m | h 2.4 | King Roald, Sir Prysin, Reldo in the library, Captain Rovin; 3 floors, ground floor furnished
+Palace courtyard | yard | tile 3213,3462 | engine 0,34 | 22x8 m | h 0.8 | guards
+Palace gardens and avenue | garden | tile 3212,3447 | engine -0,20 | 60x25 m | h 1.6 | two ring paths beside the avenue
+West bank | bank | tile 3185,3439 | engine -28,12 | 16x15 m | h 2.4 | 12 bankers
+East bank | bank | tile 3253,3421 | engine 40,-6 | 8x8 m | h 3.2 | 5 bankers
+Grand Exchange | market hall | tile 3164,3489 | engine -48,62 | 52x60 m | h nan | walled park round an eight-sided hall; gate to the south 3164,3465
+Museum | big building | tile 3257,3449 | engine 44,22 | 20x14 m | h 3.2 | curator, information clerk, 2 floors
+Church (Father Lawrence) | church | tile 3254,3480 | engine 42,52 | 11x16 m | h 2.4 | altar, benches
+Blue Moon Inn | inn | tile 3225,3399 | engine 12,-28 | 16x12 m | h 2.2 | bartender position not marked, Dr Harlow and a cook inside
+Jolly Boar Inn | inn | tile 3280,3498 | engine 68,70 | 14x26 m | h 1.9 | outside the walls to the north east; Black Knight at the door
+Thessalia's clothes shop | shop | tile 3205,3417 | engine -8,-10 | 8x8 m | h 2.2 | 
+Zaff's staffs | shop | tile 3203,3433 | engine -10,6 | 6x6 m | h 2.2 | 
+Horvik's armour | shop | tile 3229,3437 | engine 16,10 | 7x8 m | h 2.2 | anvils
+Lowe's archery | shop | tile 3232,3423 | engine 20,-4 | 7x9 m | h 2.2 | 
+Aubury's runes | shop | tile 3253,3402 | engine 40,-26 | 7x8 m | h 2.2 | 
+Apothecary | shop | tile 3195,3404 | engine -18,-24 | 7x5 m | h 2.2 | 
+Sword shop | shop | tile 3204,3398 | engine -8,-30 | 8x7 m | h 2.2 | 
+General store | shop | tile 3217,3414 | engine 4,-14 | 8x10 m | h 2.2 | 
+Tea stall | stall | tile 3271,3412 | engine 58,-16 | 4x3 m | h 2.5 | 
+Fancy dress shop | shop | tile 3281,3400 | engine 68,-28 | 7x13 m | h 2.5 | 
+Aris the fortune teller's tent | tent | tile 3203,3424 | engine -10,-4 | 6x6 m | h 2.2 | 
+Phoenix gang side alley, south east corner | quarter | tile 3245,3388 | engine 32,-40 | 30x14 m | h 2.2 | graveyard-like yard and bar at 3268,3390
+Black Arm gang house | building | tile 3185,3390 | engine -28,-38 | 18x17 m | h 2.2 | Katrine and 4 thieves
+Gertrude's house | house | tile 3152,3412 | engine -60,-16 | 10x9 m | h 1.9 | 
+Cooks' Guild | mill | tile 3143,3449 | engine -70,22 | 11x11 m | h 2.8 | head chef, two bankers, 3 upper floors
+Champions' Guild | building | tile 3191,3357 | engine -22,-70 | 12x12 m | h 2.4 | guildmaster, chickens
+Large house west of the west bank | building | tile 3157,3435 | engine -56,8 | 17x15 m | h 2.1 | name not known to me
+Sawmill | yard | tile 3302,3492 | engine 90,64 | 12x12 m | h 0.9 | 
+Earth altar ruins | altar | tile 3306,3474 | engine 94,46 | 8x8 m | h 0.6 | stone ring; RuneScape's place for it, not named in the file
+Dark wizards' stone circle | fighting ground | tile 3227,3369 | engine 14,-58 | 13x13 m | h 2.5 | 10 wizards
+Wheat and farm fields south | farm | tile 3239,3345 | engine 26,-82 | 40x20 m | h 1.7 | master farmer; second field 3215,3345
+Farmhouse south | building | tile 3255,3355 | engine 42,-72 | 15x12 m | h 1.7 | 
+South east mine | mine | tile 3286,3365 | engine 74,-62 | 14x18 m | h 0.3 | brown pit; rocks to be checked close up
+South west mine | mine | tile 3181,3371 | engine -32,-56 | 14x12 m | h 1.3 | 
+Pond south | water | tile 3273,3344 | engine 60,-84 | 11x9 m | h 0.8 | 
+Archaeology Guild | big building | tile 3320,3379 | engine 108,-48 | 24x22 m | h 3.8 | cut off at x 3328: the square east of it (3328-3391, 3328-3391) is missing from the files
+Dig site and hills | hills | tile 3355,3425 | engine 142,-2 | 60x60 m | h 0.0 | pits, bare hills, up to the east river
+Temple-like ruin on the ridge | building | tile 3359,3474 | engine 146,46 | 30x22 m | h nan | name uncertain
+Barbarian Village | village | tile 3081,3425 | engine -132,-2 | 34x40 m | h 4.7 | barbarians, Gunthor, huts, river bridge at 3105,3421
+Draynor Manor | big building | tile 3109,3359 | engine -104,-68 | 38x20 m | h 1.9 | house, dead garden, hedges; ghosts, skeleton, rats
+Edgeville | village | tile 3090,3500 | engine -122,72 | 50x45 m | h 3.2 | bank 3095,3491, general store 3079,3509, jail 3109,3514
+Edgeville monastery road house | building | tile 3080,3458 | engine -132,30 | 10x9 m | h 1.8 | name uncertain
+Outlaw camp | fighting ground | tile 3116,3474 | engine -96,46 | 14x10 m | h 2.6 | 10 outlaws
+River Lum | water | tile 3103,3440 | engine -110,12 | 15 wide m | h 0.2 | runs the whole height of the west side, then south east; bridges 3105,3421; 3151,3364; 3176,3352; 3130,3516
+Fort Forinthry | fort | tile 3303,3553 | engine 90,126 | 62x48 m | h 0.9 | walls, gates south 3304,3531, east 3336,3549 and north 3282,3577, five buildings with open floors
+The Wilderness begins about y 3520: a broken fence with gaps runs along y 3521 to 3523 (no ditch).
+Zamorak mages' river head | landmark | tile 3105,3554 | engine -108,126 | 10x10 m | h 2.2 | 
+Forinthry skeleton crater | ruin | tile 3087,3565 | engine -126,138 | 20x22 m | h 4.6 | ring of broken walls, near 6 skeletons
+Thug ruins | fighting ground | tile 3176,3566 | engine -36,138 | 32x20 m | h 2.1 | 13 thugs
+Green ponds | landmark | tile 3158,3634 | engine -54,206 | 14x18 m | h 6.2 | and 3152,3603; living grass in the ash
+Small ruined platform | ruin | tile 3156,3621 | engine -56,194 | 6x6 m | h 4.7 | four pillars
+Grizzly bear woods | fighting ground | tile 3092,3602 | engine -120,174 | 30x20 m | h 2.5 | dead trees
+Black unicorn grounds | fighting ground | tile 3105,3627 | engine -108,200 | 60x40 m | h 4.8 | 
+Lava rivers | hazard | tile 3250,3612 | engine 38,184 | 80x60 m | h 2.8 | ring round the chaos temple; no way across seen from above except bridges to be checked
+Chaos temple | temple | tile 3240,3610 | engine 28,182 | 14x14 m | h 2.8 | 3 dark wizards, skeletons; inside the lava
+Hill giants | fighting ground | tile 3259,3627 | engine 46,200 | 16x12 m | h 1.6 | 2 giants
+Red forest and ruined house | ruin | tile 3286,3611 | engine 74,184 | 30x40 m | h 1.5 | road from the fort runs through it to 3308,3634
+Northern lake | water | tile 3345,3590 | engine 132,162 | 60x90 m | h 3.4 | ghost at 3345,3600, small building 3357,3610, causeway 3380,3612
+
+HILLS (highest and lowest ground per 64 m square, metres)
+x 3072-3135, y 3584-3647: 0.7 to 14.2, middle 2.6, highest at tile 3131,3644
+x 3136-3199, y 3584-3647: 1.0 to 14.0, middle 2.6, highest at tile 3136,3647
+x 3200-3263, y 3584-3647: 0.6 to 3.1, middle 1.6, highest at tile 3227,3646
+x 3264-3327, y 3584-3647: 0.3 to 3.5, middle 1.6, highest at tile 3291,3647
+x 3328-3391, y 3584-3647: -3.4 to 5.5, middle 0.8, highest at tile 3344,3647
+x 3072-3135, y 3520-3583: -0.6 to 5.2, middle 2.2, highest at tile 3087,3567
+x 3136-3199, y 3520-3583: 0.9 to 4.0, middle 2.0, highest at tile 3164,3543
+x 3200-3263, y 3520-3583: 1.0 to 3.3, middle 2.0, highest at tile 3207,3550
+x 3264-3327, y 3520-3583: 0.7 to 2.6, middle 1.3, highest at tile 3278,3583
+x 3328-3391, y 3520-3583: -2.8 to 10.9, middle 1.5, highest at tile 3347,3521
+x 3072-3135, y 3456-3519: -0.9 to 3.4, middle 2.2, highest at tile 3128,3464
+x 3136-3199, y 3456-3519: 1.5 to 3.2, middle 2.5, highest at tile 3188,3510
+x 3200-3263, y 3456-3519: 0.8 to 3.8, middle 2.4, highest at tile 3252,3458
+x 3264-3327, y 3456-3519: 0.0 to 3.3, middle 1.9, highest at tile 3309,3456
+x 3328-3391, y 3456-3519: 0.2 to 13.1, middle 4.9, highest at tile 3368,3457
+x 3072-3135, y 3392-3455: -1.1 to 5.3, middle 2.0, highest at tile 3082,3421
+x 3136-3199, y 3392-3455: 1.0 to 4.2, middle 2.2, highest at tile 3143,3397
+x 3200-3263, y 3392-3455: 0.8 to 3.2, middle 2.2, highest at tile 3249,3415
+x 3264-3327, y 3392-3455: 0.0 to 3.9, middle 2.3, highest at tile 3318,3446
+x 3328-3391, y 3392-3455: -0.6 to 12.2, middle 1.9, highest at tile 3367,3455
+x 3072-3135, y 3328-3391: -1.3 to 3.0, middle 1.9, highest at tile 3072,3388
+x 3136-3199, y 3328-3391: -1.1 to 4.0, middle 1.7, highest at tile 3173,3372
+x 3200-3263, y 3328-3391: -0.9 to 2.8, middle 1.9, highest at tile 3252,3328
+x 3264-3327, y 3328-3391: 0.0 to 4.2, middle 1.8, highest at tile 3323,3332

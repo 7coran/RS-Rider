@@ -1,0 +1,80 @@
+RS RIDER: EVERY CHARACTER IN THE FILE (read from "Varrock and Wilderness" .blend, 2026-12-22)
+75 kinds, 270 placed. Every one has a skeleton and exactly ONE clip, a standing idle loop. No walk, run, attack, hit or death for anybody.
+Bones have numbers, not names. Height is of the standing pose, in metres. Positions are game tiles (x east, y north; 1 tile = 1 m). y 3520 and up is Wilderness.
+Not in the file: any bicycle, rider or riding pose. No loose weapons or gear either: what people hold or wear is part of their body mesh.
+
+Aeonisig Raispher: 1 placed | 1.58 m | 104 bones | 1636 triangles | at 3222,3475
+Apothecary: 1 placed | 1.63 m | 95 bones | 1576 triangles | at 3195,3404
+Aris: 1 placed | 1.53 m | 91 bones | 1607 triangles | at 3203,3424
+Aubury: 1 placed | 1.52 m | 95 bones | 1766 triangles | at 3253,3403
+Banker: 28 placed | 1.50 m | 95 bones | 1097 triangles | at 3251,3418 3146,3448 3180,3438 3180,3442 3159,3490 3180,3440 3180,3444 3255,3418 3191,3435 3256,3418 3253,3418 3180,3436 3096,3489 3254,3418 3191,3443 3168,3489 3097,3494 3159,3489 3252,3418 3191,3445 3180,3434 3147,3447 3191,3439 3096,3493 3168,3490 3191,3441 3191,3437 3096,3491
+Baraek: 1 placed | 1.55 m | 102 bones | 1972 triangles | at 3217,3435
+Barbarian: 16 placed | 2.02 m | 101 bones | 1905 triangles | at 3086,3425 3073,3422 3080,3444 3089,3426 3080,3415 3073,3423 3085,3419 3096,3432 3080,3423 3083,3425 3075,3438 3077,3424 3082,3441 3073,3442 3084,3415 3223,3402
+Bartender: 2 placed | 1.58 m | 104 bones | 1590 triangles | at 3267,3392 3278,3487
+Benny: 1 placed | 1.58 m | 99 bones | 1642 triangles | at 3220,3433
+Black Knight: 1 placed | 1.80 m | 86 bones | 2162 triangles | at 3273,3507
+Black unicorn: 13 placed | 1.60 m | 82 bones | 16358 triangles | at 3136,3612 3107,3626 3073,3634 3088,3636 3119,3627 3119,3604 3109,3634 3079,3618 3114,3628 3124,3586 3073,3636 3092,3637 3118,3639
+Bob Barter: 1 placed | 1.62 m | 49 bones | 1174 triangles | at 3156,3481
+Brugsen Bursen: 1 placed | 1.78 m | 48 bones | 1833 triangles | at 3168,3475
+Caleb: 1 placed | 1.72 m | 92 bones | 1856 triangles | at 3159,3405
+Captain Rovin: 1 placed | 1.68 m | 96 bones | 5852 triangles | at 3204,3495
+Charlie the Tramp: 1 placed | 1.62 m | 100 bones | 1617 triangles | at 3207,3392
+Chicken: 3 placed | 0.53 m | 81 bones | 738 triangles | at 3197,3358 3197,3356 3110,3366
+Cleaner: 1 placed | 1.59 m | 100 bones | 1642 triangles | at 3250,3429
+Cook: 2 placed | 1.56 m | 101 bones | 1830 triangles | at 3230,3401 3284,3491
+Curator Haig Halen: 1 placed | 1.58 m | 102 bones | 3092 triangles | at 3257,3447
+Dark wizard: 10 placed | 1.57 m | 99 bones | 3514 triangles | at 3227,3367 3240,3611 3231,3370 3229,3368 3225,3370 3225,3369 3234,3608 3230,3370 3230,3372 3226,3371
+Dr Harlow: 1 placed | 1.63 m | 54 bones | 1347 triangles | at 3222,3398
+Duck: 2 placed | 0.44 m | 87 bones | 9054 triangles | at 3178,3352 3179,3348
+Fancy-dress shop owner: 1 placed | 1.38 m | 95 bones | 1444 triangles | at 3281,3398
+Farid Morrisane: 1 placed | 1.08 m | 54 bones | 908 triangles | at 3173,3498
+Father Lawrence: 1 placed | 1.58 m | 99 bones | 1990 triangles | at 3253,3487
+Gertrude: 1 placed | 1.62 m | 103 bones | 1564 triangles | at 3151,3410
+Ghost: 6 placed | 1.47 m | 46 bones | 484 triangles | at 3345,3600 3110,3358 3093,3357 3121,3359 3100,3354 3116,3367
+Giant rat: 12 placed | 0.61 m | 63 bones | 10752 triangles | at 3101,3362 3225,3551 3127,3487 3248,3524 3098,3365 3227,3529 3241,3531 3291,3388 3128,3486 3126,3486 3293,3382 3260,3540
+Grand Exchange Tutor: 1 placed | 1.61 m | 45 bones | 1089 triangles | at 3161,3475
+Grand Exchange clerk: 4 placed | 1.56 m | 72 bones | 1129 triangles | at 3163,3485 3164,3485 3164,3494 3163,3494
+Grizzly bear: 6 placed | 1.38 m | 87 bones | 934 triangles | at 3289,3353 3094,3601 3229,3501 3109,3600 3091,3604 3180,3590
+Guard: 25 placed | 1.68 m | 98 bones | 6404 triangles | at 3205,3463 3240,3522 3208,3467 3220,3461 3093,3518 3113,3513 3214,3461 3246,3523 3272,3429 3084,3518 3211,3378 3263,3407 3274,3427 3205,3379 3113,3510 3175,3404 3175,3416 3215,3464 3113,3511 3172,3430 3221,3464 3211,3381 3209,3460 3213,3466 3114,3515
+Guildmaster: 1 placed | 1.57 m | 104 bones | 2549 triangles | at 3190,3358
+Gunthor the Brave: 1 placed | 1.66 m | 100 bones | 1963 triangles | at 3079,3443
+Head chef: 1 placed | 1.72 m | 101 bones | 3652 triangles | at 3143,3447
+Hill giant: 2 placed | 2.54 m | 115 bones | 16941 triangles | at 3262,3630 3256,3624
+Hofuthand: 1 placed | 1.11 m | 140 bones | 2265 triangles | at 3154,3498
+Hooknosed Jack: 1 placed | 1.41 m | 96 bones | 1303 triangles | at 3265,3403
+Horvik: 1 placed | 1.54 m | 98 bones | 1512 triangles | at 3229,3438
+Imp: 6 placed | 0.67 m | 82 bones | 8996 triangles | at 3162,3410 3208,3357 3189,3503 3240,3393 3262,3523 3239,3523
+Information clerk: 1 placed | 1.57 m | 103 bones | 1634 triangles | at 3253,3454
+Katrine: 1 placed | 1.60 m | 97 bones | 2330 triangles | at 3185,3385
+King Roald: 1 placed | 1.66 m | 95 bones | 1535 triangles | at 3220,3471
+Lowe: 1 placed | 1.55 m | 97 bones | 1590 triangles | at 3232,3423
+Mage of Zamorak: 2 placed | 1.65 m | 93 bones | 2158 triangles | at 3105,3554 3259,3385
+Man: 14 placed | 1.57 m | 91 bones | 1450 triangles | at 3237,3408 3282,3503 3102,3511 3095,3511 3262,3402 3278,3502 3094,3513 3097,3510 3247,3396 3224,3394 3096,3510 3093,3509 3098,3508 3237,3404
+Master Farmer: 1 placed | 1.67 m | 66 bones | 1495 triangles | at 3241,3345
+Murky Matt: 1 placed | 1.88 m | 59 bones | 1812 triangles | at 3175,3481
+Museum guard: 1 placed | 1.63 m | 97 bones | 1348 triangles | at 3260,3447
+Outlaw: 10 placed | 1.65 m | 76 bones | 1813 triangles | at 3115,3475 3116,3476 3112,3473 3110,3471 3117,3474 3116,3475 3115,3476 3119,3474 3117,3475 3113,3473
+Reldo: 1 placed | 1.62 m | 72 bones | 1319 triangles | at 3208,3496
+Relobo Blinyo: 1 placed | 1.57 m | 67 bones | 1388 triangles | at 3152,3490
+Romeo: 1 placed | 1.57 m | 100 bones | 1949 triangles | at 3211,3425
+Sawmill operator: 1 placed | 1.55 m | 103 bones | 1868 triangles | at 3302,3492
+Sergeant-at-Arms: 1 placed | 1.55 m | 122 bones | 1949 triangles | at 3204,3418
+Shilop: 1 placed | 1.13 m | 60 bones | 968 triangles | at 3221,3434
+Shop assistant: 3 placed | 1.46 m | 101 bones | 1690 triangles | at 3205,3399 3217,3411 3079,3507
+Shopkeeper: 3 placed | 1.56 m | 80 bones | 1398 triangles | at 3203,3397 3218,3415 3078,3512
+Sir Prysin: 1 placed | 1.59 m | 100 bones | 1651 triangles | at 3204,3470
+Skeleton: 18 placed | 1.31 m | 54 bones | 4927 triangles | at 3108,3545 3119,3565 3310,3574 3095,3554 3100,3563 3102,3571 3240,3600 3112,3573 3247,3605 3300,3560 3262,3608 3111,3561 3110,3367 3116,3534 3100,3560 3255,3594 3231,3603 3109,3533
+Stray dog: 6 placed | 0.59 m | 65 bones | 13957 triangles | at 3200,3399 3261,3424 3271,3399 3262,3410 3176,3431 3233,3394
+Tea seller: 1 placed | 1.55 m | 98 bones | 1268 triangles | at 3271,3412
+Thessalia: 1 placed | 1.54 m | 100 bones | 1539 triangles | at 3205,3416
+Thief: 4 placed | 1.56 m | 97 bones | 1300 triangles | at 3184,3386 3185,3391 3280,3494 3229,3391
+Thug: 13 placed | 1.56 m | 97 bones | 1895 triangles | at 3180,3565 3170,3575 3173,3574 3176,3570 3172,3578 3159,3563 3192,3568 3175,3564 3179,3561 3158,3571 3189,3565 3189,3580 3163,3572
+Town crier: 1 placed | 1.63 m | 75 bones | 2024 triangles | at 3254,3427
+Tramp: 2 placed | 1.62 m | 98 bones | 1525 triangles | at 3228,3412 3235,3399
+Treznor: 1 placed | 1.57 m | 96 bones | 4665 triangles | at 3229,3456
+Unicorn: 5 placed | 1.60 m | 82 bones | 16374 triangles | at 3096,3460 3080,3450 3289,3350 3286,3345 3294,3344
+Warrior woman: 2 placed | 1.55 m | 102 bones | 2866 triangles | at 3202,3484 3203,3479
+Wilough: 1 placed | 1.15 m | 61 bones | 1030 triangles | at 3221,3435
+Woman: 4 placed | 1.60 m | 91 bones | 1401 triangles | at 3280,3491 3227,3396 3279,3497 3281,3499
+Zaff: 1 placed | 1.72 m | 102 bones | 1339 triangles | at 3203,3433
+Zombie: 1 placed | 1.28 m | 98 bones | 6310 triangles | at 3125,3627
