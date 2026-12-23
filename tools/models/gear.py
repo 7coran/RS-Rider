@@ -228,15 +228,15 @@ def ringed(g, b, bone, f, off, wide, mat, n=18):
 
 def cloth(g, rows, w, mat, thick=.004, trim=None, sides=False, tint=None):
     """a sheet given as rows of points (n x m x 3), with a back of its own and a border below, and beside it with sides; w: n x m x 21"""
-    R = np.array(rows, float); n, m = R.shape[:2]; w = np.broadcast_to(np.asarray(w, float), (n, m, 21)); gx, gy = np.gradient(R, axis=0), np.gradient(R, axis=1); N = unit(np.cross(gx, gy)); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(R, axis=0), axis=2).mean(1))]; U = np.r_[0, np.cumsum(np.linalg.norm(np.diff(R, axis=1), axis=2).mean(0))]
+    R = np.array(rows, float); n, m = R.shape[:2]; w = np.asarray(w, float); many = w.shape[-1]; w = np.broadcast_to(w, (n, m, many)); gx, gy = np.gradient(R, axis=0), np.gradient(R, axis=1); N = unit(np.cross(gx, gy)); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(R, axis=0), axis=2).mean(1))]; U = np.r_[0, np.cumsum(np.linalg.norm(np.diff(R, axis=1), axis=2).mean(0))]
     uv = np.stack(np.broadcast_arrays(U[None], L[:, None]), -1); I = np.arange(n * m).reshape(n, m); f = lambda r0, r1: np.concatenate([np.stack([I[r0:r1 - 1, :-1], I[r0:r1 - 1, 1:], I[r0 + 1:r1, 1:]], -1).reshape(-1, 3), np.stack([I[r0:r1 - 1, :-1], I[r0 + 1:r1, 1:], I[r0 + 1:r1, :-1]], -1).reshape(-1, 3)])
     t = f(0, n); a, b, c = R.reshape(-1, 3)[t[0]]; s = np.sign(np.dot(np.cross(b - a, c - a), N[0, 0])); Tn = np.ones((n * m, 3)) if tint is None else np.repeat(np.asarray(tint).reshape(-1, 1), 3, 1); cut = n - 2 if trim else n
     for side in (1, -1):
         every = f(0, n); col = np.tile(np.tile(np.arange(m - 1), n - 1), 2); row = np.tile(np.repeat(np.arange(n - 1), m - 1), 2); border = (row >= cut - 1) | (sides & ((col == 0) | (col == m - 2)))
         for few, k in ((every[~border], mat), (every[border], trim)):
-            if k and len(few): g.add((R + N * side * thick / 2).reshape(-1, 3), uv.reshape(-1, 2), few, k, Tn if side > 0 else Tn * .72, (side * s) < 0, w.reshape(-1, 21))
+            if k and len(few): g.add((R + N * side * thick / 2).reshape(-1, 3), uv.reshape(-1, 2), few, k, Tn if side > 0 else Tn * .72, (side * s) < 0, w.reshape(-1, many))
     rim = np.r_[I[0], I[1:, -1], I[-1, -2::-1], I[-2:0:-1, 0]]; P = R.reshape(-1, 3)[rim]; Q = N.reshape(-1, 3)[rim]; k = len(rim); A = np.concatenate([P + Q * thick / 2, P - Q * thick / 2]); T = [q for i in range(k) for q in ((i, (i + 1) % k, k + (i + 1) % k), (i, k + (i + 1) % k, k + i))]; a, b, c = A[T[0][0]], A[T[0][1]], A[T[0][2]]
-    g.add(A, A[:, :2], T, trim or mat, 1.0, False, np.concatenate([w.reshape(-1, 21)[rim]] * 2))
+    g.add(A, A[:, :2], T, trim or mat, 1.0, False, np.concatenate([w.reshape(-1, many)[rim]] * 2))
 def robe(b, k):
     g = Suit(b); J = b.joints; hip = J[0][1]; chest = J[2][1]; under(g, b, 'under', push=.004); x, y, z = b.at.T
     p = trunk(b, hip + .03, J[3][1] + .002, .010, relax=50, folds=.0030, seed=6); f = smooth(hip + .12, hip + .03, p.at[:, 1]); p.push(.006 * f); edge(b, p, .003, .010, .008, .012 * k); g.fit(p, 'robe', 'robe_trim'); front = lambda yy, xx: p.at[np.argmin(np.hypot(p.at[:, 0] - xx, p.at[:, 1] - yy) - p.at[:, 2] * .5)]

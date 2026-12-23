@@ -21,7 +21,9 @@ sealed class Bosses
     /// <summary>How much bigger than they were made, and how they get about.</summary>
     static readonly Dictionary<string, (float Size, string[] Bodies, int Tier)> s_all = new()
     {
-        ["gate1"] = (1.22f, ["gate1"], -1), ["gate2"] = (1.16f, ["gate2"], 6), ["gate3"] = (1.28f, ["gate3"], -1), ["gate4"] = (1.24f, ["gate4"], -1), ["gate5"] = (1.34f, ["gate5"], -1), ["gate6"] = (1.55f, ["gate6"], -1), ["gate7"] = (1.18f, ["gate7a", "gate7b", "gate7c"], 0), ["gate8"] = (1.75f, ["gate8"], -1),
+        ["gate1"] = (1.38f, ["gate1"], -1), ["gate2"] = (1.24f, ["gate2"], 6), ["gate3"] = (1.42f, ["gate3"], -1), ["gate4"] = (1.36f, ["gate4"], -1), ["gate5"] = (1.45f, ["gate5"], -1), ["gate6"] = (1.62f, ["gate6"], -1), ["gate7"] = (1.18f, ["gate7a", "gate7b", "gate7c"], 0), ["gate8"] = (1.75f, ["gate8"], -1),
+        // and those of the wild who go on two legs (tools/models/monsters.py): no bosses, but they call their blows the same way
+        ["lesser_demon"] = (1.40f, ["lesser_demon"], -1), ["greater_demon"] = (1.65f, ["greater_demon"], -1), ["moss_giant"] = (1.75f, ["moss_giant"], -1), ["ice_giant"] = (1.75f, ["ice_giant"], -1), ["ankou"] = (1.10f, ["ankou"], -1),
     };
     sealed class One { public required string Id; public required Puppet[] Bodies; public float Size; public int Tier; public Bicycle? Bike; public float Turn, Wheel, Hurt, Rage, Since = 9, Until = 99, Tilt, Spin; public Blow Was; public bool Angry; }
     readonly Dictionary<string, One> _all = []; readonly Dictionary<string, One> _here = [];

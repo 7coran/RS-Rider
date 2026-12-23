@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image
 HERE = os.path.join(os.environ.get('RIDER_MODELS', '/tmp/rider-models'), 'pictures'); S = 512
 # metres one picture covers
-TILE = dict({'mail': 0.10, 'hair_m': 0.12, 'hair_f': 0.12, 'fur': 0.16, 'hide': 0.16, 'hide_trim': 0.16, 'robe': 0.3, 'robe_trim': 0.3, 'under': 0.3, **{f'bark{i}': 0.8 for i in range(8)}}, leather=0.16, dark_leather=0.16, stone=0.9, dark_stone=0.9, field_stone=0.9, pale_stone=0.9, brick=0.7, soot=0.9, ash=0.6, ember=0.5, cut_wood=1.0, light_wood=0.5, dark_wood=0.5, bone=0.4, rubber=0.06, wood=0.5, rope=0.05, cloth=0.3, bark=0.8)
+TILE = dict({'mail': 0.10, 'hair_m': 0.12, 'hair_f': 0.12, 'fur': 0.16, 'scales': 0.6, 'hidebody': 0.3, 'hide': 0.16, 'hide_trim': 0.16, 'robe': 0.3, 'robe_trim': 0.3, 'under': 0.3, **{f'bark{i}': 0.8 for i in range(8)}}, leather=0.16, dark_leather=0.16, stone=0.9, dark_stone=0.9, field_stone=0.9, pale_stone=0.9, brick=0.7, soot=0.9, ash=0.6, ember=0.5, cut_wood=1.0, light_wood=0.5, dark_wood=0.5, bone=0.4, rubber=0.06, wood=0.5, rope=0.05, cloth=0.3, bark=0.8)
 TIERS = ['bronze', 'iron', 'steel', 'mithril', 'adamant', 'rune', 'dragon', 'hellforged']
 lin = lambda *c: tuple(float(((x + 0.055) / 1.055) ** 2.4 if x > 0.04045 else x / 12.92) for x in c)
 # (metal's own colour, its second colour), as RuneScape has them
@@ -55,6 +55,11 @@ def pictures(name):
         r = grey(0.30 + 0.60 * r), facing(r * 5, 1.0)
     elif name == 'rings':        # a tree cut through; its middle is the picture's middle
         y, x = np.mgrid[0:S, 0:S] / S - 0.5; q = np.hypot(x, y) + 0.008 * noise(63, 1.8, high=8); v = 0.88 + 0.09 * np.sin(q * 90) + 0.03 * noise(64, 1.0, low=16) - 0.25 * step(np.abs(np.sin(np.arctan2(y, x) * 2.5 + 1)), 0.985, 1.0) * step(q, 0.05, 0.3); r = grey(v), None
+    elif name == 'scales':       # rows of round scales, each over the next
+        y, x = np.mgrid[0:S, 0:S] / S * 10; h = np.zeros((S, S)); g = np.random.default_rng(91).uniform(-1, 1, (12, 12)); tone = np.zeros((S, S))
+        for k in range(2):
+            yy, xx = y + k * .5, x + k * .5; fy, fx = yy % 1, xx % 1 - .5; q = np.hypot(fx * 1.02, np.maximum(0, .62 - fy) * .9); one = np.where(q < .52, 1 - fy * .75 + .0 * q, 0) * step(q, .52, .44); t = g[(np.floor(yy).astype(int)) % 10, (np.floor(xx).astype(int)) % 10]; tone = np.where(one > h, t, tone); h = np.maximum(h, one)
+        r = grey(np.clip(.52 + .42 * h + .05 * tone + .03 * noise(92, 1.8, high=12), 0, 1)), facing(h * 5, 1.0)
     elif name == 'bark':
         h = noise(61, 1.35, (1.0, 0.18), low=2, high=80); v = 0.68 + 0.16 * np.tanh(h * 1.3) + 0.04 * noise(62, 1.7); r = mixed((1, 0.97, 0.92), (0.8, 0.72, 0.66), 1 - np.clip(v, 0, 1)) * v[..., None] * 1.1, facing(np.tanh(h * 1.3) * 3, 1.0)
     else: r = grey(0.86 + 0.06 * noise(71, 1.8, high=20) + 0.02 * noise(72, 1.0, low=16)), None
@@ -71,6 +76,7 @@ KINDS = {   # name: (picture, colour, kind, rough, metal)
     'mail': ('mail', (0.42, 0.42, 0.45), 'metal', 0.5, 0.4), 'under': ('cloth', (0.20, 0.17, 0.17), 'cloth', 0.9, 0), 'string': ('plain', (0.85, 0.82, 0.74), 'plain', 0.8, 0), 'cape': ('cloth', (0.95, 0.95, 0.95), 'cloth', 0.85, 0), 'cape_trim': ('cloth', (0.95, 0.95, 0.95), 'cloth', 0.85, 0),
     'fire': ('plain', (1.0, 0.62, 0.18), 'plain', 1.0, 0, (1.0, 0.36, 0.06), 3.0), 'fire_core': ('plain', (1.0, 0.92, 0.55), 'plain', 1.0, 0, (1.0, 0.72, 0.22), 5.0), 'ember': ('stone', (0.85, 0.28, 0.08), 'plain', 1.0, 0, (0.9, 0.16, 0.02), 1.6), 'hot': ('plain', (1.0, 0.55, 0.2), 'plain', 0.7, 0, (1.0, 0.30, 0.04), 2.5),
     'gilt': ('plain', (0.92, 0.69, 0.27), 'metal', 0.34, 0.75), 'polish': ('plain', (0.9, 0.9, 0.93), 'metal', 0.34, 0.6), 'fur': ('bark', (0.36, 0.23, 0.14), 'cloth', 0.95, 0),
+    'scales': ('scales', (0.3, 0.5, 0.25), 'leather', 0.6, 0), 'hidebody': ('leather', (0.3, 0.25, 0.25), 'leather', 0.75, 0), 'eyeglow': ('plain', (1.0, 0.75, 0.2), 'plain', 1.0, 0, (1.0, 0.45, 0.05), 2.4), 'frost': ('plain', (0.80, 0.93, 1.0), 'plain', 0.2, 0.1, (0.25, 0.50, 0.65), 0.5),
     'slash': ('plain', (0.95, 0.97, 1.0), 'plain', 1.0, 0, (0.75, 0.85, 1.0), 2.2),
     'curse': ('plain', (0.75, 0.2, 0.5), 'plain', 1.0, 0, (0.7, 0.04, 0.22), 2.0),
     'rubber': ('rubber', (0.13, 0.125, 0.125), 'plain', 0.85, 0), 'wood': ('wood', (0.60, 0.42, 0.26), 'wood', 0.75, 0), 'dark_wood': ('wood', (0.36, 0.25, 0.17), 'wood', 0.75, 0), 'rope': ('rope', (0.70, 0.58, 0.40), 'cloth', 0.9, 0),

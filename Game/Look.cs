@@ -64,8 +64,12 @@ static class Look
                 bike.Hide(); string only = Start.Option(args, "-only") ?? "gate1,gate2,gate3,gate4,gate5,gate6,gate7,gate8"; string what = Start.Option(args, "-blows") ?? "Ease,SweepLeft,SweepRight"; float clock = 0;
                 foreach (string id in only.Split(','))
                 {
-                    float h = Folk.Tall(id); bool rides = Bosses.Rides(id);
-                    void Shot(string name, Bosses.Moment? m, bool side, float speed, float fallen = -1) { float up = 0; Take($"{id}-{name}", side ? new(h * 1.6f, h * 0.8f, -h * 0.9f) : new(0.6f, h * 0.75f + 0.5f, -h * 2.2f), new(0, h * 0.5f, 0), () => { clock += 1 / 60f; up += 1 / 60f; folk.Heading = 0; folk.Fights = m; folk.Foe(id, 0, default, m is { Until: < 4.4f } && !rides || speed == 0 ? MathF.PI : 0, speed, 0, m?.Hurt == true, clock, fallen); }); }
+                    float h = Folk.Tall(id); bool rides = Bosses.Tall(id) > 0 && Bosses.Rides(id), beast = Bosses.Tall(id) == 0;
+                    void Shot(string name, Bosses.Moment? m, bool side, float speed, float fallen = -1) { float up = 0; Take($"{id}-{name}", side ? new(h * 1.6f, h * 0.8f, -h * 0.9f) : new(0.6f, h * 0.75f + 0.5f, -h * 2.2f), new(0, h * 0.5f, 0), () =>
+                    {
+                        // whoever moves by clips has to live through the seconds before
+                        if (up == 0 && beast) for (float w = fallen >= 0 ? 0 : m is { Until: < 4 } b ? 4 - b.Until - 0.5f : 0.3f; w > 0; w -= 1 / 60f) { folk.Heading = 0; folk.Fights = m is { Until: < 4 } n ? n with { Until = n.Until + w + 0.5f } : m; folk.Foe(id, 0, default, speed == 0 || m is { Until: < 4.4f } ? MathF.PI : 0, speed, 0, false, clock, -1); folk.End(default, 1 / 60f); folk.Begin(); }
+                        clock += 1 / 60f; up += 1 / 60f; folk.Heading = 0; folk.Fights = m; folk.Foe(id, 0, default, m is { Until: < 4.4f } && !rides || speed == 0 ? MathF.PI : 0, speed, 0, m?.Hurt == true, clock, fallen); }); }
                     Shot("still", null, true, 0); Shot("goes", Bosses.Moment.Peace with { Until = 8 }, true, 5);
                     foreach (string b in what.Split(',')) { var blow = Enum.Parse<Blow>(b); Shot(b + "1", new(blow, 1.2f, 1, false), false, 4); Shot(b + "2", new(blow, 0.02f, 1, false), false, 4); }
                     Shot("hurt", new(Blow.Ease, 8, 0.9f, true), true, 3); Shot("dead", null, true, 0, 1.5f);

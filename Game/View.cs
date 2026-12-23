@@ -86,7 +86,7 @@ sealed class View
             if (_town != null) (_town.Folk.Fights, _town.Folk.Heading) = (Bosses.Moment.Of(f, false), yaw);
             float until = f.Until, strike = until < 1 ? 1 - until : until > f.Foe.Every * 0.6f ? 0 : 0;
             var at = r.At + ahead * (p.FoeAt - 2.2f * MathF.Max(0, strike - 0.5f) * 2) - right * (r.Across + 0.3f); at.Y = OnRoad(at);
-            Foe(f.Foe.Id, 0, at, yaw + MathF.PI * (until < (f.Foe.Boss ? 4.4f : 1.6f) || p.FoeAt > 9 || p.Speed < 0.5f ? 1 : 0), (float)p.Time * (4 + p.Speed), p.FoeAt > 9 ? 0 : p.Speed, strike, p.Time - p.HitAt < 0.25);
+            Foe(f.Foe.Id, 0, at, yaw + MathF.PI * (until < (f.Foe.Boss || _town != null && Folk.Winds(f.Foe.Id) ? 4.4f : 1.6f) || p.FoeAt > 9 || p.Speed < 0.5f ? 1 : 0), (float)p.Time * (4 + p.Speed), p.FoeAt > 9 ? 0 : p.Speed, strike, p.Time - p.HitAt < 0.25);
             (_foe, _foeAt, _foeYaw) = (f.Foe.Id, at, yaw + MathF.PI);
             if (until < Fight.Warned && f.Next is Blow.SweepLeft or Blow.SweepRight && until < Fight.Warned)
             {
