@@ -15,6 +15,9 @@ public sealed class Steps
 {
     /// <summary>Feet closer together in height than this are standing. In lengths of the trunk: two to three centimetres, about what the tracker wavers by when somebody jumps about.</summary>
     public const float Least = .05f;
+    /// <summary>How easily something counts as a step, see <see cref="Feel.Steps"/>.</summary>
+    public int Easily { set { least = value switch { 0 => .08f, 2 => .036f, _ => Least }; (beat.Start, beat.Stay, beat.Least) = value switch { 0 => (1.25f, .75f, .014f), 2 => (.8f, .4f, .007f), _ => (1, .5f, .009f) }; } }
+    float least = Least;
     /// <summary>From here on one leg is clearly up. Below, a shuffle: it counts too, but only once it has kept an even beat for a while.</summary>
     public const float Clear = .13f;
     /// <summary>Nobody steps faster than this.</summary>
@@ -115,7 +118,7 @@ public sealed class Steps
         var middle = slow.Step(Math.Clamp(d, -.3f, .3f), dt); if (strong > .4f) middle = 0; // next to a clear lift it doesn't matter
         d -= Math.Clamp(middle, -.15f, .15f); Legs = d;
         strong *= MathF.Exp(-dt / 1.5f);
-        var need = Math.Clamp(strong * .38f, Least, .2f);
+        var need = Math.Clamp(strong * .38f, least, .2f);
         var now = d > need ? 1 : d < -need ? -1 : 0;
         // both feet down for a tenth of a second ends a lift: when the tracker calls both legs left, the next one still counts
         if (Math.Abs(d) < need * .5f) down += dt; else if (now == 0 || now != side) down = 0;

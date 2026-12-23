@@ -16,10 +16,12 @@ public sealed class AnyCamera : ICamera
     public string Name { get; private set; } = "";
     public string? Trouble { get; private set; }
     public double Now => now?.Now ?? clock();
-    /// <summary>Which way gives the picture: 0 the camera itself, 1 OBS, 2 shared with another program; -1 none yet.</summary>
+    /// <summary>Which way gives the picture, by its place in the row; -1 none yet.</summary>
     public int Way => worked ? at : -1;
 
-    public AnyCamera(string wanted = "") : this([() => new SdlCamera(wanted), () => new ObsCamera(), () => Shared(wanted)], static () => SDL.SDL3.SDL_GetTicksNS() * 1e-9) { }
+    /// <summary>The name that stands for OBS's virtual camera where one is chosen.</summary>
+    public const string Obs = "OBS";
+    public AnyCamera(string wanted = "") : this(wanted == Obs ? [() => new ObsCamera(), () => new SdlCamera()] : [() => new SdlCamera(wanted), () => new ObsCamera(), () => Shared(wanted)], static () => SDL.SDL3.SDL_GetTicksNS() * 1e-9) { }
     public AnyCamera(Func<ICamera?>[] ways, Func<double> clock) { (this.ways, this.clock) = (ways, clock); Next(); }
 
     void Next()

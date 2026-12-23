@@ -4,6 +4,7 @@ using Rider.Body.Eyes;
 using Rider.Body.Gait;
 
 namespace Rider.Game;
+using FootFeel = Rider.Body.Gait.Feel;
 
 /// <summary>
 /// The camera in the game, for jogging in place of the bike and for steering by leaning on it: turns the camera on and off, keeps what was measured, runs the setup and looks after the player. The camera never goes on by itself:
@@ -75,6 +76,15 @@ public sealed class OnFoot : IDisposable
     /// <summary>Walk instead of jog, or back: the same key and button at any moment.</summary>
     public void Swap() { if (On) Jogger.Swap(); }
     public bool Walks => Jogger.Walks;
+
+    /// <summary>What the player set about how they are taken, kept at once.</summary>
+    public void Set(FootFeel feel) { Jogger.Feel = feel; JogStore.Save(_file, Jogger.Who); }
+    /// <summary>Another camera, from the next picture on when one is on already.</summary>
+    public void Choose(string camera)
+    {
+        Jogger.Who = Jogger.Who with { Camera = camera }; JogStore.Save(_file, Jogger.Who); if (Leaner.Watching) { Leaner.Stop(); Leaner.Watch(() => _open(camera), _nets); } else if (Jogger.Watching) { Jogger.Stop(); Watch(); }
+    }
+    public void Mirror() { Jogger.Who = Jogger.Who with { Mirrored = !Jogger.Who.Mirrored }; JogStore.Save(_file, Jogger.Who); }
 
     /// <summary>Measures again: new shoes, another room, another player.</summary>
     public void Again() { StopLean(); _waits = _rests = false; _bike.Body = null; Jogger.Stop(); Jogger.Setup = null; Now = Page.Ask; }
