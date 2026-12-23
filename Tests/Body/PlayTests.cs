@@ -71,6 +71,12 @@ public static class PlayTests
     }
     static Pedal Feet(Player p, in Stretch s, float asks) { var b = p.Do(s, asks); return new(b.Effort / asks, b.Cadence, b.Steer, OnFoot: true, Knees: b.Knees); }
 
+    /// <summary>A side step that is held goes on steering, and coming back from it never steers the other way.</summary>
+    public static void ASideStepComesBackToNothing()
+    {
+        var j = new Jogger(new() { Chat = 1, Sprint = 2.4f, Ready = true }); var b = new MadeUp { Rate = 155 }; double t = 0; float wrong = 0; void Go(double s, float to) { for (double end = t + s; t < end;) { t += 1 / 30.0; b.Aside += Math.Clamp(to - b.Aside, -.04f, .04f); j.See(true, b.Step(t, 1 / 30f), t); wrong = MathF.Min(wrong, j.Step(0).Steer); } }
+        Go(10, 0); Go(.6, .4f); That(j.Step(0).Steer > .8f, "it steers within 0.6 s"); Go(6, .4f); That(j.Step(0).Steer > .8f, "and goes on for as long as it is held"); Go(3, 0); That(wrong > -.05f, $"coming back steered the other way by {wrong:0.00}"); Near(j.Step(0).Steer, 0, .01, "the middle");
+    }
     public static void QuickAndHighAreOnesOwn()
     {
         That(Ride.QuickStrides * 2 == Own.Quick && Ride.HighKnees == Own.High, "the game's marks moved: move them in Own too");
