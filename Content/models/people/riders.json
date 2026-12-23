@@ -1,0 +1,4 @@
+[
+  { "id": "rider_m", "name": "Man", "woman": false, "hair": ["hair", "hair_2", "hair_3", "hair_4", "hair_5", ""], "styles": ["Swept up", "Cropped", "Tied back", "Curls", "Crest", "Bald"], "beard": true, "hues": ["hair", "skin", "jersey", "shorts"], "own": { "hair": "#9B5B2C", "skin": "#ECAB80", "jersey": "#9E1D19", "shorts": "#2F2F38" } },
+  { "id": "rider_f", "name": "Woman", "woman": true, "hair": ["hair", "hair_2", "hair_3", "hair_4", "hair_5", ""], "styles": ["Ponytail", "Cropped", "Fringe", "Curls", "Plaits", "Bald"], "beard": false, "hues": ["hair", "skin", "jersey", "shorts"], "own": { "hair": "#B6401D", "skin": "#FFBF96", "jersey": "#9E1D19", "shorts": "#2F2F38" } }
+]

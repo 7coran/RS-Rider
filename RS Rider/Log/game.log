@@ -1,0 +1,10 @@
+19:47:23.268 warning: The last run ended without a word; its log is kept as a crash note
+19:47:23.971 Card: llvmpipe (LLVM 20.1.2, 256 bits) (Cpu, 16087 MB, Vulkan 1.4.318, driver 6402008)
+19:47:24.159 Window 1152 by 648, PresentModeFifoKhr
+19:47:24.162 llvmpipe (LLVM 20.1.2, 256 bits), 16087 MB, rays True, meshes True. Draws 1600 by 900 for 1600 by 900. Ubuntu 24.04.5 LTS; unknown, 4 threads; 10255 MB of memory
+19:47:24.184 Set: {"Kilograms":75,"Ftp":0,"Mode":2,"Bike":{"Devices":[],"VirtualGears":false,"PowerFrom":"","CadenceFrom":"","HeartFrom":"","WheelMetres":2.105,"Holds":false,"LeversChoose":false,"Checked":false,"Calibrated":null,"HillFeel":0.5,"SteepestFelt":0.1,"MostWatts":600},"Wants":{"Volume":1,"CityLoud":1,"BikeLoud":1,"DeedsLoud":1,"WarnLoud":1,"Level":3,"EatsAlone":true,"BanksAlone":true,"Sorts":true,"SeeChat":true,"SeePanel":true,"Size":1,"Numbers":true,"Whole":true,"Frames":120,"EveryPixel":true,"Share":1,"FitFor":"","Woman":false,"Chosen":null,"HalfName":"","HalfPage":0,"Rider":"rider_m"}}
+19:47:30.409 grey: 6171 objects, plain shapes, plain light, 397 MB of memory
+19:47:30.474 Window 1152 by 648, PresentModeFifoKhr
+19:47:37.628 warning: Bluetooth is only available on Windows 10 and later, with Rider.Bike.Windows.dll beside the game.
+19:48:00.752 warning: Camera: No camera found. Plug one in, or open the laptop's camera cover.
+19:48:05.611 On foot, 1 s: 0.0 pictures a second, 0 ms each, light 0.00, Good; 0 steps, moving 0 s at effort 0.00, still 0 s, not seen 1 s. Own: easy 0.00, most 0.00, 0 steps, lift 0.00

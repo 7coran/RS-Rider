@@ -1,0 +1,7 @@
+19:45:08.007 Card: llvmpipe (LLVM 20.1.2, 256 bits) (Cpu, 16087 MB, Vulkan 1.4.318, driver 6402008)
+19:45:08.216 Window 1600 by 900, PresentModeFifoKhr
+19:45:08.219 llvmpipe (LLVM 20.1.2, 256 bits), 16087 MB, rays True, meshes True. Draws 1600 by 900 for 1600 by 900. Ubuntu 24.04.5 LTS; unknown, 4 threads; 10255 MB of memory
+19:45:08.452 Set: {"Kilograms":75,"Ftp":0,"Mode":0,"Bike":{"Devices":[],"VirtualGears":false,"PowerFrom":"","CadenceFrom":"","HeartFrom":"","WheelMetres":2.105,"Holds":false,"LeversChoose":false,"Checked":false,"Calibrated":null,"HillFeel":0.5,"SteepestFelt":0.1,"MostWatts":600},"Wants":{"Volume":1,"CityLoud":1,"BikeLoud":1,"DeedsLoud":1,"WarnLoud":1,"Level":3,"EatsAlone":true,"BanksAlone":true,"Sorts":true,"SeeChat":true,"SeePanel":true,"Size":1,"Numbers":true,"Whole":true,"Frames":120,"EveryPixel":true,"Share":1,"FitFor":"","Woman":false,"Chosen":null,"HalfName":"","HalfPage":0,"Rider":"rider_m"}}
+19:45:14.857 grey: 6171 objects, plain shapes, plain light, 400 MB of memory
+19:45:14.930 Window 1600 by 900, PresentModeFifoKhr
+19:45:21.546 warning: Bluetooth is only available on Windows 10 and later, with Rider.Bike.Windows.dll beside the game.
