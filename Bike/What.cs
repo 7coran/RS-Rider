@@ -104,6 +104,8 @@ public sealed record RiderProfile
     public float SteepestFelt { get; init; } = .10f;
     /// <summary>How much of a hill reaches the pedals. Speed always follows the whole hill.</summary>
     public float HillFeel { get; init; } = .5f;
+    /// <summary>The same for sand, mud and grass, and how quickly a hill comes up, 1 as built.</summary>
+    public float GroundFeel { get; init; } = 1; public float HillPace { get; init; } = 1;
 
     public float Mass => Safe(Kilograms, 30, 250, 75) + Safe(BikeKilograms, 4, 40, 9);
     /// <summary>One-hour power in use. The guess is meant to be too low for most: riding raises it, see <see cref="Training.FtpLearner"/>.</summary>

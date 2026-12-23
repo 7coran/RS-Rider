@@ -93,6 +93,7 @@ sealed partial class OldScreen
         if (cross) { D.Cover(W - 22, 2, 20, 20); D.Place(W - 22, 2, 20, 20, new Option("Logout", "", () => Toggle(Tab.Logout))); D.Tip("Logout"); }
         Buffs(G.Depth > 0 ? 212 : 176);
         if (First is { Began: true, Open: false } begun) Movers(begun, W - 224, 172); if (D.Button(W - 160, 172, 72, 26, "Just ride", false, "Switch", "to just riding", P.Change, D.Small)) D.Tip("Only the ride: no quests, nobody\nwho starts anything (G)");
+        if (First is { Began: true, Open: false } && D.Button(W - 160, 201, 72, 26, P.Travels ? $"Auto, -{Play.Less}" : "Auto-travel", P.Travels, "Switch", P.Travels ? "auto-travel off" : "auto-travel on", () => P.Travel(!P.Travels), D.Small)) D.Tip(P.Travels ? $"Every turn is taken for you. Experience, coins\nand rare finds are {Play.Less} less meanwhile (V)" : $"You take the turns. Switched on, the game takes\nthem, and pays {Play.Less} less meanwhile (V)");
         if (_xp) Drops(ox - 6);
         if (G.Depth > 0) { C.Show(Art["skull"], W - 62, 172); D.Middle(D.Plain, $"Level: {G.Depth}", W - 90, 190, 74, Tint.Yellow); }
     }

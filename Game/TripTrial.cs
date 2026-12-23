@@ -106,7 +106,7 @@ public static class TripTrial
     static void Every(Say s, string who, Action<Play> with)
     {
         Play One() { var p = s.Game(); with(p); s.Until(p, () => false, 0.05); return p; }
-        var first = One(); var all = first.QuickDeeds(); foreach (var d in all) s.Lines.Add($"   {who}: {d.Name} | {d.Line} | {d.Icon} | {d.More}"); s.Good($"{who}: {all.Length} things to do", all.Length is >= 4 and <= 6); s.Good("each with a name of its own, in short lines", all.Select(d => d.Name).Distinct().Count() == all.Length && all.All(d => d.Line.Length <= 48 && d.Name != "" && d.Line.Contains(" min") | d.Line.EndsWith(" h")));
+        var first = One(); var all = first.QuickDeeds(); foreach (var d in all) s.Lines.Add($"   {who}: {d.Name} | {d.Line} | {d.Icon} | {d.More} | {d.Worth}: {d.Why}"); s.Good($"{who}: {all.Length} things to do", all.Length is >= 4 and <= 6); s.Good("each with a name of its own, in short lines", all.Select(d => d.Name).Distinct().Count() == all.Length && all.All(d => d.Line.Length <= 48 && d.Name != "" && d.Line.Contains(" min") | d.Line.EndsWith(" h")));
         var look = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "look", "osrs", "icons.txt")) + File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "look", "osrs", "items.txt")); s.Good("and a picture that there is", all.All(d => System.Text.RegularExpressions.Regex.IsMatch(look, $@"(^|\s){d.Icon}\s")));
         for (int i = 0; i < all.Length; i++)
         {

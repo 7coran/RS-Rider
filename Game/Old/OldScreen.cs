@@ -31,10 +31,14 @@ public sealed class Wants
     public void Be(Guise to) { if (Chosen is { } mine && mine.Beard == Who.Bearded) Chosen = mine with { Beard = to.Bearded }; Body = to.Id; }
     /// <summary>Which door was taken last: only riding, or the adventure.</summary>
     public bool JustRide { get; set; }
+    /// <summary>The game takes the turns, for a little less of everything.</summary>
+    public bool AutoTravel { get; set; }
+    /// <summary>How strongly a lean, a step and a key steer.</summary>
+    public float SteerBike { get; set; } = 1; public float SteerFoot { get; set; } = 1; public float SteerKeys { get; set; } = 1;
     /// <summary>How far somebody got with the first pages who then closed the game.</summary>
     public string HalfName { get; set; } = ""; public Page HalfPage { get; set; }
     /// <summary>The door taken last: to the adventure, or else to a ride. And whether they were asked who they are, which happens once.</summary>
-    public bool Adventures { get; set; } public bool Met { get; set; }
+    public bool Adventures { get; set; } = true; public bool Met { get; set; }
     /// <summary>The same for a report, which never holds a name.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public Wants Nameless { get { var w = (Wants)MemberwiseClone(); w.HalfName = ""; return w; } }
     [System.Text.Json.Serialization.JsonIgnore] public Guise Who => Guise.Of(Body); [System.Text.Json.Serialization.JsonIgnore] public string Rider => Who.Id;
