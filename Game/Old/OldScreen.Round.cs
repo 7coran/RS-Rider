@@ -99,7 +99,7 @@ sealed partial class OldScreen
         {
             var mode = (Mode)i; int bx = x + i * 25; bool on = b.Lit == mode, can = mode == Mode.Bike ? b.HasBike : mode != Mode.Foot || b.HasFoot, over = D.Over(bx, y, 25, 26);
             D.Raised(bx, y, 25, 26, over); if (on) { C.Fill(bx + 2, y + 2, 21, 22, 0x8A1E10, 170); C.Edge(bx, y, 25, 26, Tint.Yellow); } Mover(mode, bx + 3, y + 4, !can ? 0x7A705E : on ? Tint.White : 0xE8D8B0); if (!over) continue;
-            D.Cover(bx, y, 25, 26); D.Place(bx, y, 25, 26, new Option(can || mode == Mode.Foot ? "Move by" : "Set up", Low(s_modes[i].Name), () => { if (mode == Mode.Bike && !b.HasBike) AllOptions(0); else if (!on) b.To(mode); }));
+            D.Cover(bx, y, 25, 26); D.Place(bx, y, 25, 26, new Option(can || mode == Mode.Foot ? "Move by" : "Set up", new[] { "bike", "on foot", "keyboard" }[i], () => { if (mode == Mode.Bike && !b.HasBike) AllOptions(0); else if (!on) b.To(mode); }));
             D.Tip(mode switch { Mode.Bike => can ? "Bike: your legs, the whole pace" : "No trainer is awake.\nClick to look for it", Mode.Foot => can ? "On foot, before the camera (J).\nThe whole pace" : "No camera part here", _ => $"Keyboard: only {Play.Slowly(H.Total) * 100:0}% pace.\nEvery level makes it quicker" } + (on ? "" : "\nK goes round the three"));
         }
     }

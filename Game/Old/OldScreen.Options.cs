@@ -22,10 +22,10 @@ sealed partial class OldScreen
     public void AllOptions(int page = -1) { if (page >= 0) _all = page; (Pane, _fromAll) = (Pane.Options, false); D.Forget(); _painted = -1; }
     /// <summary>One window of ours lies over the first page, and has the keys and the bars.</summary>
     public bool OverFirst => First is { Open: true } && Pane is Pane.Options or Pane.Trainer;
-    /// <summary>A key or a button of the bike on the first page. False when no window is open there.</summary>
+    /// <summary>A key or a button of the bike on the first page or on a window over it. False when it is for the page itself.</summary>
     public bool PressFirst(Bike.Press press)
     {
-        if (!OverFirst) return false; _walksFirst = true;
+        if (!OverFirst && (First is not { Page: not Page.Who } || press is Bike.Press.Back or Bike.Press.Map)) return false; _walksFirst = true;
         if (press is Bike.Press.ShiftUp or Bike.Press.ShiftDown) { if (!P.Bike.Settings.LeversChoose) return true; press = press == Bike.Press.ShiftUp ? Bike.Press.Right : Bike.Press.Left; }
         Press(press); return true;
     }

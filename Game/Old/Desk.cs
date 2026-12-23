@@ -45,6 +45,8 @@ public sealed class Desk
     public void Step(int across, int down) => _step = (across, down);
     public void Take() => _take = true;
     public void Forget() { _walker = new(-1); }
+    /// <summary>Whoever starts to walk starts here, at the place painted next.</summary>
+    public void Prefer() => _first = _cells.Count; int _first;
 
     public void Begin(in Hand hand, double time)
     {
@@ -55,7 +57,7 @@ public sealed class Desk
             if (_cells.Count > 0)
             {
                 Vector2 Mid((int X, int Y, int W, int H) c) => new(c.X + c.W / 2, c.Y + c.H / 2);
-                int at = _cells.FindIndex(c => _walker.X >= c.X && _walker.X < c.X + c.W && _walker.Y >= c.Y && _walker.Y < c.Y + c.H); if (at < 0) at = 0;
+                int at = _cells.FindIndex(c => _walker.X >= c.X && _walker.X < c.X + c.W && _walker.Y >= c.Y && _walker.Y < c.Y + c.H); if (at < 0) at = Math.Min(_first, _cells.Count - 1);
                 if (_step is { } s)
                 {
                     if (s.X != 0) at = (at + s.X + _cells.Count) % _cells.Count;
@@ -65,7 +67,7 @@ public sealed class Desk
             }
             (X, Y) = ((int)_walker.X, (int)_walker.Y); Hand.Pressed = Hand.Released = _take; Hand.Down = Hand.Right = false;
         }
-        (_step, _take) = (null, false); _cells.Clear(); _now.Clear();
+        (_step, _take, _first) = (null, false, 0); _cells.Clear(); _now.Clear();
         if (_menu != null)
         {
             // it goes when the mouse goes
@@ -87,7 +89,7 @@ public sealed class Desk
     /// <summary>A place that can be clicked. True while the mouse is on it.</summary>
     public bool Place(int x, int y, int w, int h, params ReadOnlySpan<Option> options)
     {
-        if (options.Length > 0 && Walks && !Aside) _cells.Add((x, y, w, h));
+        if (options.Length > 0 && !Aside) _cells.Add((x, y, w, h));
         if (Aside && Walks || !Over(x, y, w, h)) return false;
         _now.Clear(); foreach (var o in options) _now.Add(o); return true;
     }
