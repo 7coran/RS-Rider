@@ -11,7 +11,7 @@ const uint FOG_X = 96, FOG_Y = 54, FOG_Z = 48;       // Fine.FogX..
 const float PI = 3.14159265;
 const uint M_PLAIN = 0, M_STONE = 1, M_POLISHED = 2, M_CLOTHED = 3, M_BARE = 4, M_CARVED = 5, M_PAINTED = 6, M_MASONRY = 7, M_WINDOW = 8, M_FLAME = 14, M_GLASS = 15;        // flame: a lantern's panes
 // 16 and up: made.glsl; the order is MadeKinds in Scene.Packs.cs
-const uint K_METAL = 18, K_CLOTH = 20, K_SKIN = 22, K_HAIR = 23, K_GLASS = 24, K_FOLIAGE = 25, K_FELT = 26, K_GROUND = 27, K_GEM = 29;
+const uint K_METAL = 18, K_CLOTH = 20, K_SKIN = 22, K_HAIR = 23, K_GLASS = 24, K_FOLIAGE = 25, K_FELT = 26, K_GROUND = 27, K_WATER = 28, K_GEM = 29;
 const uint SOLID = 1, GLASS = 2, BODY_ = 8;        // what a ray can meet
 
 layout(buffer_reference, scalar) buffer Vec4s { vec4 v[]; };

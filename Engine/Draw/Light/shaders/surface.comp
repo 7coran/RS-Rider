@@ -206,6 +206,19 @@ void main()
         albedo = k.albedo; normal = normalize(k.normal); rough = clamp(k.rough, 0.04, 1); metal = k.metal; open = k.open;
     }
     else if ((KINDS & 64) != 0 && kind >= MADE) MadeSurface(m, t, w, at, uv, u, ux, uy, albedo, normal, rough, metal, open, glow);
+    if ((KINDS & 64) != 0 && kind == K_WATER && abs(face.y) > 0.7)
+    {
+        // ripples: waves of a few lengths that run across each other. What is finer than the picture can show makes the water duller instead of flickering
+        vec2 q = world.xz + 0.35 * sin(world.zx * 0.31 + g.now.time * 0.13), slope = vec2(0); float lost = 0;
+        vec2 qx = (at[0] * wx.x + at[1] * wx.y + at[2] * wx.z - place).xz, qy = (at[0] * wy.x + at[1] * wy.y + at[2] * wy.z - place).xz;
+        const vec3 WAVES[7] = vec3[7](vec3(0.9, 0.44, 2.9), vec3(-0.52, 0.85, 2.1), vec3(0.3, -0.95, 1.3), vec3(-0.97, -0.24, 0.93), vec3(0.72, 0.69, 0.61), vec3(-0.16, 0.99, 0.43), vec3(0.86, -0.51, 0.31));
+        for (int i = 0; i < 7; i++)
+        {
+            float k = 2 * PI / WAVES[i].z, seen = 1 - smoothstep(0.2, 0.5, max(abs(dot(WAVES[i].xy, qx)), abs(dot(WAVES[i].xy, qy))) / WAVES[i].z);
+            slope += WAVES[i].xy * (0.028 * seen * cos(dot(WAVES[i].xy, q) * k + sqrt(9.8 * k) * 0.45 * g.now.time)); lost += 0.0004 * (1 - seen);
+        }
+        normal = normalize(vec3(-slope.x, 1, -slope.y)); rough = clamp(sqrt(sqrt(pow(0.1, 4) + lost)), 0.1, 0.35);
+    }
     if (kind == M_PAINTED)
     {
         vec3 c = vec3(0), k = vec3(0);

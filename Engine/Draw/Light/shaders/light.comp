@@ -88,6 +88,23 @@ vec3 GlowOf(uint id, vec2 uvp)
     return glow * textureGrad(maps[nonuniformEXT(PictureOf(m.glowMap))], u, uvs * wx - u, uvs * wy - u).rgb;
 }
 
+// ---- what water mirrors: whatever of it stands in the picture, taken from the frame before; the sky where nothing is met
+vec3 OnWater(vec3 at, vec3 r, ivec2 p)
+{
+    r = normalize(vec3(r.x, max(r.y, 0.02), r.z)); vec3 sky = Sky(r), dark = min(sky, Ahead(r) * 0.6); if (g.fresh != 0) return sky;
+    float t = 0.2 + 0.036 * Even(p, g.frame), was = 0, hid = 0;       // hid: how much of the way lay behind something, whose far side the picture doesn't show, like a bridge from below
+    for (int i = 0; i < 34; i++, was = t, t *= 1.18)
+    {
+        float z; vec2 uv = Seen(g.now, at + r * t, z) + g.shift * 0.5; if (z < f.now.near || any(lessThan(uv, vec2(0))) || any(greaterThan(uv, vec2(1)))) break;
+        float behind = z - FarAt(ivec2(uv * vec2(f.size))); if (behind < 0) continue; if (behind > (t - was) * 1.2 + 0.4) { if (t < 12) hid += 0.2; continue; }
+        // between the last two places: closer by halves
+        float a = was, b_ = t; for (int k = 0; k < 4; k++) { float m = (a + b_) * 0.5; uv = Seen(g.now, at + r * m, z) + g.shift * 0.5; if (z > FarAt(ivec2(uv * vec2(f.size)))) b_ = m; else a = m; }
+        vec2 old = Seen(g.before, at + r * b_, z), edge = min(old, 1 - old); float sure = clamp(min(edge.x, edge.y) * 12, 0, 1);
+        return sure > 0 ? mix(mix(sky, dark, min(hid, 1)), textureLod(sheet[S_SMOOTH + int(g.frame & 1 ^ 1)], old, 0).rgb, sure) : sky;
+    }
+    return mix(sky, dark, min(hid, 1));
+}
+
 // ---- calm places: four pixels in a square that show one flat thing ask the sun and the light worked out ahead once, a different one of them in every frame. What is asked is lined up first,
 // so that the card's lanes work side by side and none waits for its neighbours (after Hable's shading of visibility buffers in lists)
 const uint NOTHING = 0, CALM = 1, ROUGH_ = 2;
@@ -227,6 +244,7 @@ void main()
             float lr = clamp(y.w + 8.0 / 3 * dot(lean, r) * mix(1.6, 1, rough), y.w * 0.1, y.w * 3);
             vec3 soft = max(FromYcc(vec3(y.w, c)), vec3(0)) * (lr / max(y.w, 1e-6)); if (AHEAD) soft = Ahead(r);
             vec3 mirrored = mix(m.rgb, soft, (g.options & OPT_MIRROR) != 0 ? smoothstep(0.45, 0.58, rough) : 1.0);
+            if (AHEAD && (KINDS & 64) != 0 && kind == K_WATER && face.y > 0.7) mirrored = OnWater(at, r, p);
             float shut = clamp(pow(nv + open, exp2(-16 * rough - 1)) - 1 + open, 0, 1);
             // hands and weapons: dark steel in a dark hall has to be readable and stand out from the floor, so what is around them counts for more, and is less tinted
             if (own)
