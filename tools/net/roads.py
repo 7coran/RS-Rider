@@ -128,7 +128,7 @@ def room(P):
                 q = P + a * along + o * r; j = np.clip((q[:, 1] + Z0) * CELL, 0, N - 1).astype(int); i = np.clip((q[:, 0] + X0) * CELL, 0, N - 1).astype(int); far = np.where(shut[j, i], np.minimum(far, max(0, r - .125)), far)
         got.append([round(float(x), 2) for x in far])
     return got
-EYES = [(5.5, 3.), (5.5, 2.3), (4.2, 2.4), (5.5, 4.4), (3.4, 2.9), (3., 2.1)]     # behind the rider and up, the best first; the same list is in Game/View.cs
+EYES = [(5.5, 3.), (5.5, 2.3), (4.2, 2.4), (5.5, 4.4), (3.4, 2.9), (3., 2.1)]     # behind the rider and up, the best first; the same list is in Game/Follow.cs
 def eyes(P):
     """For every point, which of EYES sees the rider without leaves or eaves in front of it."""
     P = np.array(P); n = len(P); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, [0, 2]], axis=0), axis=1))]; u = np.arange(0, s[-1] + .5, .5); q = np.stack([np.interp(u, s, P[:, k]) for k in range(3)], 1)

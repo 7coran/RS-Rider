@@ -49,6 +49,7 @@ sealed class Town : Ground, IDisposable
         Tops = Roofs.Of(world, _ground.Length); int cells = (int)(side / Cell);
         for (int k = 0; k * cells < _nz - 1; k++) for (int i = 1; i * cells < _nx - 1; i++) if (!_squares.Contains((i, k)))
             for (int z = k * cells; z <= (k + 1) * cells; z++) for (int x = i * cells + 1; x <= (i + 1) * cells; x++) { int here = z * _nx + x, there = z * _nx + 2 * i * cells - x; if (float.IsNaN(_ground[here])) _ground[here] = _ground[there]; if (Tops is { } tops && tops[here] < -99) tops[here] = tops[there]; }
+        Gates();
         Folk = new(scene, packs, text.RootElement.GetProperty("places"), this);
         static Vector3 V(JsonElement e) => new(e[0].GetSingle(), e[1].GetSingle(), e[2].GetSingle());
     }
@@ -102,6 +103,16 @@ sealed class Town : Ground, IDisposable
             if (at != (there ? x.Of : x.Of - 1, z.Of) || there && i == x.Of && k == z.Of || kind == "water" && (x.Rise != 0 || z.Rise != 0)) continue;
             Pose by = new(new(x.Hand, x.Rise, 0), Vector3.UnitY, new(0, z.Rise, z.Hand), new(x.Move, x.Up + z.Up, z.Move));
             yield return (there ? by : by.Then(new(-Vector3.UnitX, Vector3.UnitY, Vector3.UnitZ, new(2 * (_x0 + x.Of * _side), 0, 0))), Math.Max(Out(i, nx), Out(k, nz)) switch { 0 => 1, _ when kind == "ground" => 0.2f, 1 => 1.5f, 2 => 3, _ => 5 });
+        }
+    }
+
+    /// <summary>Doors and gates are solid in the level, though the roads lead through them: they hold no camera back.</summary>
+    void Gates()
+    {
+        foreach (var road in _roads.All) for (float along = 0; along <= road.Length; along += 0.25f)
+        {
+            var (at, ahead) = road.Where(along); var (left, right) = road.Room(along); var side = Vector3.Normalize(new Vector3(ahead.Z, 0, -ahead.X));
+            for (float off = -MathF.Min(left, 2); off <= MathF.Min(right, 2) + 0.01f; off += 0.25f) { var p = at + side * off; int x = (int)((p.X - _x0) / Cell + 0.5f), z = (int)((p.Z - _z0) / Cell + 0.5f); if (x >= 0 && z >= 0 && x < _nx && z < _nz) _wall[z * _nx + x] = float.NegativeInfinity; }
         }
     }
 

@@ -23,7 +23,7 @@ public sealed class Road(int from, int to, float wide, Vector3[] points, float[]
         return (Vector3.Lerp(Points[i - 1], Points[i], part), Vector3.Normalize(Points[i] - Points[i - 1]));
     }
     readonly float[]? _left = left, _right = right;
-    /// <summary>Which of the eyes behind the rider (<see cref="View.Eyes"/>) sees them without leaves in front there; the road file knows, 0 is the usual one.</summary>
+    /// <summary>Which of the eyes behind the rider (<see cref="Follow.Eyes"/>) sees them without leaves in front there; the road file knows, 0 is the usual one.</summary>
     public int Eye(float along, bool forward)
     {
         if (eye == null) return 0; int i = 0; while (i < _along.Length - 1 && _along[i + 1] < along) i++;

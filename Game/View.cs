@@ -11,13 +11,12 @@ sealed class View
 {
     readonly Play _play; readonly Dolls _dolls; readonly Boxes _boxes; readonly Stage _stage; readonly Old.OldScreen _screen; int _moved; readonly Ground _land; readonly Town? _town; readonly Bicycle? _bike; readonly RouteDolls _route; readonly Hours _hours; bool _cut;
     readonly Renderer _renderer; readonly Way _way = new() { Sun = true, Corners = true, KeepSun = true, Interface = true, Fill = false };
-    Vector3 _at, _look; bool _first = true; Vector3 _toWork; float _side, _pull, _tip, _still, _fell = -1; string? _foe; Vector3 _foeAt; float _foeYaw; int _spot; Line? _told; Folk.Person? _waved;
+    Vector3 _at, _look; bool _first = true; float _still, _fell = -1; string? _foe; Vector3 _foeAt; float _foeYaw; int _spot; Line? _told; Folk.Person? _waved;
 
     readonly Begin? _begin; double _loading;
     /// <summary>The interface, and what the mouse and the keyboard do to it in this picture.</summary>
     public Old.OldScreen Screen => _screen; public Old.Hand Hand;
-    /// <summary>Where the eye can be, metres behind the rider and up, the usual one first. tools/net/roads.py picks among the same ones for every place of the road.</summary>
-    public static readonly Vector2[] Eyes = [new(5.5f, 3), new(5.5f, 2.3f), new(4.2f, 2.4f), new(5.5f, 4.4f), new(3.4f, 2.9f), new(3, 2.1f)]; Vector2 _from = Eyes[0];
+    readonly Follow _follow;
     readonly Scene _scene; readonly Things? _things; readonly Blows? _blows; readonly Spoils? _spoils; readonly Workplace? _workplace; readonly Treasure? _treasure; readonly Placed? _placed; Eye _eye;
 
     readonly Old.Wants _wants;
@@ -41,6 +40,7 @@ sealed class View
             _route = new(scene, _dolls, _land, new(scene), null);
             _boxes = new(scene, 1100);
         }
+        _follow = new(play, _land, _town != null, wants);
         _stage = new(Path.Combine(AppContext.BaseDirectory, "look"));
         _begin = begin; if (begin != null) (begin.Wants, begin.Hero, begin.Play) = (wants, play.Hero, play);
         // only the finer light makes a whole picture of fewer pixels
@@ -84,7 +84,7 @@ sealed class View
         _boxes.Begin(); _town?.Folk.Begin(); _spot = 0;
         if (_town != null) _town.Folk.Rider = _wants.Rider;
         // chosen how to look: the rider alone, off the bike
-        if (_poses != (_begin is { Open: true, Page: Page.Who } && _town != null)) { _poses = !_poses; _first = true; _pose = 0; _cut = true; if (_poses) _stand = Mirror(); } _turns = 0.55f * MathF.Sin(_pose * 0.5f);
+        if (_poses != (_begin is { Open: true, Page: Page.Who } && _town != null)) { _poses = !_poses; _first = true; _follow.Cut(); _pose = 0; _cut = true; if (_poses) _stand = Mirror(); } _turns = 0.55f * MathF.Sin(_pose * 0.5f);
         float yaw = r.Yaw; var ahead = r.Ahead; var right = new Vector3(ahead.Z, 0, -ahead.X);
         if (_town != null) { _town.Folk.Passes = (r.At, g.Doing == Doing.Riding && g.Fight == null ? Vector3.Normalize(ahead with { Y = 0 }) * p.Speed : default); Rider(yaw, dt); _workplace!.Frame(g.Work, r.At, g.Work != null && p.Bench is { } bench && _town.Beside(bench).At - r.At is var there_ && there_.LengthSquared() > 1 ? there_ : ahead, dt); _workplace.Finish(p.Routes, p.Time); _treasure!.Frame(p.ChestAt, p.Time, r.At, ahead, p.Speed, dt); }
         else if (p.Now.OnFoot) _dolls.Runner(_boxes, r.At + Vector3.UnitY * 0.06f, yaw, g.Work == null ? r.Lean * 0.5f : 0, p.Turned, p.Now.Cadence > 0 ? 0.35f + p.Now.Knees * 0.65f : 0, p.Hero);
@@ -128,39 +128,19 @@ sealed class View
         if (p.Goal != null && (p.Routes.Now == RouteRide.Stage.None || p.Routes.Detour != null) && g.Doing == Doing.Riding && Vector3.Distance(p.Goal.At, r.At) < 120) _dolls.Beacon(_boxes, p.Goal.At, (float)p.Time);
         _boxes.End();
 
-        // behind the rider; beside them while the bike stands and turns a millstone; a little back in a fight
-        _side += ((g.Work != null ? 1 : 0) - _side) * MathF.Min(1, dt * 1.5f);
-        _pull += ((p.Routes is { Now: RouteRide.Stage.On, Track: { } track } && track.Cart(p.Routes.Metres) > 0 ? 1.3f : 0) - _pull) * MathF.Min(1, dt * 1.5f);
-        // far and high enough that the whole bike stands above the chatbox
-        // under branches and eaves the eye comes closer, or goes over or under them, a little before it gets there
-        if (g.Work == null) { float soon = r.Along + (r.Forward ? 1 : -1) * p.Speed * Play.Pace * 0.5f; var eyeAt = Eyes[p.Roads.All[r.Road].Eye(soon, r.Forward)]; _from = _first ? eyeAt : Vector2.Lerp(_from, eyeAt, MathF.Min(1, dt * 3)); }
-        float back = g.Fight != null ? 6 : g.Doing == Doing.Hunted ? 6.6f : 5.5f + p.Speed * 0.05f + _pull, swing = _side * (1.9f + 0.25f * MathF.Sin((float)p.Time * 0.12f));
-        back *= _from.X / Eyes[0].X;
-        var way = Vector3.Normalize(ahead * MathF.Cos(swing) + right * MathF.Sin(swing));
-        // at work the eye goes round until what is worked at lies behind the rider: the pit, the furnace, the man with the pestle
-        if (_town != null && g.Work != null && p.Bench is { } work && _town.Beside(work).At - r.At is var there && new Vector2(there.X, there.Z).LengthSquared() > 4)
-        {
-            there = Vector3.Normalize(there with { Y = 0 }); var aside = new Vector3(there.Z, 0, -there.X) * (Vector3.Dot(new(there.Z, 0, -there.X), ahead) < 0 ? 1 : -1);
-            _toWork = Vector3.Normalize(there * 0.86f + aside * (0.5f + 0.12f * MathF.Sin((float)p.Time * 0.12f)));
-        }
-        if (_town != null && _toWork != default) way = Vector3.Normalize(Vector3.Lerp(ahead, _toWork, _side * _side * (3 - 2 * _side)) + new Vector3(1e-4f, 0, 0));
-        Vector3 eye = r.At - way * back + Vector3.UnitY * (_from.Y - (_town != null ? 0.5f : 0.9f) * _side - r.Slope * back), look = r.At + (_town != null ? way : ahead) * (5 * (1 - _side) + (_town != null ? 2 * _side : 0)) + Vector3.UnitY * (-0.1f + 0.4f * _side + r.Slope * 4);
-        // a hill that is only in the legs tips the picture like a real one: the road ahead comes up, the eye behind drops back
-        float tip = _tip += (p.Routes.Hill - _tip) * (_first ? 1 : MathF.Min(1, dt * 1.5f)); eye.Y += back * tip; look.Y -= 5 * tip;
-        float follow = _first ? 1 : MathF.Min(1, dt * 7);
-        _at = _wish = _first || Vector3.Distance(_wish, eye) > 25 ? eye : Vector3.Lerp(_wish, eye, follow); _look = _first || Vector3.Distance(_look, look) > 25 ? look : Vector3.Lerp(_look, look, MathF.Min(1, dt * 10));
-        _at.Y = MathF.Max(_at.Y, _land.Height(_at.X, _at.Z) + 0.8f); bool cut = _first; _first = false;
-        if (_town != null) { var head = r.At + Vector3.UnitY * 1.5f; _at = Clear(head, _at, dt, cut); People(dt); _town.Folk.End(_at, _still > 2.5f ? 0 : dt); }
+        _follow.Step(dt); (_at, _look) = (_follow.At, _follow.Look); var up = _follow.Up; _first = false;
+        if (_town != null) { People(dt); _town.Folk.End(_at, _still > 2.5f ? 0 : dt); }
         // the first start: they stand, slowly turn from side to side and are looked at, to the right of the page with the choices
         if (_poses)
         {
             // close to the face while hair, skin and beard are chosen
             bool face = _begin!.Face; _near += ((face ? 1 : 0) - _near) * (_pose == 0 ? 1 : MathF.Min(1, dt * 4)); _pose += dt; var (stand, front) = _stand; front = Vector3.Normalize(front + new Vector3(-front.Z, 0, front.X) * 0.12f); stand.Y = _land.Height(stand.X, stand.Z);
-            _look = stand + Vector3.UnitY * (1.0f + 0.4f * _near) + new Vector3(front.Z, 0, -front.X) * (0.85f - 0.43f * _near); _at = stand + front * (3.1f - 1.5f * _near) + Vector3.UnitY * (1.35f + 0.25f * _near) + (_look - stand) with { Y = 0 } * 0.6f; _round = 0;
+            _look = stand + Vector3.UnitY * (1.0f + 0.4f * _near) + new Vector3(front.Z, 0, -front.X) * (0.85f - 0.43f * _near); _at = stand + front * (3.1f - 1.5f * _near) + Vector3.UnitY * (1.35f + 0.25f * _near) + (_look - stand) with { Y = 0 } * 0.6f; up = Vector3.UnitY;
         }
-        if (Beside is { } by) { var across = new Vector3(MathF.Cos(yaw), 0, -MathF.Sin(yaw)); _at = r.At + across * by.X + Vector3.UnitY * by.Y + ahead * by.Z; _look = r.At + Vector3.UnitY * 0.8f; _round = 0; }
-        if (Watch is { } w) (_at, _look, _round) = (w.Eye, w.Look, 0);
-        if (_things != null) _things.Eye = _at; _placed?.Frame(); var camera = _eye = Renderer.Camera(_at, Vector3.Lerp(_look, r.At + Vector3.UnitY, MathF.Min(1, MathF.Abs(_round))) - _at, 58 + Math.Clamp(p.Speed - 6, 0, 8) + (_swollen = (_swollen + Swells) % 8), 0.15f, (float)p.Time); camera.Fx *= Closer; camera.Fy *= Closer; _eye = camera;
+        float wide = _follow.Wide;
+        if (Beside is { } by) { var across = new Vector3(MathF.Cos(yaw), 0, -MathF.Sin(yaw)); _at = r.At + across * by.X + Vector3.UnitY * by.Y + ahead * by.Z; _look = r.At + Vector3.UnitY * 0.8f; (up, wide) = (Vector3.UnitY, 58); }
+        if (Watch is { } w) (_at, _look, up, wide) = (w.Eye, w.Look, Vector3.UnitY, 58);
+        if (_things != null) _things.Eye = _at; _placed?.Frame(); var camera = _eye = Renderer.Camera(_at, _look - _at, wide + (_swollen = (_swollen + Swells) % 8), 0.15f, (float)p.Time, up); camera.Fx *= Closer; camera.Fy *= Closer; _eye = camera;
         _hours.Rains = Wet ?? (p.Routes.Now == RouteRide.Stage.None ? Showers(p.Time) : p.Routes.Track!.Now(p.Routes.Metres).What == Luck.Rain); _hours.Frame(At ?? (p.Routes.Now == RouteRide.Stage.None ? Clock(p.Time) : p.Routes.Track!.Route.HourAt(p.Routes.Metres / p.Routes.Track.Length)), r.At, ahead, dt, _cut); _cut = false;
         _way.Effects = _town != null && _hours.Wetness > 0.05f; if (_way.Effects) Rainfall.Fall(_renderer, _at, _look - _at, (float)p.Time, _hours.Wetness, _hours.Gleam, _town!.Top);
         if (Try is { } parts) { bool fine = parts > 0 && _renderer.Fine != null; (_way.Fine, _way.Interface) = (fine, !Bare); if (fine) { _way.Parts = parts; if (Mood != null) _renderer.Fine!.Mood = _renderer.Fine.Mood.With(Mood); } }
@@ -175,6 +155,8 @@ sealed class View
     /// <summary>For trials: everything moves, nothing is drawn. And what the last frame showed: the eye, and where the bike was, its heading and lean.</summary>
     public bool Dry; /// <summary>For trials: an eye that goes along with the rider, metres to the right, up and ahead of them.</summary>
     public Vector3? Beside; public Eye Sees => _eye; public (Vector3 At, float Yaw, float Lean) Bike => (_play.Riding.At, _play.Riding.Yaw, _play.Riding.Lean);
+    /// <summary>A wall stands between their head and the eye.</summary>
+    public bool Hidden { get { var head = _play.Riding.At + Vector3.UnitY * 1.5f; float far = Vector3.Distance(head, _at); return _land.Free(head, _at) * far < far - 0.45f; } }
     bool _poses; float _pose, _turns, _near; (Vector3 At, Vector3 Ahead) _stand;
     /// <summary>Where somebody new is looked at: on the road nearest to the square with nothing in the way of the camera, on the sides or ahead.</summary>
     (Vector3, Vector3) Mirror()
@@ -192,21 +174,6 @@ sealed class View
     /// <summary>In free riding it rains for four minutes now and then, never at the same hour twice in a row.</summary>
     static bool Showers(double seconds) => (seconds / 60 % 53) is > 16 and < 20;
     static Hour Clock(double seconds) => (seconds / 60 % 40) switch { < 22 => Hour.Day, < 27 => Hour.Dusk, < 35 => Hour.Night, _ => Hour.Dawn };
-    float _round, _roundTo; Vector3 _wish;
-    /// <summary>Where the eye may stand: where it wants to be, as near as walls let it. In a narrow place it goes round the rider to the side with the most room, for right up against them it sees only their hands.</summary>
-    Vector3 Clear(Vector3 head, Vector3 want, float dt, bool cut)
-    {
-        const float Enough = 0.6f; Vector3 At(float turn) => head + Vector3.Transform(want - head, Quaternion.CreateFromAxisAngle(Vector3.UnitY, turn)); float Room(float turn) => _town!.Free(head, At(turn));
-        if (_roundTo != 0 && Room(0) > Enough + 0.15f) _roundTo = 0;
-        else if (Room(_roundTo) < Enough)
-        {
-            float best = Room(0);
-            _roundTo = 0;
-            for (int i = 1; i <= 5; i++) foreach (float side in stackalloc[] { 1f, -1f }) { float turn = side * i * 0.4f, worth = Room(turn) - i * 0.05f; if (worth > best + 0.1f) (best, _roundTo) = (worth, turn); }
-        }
-        _round = cut ? _roundTo : _round + (_roundTo - _round) * MathF.Min(1, dt * 3);
-        var to = At(_round); return head + (to - head) * _town!.Free(head, to);
-    }
     /// <summary>What those who stand about do: they speak with their hands, wave now and then, and hold still while nobody pedals. The last is what the story is about.</summary>
     void People(float dt)
     {
@@ -348,5 +315,5 @@ sealed class View
     public byte[] Picture() { _renderer.Finish(); return _renderer.Read(); }
     public void Finish() => _renderer.Finish();
     /// <summary>A jump in time, for scripts: nothing glides from where it was.</summary>
-    public void Cut() { _first = _cut = true; _renderer.Cut(); }
+    public void Cut() { _first = _cut = true; _follow.Cut(); _renderer.Cut(); }
 }
