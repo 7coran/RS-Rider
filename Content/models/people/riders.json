@@ -7,13 +7,11 @@
    "hair",
    "hair_2",
    "hair_3",
-   "hair_4",
    "bald"
   ],
   "styles": [
    "Short back and sides",
    "Mop",
-   "Cropped",
    "Parted",
    "Bald"
   ],
@@ -27,7 +25,7 @@
   ],
   "own": {
    "hair": "#A06C2E",
-   "skin": "#E0BCA2",
+   "skin": "#DEB99F",
    "jersey": "#707080",
    "shorts": "#958872"
   }
@@ -40,13 +38,11 @@
    "hair",
    "hair_2",
    "hair_3",
-   "hair_4",
    "bald"
   ],
   "styles": [
    "Mop",
    "Short back and sides",
-   "Cropped",
    "Parted",
    "Bald"
   ],
@@ -60,7 +56,7 @@
   ],
   "own": {
    "hair": "#D0BF73",
-   "skin": "#DEBBA1",
+   "skin": "#DAB59C",
    "jersey": "#8C5526",
    "shorts": "#A7AD84"
   }
@@ -73,12 +69,10 @@
    "hair",
    "hair_2",
    "hair_3",
-   "hair_4",
    "bald"
   ],
   "styles": [
    "Cropped",
-   "Short back and sides",
    "Mop",
    "Parted",
    "Bald"
@@ -93,7 +87,7 @@
   ],
   "own": {
    "hair": "#786232",
-   "skin": "#E0BCA2",
+   "skin": "#DDB89E",
    "jersey": "#626049",
    "shorts": "#636398"
   }
@@ -107,14 +101,12 @@
    "hair_2",
    "hair_3",
    "hair_4",
-   "hair_5",
    "bald"
   ],
   "styles": [
    "Brushed back",
    "Short back and sides",
    "Mop",
-   "Cropped",
    "Parted",
    "Bald"
   ],
@@ -128,7 +120,7 @@
   ],
   "own": {
    "hair": "#F0CB84",
-   "skin": "#E0BCA2",
+   "skin": "#DDB99F",
    "jersey": "#6E4F44",
    "shorts": "#2A9463"
   }
@@ -141,14 +133,12 @@
    "bald",
    "hair",
    "hair_2",
-   "hair_3",
-   "hair_4"
+   "hair_3"
   ],
   "styles": [
    "Bald",
    "Short back and sides",
    "Mop",
-   "Cropped",
    "Parted"
   ],
   "beard": true,
@@ -175,14 +165,12 @@
    "hair_2",
    "hair_3",
    "hair_4",
-   "hair_5",
    "bald"
   ],
   "styles": [
    "Wolf hood",
    "Short back and sides",
    "Mop",
-   "Cropped",
    "Parted",
    "Bald"
   ],
@@ -196,7 +184,7 @@
   ],
   "own": {
    "hair": "#986C00",
-   "skin": "#E0BEA4",
+   "skin": "#D9B39A",
    "jersey": "#776043",
    "shorts": "#745F44"
   }
@@ -268,7 +256,7 @@
   ],
   "own": {
    "hair": "#EFC97D",
-   "skin": "#DEBBA1",
+   "skin": "#DCB99F",
    "jersey": "#C56D6D",
    "shorts": "#A50000"
   }
@@ -305,7 +293,7 @@
   ],
   "own": {
    "hair": "#E3E1D8",
-   "skin": "#DFBCA2",
+   "skin": "#DDB99F",
    "jersey": "#665D6D",
    "shorts": "#6F6F6F"
   }
@@ -340,7 +328,7 @@
   ],
   "own": {
    "hair": "#BFBFBF",
-   "skin": "#E0BCA2",
+   "skin": "#DCB79D",
    "jersey": "#B64F8D",
    "shorts": "#B5B5B5"
   }

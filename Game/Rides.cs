@@ -28,7 +28,7 @@ static class Rides
         const float dt = 1 / 60f;
         for (int n = 0; play.Time < most && moments.Count + when.Count > 0; n++)
         {
-            play.Bike.Pump(play.Time); robot.Step(); play.Step(dt);
+            play.Bike.Pump(play.Time); robot.Stays = args.Contains("-job"); robot.Step(); play.Step(dt);
             if (when.Contains("workout") && play.Time > 5 && play.Training.Run == null) play.Training.Begin(play.Training.All[6]); if (play.Time > 12 && play.Training.Run is { Index: 0 } warm) warm.Skip();
             if (when.Contains("chest") && play.Time > 12 && play.ChestAt < 0) play.ChestAt = play.Time;
             // straight into a fight or a piece of work, for a picture of it: -foe gate1 (with ! the superior kind), -job mine2
@@ -39,7 +39,7 @@ static class Rides
             string[] part = name.Split('-'); if (part[0] == "tab") view.Screen.Open(Enum.Parse<Old.Tab>(part[1], true)); if (part[0] == "pane") view.Screen.Show(Enum.Parse<Old.Pane>(part[1], true), part.ElementAtOrDefault(2)); play.Sheet = part[0] == "walk";
             if (part.ElementAtOrDefault(part[0] == "pane" ? 3 : 2)?.Split('x') is { Length: 2 } p2) { var spot = new Vector2(int.Parse(p2[0]) / (Renderer.Width * 540f / Renderer.Height), int.Parse(p2[1]) / 540f); view.Hand = new() { At = spot, Right = args.Contains("-right"), Pressed = args.Contains("-click") }; }
             view.Cut();
-            for (int i = 0; i < 40; i++) { play.Bike.Pump(play.Time); robot.Step(); play.Step(dt); if (i > 36 || i % 8 == 0 && play.Level == null) view.Frame(i > 36 ? 0.3f : 8 * dt, null); }
+            for (int i = 0; i < 40; i++) { play.Bike.Pump(play.Time); robot.Step(); play.Step(dt); if (name == "caught") view.Frame(dt, null); else if (i > 36 || i % 8 == 0 && play.Level == null) view.Frame(i > 36 ? 0.3f : 8 * dt, null); }
             var clock = Stopwatch.StartNew(); view.Load(); double loaded = clock.Elapsed.TotalSeconds; for (int i = 0; i < view.Settles; i++) view.Frame(1e-4f, null);
             if (play.Level != null) Console.WriteLine($"  there after {loaded:0} s, at rest after {clock.Elapsed.TotalSeconds - loaded:0} s more");
             Save(Path.Combine(dir, name + ".png"), view.Picture());
@@ -97,7 +97,7 @@ static class Rides
         {
             view.Cut();
             // a hill tips the camera slowly, so with the finished level the last steps go by in longer pictures
-            for (int i = 0; i < 40; i++) { Once(); if (i > 36 || i % 8 == 0 && play.Level == null) view.Frame(i > 36 ? 0.3f : 8 * dt, null); }
+            for (int i = 0; i < 40; i++) { Once(); if (name == "caught") view.Frame(dt, null); else if (i > 36 || i % 8 == 0 && play.Level == null) view.Frame(i > 36 ? 0.3f : 8 * dt, null); }
             view.Load(); for (int i = 0; i < view.Settles; i++) view.Frame(1e-4f, null);
             Save(Path.Combine(dir, $"{r.Id}-{name}.png"), view.Picture()); Console.WriteLine($"{r.Id} {name}: {play.Routes.Now} {play.Routes.Metres:0} m at {play.Riding.At:0.0} on road {play.Riding.Road}, {play.Speed * 3.6f:0} km/h, slope {play.Routes.Slope:P1}, felt {play.Now.FeltSlope:P1}");
         }
@@ -169,7 +169,7 @@ static class Rides
     {
         "ride" => p.Time > 6, "done" => p.Finished != null, "chest" => p.Time - p.ChestAt is > 1.5 and < 4, "level" => p.Grown != null && p.Said == null && p.Offer == null, "talk" => p.Said != null, "choice" => p.Choices.Length > 0, "junction" => p.Riding.ToNext < 20 && p.Game.Doing == Doing.Riding && p.Speed > 5, "offer" => p.Offer != null && p.Said == null,
         "blow" => p.Game.Fight is { } b && Fight.Test(b.Next) != null && b.Until is > 0 and < 2.6f, "style" => p.Game.Fight is { Until: > 5, Time: > 6 },         "fight" => p.Game.Fight is { Until: > 0.9f and < 1.7f }, "work" => p.Game.Work is { Time: > 25 }, "smith" => p.Game.Work is { Job.Skill: Skill.Smithing, Time: > 10 }, "walk" or "first" => p.Time > 10, _ when what.StartsWith("tab-") || what.StartsWith("pane-") => p.Time > 10 && p.Said == null && p.Game.Doing == Doing.Riding, "workout" => p.Training.Run is { Index: > 0 },
-        "loot" => p.Fallen.Count > 0 && p.Time - p.FellAt is > 0.4 and < 0.7, "wild" => p.Game.Depth > 5, "gear" => p.Hero.Worn[0, (int)Slot.Helm] != null && p.Speed > 5 || p.Hero.Worn[0, (int)Slot.Body] != null && p.Speed > 5, _ => throw new ArgumentException("No such moment: " + what),
+        "hunt" => p.Game.Hunt is { Phase: Stalk.Shadow, Gap: < 7 } && p.Riding.ToNext > 22, "caught" => p.Game.Hunt is { Phase: Stalk.Sprint, Gap: < 0.8f }, "loot" => p.Fallen.Count > 0 && p.Time - p.FellAt is > 0.4 and < 0.7, "wild" => p.Game.Depth > 5, "gear" => p.Hero.Worn[0, (int)Slot.Helm] != null && p.Speed > 5 || p.Hero.Worn[0, (int)Slot.Body] != null && p.Speed > 5, _ => throw new ArgumentException("No such moment: " + what),
     };
 
     public static void Save(string file, byte[] pixels)

@@ -31,6 +31,8 @@ public sealed class KeyLegs : IPedals
 /// </summary>
 public sealed class Robot(Play play, KeyLegs legs)
 {
+    /// <summary>Goes on with a hunt nobody sent it on, for a picture of it.</summary>
+    public bool Stays;
     /// <summary>"mine 10": the spot's work, and how many pieces; "make": whatever the smithy offers.</summary>
     public readonly Queue<(string What, int Count)> Wishes = [];
     public Action<string> Did = _ => { };
@@ -61,7 +63,7 @@ public sealed class Robot(Play play, KeyLegs legs)
             if (g.Work is { } job && job.Job.Id.StartsWith(what) && job.Made >= wish.Count) { Did($"{what} {job.Made}"); Wishes.Dequeue(); play.Bike.Press(Press.Back); _next = play.Time + 2; }
         }
         if (Wishes.Count == 0 && g.Doing == Doing.Working && play.Time > _next && !(play.Goal is { Kind: "job" } on && g.Work!.Job.Id.StartsWith(on.What))) { play.Bike.Press(Press.Back); _next = play.Time + 2; }
-        if (g.Doing == Doing.Hunting && play.Time > _next && play.Goal is not { Kind: "job", What: "hunt" }) { play.Bike.Press(Press.Back); _next = play.Time + 2; }
+        if (!Stays && g.Doing == Doing.Hunting && play.Time > _next && play.Goal is not { Kind: "job", What: "hunt" }) { play.Bike.Press(Press.Back); _next = play.Time + 2; }
         if (g.Doing == Doing.Riding && play.Riding.GoalBehind && play.Time - _around > 6) { _around = play.Time; play.Bike.Press(Press.UTurn); }
         if (play.Time < _next || g.Doing != Doing.Riding || play.Offer == null) return;
         bool more = play.Goal is { Kind: "foe" } prey && play.Offer == "Fight another " + Play.Low(Foes.Of(prey.What));

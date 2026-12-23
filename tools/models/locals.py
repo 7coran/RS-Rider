@@ -86,7 +86,7 @@ def stand(m, b):
         y = np.interp(P[:, 1], [J['hipL'][1] - .1, J['hipL'][1], J['neck'][1], J['neck'][1] + .1], [T['UpperLeg.L'][1] - .1, T['UpperLeg.L'][1], T['Neck'][1] - .045, T['Neck'][1] + .055]); f = np.clip((P[:, 1] - J['hipL'][1]) / (J['neck'][1] - J['hipL'][1]), 0, 1)[:, None]
         # broader where the shoulders are
         wide = 1 + (abs(T['UpperArm.L'][0]) / abs(J['shoulderL'][0]) - 1) * f[:, 0]; z = P[:, 2] + (T['UpperLeg.L'][2] - J['waist'][2]) * (1 - f[:, 0]) + (T['Neck'][2] - J['neck'][2]) * f[:, 0]; return np.stack([P[:, 0] * wide, y, z], 1)
-    way['hips'] = way['chest'] = rise; way['head'] = lambda P: (P - m.eye) * HEAD + eye2 + V(0, 0, -.006)
+    way['hips'] = way['chest'] = rise; way['head'] = lambda P: (P - m.eye - V(ASIDE.get(m.name, 0), 0, 0)) * HEAD + eye2 + V(0, 0, -.006)
     for s, sx in (('L', -1), ('R', 1)):
         t = lambda n: T[f'{n}.{s}']; S, E, Wr = J['shoulder' + s], J['elbow' + s], J['wrist' + s]; way['arm' + s] = limb(S, E, t('UpperArm'), t('LowerArm'))
         # a fist: its back away from the body, the thumb ahead; ours lies as it grips
@@ -100,7 +100,7 @@ def stand(m, b):
     # what sits on the saddle lies as our own body does there, or the saddle shows through
     skin = b.piece((b.weight('Hips', 'UpperLeg.L', 'UpperLeg.R') > .5) & (b.at[:, 1] > .5)); N = skin.normals(); y, z = T['UpperLeg.L'][1], out[:, 2]; low = m.limb('hips', 'thigh') * smooth(.115, .08, np.abs(out[:, 0])) * smooth(y + .09, y + .03, out[:, 1]) * smooth(y - .16, y - .10, out[:, 1]) * smooth(.06, .01, z)
     _, i = cKDTree(skin.at).query(out); return out + (skin.at[i] + N[i] * .006 - out) * np.clip(low, 0, 1)[:, None]
-HEAD = 1.0
+HEAD = 1.0; ASIDE = dict(thessalia=.025)         # she carries her head beside her neck
 
 def hang(m, at, b):
     """weights: those of our body where it is nearest, kept to the limb the point belongs to"""
@@ -117,17 +117,21 @@ def hang(m, at, b):
     return W / W.sum(1, keepdims=True)
 
 HAIR, SKIN = ('7713', '8171', '8175'), ('7543', '7538', '24312', '24297', '42816')
+PALE = V(.84, .69, .59) ** 2.2
 def sorted_out(m, woman):
     """what each triangle is: hair, beard, face, skin, top, legs, hands, shoes, tie"""
-    c = seen(m.col[m.tr].mean(1)); y = m.at[m.tr].mean(1)[:, 1]; z = m.at[m.tr].mean(1)[:, 2]; k = np.array(m.kind)[m.mat]; share = lambda *n: m.limb(*n)[m.tr].mean(1); head = (share('head') > .5) & (y > 1.27)
-    fair = np.linalg.norm(c - V(.84, .69, .59), axis=1) < .15; own = (c[:, 0] > c[:, 1] + .04) & (c[:, 1] > c[:, 2] + .03); skin = (np.isin(k, SKIN) | (k == 'colour')) & fair & own; face = head & (y > m.eye[1] - .13) & np.isin(k, ('7543', 'colour')); out = np.full(len(k), 'top', object)
+    # the source mixes two skins on one body, a pale one and a tanned one: all of it becomes the pale one
+    c = seen(m.col[m.tr].mean(1)); k = np.array(m.kind)[m.mat]; tan = (k == 'colour') & (np.linalg.norm(c - V(.80, .60, .42), axis=1) < .13) & (c[:, 0] - c[:, 2] > .22); m.col = m.col.copy()
+    if tan.any(): i = np.unique(m.tr[tan]); m.col[i] = m.col[i] * (PALE / np.maximum(m.col[i].mean(0), 1e-3)); c = seen(m.col[m.tr].mean(1))
+    y = m.at[m.tr].mean(1)[:, 1]; z = m.at[m.tr].mean(1)[:, 2]; share = lambda *n: m.limb(*n)[m.tr].mean(1); head = (share('head') > .5) & (y > 1.27)
+    fair = np.linalg.norm(c - V(.84, .69, .59), axis=1) < .15; own = (c[:, 0] > c[:, 1] + .04) & (c[:, 1] > c[:, 2] + .03); skin = (np.isin(k, SKIN) | (k == 'colour')) & fair & own | tan; face = head & (y > m.eye[1] - .13) & np.isin(k, ('7543', 'colour')); out = np.full(len(k), 'top', object)
     out[share('thigh', 'shin', 'foot') > .5] = 'legs'; out[(share('hips') > .5) & (y < .87)] = 'legs'; out[share('hand') > .5] = 'hands'; out[(share('foot') > .5) | np.isin(k, ('7596', '8166', '14115', '8191')) & (y < .5)] = 'shoes'
-    x = np.abs(m.at[m.tr].mean(1)[:, 0]); out[head & (y > 1.30) | skin & (y > np.where(z > .055, 1.285, 1.235)) & (x < .07)] = 'head'; hair = np.isin(k, HAIR) & (y > 1.28); out[hair] = 'hair'; low = y < m.eye[1] - .035
+    x = np.abs(m.at[m.tr].mean(1)[:, 0]); out[head & (y > 1.30) | skin & (y > np.where(z > .055, 1.285, 1.235)) & (x < .07)] = 'head'; hair = np.isin(k, HAIR) & ((y > 1.28) | woman & (k == '7713') & (y > 1.0)); out[hair] = 'hair'; low = y < m.eye[1] - .035
     # a beard hangs in front and under the mouth; long hair does not
     if m.name == 'gunthor_the_brave': out[head & np.isin(k, HAIR[1:])] = 'tie'; hair = head & (k == '7713')
-    if not woman: out[hair & low & (z > m.eye[2] - .075)] = 'beard'
+    if not woman: out[hair & low & ((z > m.eye[2] - .075) | (m.name == 'gunthor_the_brave'))] = 'beard'
     if (out == 'beard').sum() < 20: out[out == 'beard'] = 'hair'                    # a fringe, not a beard
-    tie = head & (np.isin(k, ('8155',)) | (m.name == 'gunthor_the_brave') & ((k == '8171') | (y > 1.46) & (z > .125)) | (k == '7607')) & (y > 1.35); out[tie] = 'tie'; brow = (k == 'colour') & head & (np.abs(y - m.eye[1] - .012) < .012) & ~skin; return out, skin, brow
+    tie = head & (np.isin(k, ('8155',)) | (m.name == 'gunthor_the_brave') & ((k == '8171') | (y > 1.46) & (z > .125)) | (k == '7607')) & (y > 1.35); out[tie] = 'tie'; brow = (k == 'colour') & head & (np.abs(y - m.eye[1] - .012) < .012) & ~skin; out[(k == 'colour') & (c.max(1) < .05) & (out == 'top')] = 'nothing'; return out, skin, brow
 
 class Writer:
     """triangles of one character, or of a few, with their materials"""
@@ -193,7 +197,7 @@ def make(folder, out, name, bodies):
     write(body, (*mine, own_head, hue, own), skull(.012), *([] if name == plain else [under(plain, lambda P: P[:, 1] < 1.45, .0015)])); write('bald', skull(0))
     if not woman: o, oat, oW = ready(folder, name if len(where('beard')) else 'thug', b, False); write('beard', (o, oat, oW, np.nonzero(o.what == 'beard')[0], np.full(len(o.tr), 'hair', object), dict(hair=base(o, np.nonzero(o.what == 'beard')[0]))))
     for k in ('top', 'legs', 'hands', 'shoes'): write(k, (*mine, where(k), hue, own))
-    every = [name] + [x for x in (WOMEN if woman else MEN) if x != name]; every = [x for x in every if np.isin(ready(folder, x, b, woman)[0].what, ('hair', 'tie')).any() and (x == name or x != 'gunthor_the_brave')]; hairs = []
+    every = [name] + [x for x in (WOMEN if woman else MEN) if x != name]; every = [x for x in every if np.isin(ready(folder, x, b, woman)[0].what, ('hair', 'tie')).any() and (x == name or x != 'gunthor_the_brave') and not ({x, name} == {'man', 'thug'} or x == 'thug' != name)]; hairs = []
     for i, x in enumerate(every): o, oat, oW = ready(folder, x, b, woman); t = np.nonzero(np.isin(o.what, ('hair', 'tie')))[0]; h = np.where(o.what == 'hair', 'hair', ''); hairs.append('hair' if i == 0 else f'hair_{i + 1}'); write(hairs[-1], (o, oat, oW, t, h, dict(hair=base(o, np.nonzero(o.what == 'hair')[0]) if (o.what == 'hair').any() else own['hair'])))
     kinds = [h for h in ('hair', 'skin', 'jersey', 'shorts') if (hue == h).any()]; hexed = lambda c: '#%02X%02X%02X' % tuple((np.clip(seen(c), 0, 1) * 255).round().astype(int)); print(name, dress, sum(v for k, v in dress.items() if '_' not in k or k == body), {k: hexed(own[k]) for k in kinds}, every, flush=True)
     under = dict(hair=['helm'], top=['torso'], legs=['legs'], hands=['arms'], shoes=['boots']); json.dump(dict(pieces=[dict(file=k, kind=k, under=v, default=True) for k, v in under.items()]), open(f'{out}/people/{body}/{body}.json', 'w'), indent=1)

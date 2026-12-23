@@ -26,8 +26,8 @@ sealed class Folk
         // our own (Content/models): how they move is in Bosses for those on two legs, in their clips for the others
         ["lesser_demon"] = ("rs_hill_giant", 0.9f, true), ["greater_demon"] = ("rs_hill_giant", 1.05f, true), ["moss_giant"] = ("rs_hill_giant", 1.1f, true), ["ice_giant"] = ("rs_hill_giant", 1.1f, true), ["ankou"] = ("rs_skeleton", 1.1f, true),
         ["hellhound"] = ("hellhound", 1.15f, false), ["green_dragon"] = ("green_dragon", 1.15f, false), ["black_dragon"] = ("black_dragon", 1.3f, false),
-        // the level has no prey of its own yet: a dog in every size
-        ["prey0"] = ("rs_stray_dog", 0.5f, false), ["prey1"] = ("rs_stray_dog", 0.7f, false), ["prey2"] = ("rs_stray_dog", 0.8f, false), ["prey3"] = ("rs_giant_rat", 0.7f, false), ["prey4"] = ("rs_giant_rat", 1.1f, false), ["prey5"] = ("rs_giant_rat_001", 1.4f, false), ["prey6"] = ("rs_giant_rat_001", 1.7f, false), ["prey7"] = ("rs_stray_dog", 1.6f, false),
+        // what is hunted, as big as it is made (tools/models/prey.py)
+        ["prey0"] = ("rabbit", 1, false), ["prey1"] = ("fox", 1, false), ["prey2"] = ("kebbit", 1, false), ["prey3"] = ("swamp_lizard", 1, false), ["prey4"] = ("blue_drake", 1, false), ["prey5"] = ("red_salamander", 1, false), ["prey6"] = ("black_drake", 1, false), ["prey7"] = ("hellhound", 1.1f, false),
     };
     static readonly string s_ours = Path.Combine(AppContext.BaseDirectory, "Content", "models");
     static bool Ours(string model) => File.Exists(Path.Combine(s_ours, "creatures", model + ".pack"));
@@ -196,7 +196,7 @@ sealed class Folk
         _people.Dress(i, model, f.Size);
         if (fallen >= 0)
         {
-            int death = beast.Find("death"); float lies = (death >= 0 ? beast.Seconds(death) : 0.4f) + 1.2f;
+            int death = beast.Find("caught") is >= 0 and var caught ? caught : beast.Find("death"); float lies = (death >= 0 ? beast.Seconds(death) : 0.4f) + 1.2f;
             // without a way of dying it is simply taken off the board
             _people.ShowAnimal(i, new() { At = at - Vector3.UnitY * MathF.Max(0, fallen - lies) * 0.8f, Yaw = act.Yaw, Doing = death >= 0 ? death : beast.Find("hit") });
             return fallen < lies + 2;
