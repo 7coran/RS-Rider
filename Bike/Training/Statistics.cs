@@ -154,13 +154,20 @@ public static class Statistics
     public static double Points(Outing o) => o.Earned.Points.Values.Sum();
     /// <summary>A step for the lines of a chart, 1, 2 or 5 and noughts, so that no more than <paramref name="lines"/> of them fit into <paramref name="room"/>.</summary>
     public static double Tick(double room, int lines) { if (room <= 0 || lines < 1) return 1; double ten = Math.Pow(10, Math.Floor(Math.Log10(room / lines))); foreach (int k in new[] { 1, 2, 5 }) if (Math.Floor(room / (ten * k) + 1e-9) <= lines) return ten * k; return ten * 10; }
-    }
 
     /// <summary>Which of the bests is easiest to beat now: the one that late rides came nearest to, by its share. Whole watts, as they are shown. -1 when nothing is behind its best.</summary>
     public static int Easiest(float[] ever, float[] late)
     {
         int best = -1; float least = float.MaxValue; for (int i = 0; i < ever.Length; i++) { float gap = MathF.Round(ever[i]) - MathF.Round(late[i]); if (late[i] <= 0 || gap < 1 || gap / ever[i] >= least) continue; (best, least) = (i, gap / ever[i]); } return best;
     }
+
+    /// <summary>How often somebody has been up Mount Everest, and how far they are on the way there now, as a share.</summary>
+    public static (int Times, double Share) Everests(double climbed) { double up = Math.Max(0, climbed) / 8849; return ((int)up, up - Math.Floor(up)); }
+
+    /// <summary>Real distances. Those between cities are as the crow flies.</summary>
+    static readonly (string Name, double Km)[] s_far = [("a marathon", 42.2), ("the Panama Canal", 82), ("Hadrian's Wall", 117), ("the Suez Canal", 193), ("London to Paris by air", 344), ("London to Edinburgh by air", 534), ("London to Berlin by air", 932), ("London to Rome by air", 1434), ("London to Moscow by air", 2500), ("London to New York by air", 5570), ("London to Tokyo by air", 9560), ("London to Sydney by air", 16990), ("once round the Earth", 40075), ("the way to the Moon", 384400)];
+    /// <summary>The longest real distance that so many kilometres have passed, and the next one. Without a name and 0 km long when there is none.</summary>
+    public static ((string? Name, double Km) Past, (string? Name, double Km) Next) Far(double km) { int i = 0; while (i < s_far.Length && s_far[i].Km <= km) i++; return (i > 0 ? s_far[i - 1] : default, i < s_far.Length ? s_far[i] : default); }
 }
 /// <summary>Something that was better than ever before. <paramref name="Span"/> is one of <see cref="Records.Spans"/>, -1 the farthest, -2 a route's best time, -3 a race won; <paramref name="Stands"/>: nothing since was better.</summary>
 public readonly record struct Feat(int Span, float Much, string Route, bool Stands);

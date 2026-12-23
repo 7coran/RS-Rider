@@ -34,9 +34,11 @@ public sealed class Ledger
         // what a trainer says is in the log, second by second; the other two are only added up
         if (now.OnFoot || _play.ByKeys)
         {
-            var l = _legs[(int)(_play.ByKeys ? Way.Keys : Way.Foot)]; if (moves) l.Seconds += dt; l.Metres += metres;
+            var l = _legs[(int)(_play.ByKeys ? Way.Keys : Way.Foot)]; if (moves) l.Seconds += dt;
+            // the city's metres go by 2.6 times as fast on foot, and good wheels stretch them: what is counted are those of the rider's own legs
+            float real = _play.ByKeys ? 1 : 1 / (Rider.Body.RunModel.Reach * h.Roll); metres *= real; l.Metres += metres;
             // as in a ride's log, half a metre has to be climbed before it counts
-            l.Up += _play.Routes.Now == RouteRide.Stage.On || _play.Loose ? _play.Routes.Slope * metres : float.IsNaN(was) || metres <= 0 ? 0 : Math.Clamp(y - was, -1, 1); if (l.Up > 0.5f) { l.Climbed += l.Up; l.Up = 0; } else if (l.Up < 0) l.Up = 0;
+            l.Up += _play.Routes.Now == RouteRide.Stage.On || _play.Loose ? _play.Routes.Slope * metres : float.IsNaN(was) || metres <= 0 ? 0 : Math.Clamp(y - was, -1, 1) * real; if (l.Up > 0.5f) { l.Climbed += l.Up; l.Up = 0; } else if (l.Up < 0) l.Up = 0;
             if (!_play.ByKeys) { if (now.Cadence > 0) { l.Turned += now.Cadence * dt; l.Turning += dt; } if (now.Heart > 0) { l.Beats += now.Heart * dt; l.Beating += dt; l.Top = Math.Max(l.Top, (int)now.Heart); } }
         }
         else if (now.Connected && now.Pedalling) { _told += dt; if (now.PowerEstimated) _estimated += dt; }

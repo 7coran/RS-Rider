@@ -84,18 +84,18 @@ sealed partial class OldScreen
     /// <returns>Where the page goes on.</returns>
     int Headline(string big, string? small, int x, int y, int w, int ink = Tint.Yellow)
     {
-        int size = D.Large.Wide(big) * 2 <= w ? 2 : 1; Short(D.Large, big, x, y, w, ink, size); y += size == 2 ? 50 : 30; if (small != null) { Short(D.Plain, small, x, y, w, Tint.White); y += 30; } return y + 4;
+        int size = D.Large.Wide(big) * 2 <= w ? 2 : 1; Short(D.Large, big, x, y, w, ink, size); y += size == 2 ? small != null ? 58 : 50 : 30; if (small != null) { Short(D.Plain, small, x, y, w, Tint.White); y += 30; } return y + 4;
     }
     /// <summary>A stone plate with one value. The name is small, the value large, and there is air between them.</summary>
     void Plate(int x, int y, int w, int h, string name, string value, string? under = null, int ink = Tint.White, string? icon = null)
     {
         D.Sunk(x, y, w, h); int left = x; if (icon != null && w > 170) { C.Mid(Art[icon], x + 8, y, 36, h); left += 40; } int room = w - (left - x), all = 24 + 32 + (under != null ? 26 : 0), ty = y + Math.Max(3, (h - all) / 2);
-        D.Middle(D.Plain, name, left, ty, room, Tint.Orange, true, 2); int big = D.Bold.Wide(value) * 3 <= room - 12 && h >= all + 8 ? 3 : 2; D.Middle(D.Bold, value, left, ty + (big == 3 ? 26 : 29), room, ink, true, big); if (under != null) D.Middle(D.Plain, under, left, ty + (big == 3 ? 66 : 58), room, Soft, true, D.Plain.Wide(under) * 2 <= room ? 2 : 1);
+        D.Middle(D.Plain, name, left, ty, room, Tint.Orange, true, 2); int big = D.Bold.Wide(value) * 3 <= room - 12 && h >= Math.Max(74, all + 8) ? 3 : 2; D.Middle(D.Bold, value, left, ty + (big == 3 ? 26 : 29), room, ink, true, big); if (under != null) D.Middle(D.Plain, under, left, ty + (big == 3 ? 66 : 58), room, Soft, true, D.Plain.Wide(under) * 2 <= room ? 2 : 1);
     }
     /// <summary>What is within reach: its picture, its name, how much is left, and a bar that is nearly full.</summary>
     void Nearly(Near n, int x, int y, int w, int h = 46)
     {
-        D.Sunk(x, y, w, h); C.Mid(Art[n.Icon], x + 4, y, 38, h); Short(D.Plain, n.What, x + 48, y + 2, w - 60 - D.Plain.Wide(n.Left) * 2 - 10, Tint.White); D.Right(D.Plain, n.Left, x + w - 10, y + 2, Tint.Yellow, true, 2); D.Bar(x + 48, y + h - 14, w - 58, 9, n.Share, 0x22A52A, 0x23201B);
+        D.Sunk(x, y, w, h); C.Mid(Art[n.Icon], x + 4, y, 38, h); Short(D.Plain, n.What, x + 48, y + 2, w - 60 - D.Plain.Wide(n.Left) * 2 - 10, Tint.White); D.Right(D.Plain, n.Left, x + w - 10, y + 2, Tint.Yellow, true, 2); D.Bar(x + 48, y + h - 12, w - 58, 8, n.Share, 0x22A52A, 0x23201B);
     }
     /// <summary>A picture several times its size, for trophies.</summary>
     void Giant(Sprite? s, int mx, int my, int big, int shade = 255)

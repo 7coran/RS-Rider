@@ -70,15 +70,21 @@ static class FilmStatistics
         if (all.FindLastIndex(o => o.Power is { Estimated: false }) is >= 0 and var last) { var b = all[last].Power!.Bests; (b[4], b[5], b[6]) = (Math.Max(b[4], 246), 221, Math.Max(b[6], 204)); }
         h.Counts["route prizes"] = RoutePrizes.List.Count(p => p.Medals <= RoutePrizes.Medals(h)); foreach (string got in Rules.Log.Pages.SelectMany(p => p.Entries.Take(5)).Select(e => e.Id)) h.Got.Add(got);
     }
+    /// <summary>A few months of adventure, for the page of a lifetime.</summary>
+    static void Lived(Play play)
+    {
+        var h = play.Hero; int i = 0; foreach (var s in Enum.GetValues<Rules.Skill>()) { int level = new[] { 46, 31, 38, 41, 47, 27, 24, 52, 0, 36, 33, 29, 1, 34, 0, 44, 30, 22, 0, 12, 0, 8, 19 }[i++]; if (level > 0) h.Points[(int)s] = Math.Max(h.Points[(int)s], Rules.Levels.Total(level) + 0.7 * (Rules.Levels.Total(level + 1) - Rules.Levels.Total(level))); }
+        foreach (string q in play.Game.Journal.All.Keys.Take(23)) h.Quests[q] = -1; foreach (var f in Rules.Foes.List.Take(14)) h.Killed[f.Id] = 9 + f.Id.Length * 3; foreach (var e in Rules.Log.Pages.SelectMany(p => p.Entries).Where((_, k) => k % 4 == 0)) h.Got.Add(e.Id);
+        foreach (var r in play.Routes.All.Take(7)) h.Counts["medal " + r.Id] = 1 + r.Id.Length % 3; h.Counts["route prizes"] = 2; h.Seals = 3; Rules.Hero.Add(h.Bank, "coins", 48_350); h.Seconds += 151_000;
+    }
 
     public static int Run(string[] args)
     {
         string dir = args[1], rides = Path.Combine(Path.GetTempPath(), $"rider-statistics-{Environment.ProcessId}"); Directory.CreateDirectory(dir); Directory.CreateDirectory(rides); bool bare = args.Contains("-new"); if (!bare) Past(rides);
         var legs = new SimRider("0.8 at 88"); var radio = new SimRadio(new SimTrainer(SimKind.Kickr, "sim:1", legs) { Rolls = 75, Ratio = 2.27f }, new SimTrainer(SimKind.HeartStrap, "sim:2", legs)); using var gpu = new Sapien.Engine.Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0);
-        var play = Start.Game([.. args, "-ftp", "212"], null, null, null, rides, radio); play.Bike.Pair(new("sim:1", "KICKR", [], -50)); play.Bike.Pair(new("sim:2", "Strap", [], -50)); play.Bike.Settings.Checked = true; var view = new View(gpu, play, 0, null, null, new Old.Wants { Size = int.Parse(Start.Option(args, "-ui") ?? "1") }); var screen = view.Screen;
+        var play = Start.Game([.. args, "-ftp", "212"], null, null, null, rides, radio); play.Bike.Pair(new("sim:1", "KICKR", [], -50)); play.Bike.Pair(new("sim:2", "Strap", [], -50)); play.Bike.Settings.Checked = true; if (!bare) Deeds(play); var view = new View(gpu, play, 0, null, null, new Old.Wants { Size = int.Parse(Start.Option(args, "-ui") ?? "1") }); var screen = view.Screen;
         // somebody who has played for a while, and is close to a level
         if (!bare) foreach (var (skill, level, on) in new[] { (Rules.Skill.Strength, 32, 0.62), (Rules.Skill.Agility, 24, 0.93), (Rules.Skill.Mining, 20, 0.35), (Rules.Skill.Hitpoints, 27, 0.5), (Rules.Skill.Smithing, 14, 0.7), (Rules.Skill.Prayer, 9, 0.2), (Rules.Skill.Cooking, 17, 0.8) }) play.Hero.Points[(int)skill] = Rules.Levels.Total(level) + on * (Rules.Levels.Total(level + 1) - Rules.Levels.Total(level));
-        var play = Start.Game([.. args, "-ftp", "212"], null, null, null, rides, radio); play.Bike.Pair(new("sim:1", "KICKR", [], -50)); play.Bike.Pair(new("sim:2", "Strap", [], -50)); play.Bike.Settings.Checked = true; if (!bare) Deeds(play); var view = new View(gpu, play, 0, null, null, new Old.Wants { Size = int.Parse(Start.Option(args, "-ui") ?? "1") }); var screen = view.Screen;
         double t = 0; const float dt = 1 / 30f; List<string> wrong = []; bool finished = false; screen.Finished = () => finished = true; int had = play.Training.Ledger.Outings.All.Count;
         void Go(double seconds) { for (double end = t + seconds; t < end;) { t += dt; radio.Step(t); play.Bike.Pump(t); play.Step(dt); if (play.Said != null) play.Bike.Press(Bike.Press.Ok); } }
         void Wait(int frames) { for (int i = 0; i < frames; i++) { t += dt; radio.Step(t); play.Bike.Pump(t); play.Step(dt); view.Frame(0.05f, null); } }
@@ -103,9 +109,10 @@ static class FilmStatistics
             Page("history", 1, () => { Press([.. Enumerable.Repeat(Bike.Press.Down, 16)]); Wait(20); Picture("history-past"); Press(Bike.Press.Ok); Picture("history-ride"); Press(Bike.Press.Ok); Picture("history-before"); Press(Bike.Press.Back); Picture("history-back"); });
             Page("progress", 2, () => { Right(9); Picture("progress-strength"); Right(1); Picture("progress-xp"); Right(1); Picture("progress-xp-months"); Press(Bike.Press.Left, Bike.Press.Left, Bike.Press.Left, Bike.Press.Left, Bike.Press.Ok); Picture("progress-months"); Right(5); Picture("progress-foot"); Press(Bike.Press.Right, Bike.Press.Right, Bike.Press.Right); Picture("progress-bar"); });
             Page("records", 3, () => { Cases("records"); screen.AllStatistics(3); Wait(2); Right(5); Press(Bike.Press.Right, Bike.Press.Right, Bike.Press.Right, Bike.Press.Ok); Picture("records-route"); });
-            Page("lifetime", 4, () => { });
+            // the hero of this film is new: after everything that checks what a ride earned
+            if (only is null or "lifetime") Lived(play); Page("lifetime", 4, () => { });
         }
-        else if (only is null or "history") { screen.AllStatistics(1); Wait(2); Picture("first-history"); }
+        else { if (only is null or "history") { screen.AllStatistics(1); Wait(2); Picture("first-history"); } if (only is null or "records") Cases("first-records"); if (only is null or "lifetime") { screen.AllStatistics(4); Wait(2); Picture("first-lifetime"); } screen.AllStatistics(0); }
         Press(Bike.Press.Back); Must(screen.Pane == Old.Pane.None && !play.Reading, "Back didn't shut the statistics"); Must(screen.Sums(), "No summary came"); Wait(40); Picture("summary"); Press(Bike.Press.Right, Bike.Press.Ok); Must(screen.Pane == Old.Pane.None && !finished, "Ride on didn't go on");
         Must(screen.Sums(), "No second summary came"); play.JustRide(); Must(!screen.Sums(), "The summary came twice"); Wait(2); screen.Escape(); Wait(2); Must(screen.Pane == Old.Pane.Summary, "Leaving a mere ride shows no summary"); Wait(40); Picture("summary-just"); Press(Bike.Press.Ok); Must(finished, "Save and finish did nothing"); play.Training.End(); Must(play.Training.Ledger.Outings.All.Count == had + 1, "The ride isn't in the history");
         Directory.Delete(rides, true); foreach (string w in wrong) Console.WriteLine("WRONG: " + w); return wrong.Count == 0 ? 0 : 1;
