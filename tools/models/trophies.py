@@ -1,6 +1,6 @@
 """What the eight bosses leave to show off with: python3 trophies.py OUT [names, by commas]
 Hats and capes go on the rider like any gear (gear/NAME/rider_m.glb and rider_f.glb, chosen in Game/Outfit.cs), a bell and a flag on the bike (bike/NAME, Game/Bicycle.cs). Names are the ids of Rules/Items.cs, so
-a new one needs no more than its shape here and its name in Outfit.Trophies or Bicycle.Trophies."""
+a new one needs no more than its shape here and its baked pack. The other looks are in looks_*.py."""
 import sys
 from bosses import *
 from gear import back_at, bowl, fringe, cape, WHO, Body
