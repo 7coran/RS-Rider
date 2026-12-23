@@ -26,7 +26,7 @@ public sealed partial class Play
         if (n.Blow && (n.Steer != 0 || Game.Fight!.Next is Blow.Ease or Blow.Break)) n = Styled(Game.Fight!, Game.Grade.Asks, false);
         if (Game.Fight is { CanFinish: true } && !n.Blow) n = Styled(Game.Fight, Game.Grade.Asks, false);
         if (n.Must) return (Game.Doing == Doing.Down ? 0.3f : n.Aim, n.Cadence, n.Cadence);
-        return Wish != null || Tour.Goes || Routes.Now != RouteRide.Stage.None ? (0.8f, 0, 0) : (0, 0, 0);
+        return JustRiding || Wish != null || Tour.Goes || Routes.Now != RouteRide.Stage.None ? (0.8f, 0, 0) : (0, 0, 0);
     }
 
     /// <summary>Somebody goes on another way: it is said once in the chat, and large when the game changed it by itself.</summary>
@@ -51,6 +51,7 @@ public sealed partial class Play
         bool turns = Routes.Now == RouteRide.Stage.None && Speed > 0.5f && Riding.GoalBehind && (Wish != null || Time - _steered > 20) && Choices.Length == 0;
         _behind = turns ? _behind + dt : 0; if (_behind > (Wish != null ? 1 : 4)) { _behind = 0; Riding.Around(); }
         if (Wish is not { } to) { _does = false; return; }
+        if (JustRiding) { if (Vector3.Distance(to.At, Riding.At) < MathF.Max(7, to.Reach)) Lead((Spot?)null); return; }
         if (to.Kind == "place") { if (Vector3.Distance(to.At, Riding.At) < 7) { Lead((Spot?)null); } return; }
         if (Here != to || !_does && Tour.Goes) return;
         // whoever was only led there decides for themselves; the wish goes once they have. A bank has just one thing to decide, and without legs the ride ends here instead of circling

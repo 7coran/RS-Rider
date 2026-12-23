@@ -204,6 +204,8 @@ public sealed class Riding
     public float GoalFar => _stop is { } s && s.Road == Road && (Forward ? s.Along - Along : Along - s.Along) is >= 0 and var d ? d : Goal![Node] + (Forward ? _roads.All[Road].Length - Along : Along);
     /// <summary>The turn a route takes next, or null. It stands unless a hand is held to one side for a while just before the junction, so that swerving along the way never leaves it.</summary>
     public Turn? Planned;
+    /// <summary>Which way to take when nobody leads and no hand is at the bars, instead of the straightest.</summary>
+    public Turn? Drift;
     /// <summary>A hand took another way than the one that leads to the goal. Whoever wants to know puts it back.</summary>
     public bool Strayed;
     /// <summary>Metres before a junction in which a hand is listened to on a route, and how many of them it has to be held for.</summary>
@@ -269,6 +271,8 @@ public sealed class Riding
 
     /// <summary>Somewhere else at once, at a junction.</summary>
     public void Put(int node) { Road = Array.FindIndex(_roads.All, r => r.From == node || r.To == node); Forward = _roads.All[Road].From == node; Along = Forward ? 0 : _roads.All[Road].Length; (Across, _wish, _held, _first) = (0, 0, 0, true); Move(0, 0, 0.05f); }
+    /// <summary>On a road, some metres from where one enters it.</summary>
+    public void Put(int road, bool forward, float along) { (Road, Forward) = (road, forward); Along = forward ? along : _roads.All[road].Length - along; (Across, _wish, _held, _first) = (0, 0, 0, true); Move(0, 0, 0.05f); }
     public void Around() { Forward = !Forward; Across = -Across; _wish = 0; }
 
     /// <param name="steer">-1 to 1.</param>
@@ -281,7 +285,7 @@ public sealed class Riding
         else if (MathF.Abs(steer) > 0.5f && (Planned == null || Math.Sign(steer) != Lure)) { if ((_held += metres) >= (Planned == null ? 0 : Held)) _wish = Math.Sign(steer); }
         else _held = 0;
         // straight on or towards the goal, unless a hand says otherwise
-        Next = _wish < 0 ? ways[0] : _wish > 0 ? ways[^1] : Planned is { } plan && Array.FindIndex(ways, w => w.Road == plan.Road && w.Forward == plan.Forward) is >= 0 and var there ? ways[there] : Goal != null ? ways.MinBy(Left) : ways.MinBy(w => MathF.Abs(w.Angle));
+        Next = _wish < 0 ? ways[0] : _wish > 0 ? ways[^1] : Planned is { } plan && Array.FindIndex(ways, w => w.Road == plan.Road && w.Forward == plan.Forward) is >= 0 and var there ? ways[there] : Goal != null ? ways.MinBy(Left) : Drift is { } free && Array.FindIndex(ways, w => w.Road == free.Road && w.Forward == free.Forward) is >= 0 and var on ? ways[on] : ways.MinBy(w => MathF.Abs(w.Angle));
         Along += Forward ? metres : -metres;
         float over = Forward ? Along - road.Length : -Along;
         if (over >= 0)

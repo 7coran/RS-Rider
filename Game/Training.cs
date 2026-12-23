@@ -55,7 +55,7 @@ public sealed class Training
             if (run.Index != _block && !run.Waiting) { _block = run.Index; if (!run.Done) { _log?.Lap(); if (run.Block.Say.Length > 0) _play.Loud(run.Block.Say, 3); } }
             if (run.Done) Finished(run);
         }
-        float y = _play.Riding.At.Y; _climb = _play.Routes.Now == RouteRide.Stage.On ? _play.Routes.Slope * metres : metres > 0 ? Math.Clamp(y - _was, -1, 1) : 0; _was = y; _height += _climb;
+        float y = _play.Riding.At.Y; _climb = _play.Routes.Now == RouteRide.Stage.On || _play.Loose ? _play.Routes.Slope * metres : metres > 0 ? Math.Clamp(y - _was, -1, 1) : 0; _was = y; _height += _climb;
         // only what a trainer or a meter measured is a ride for the file: a keyboard has no legs, and on foot nobody counts watts
         if (_folder == null || !now.Connected || now.OnFoot || _play.Bike.Pretend != null && !KeepsPretend) return;
         if (_log == null) { if (!now.Pedalling) return; _log = new(DateTime.UtcNow, now.Ftp, Journal); _began = _play.Time; _metres = 0; }

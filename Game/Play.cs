@@ -84,8 +84,7 @@ public sealed partial class Play
         Time += dt;
         Now = Bike.Now; Game.Held = Bike.Settings.Holds && !ByKeys && !Now.OnFoot;
         Presses();
-        Talk(dt);
-        if (_voices.Step(this, dt) is { } heard) Passing(heard); Reads(dt);
+        if (!JustRiding) { Talk(dt); if (_voices.Step(this, dt) is { } heard) Passing(heard); Reads(dt); }
 
         bool stands = Game.Doing == Doing.Working || Sheet && Game.Doing == Doing.Riding && !Now.Pedalling;
         Routes.Steer();
@@ -106,9 +105,9 @@ public sealed partial class Play
         Menu.Lean(Now.Steer);
         if (Sheet && MathF.Abs(Now.Steer) > 0.6f) { if ((_leant -= dt) <= 0) { _leant = 0.28f; Page?.Invoke(Now.Steer < 0 ? Press.Left : Press.Right); } } else _leant = 0;
         // metres up count wherever they come from: the legs lifted them
-        float up = MathF.Max(0, Routes.Now == RouteRide.Stage.On ? Routes.Slope * metres : Riding.At.Y - y);
+        float up = MathF.Max(0, Routes.Now == RouteRide.Stage.On || Loose ? Routes.Slope * metres : Riding.At.Y - y);
         Routes.Step(dt, metres); Training.Step(dt, metres);
-        if (metres == 0) up = 0;
+        if (metres == 0) up = 0; Rolls(dt, metres, up);
         Game.Depth = Roads.Depth(Riding.At);
         _climbed += up; _rode += metres;
         for (_tick += dt * Quick; _tick >= Ride.Dt - 1e-5f; _tick -= Ride.Dt)
@@ -120,9 +119,9 @@ public sealed partial class Play
         }
         Need = Asked();
         FoeAt += ((Game.Fight != null ? 5.5f : 16) - FoeAt) * MathF.Min(1, dt * 2);
-        Around(); Tour.Step(dt); Led(dt);
+        if (!JustRiding) { Around(); Tour.Step(dt); } Led(dt);
         if (Time - _goalAt > 1) { _goalAt = Time; Aims(); }
-        if (Time > _placeAt) { _placeAt = Time + 0.5; Places(); }
+        if (Time > _placeAt) { _placeAt = Time + 0.5; if (!JustRiding) Places(); }
         if (Time - _saved > 60) Keep();
     }
     float _rode, _climbed; bool _reminded;
@@ -138,8 +137,9 @@ public sealed partial class Play
             // the derailleur is heard, and may choose in windows for whoever wants that; on the road it only changes gear
             if (press is Press.ShiftUp or Press.ShiftDown) { if (!Bike.Settings.LeversChoose || !(Choices.Length > 0 || Sheet || Menu.Shown)) continue; press = press == Press.ShiftUp ? Press.Right : Press.Left; }
             // the same button twice: from the routes on to the trip, and there the bars go through the window
-            if (Menu.Shown && press is Press.Action3) { Menu.Close(); Sheet = true; Opens?.Invoke("trip"); continue; }
+            if (Menu.Shown && press is Press.Action3) { if (JustRiding) { Change(); continue; } Menu.Close(); Sheet = true; Opens?.Invoke("trip"); continue; }
             if (Choices.Length == 0 && Menu.Press(press)) continue;
+            if (JustRiding) { Pressed(press); continue; }
             if (Choices.Length > 0 && press is Press.Left or Press.Right or Press.Ok) { Pick(press == Press.Right ? Choices.Length - 1 : 0); continue; }
             if (Sheet && Game.Doing is Doing.Riding or Doing.Working && Page?.Invoke(press) == true) continue;
             switch (press)
@@ -287,6 +287,8 @@ public sealed partial class Play
     public Action<Event>? Heard;
     void Hear(Event e)
     {
+        // whoever only rides learns just as much, and hears of it at the end
+        if (JustRiding) { if (e.What == What.Level) _levels.Add((e.Skill, e.Count)); return; }
         Heard?.Invoke(e); Tour.Hear(e);
         switch (e.What)
         {
@@ -324,6 +326,7 @@ public sealed partial class Play
     /// <summary>The short goal at the top and the way there. The first quest that runs, or somebody who has one.</summary>
     void Aims()
     {
+        if (JustRiding) { (Goal, GoalName, GoalText) = (Wish, Wish == null ? "" : "Way to", Wish?.Say ?? ""); if (Routes.Now == RouteRide.Stage.None) Riding.Lead(Goal?.At); return; }
         var was = Goal; Goal = null; _at = was?.What; (GoalName, GoalText) = ("", "");
         Spot? Find(string kind, string what) => Roads.Spots.Where(s => s.Kind == kind && s.What == what).MinBy(s => Vector3.Distance(s.At, Riding.At));
         // where something missing comes from: made by hand if the rider can, or left by the weakest foe that has it on it

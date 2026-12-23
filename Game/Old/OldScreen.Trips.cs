@@ -88,6 +88,7 @@ sealed partial class OldScreen
         C.Whole(); int by = y + PaneH - 70; D.Button(x + 9, by, 116, 24, t.Round ? "Round and round" : "Once through", t.Round, "Change", "", () => { t.Round = !t.Round; t.Write(); }); D.Button(x + 129, by, 116, 24, "Clear", false, "Clear", "the trip", t.Clear, null, t.Stops.Count > 0);
         D.Button(x + 9, by + 28, 236, 30, t.Held ? "Go on" : t.On ? "Stop the trip" : "Go!", t.Goes, t.Held ? "Go on" : t.On ? "Stop" : "Go", "", () => { if (t.Held) t.GoOn(); else if (t.On) { t.Stop(); return; } else t.Go(); Shut(); }, D.Bold, t.Stops.Count > 0);
 
+        D.Button(x + PaneW - 128, y + 6, 80, 20, "Just ride", false, "Switch", "to just riding", () => { Shut(); P.Sheet = false; P.Change(); }, D.Small);
         int rx = x + left + 15, rw = PaneW - left - 24, tw = rw / 3; for (int i = 0; i < s_adds.Length; i++) { int n = i; D.Button(rx + i % 3 * tw, top + i / 3 * 22, tw - 2, 20, s_adds[i], _adds == i, "View", s_adds[i], () => (_adds, _addsAt) = (n, 0), D.Small); }
         if (P.Sheet) D.Middle(D.Small, "Bars left and right choose, OK takes, Back leaves", x, y + PaneH - 9, PaneW, 0xB8B0A0);
         int at = top + 48, ah = PaneH - 96; List<(string Name, string About, int Colour, Option Does)> all = []; string away(Spot s) => $"{Vector3.Distance(s.At, P.Riding.At):0} m away"; Option Adds(string name, string id) => new("Add", name, () => t.Add(id));
