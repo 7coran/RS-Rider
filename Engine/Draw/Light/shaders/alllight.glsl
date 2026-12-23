@@ -288,6 +288,8 @@ void main()
             vec3 soft = max(FromYcc(vec3(y.w, c)), vec3(0)) * (lr / max(y.w, 1e-6)); if (AHEAD) soft = Ahead(r);
             vec3 mirrored = mix(m.rgb, soft, (g.options & OPT_MIRROR) != 0 ? smoothstep(0.45, 0.58, rough) : 1.0);
             if (AHEAD && (KINDS & 64) != 0 && kind == K_WATER && !WITHOUT_RIVER && face.y > 0.7) mirrored = OnWater(at, r, p);
+            // rain: puddles mirror like the river, wet stone a little
+            else if (AHEAD && g.wet > 0 && face.y > 0.8 && rough < 0.5) mirrored = mix(mirrored, OnWater(at, r, p), smoothstep(0.5, 0.1, rough));
             float shut = clamp(pow(nv + open, exp2(-16 * rough - 1)) - 1 + open, 0, 1);
             // hands and weapons: dark steel in a dark hall has to be readable and stand out from the floor, so what is around them counts for more, and is less tinted
             if (own)

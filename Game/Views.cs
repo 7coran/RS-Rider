@@ -56,7 +56,7 @@ static class Views
             foreach (string line in File.ReadAllLines(ask).Skip(done))
             {
                 done++; var w = line.Split(' ', StringSplitOptions.RemoveEmptyEntries); if (w.Length == 0) continue; if (w[0] == "end") return 0;
-                try { if (w[0] == "shader") { view.Reload(w[1], w[2]); continue; } if (w[0] != at) Go(Places.First(p => p.Name == w[0])); Take(w[0], w[1], w[2]); } catch (Exception e) { Console.WriteLine($"{line}: {e.Message}"); }
+                try { if (w[0] == "shader") { view.Reload(w[1], w[2]); continue; } if (w[0].Replace('>', '-') != at) Go(w[0].Contains('>') ? (w[0].Replace('>', '-'), w[0].Split('>')[0], w[0].Split('>')[1]) : Places.First(p => p.Name == w[0])); Take(at, w[1], w[2]); } catch (Exception e) { Console.WriteLine($"{line}: {e.Message}"); }
             }
         }
 

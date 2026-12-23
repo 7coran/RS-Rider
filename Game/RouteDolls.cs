@@ -162,8 +162,8 @@ sealed class Hours(Renderer renderer, Sapien.Engine.Way way, Roads roads)
     /// <summary>It rains: the sky closes within half a minute, streets grow wet, and dry again in a minute once it is over.</summary>
     public bool Rains; float _wet; public float Wetness => _wet;
     /// <summary>What drops in the air shine with.</summary>
-    public Vector3 Gleam => _now.Sky * 0.5f;
-    static Mood Rainy(Mood m) => m with { Wet = 1, Clouds = MathF.Max(m.Clouds, 0.86f), SunPower = m.SunPower * 0.30f, SkyTint = m.SkyTint * new Vector3(0.86f, 0.84f, 0.80f), Saturation = m.Saturation * 0.92f, FogThick = m.FogThick + 0.0035f, FogColour = new(0.86f, 0.92f, 1) };
+    public Vector3 Gleam => _now.Sky * 2;
+    static Mood Rainy(Mood m) => m with { Wet = 1, Clouds = MathF.Max(m.Clouds, 0.97f), SunPower = m.SunPower * 0.30f, SkyTint = m.SkyTint * new Vector3(0.95f, 0.82f, 0.64f), Saturation = m.Saturation * 0.97f, Exposure = m.Exposure * 0.86f, FogThick = m.FogThick + 0.0012f, FogColour = new(0.86f, 0.92f, 1) };
     float _wild = -1, _wetWas = -1; Mood? _wildOf, _seen;
     static Mood Grim(Mood m) => m with { SkyTint = m.SkyTint * new Vector3(0.80f, 0.66f, 0.58f), SunPower = m.SunPower * 0.72f, Clouds = MathF.Max(m.Clouds, 0.72f), Saturation = m.Saturation * 0.92f, FogThick = m.FogThick + 0.0022f, FogColour = new(0.92f, 0.84f, 0.80f) };
     const float Wander = 8; Mood? _from, _to; float _since = Wander;
@@ -207,7 +207,7 @@ sealed class Hours(Renderer renderer, Sapien.Engine.Way way, Roads roads)
         renderer.PlainLight(_now.Sun, _now.SunColour, _now.Around, _now.Sky);
         if (renderer.Fine is { } shines) shines.Dark = _now.Lamps;
         renderer.Lamps.Clear(); way.Lamps = _now.Lamps > 0.02f; if (!way.Lamps) return;
-        renderer.Lamps.Add(new() { At = rider + ahead * 4.5f + Vector3.UnitY * 1.3f, Range = 13, Colour = new Vector3(1, 0.80f, 0.52f) * 3 * _now.Lamps, Closest = 0.6f });
+        renderer.Lamps.Add(new() { At = rider + ahead * 4.5f + Vector3.UnitY * 1.3f, Range = 13, Colour = new Vector3(1, 0.80f, 0.52f) * 3 * _now.Lamps, Closest = 1.8f });
         foreach (var p in _posts) if (Vector3.DistanceSquared(p, rider) < 90 * 90) renderer.Lamps.Add(new() { At = p, Range = 14, Colour = new Vector3(1, 0.60f, 0.26f) * 7 * _now.Lamps, Closest = 0.7f });
     }
 }
