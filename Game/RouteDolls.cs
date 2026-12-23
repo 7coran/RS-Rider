@@ -150,10 +150,10 @@ sealed class Hours(Renderer renderer, Sapien.Engine.Way way, Roads roads)
     {
         // brighter, clearer and more colourful than our engine's own weather: RuneScape's days are blue and gold
         Hour.Day => Bright(made),
-        Hour.Dawn => Bright(made) with { SunWay = Towards(80, 13), SkyTint = new(1.2f, 1.02f, 1.15f), Tint = new(1.05f, 0.99f, 0.91f), Haze = 1.4f, FogThick = 0.003f, FogColour = new(1, 0.95f, 0.92f), Clouds = 0.35f },
-        Hour.Dusk => Bright(made) with { SunWay = Towards(-75, 11), SkyTint = new(1.45f, 1.0f, 0.92f), Tint = new(1.09f, 0.985f, 0.84f), ShadowTint = new(1.0f, 0.97f, 1.05f), Haze = 1.8f, FogThick = 0.002f, FogColour = new(1, 0.93f, 0.86f), Clouds = 0.35f },
+        Hour.Dawn => Bright(made) with { SunWay = Towards(80, 13), SkyTint = new(1.2f, 1.02f, 1.15f), Tint = new(1.05f, 0.99f, 0.91f), Haze = 1.4f, FogThick = 0.003f, FogColour = new(0.95f, 0.97f, 1.06f), Clouds = 0.35f, Mist = 0.06f, MistHigh = 1.3f, Beams = 1.5f },
+        Hour.Dusk => Bright(made) with { SunWay = Towards(-75, 11), SkyTint = new(1.45f, 1.0f, 0.92f), Tint = new(1.09f, 0.985f, 0.84f), ShadowTint = new(1.0f, 0.97f, 1.05f), Haze = 1.8f, FogThick = 0.002f, FogColour = new(1, 0.93f, 0.86f), Clouds = 0.35f, Mist = 0.010f, MistHigh = 3.5f, Beams = 1.2f },
         // bright enough to see the road by the moon alone, dark enough that a lamp is worth riding to
-        Hour.Night => made with { SunWay = Towards(150, -35), MoonWay = Towards(-30, 48), MoonPower = new(0.30f, 0.38f, 0.58f), Stars = 0.5f, NightGlow = new(0.010f, 0.014f, 0.028f), Clouds = 0.2f, ExposeHigh = 5 },
+        Hour.Night => made with { SunWay = Towards(150, -35), MoonWay = Towards(-30, 48), MoonPower = new(0.30f, 0.38f, 0.58f), Stars = 0.5f, NightGlow = new(0.010f, 0.014f, 0.028f), Clouds = 0.2f, ExposeHigh = 5, Mist = 0.014f, MistHigh = 0.9f },
         _ => made,
     };
 
@@ -161,9 +161,11 @@ sealed class Hours(Renderer renderer, Sapien.Engine.Way way, Roads roads)
 
     /// <summary>It rains: the sky closes within half a minute, streets grow wet, and dry again in a minute once it is over.</summary>
     public bool Rains; float _wet; public float Wetness => _wet;
+    /// <summary>How many fireflies are about, 0 to 1: all at night, some at dusk, none in the rain.</summary>
+    public float Fireflies => Math.Clamp(_flies - _wet * 3, 0, 1); float _flies;
     /// <summary>What drops in the air shine with.</summary>
     public Vector3 Gleam => _now.Sky * 2;
-    static Mood Rainy(Mood m) => m with { Wet = 1, Clouds = MathF.Max(m.Clouds, 0.97f), SunPower = m.SunPower * 0.30f, SkyTint = m.SkyTint * new Vector3(0.95f, 0.82f, 0.64f), Saturation = m.Saturation * 0.97f, Exposure = m.Exposure * 0.84f, Contrast = m.Contrast * 1.08f, FogThick = m.FogThick + 0.0008f, FogColour = new(0.86f, 0.92f, 1) };
+    static Mood Rainy(Mood m) => m with { Wet = 1, Clouds = MathF.Max(m.Clouds, 0.97f), SunPower = m.SunPower * 0.30f, SkyTint = m.SkyTint * new Vector3(0.95f, 0.82f, 0.64f), Saturation = m.Saturation * 0.97f, Exposure = m.Exposure * 0.84f, Contrast = m.Contrast * 1.08f, FogThick = m.FogThick + 0.0008f, Mist = m.Mist * 0.4f, Beams = 0, FogColour = new(0.86f, 0.92f, 1) };
     float _wild = -1, _wetWas = -1; Mood? _wildOf, _seen;
     static Mood Grim(Mood m) => m with { SkyTint = m.SkyTint * new Vector3(0.80f, 0.66f, 0.58f), SunPower = m.SunPower * 0.72f, Clouds = MathF.Max(m.Clouds, 0.72f), Saturation = m.Saturation * 0.92f, FogThick = m.FogThick + 0.0022f, FogColour = new(0.92f, 0.84f, 0.80f) };
     const float Wander = 8; Mood? _from, _to; float _since = Wander;
@@ -202,7 +204,7 @@ sealed class Hours(Renderer renderer, Sapien.Engine.Way way, Roads roads)
             }
             renderer.Fine!.Mood = _seen!;
         }
-        _set = true;
+        _flies += ((hour switch { Hour.Night => 1, Hour.Dusk => 0.45f, _ => 0 }) - _flies) * part; _set = true;
         _now = new(_now.Sun, Vector3.Lerp(_now.SunColour, want.SunColour, part), Vector3.Lerp(_now.Around, want.Around, part), Vector3.Lerp(_now.Sky, want.Sky, part), _now.Lamps + (want.Lamps - _now.Lamps) * part);
         renderer.PlainLight(_now.Sun, _now.SunColour, _now.Around, _now.Sky);
         if (renderer.Fine is { } shines) shines.Dark = _now.Lamps;
