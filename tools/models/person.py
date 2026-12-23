@@ -291,9 +291,17 @@ def skeleton(M, body):
         y = unit(body.ends[i] - body.joints[i]); z = np.array([0, 0, 1.]) if abs(y[2]) < .9 else np.array([0, 1., 0]); x = unit(np.cross(y, z)); z = np.cross(x, y); m = np.eye(4); m[:3, 0], m[:3, 1], m[:3, 2], m[:3, 3] = x, y, z, body.joints[i]; m = TURNED @ m; rows.append((n, BONES[PARENT[i]] if PARENT[i] >= 0 else None, m))
     M.skeleton(rows)
 
-def part(canvas, material, piece=None, faces=slice(None)):
+def tucked(p, faces, wide=.012, deep=.0035):
+    """where another material goes on, some of its faces belong to this one as well and run in under it: far off each material is simplified for itself, and daylight would show between them. Returns the piece with its points sunk, and those faces"""
+    faces = np.asarray(faces, bool); _, spot = np.unique(np.round(p.at, 6), axis=0, return_inverse=True); spot = spot.ravel(); q = spot[p.quads]; n = spot.max() + 1
+    mine, others = np.zeros(n, bool), np.zeros(n, bool); mine[q[faces]] = True; others[q[~faces]] = True; edge = mine & others
+    if not edge.any(): return p, None
+    where = np.zeros((n, 3)); where[spot] = p.at; far = cKDTree(where[edge]).query(where)[0]; far[edge] = 0; near = edge.copy(); under = np.zeros(len(q), bool)
+    for _ in range(3): under |= ~faces & near[q].any(1) & (far[q].min(1) < wide); near[q[under]] = True
+    N = p.normals(); sunk = Piece(p.at - N * np.minimum(deep, far[spot] * .5)[:, None], p.quads, p.uv, p.W); return sunk, under
+def part(canvas, material, piece=None, faces=slice(None), normals=None):
     """a piece, or some faces of it, as the GLB writer wants it; uv as the canvas laid it out"""
-    p = piece or canvas.piece; n = p.normals(); lo, hi = canvas.lo, canvas.hi; q, u = p.quads[faces], p.uv[faces]; c = np.concatenate([q[:, [0, 1, 2]].ravel(), q[:, [0, 2, 3]].ravel()]); uv = (np.concatenate([u[:, [0, 1, 2]].reshape(-1, 2), u[:, [0, 2, 3]].reshape(-1, 2)]) - lo) / (hi - lo)
+    p = piece or canvas.piece; n = p.normals() if normals is None else normals; lo, hi = canvas.lo, canvas.hi; q, u = p.quads[faces], p.uv[faces]; c = np.concatenate([q[:, [0, 1, 2]].ravel(), q[:, [0, 2, 3]].ravel()]); uv = (np.concatenate([u[:, [0, 1, 2]].reshape(-1, 2), u[:, [0, 2, 3]].reshape(-1, 2)]) - lo) / (hi - lo)
     f = c.reshape(-1, 3); a = np.linalg.norm(np.cross(p.at[f[:, 1]] - p.at[f[:, 0]], p.at[f[:, 2]] - p.at[f[:, 0]]), axis=1) > 1e-10; c, uv = f[a].ravel(), uv.reshape(-1, 3, 2)[a].reshape(-1, 2)
     key = np.c_[c, np.round(uv * 1e5)]; _, first, back = np.unique(key, axis=0, return_index=True, return_inverse=True); i = c[first]; j = np.argsort(-p.W[i], 1)[:, :4]; w = np.take_along_axis(p.W[i], j, 1)
     t = back.ravel().reshape(-1, 3); return dict(at=p.at[i] * AROUND, normal=n[i] * AROUND, uv=uv[first], tris=t, material=material, joints=j, weights=w)

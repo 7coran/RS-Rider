@@ -34,7 +34,8 @@ layout(set = 1, binding = 0, scalar) buffer Fine
     vec3 sunWay; float haze; vec3 sunPower; float stars; vec3 moonWay; float adapt; vec3 moonPower; uint steady; vec2 wind, shadeAt; float clouds, wet; uint sureSun, steadyFrom; uvec2 whole;       // before the air takes its share; steady: the first so many lamps always burn, and those after steadyFrom
     Vec4s probeRays, probeStates; Exposure expose; Uints rayParts; uvec2 bodies;
     vec4 glassNextX[2], glassNextY[2];   // the pictures of coloured sun that are in the making (S_GLASS_NEXT)
-    vec4 aheadBox, aheadSize; uint aheadHour, aheadWas; float aheadPart;        // the light worked out ahead: x and z of its first spot, metres between two, how high it goes; how many spots, how far the lowest lie under the ground
+    vec4 beyond;                        // the level goes on beyond its edges, turned over again and again: how wide one turn is, how steep the first, second and third rise
+    vec4 aheadBox, aheadSize; uint aheadHour, aheadWas; float aheadPart, dark;        // the light worked out ahead: x and z of its first spot, metres between two, how high it goes; how many spots, how far the lowest lie under the ground
     // the clouds' pictures, worked out over seconds for one moment and then carried along by the wind: the two that show (which, how far the wind has gone since, how much stronger the sun is now) and how much of the second;
     vec2 cloudGone[2]; vec3 cloudLit[2]; uint cloudShows[2]; float cloudPart;
     // the moment the next is made for: how far the wind had come, its clock, the lamp in the sky, how many clouds; and how far the wind is now
@@ -55,6 +56,30 @@ layout(set = 1, binding = 2) uniform writeonly image2D paper[50];
 layout(set = 1, binding = 3) uniform sampler2D sheet[50];
 layout(set = 1, binding = 4) uniform writeonly image3D cloudOut[4];
 layout(set = 1, binding = 5) uniform sampler3D cloud[21];
+
+const int C_GROUND = 4;             // among the pictures `cloud`: how high the ground lies, and the highest thing over it (UseAhead)
+// beyond an edge: the place it is a copy of, in metres from that edge inwards; way: whether it is turned over; up: how far it has risen
+float Fold(float out_, inout float way, inout float up)
+{
+    vec3 d = clamp(out_ - vec3(0, 1, 2) * g.beyond.x, 0, g.beyond.x); up += dot(d, g.beyond.yzw);
+    float t = mod(out_, g.beyond.x * 2); if (t < g.beyond.x) { way = -way; return t; } return 2 * g.beyond.x - t;
+}
+void Folded(inout vec3 at, inout vec2 over)
+{
+    if (g.beyond.x <= 0) return;
+    vec2 lo = g.aheadBox.xy, hi = lo + (g.aheadSize.xz - 1) * g.aheadBox.z; float up = 0;
+    if (at.x < lo.x) at.x = lo.x + Fold(lo.x - at.x, over.x, up); else if (at.x > hi.x) at.x = hi.x - Fold(at.x - hi.x, over.x, up);
+    if (at.z < lo.y) at.z = lo.y + Fold(lo.y - at.z, over.y, up); else if (at.z > hi.y) at.z = hi.y - Fold(at.z - hi.y, over.y, up);
+    at.y -= up;
+}
+// how much of the sky's rain reaches a place: nothing under a roof, with a soft edge half a metre wide
+float Rained(vec3 at)
+{
+    if (g.aheadBox.z <= 0) return 1;
+    vec2 over = vec2(1); Folded(at, over); vec2 q = (at.xz - g.aheadBox.xy) / g.aheadBox.z, u = fract(q); vec4 top;
+    for (int k = 0; k < 4; k++) top[k] = texelFetch(cloud[C_GROUND], ivec3(clamp(ivec2(floor(q)) + ivec2(k & 1, k >> 1), ivec2(0), ivec2(g.aheadSize.xz) - 1), 0), 0).g;
+    vec4 dry = smoothstep(vec4(0.35), vec4(0.9), top - at.y); return 1 - mix(mix(dry.x, dry.y, u.x), mix(dry.z, dry.w, u.x), u.y);
+}
 layout(set = 1, binding = 6) uniform sampler2DArray sunDepth;
 
 // the pictures; Fine.cs has the same list

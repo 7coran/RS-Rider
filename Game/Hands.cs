@@ -39,7 +39,7 @@ public sealed partial class Play
         bool may = Speed < 0.4f && Game.Doing == Doing.Riding && Choices.Length == 0 && Said == null && !Menu.Shown && !Sheet && Rounding >= 0 && MathF.Abs(Now.Steer) > 0.27f;
         if (!may) { if (MathF.Abs(Now.Steer) < 0.14f || Rounding > 0) Rounding = 0; return; }
         // below 0: done, and the hand has to come back first
-        if ((Rounding += dt / 1.2f) >= 1) { Rounding = -1; Riding.Around(); if (Riding.Goal != null && Riding.GoalBehind) Tour.Hold(); }
+        if ((Rounding += dt / 1.2f) >= 1) { Rounding = -1; Riding.Around(); if (Riding.Goal != null && Riding.GoalBehind && Follows) Tour.Hold(); }
     }
     /// <summary>The one thing to know about left and right at this moment, or nothing. Whoever has chosen a few roads knows how, and isn't told again.</summary>
     public string Steers
@@ -49,7 +49,8 @@ public sealed partial class Play
             if (Game.Doing != Doing.Riding) return ""; bool foot = Now.OnFoot && !ByKeys; string how = ByKeys ? "Press A or D" : foot ? "Step or lean aside" : "Lean or steer";
             if (Rounding > 0) return "Hold it to turn round"; if (Riding.Leaving > 0.3f) return "Hold it to turn off. The route waits";
             if (Riding.NoRoad != 0) return $"No road to the {(Riding.NoRoad < 0 ? "left" : "right")}";
-            return Speed > 0.5f && Riding.ToNext < Riding.Within && !Riding.Picked && Routes.Now != RouteRide.Stage.On && Hero.Counts.GetValueOrDefault("roads chosen") < 4 && Riding.Forks ? how + " to choose your road" : "";
+            if (Best(how) is { Length: > 0 } best) return best;
+            return Speed > 0.5f && Riding.ToNext < Riding.Within && !Riding.Picked && Routes.Now != RouteRide.Stage.On && Hero.Counts.GetValueOrDefault("roads chosen") < 4 && Riding.Forks && !Travels ? how + " to choose your road" : "";
         }
     }
     int _corner; bool _chose;
@@ -67,7 +68,7 @@ public sealed partial class Play
         if (MathF.Abs(Now.Steer) > 0.3f || Riding.Picked) _steered = Time; TurnsRound(dt);
         if (Game.Doing != Doing.Riding) { _behind = 0; return; }
         // a hand that took another way knows why; it isn't turned back for a while
-        bool turns = Routes.Now == RouteRide.Stage.None && Speed > 0.5f && Riding.GoalBehind && Time - _steered > (Wish != null ? 6 : 20) && Choices.Length == 0;
+        bool turns = Follows && Routes.Now == RouteRide.Stage.None && Speed > 0.5f && Riding.GoalBehind && Time - _steered > (Wish != null ? 6 : 20) && Choices.Length == 0;
         _behind = turns ? _behind + dt : 0; if (_behind > (Wish != null ? 1 : 4)) { _behind = 0; Riding.Around(); }
         if (Wish is not { } to) { _does = false; return; }
         if (JustRiding) { if (Vector3.Distance(to.At, Riding.At) < MathF.Max(7, to.Reach)) Lead((Spot?)null); return; }

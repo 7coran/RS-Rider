@@ -24,7 +24,7 @@ void main()
     if (i < vertices)
     {
         uint vertex = f.clusterVertices.v[k.vertices + i];
-        vec4 p = FOR == 0 ? ToClip(f.now, World(o, vertex)) : ToSun(f.cascades[MapOf(a)], o, vertex);
+        vec4 p = FOR == 0 ? ToClip(f.now, Blows(o) ? Blown(o, World(o, vertex), f.now.time) : World(o, vertex)) : ToSun(f.cascades[MapOf(a)], o, vertex);
         if (FOR == 2) p.xy -= f.regions[(a - 2) * 8 + piece].turn;
         gl_MeshVerticesEXT[i].gl_Position = p;
         uv[i] = f.vertices.v[vertex].uv; material[i] = o.material;
@@ -32,7 +32,7 @@ void main()
     for (; i < count; i += 64)
     {
         uint p = f.localTriangles.v[k.triangles + i];
-        gl_PrimitiveTriangleIndicesEXT[i] = uvec3(p & 255, p >> 8 & 255, p >> 16 & 255);
+        gl_PrimitiveTriangleIndicesEXT[i] = (o.flags & MIRRORED) != 0 ? uvec3(p & 255, p >> 16 & 255, p >> 8 & 255) : uvec3(p & 255, p >> 8 & 255, p >> 16 & 255);
         payload[i] = n << 7 | i;
         gl_MeshPrimitivesEXT[i].gl_ViewportIndex = int(piece);
     }

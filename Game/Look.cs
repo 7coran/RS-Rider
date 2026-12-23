@@ -6,7 +6,7 @@ using Way = Sapien.Engine.Way;
 
 namespace Rider.Game;
 
-/// <summary>`Rider people OUT -level DIR [-who rs_man,rs_woman] [-tier 0] [-foes] [-bikes] [-guises [-plain]]`: the rider on the bike and on foot, and the foes as they walk and strike, close up on bare ground. For whoever changes how they move.</summary>
+/// <summary>`Rider people OUT -level DIR [-who rs_man,rs_woman] [-tier 0] [-named PARTS,OF,NAMES] [-foes] [-bikes] [-guises [-plain | -looks] [-only rider_m,rider_f]]`: the rider on the bike and on foot, and the foes as they walk and strike, close up on bare ground. For whoever changes how they move.</summary>
 static class Look
 {
     sealed class Flat : Ground { public override float Height(float x, float z) => 0; public override (Vector3 At, float Yaw) Beside(Spot spot) => (spot.At, 0); }
@@ -44,8 +44,10 @@ static class Look
             var bike = new Bicycle(scene); var boxes = new Boxes(scene, 4);
             var renderer = new Renderer(gpu, scene, 0) { PlainSun = Town.Sun }; var way = new Way { Sun = true, Corners = true, Fill = true };
             int tier = int.Parse(Start.Option(args, "-tier") ?? "0"); float time = 3;
+            string[]? named = Start.Option(args, "-named")?.Split(',');
             void Take(string name, Vector3 from, Vector3 at, Action put)
             {
+                if (named != null && !named.Any(name.Contains)) return;
                 var eye = Renderer.Camera(from, at - from, 40, 0.1f, time); renderer.Cut(); Things.Of(scene)!.Eye = from;
                 for (int i = 0; i < 26; i++) { folk.Begin(); put(); folk.End(from, 1 / 60f); }
                 for (int i = 0; i < 4; i++) { boxes.Begin(); folk.Begin(); put(); boxes.Put(Pose.Yaw(0, new(0, -0.05f, 0)), new(30, 0.1f, 30), floor); boxes.End(); folk.End(from, 1 / 60f); renderer.Draw(eye, way); }
@@ -96,13 +98,19 @@ static class Look
             }
             if (args.Contains("-trophies"))
             {
-                // hats and capes in plain clothes and in armour, with the bell and the flag on the bike
-                Things.Of(scene)!.Eye = new(2, 1, 2); for (int k = 0; k < 6; k++) foreach (bool armour in new[] { false, true })
+                // every hat and cape in plain clothes and in armour, in the saddle and on foot, with a bell and a flag; then every bell and flag from near by and from where the game looks. -only NAME,NAME: just these
+                Things.Of(scene)!.Eye = new(2, 1, 2); string[] all = [.. Outfit.Trophies, .. Bicycle.Trophies], asked = Start.Option(args, "-only")?.Split(',') ?? all; string? bell = Bicycle.Trophies.FirstOrDefault(b => b.StartsWith("bell_")), flag = Bicycle.Trophies.FirstOrDefault(b => b == "flag_painting");
+                foreach (string gone in asked.Except(all)) Console.WriteLine($"{gone}: no model in Content/models");
+                foreach (string what in asked.Intersect(all)) foreach (bool armour in new[] { false, true })
                 {
-                    string what = Outfit.Trophies[k]; int t = armour ? 4 : -1; var on = new Outfit(Style.Melee, t, t, t, -1, Outfit.Carries.Back, k < 3 ? what : null, k < 3 ? null : what);
-                    void Rides() { (bike.Bags, bike.Bell, bike.Flag) = (0, Bicycle.Trophies[0], Bicycle.Trophies[1]); bike.Put(Pose.Yaw(0, default), 1.57f, 0, 2, 2, 2); folk.Wears(on); folk.Rides(Bicycle.Sit(folk.Body, 1.57f, 0.3f, time), default, 0, Quaternion.Identity); }
-                    void Stands() { bike.Hide(); folk.Wears(on); folk.Rides(folk.Body.Still(time), default, 0, Quaternion.Identity); } string name = $"t{k}{(armour ? "a" : "")}";
-                    Take(name + "-ride", new(-1.9f, 1.7f, 1.9f), new(0, 0.95f, 0), Rides); Take(name + "-rideback", new(-1.5f, 1.9f, -2.7f), new(0, 0.95f, 0), Rides); Take(name + "-front", new(0.8f, 1.7f, 2.3f), new(0, 1.0f, 0), Stands); Take(name + "-back", new(-0.8f, 1.7f, -2.5f), new(0, 0.95f, 0), Stands);
+                    bool worn = Outfit.Trophies.Contains(what), rings = what.StartsWith("bell_"); int t = armour ? 4 : -1; var on = new Outfit(Style.Melee, t, t, t, -1, Outfit.Carries.Back, what.StartsWith("hat_") ? what : null, what.StartsWith("cape_") ? what : null); string name = what + (armour ? "-armour" : "");
+                    void Rides() { (bike.Bags, bike.Bell, bike.Flag) = (armour ? 2 : 0, worn ? bell : rings ? what : null, worn ? flag : rings ? null : what); bike.Put(Pose.Yaw(0, default), 1.57f, 0, 2, 2, 2); folk.Wears(on); folk.Rides(Bicycle.Sit(folk.Body, 1.57f, 0.3f, time), default, 0, Quaternion.Identity); }
+                    void Stands() { bike.Hide(); folk.Wears(on); folk.Rides(folk.Body.Still(time), default, 0, Quaternion.Identity); }
+                    if (worn) { Take(name + "-ride", new(-1.9f, 1.7f, 1.9f), new(0, 0.95f, 0), Rides); Take(name + "-rideback", new(-1.5f, 1.9f, -2.7f), new(0, 0.95f, 0), Rides); Take(name + "-front", new(0.8f, 1.7f, 2.3f), new(0, 1.0f, 0), Stands); Take(name + "-back", new(-0.8f, 1.7f, -2.5f), new(0, 0.95f, 0), Stands); continue; }
+                    // with all the bags on and in armour it is most in the way
+                    if (rings && !armour) { var at = new Vector3(-0.05f, 0.88f, 0.42f); Take(name + "-front", at + new Vector3(-0.25f, 0.15f, 0.75f), at, Rides); Take(name + "-side", at + new Vector3(-0.8f, 0.1f, 0.02f), at, Rides); Take(name + "-over", at + new Vector3(-0.25f, 0.75f, -0.05f), at, Rides); }
+                    if (!rings) { Take(name + "-side", new(-2.6f, 1.4f, -0.3f), new(0, 1.0f, -0.2f), Rides); Take(name + "-ride", new(-1.9f, 1.7f, 1.9f), new(0, 1.0f, 0), Rides); }
+                    Take(name + "-rideback", new(-1.5f, 1.9f, -2.7f), new(0, 0.95f, 0), Rides); if (!armour) Take(name + "-far", new(-0.6f, 2.3f, -5f), new(0, 1.0f, 0), Rides);
                 }
                 continue;
             }
@@ -121,13 +129,25 @@ static class Look
             if (args.Contains("-guises"))
             {
                 // everybody the player can be, as they came: in the saddle, on foot, in the first and in better gear of each style; then in colours, hair and beards drawn by lot
-                Things.Of(scene)!.Eye = new(2, 1, 2); var by = new Random(7); int nth = 0; if (who != Guise.All[0].Id) continue;
+                Things.Of(scene)!.Eye = new(2, 1, 2); var by = new Random(7); int nth = 0; if (who != Guise.All[0].Id) continue; string[]? some = Start.Option(args, "-only")?.Split(',');
                 foreach (var one in Guise.All)
                 {
-                    folk.Rider = one.Id; var came = new Looks { Beard = one.Bearded }; nth++;
+                    folk.Rider = one.Id; var came = new Looks { Beard = one.Bearded }; nth++; if (some != null && !some.Contains(one.Id)) continue;
                     void Saddle(string name, Outfit on, Looks look) => Take($"{nth:00}-{one.Id}-{name}", new(-2.0f, 1.3f, 1.9f), new(0, 0.84f, 0.05f), () => { bike.Put(Pose.Yaw(0, default), 1.57f, 0, 0, 0, 0); folk.Wears(on, look); folk.Rides(Bicycle.Sit(folk.Body, 1.57f, 0.3f, time), default, 0, Quaternion.Identity); });
                     void Foot(string name, Outfit on, Looks look, float x = 0.9f, float z = 2.6f) => Take($"{nth:00}-{one.Id}-{name}", new(x, 1.3f, z), new(0, 0.85f, 0), () => { bike.Hide(); folk.Wears(on, look); folk.Rides(folk.Body.Still(time), default, 0, Quaternion.Identity); });
                     Saddle("ride", Outfit.Plain, came); Foot("stand", Outfit.Plain, came); if (args.Contains("-plain")) continue;
+                    if (args.Contains("-looks"))
+                    {
+                        // every head of hair, with and without a beard, in light, middle and dark skin: the head from ahead, aside and behind; then the whole of them in each skin, and the hats over the first hair, over a beard and over none
+                        var skins = new[] { 2, 4, 6 }; var hair = new[] { 5, 4, 6 };
+                        void Head(string name, Outfit on, Looks look) { for (int v = 0; v < 3; v++) { float a = v * 2.2f + 0.5f, high = folk.Body.Tall * 0.9f; Take($"{one.Id}-{name}-{"abc"[v]}", new(MathF.Sin(a) * 1.05f, high + 0.12f, MathF.Cos(a) * 1.05f), new(0, high, 0), () => { bike.Hide(); folk.Wears(on, look); folk.Rides(folk.Body.Still(time), default, 0, Quaternion.Identity); }); } }
+                        foreach (var (name, eye) in new[] { ("ahead", new Vector3(0.1f, 1.25f, 1.35f)), ("aside", new(0.95f, 1.05f, 0.55f)), ("over", new(0.02f, 2.0f, 0.75f)) }) Take($"{one.Id}-grip-{name}", eye, new(0, 0.97f, 0.42f), () => { bike.Put(Pose.Yaw(0, default), 1.57f, 0, 0, 0, 0); folk.Wears(Outfit.Plain, came); folk.Rides(Bicycle.Sit(folk.Body, 1.57f, 0.3f, time), default, 0, Quaternion.Identity); });
+                        for (int h = 0; h < Math.Max(1, one.Styled); h++) for (int k = 0; k < 3; k++) Head($"hair{h}-skin{k}", Outfit.Plain, new() { Hair = h, Skin = skins[k], HairHue = hair[k], Beard = one.Beard && k > 0 });
+                        for (int k = 0; k < 3; k++) { var look = new Looks { Hair = k, Skin = skins[k], HairHue = hair[k], Beard = one.Beard, Jersey = 2 + k, Shorts = 2 + k }; Saddle($"skin{k}-ride", Outfit.Plain, look); Foot($"skin{k}-front", Outfit.Plain, look); Foot($"skin{k}-back", Outfit.Plain, look, -1.4f, -2.2f); for (int s = 0; s < 3; s++) foreach (int t in new[] { 0, 4, 7 }) Foot($"skin{k}-gear{s}{t}", new((Style)s, t, t, t, -1, Outfit.Carries.Back), look, k == 1 ? -1.4f : 0.9f, k == 1 ? -2.2f : 2.6f); }
+                        for (int s = 0; s < 3; s++) foreach (int t in new[] { 0, 4, 7 }) for (int k = 0; k < 2; k++) Head($"hat{s}{t}-{(k == 0 ? "hair" : "bald")}", new((Style)s, t, t, -1, -1, Outfit.Carries.Back), new() { Hair = k == 0 ? 0 : one.Styled - 1, Skin = 5, HairHue = 5, Beard = one.Beard });
+                        foreach (string hat in Outfit.Trophies.Take(3)) for (int k = 0; k < 2; k++) Head($"{hat}-{(k == 0 ? "hair" : "bald")}", Outfit.Plain with { Hat = hat }, new() { Hair = k == 0 ? 0 : one.Styled - 1, Skin = 5, HairHue = 5, Beard = one.Beard });
+                        continue;
+                    }
                     for (int s = 0; s < 3; s++) foreach (int t in new[] { 0, 4 }) Saddle($"gear{s}{t}", new((Style)s, t, t, t, -1, Outfit.Carries.Back), came);
                     for (int k = 0; k < 4; k++) Foot("lot" + k, Outfit.Plain, one.Any(by) with { Hair = k % Math.Max(1, one.Styled) }, k % 2 == 0 ? 0.9f : -1.4f, k % 2 == 0 ? 2.6f : -2.2f);
                 }

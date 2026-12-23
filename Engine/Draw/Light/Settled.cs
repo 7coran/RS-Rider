@@ -61,6 +61,14 @@ sealed class Settled
         return new(name, new(s[0], s[1], s[2]), new(s[3], s[4], s[5]), Get(name), [Get(name + ".0"), Get(name + ".1"), Get(name + ".2")]);
     }
 
+    /// <summary>The same for the card, part by part: the light, then red, green and blue.</summary>
+    public unsafe void Read(string name, Taken to)
+    {
+        using var p = Pack.Open(_file, out string? why) ?? throw new InvalidDataException($"{_file}: {why}"); int size = Box.Count * 4; void* room = NativeMemory.Alloc((nuint)size);
+        try { for (int i = 0; i < 4; i++) { var all = new Span<byte>(room, size); p.Read(i == 0 ? name : $"{name}.{i - 1}", all); to(i, all); } } finally { NativeMemory.Free(room); }
+    }
+    public delegate void Taken(int part, ReadOnlySpan<byte> texels);
+
     /// <summary>B10G11R11, as the card unpacks it.</summary>
     public static uint Small(Vector3 c)
     {

@@ -136,7 +136,7 @@ public sealed partial class Play
 
         // ---- riding it
 
-        public void Go(int from = 0) { if (Stops.Count == 0) return; _p.Adventure(); if (_p.Routes.Now != RouteRide.Stage.None) _p.Routes.Leave(); (On, Held, At, Did, Time) = (true, false, from, 0, 0); Fresh(); if (_p.Game.Doing is Doing.Working or Doing.Hunting) Leave(); Write(); }
+        public void Go(int from = 0) { if (Stops.Count == 0) return; _p.Adventure(); if (_p.Routes.Now != RouteRide.Stage.None) _p.Routes.Leave(); (On, Held, At, Did, Time) = (true, false, from, 0, 0); Fresh(); if (!Quick && !_p.Guided && !_p.Travels) _p.Put($"A trip travels by itself: experience, coins and rare finds are {Less} less until it is over. Its routes pay in full."); if (_p.Game.Doing is Doing.Working or Doing.Hunting) Leave(); Write(); }
         public void Stop() { if (!On) return; if (Goes) Leave(); On = Held = false; Free(); if (Quick) Return(); Write(); }
         /// <summary>Somebody took it into their own hands.</summary>
         public void Hold() { if (!Goes) return; Held = true; _calm = 0; _now = Doing1.Rides; Free(); _p.Put($"{(Quick ? "This waits" : "Your trip waits at")}: {Names(Stops[At])}. OK goes on with it, or some quiet riding."); }

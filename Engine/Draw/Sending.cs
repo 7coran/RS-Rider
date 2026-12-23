@@ -60,6 +60,21 @@ sealed unsafe class Sending
         }
     }
 
+    /// <summary>The same for a picture with depth, slice by slice; it lies ready to be written, and nobody reads it meanwhile.</summary>
+    public void Send(Image to, uint width, uint height, ReadOnlySpan<byte> what)
+    {
+        int slice = (int)(width * height * 4);
+        for (uint z = 0; what.Length > 0; z++, what = what[slice..])
+        {
+            if (_filled + (ulong)slice > Load) Submit();
+            if (!_open) Begin();
+            ulong from = (ulong)_half * Load + _filled; what[..slice].CopyTo(new Span<byte>((byte*)_staging.Mapped + from, slice));
+            var copy = new BufferImageCopy { BufferOffset = from, ImageSubresource = new(ImageAspectFlags.ColorBit, 0, 0, 1), ImageOffset = new(0, 0, (int)z), ImageExtent = new(width, height, 1) };
+            _vk.CmdCopyBufferToImage(_commands[_half], _staging.Buffer, to, ImageLayout.General, 1, &copy);
+            _filled = Math.Min(_filled + (ulong)slice + 15 & ~15ul, Load);
+        }
+    }
+
     void Begin()
     {
         if (_sent[_half] is var time and > 0)

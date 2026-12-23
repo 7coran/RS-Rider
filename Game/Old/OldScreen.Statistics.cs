@@ -50,9 +50,9 @@ sealed partial class OldScreen
     static string FoeName(string id) { var f = Foes.List.FirstOrDefault(f => f.Id == id); return f == null ? id : f.Name; }
     static readonly string s_dots = "...";
     /// <summary>One line, cut at a word when it is too long.</summary>
-    void Short(Face f, string s, int x, int y, int w, int ink)
+    void Short(Face f, string s, int x, int y, int w, int ink, int big = 2)
     {
-        if (f.Wide(s) * 2 > w) { while (s.Contains(' ') && f.Wide(s + s_dots) * 2 > w) s = s[..s.LastIndexOf(' ')].TrimEnd(',', '.', ':'); s += s_dots; } D.Text(f, s, x, y, ink, true, 2);
+        if (f.Wide(s) * big > w) { while (s.Contains(' ') && f.Wide(s + s_dots) * big > w) s = s[..s.LastIndexOf(' ')].TrimEnd(',', '.', ':'); s += s_dots; } D.Text(f, s, x, y, ink, true, big);
     }
     void Said(string s, int x, ref int y, int w, int ink, Face? f = null) { foreach (string l in (f ?? D.Plain).Break(s, w / 2)) { D.Text(f ?? D.Plain, l, x, y, ink, true, 2); y += 27; } }
     void Choice(int x, int y, int w, string name, bool on, Action does) { Knob(x, y, w, 32, on); D.Middle(D.Plain, name, x, y + 2, w, on ? Tint.White : Tint.Orange, true, 2); D.Place(x, y, w, 32, new Option("Show", name, () => { does(); _known.Clear(); })); }
