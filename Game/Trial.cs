@@ -8,6 +8,7 @@ namespace Rider.Game;
 /// <summary>What every way of starting the game shares: the world, the quests, the rider and a bike that a script or the keyboard can stand in for.</summary>
 public static class Start
 {
+    public static float Number(string[] args, string key, float else_) => Option(args, key) is { } n ? float.Parse(n) : else_;
     public static string? Option(string[] args, string key) { int i = Array.IndexOf(args, key); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
     public static string Content => Path.Combine(AppContext.BaseDirectory, "Content");
     public static Play Game(string[] args, IPedals? legs, string? save, Person? person = null, string? rides = null, IRadio? radio = null)
