@@ -36,8 +36,15 @@ readonly record struct Outfit(Style Style, int Body, int Helm, int Weapon, int C
         return new(h.Style, Tier(Slot.Body), Tier(Slot.Helm), Tier(Slot.Weapon), cape, how, Trophies.Contains(hat) ? hat : null, Trophies.Contains(cloak) ? cloak : null);
     }
 
-    /// <summary>What there is to show off with (tools/models/trophies.py), by the names in Rules/Items.cs.</summary>
-    public static readonly string[] Trophies = ["hat_toll", "hat_plume", "hat_triplets", "cape_deposit", "cape_bruin", "cape_headwind"];
+    /// <summary>What there is to show off with: every hat and cape by a name of Rules/Items.cs that lies in Content/models/gear for a man and for a woman, or for both at once.</summary>
+    public static readonly string[] Trophies = There("gear", "hat_", "cape_");
+    /// <summary>The names under a folder of Content/models that start with one of these, in one order everywhere: the first kind first. None where there is no such folder.</summary>
+    internal static string[] There(string folder, params string[] kinds)
+    {
+        string at = Path.Combine(AppContext.BaseDirectory, "Content", "models", folder); if (!Directory.Exists(at)) return [];
+        bool Whole(string name) => File.Exists(Path.Combine(at, name + ".pack")) || File.Exists(Path.Combine(at, name, "rider_m.pack")) && File.Exists(Path.Combine(at, name, "rider_f.pack"));
+        return [.. kinds.SelectMany(kind => Directory.EnumerateFileSystemEntries(at, kind + "*").Select(e => Path.GetFileNameWithoutExtension(e)!).Distinct().Where(Whole).Order(StringComparer.Ordinal))];
+    }
 
     /// <summary>Tiers one to three share a shape, then four to six, then the last two.</summary>
     static int Shape(int tier) => tier < 3 ? 1 : tier < 6 ? 2 : 3;

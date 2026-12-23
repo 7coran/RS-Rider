@@ -54,9 +54,9 @@ sealed partial class OldScreen
     /// <summary>The rider's best over everything they ever finished, on wheels or on foot, whichever they are on.</summary>
     void Times(int x, int y)
     {
-        var r = P.Routes; bool foot = P.Now.OnFoot; D.Window(x, y, PaneW, PaneH, foot ? "Your best times on foot" : "Your best times", Shut); int top = y + 54, h = PaneH - 94;
+        var r = P.Routes; bool foot = P.Now.OnFoot; D.Window(x, y, PaneW, PaneH, P.Now.Walks ? "Your best times walking" : foot ? "Your best times on foot" : "Your best times", Shut); int top = y + 54, h = PaneH - 94;
         D.Text(D.Small, "Route", x + 18, y + 40, Tint.Orange); D.Right(D.Small, "Km", x + 214, y + 40, Tint.Orange); D.Right(D.Small, "Best", x + 270, y + 40, Tint.Orange); D.Right(D.Small, "2nd", x + 322, y + 40, Tint.Orange); D.Right(D.Small, "3rd", x + 374, y + 40, Tint.Orange); D.Right(D.Small, "Day", x + 446, y + 40, Tint.Orange);
-        D.Sunk(x + 9, top, PaneW - 18, h); var all = r.All.Where(a => r.Finishes(a.Id) > 0).Select(a => (Route: a, Track: r.Lay(a))).Select(a => (a.Route, a.Track, Rows: r.Book.Table(a.Track, foot))).OrderBy(a => a.Route.Riders > 0).ThenBy(a => a.Track.Length).ToArray(); if (all.Length == 0) { D.Middle(D.Plain, "Finish a route without stopping, and its time stands here.", x, top + 60, PaneW, Tint.White); D.Button(x + 144, y + PaneH - 34, 200, 26, "Choose a route", false, "Open", "Routes", P.Menu.Open); return; }
+        D.Sunk(x + 9, top, PaneW - 18, h); var all = r.All.Where(a => r.Finishes(a.Id) > 0).Select(a => (Route: a, Track: r.Lay(a))).Select(a => (a.Route, a.Track, Rows: r.Book.Table(a.Track, P.Now.Gait()))).OrderBy(a => a.Route.Riders > 0).ThenBy(a => a.Track.Length).ToArray(); if (all.Length == 0) { D.Middle(D.Plain, "Finish a route without stopping, and its time stands here.", x, top + 60, PaneW, Tint.White); D.Button(x + 144, y + PaneH - 34, 200, 26, "Choose a route", false, "Open", "Routes", P.Menu.Open); return; }
         const int line = 17; int from = D.Scroll("times", ref _times, x + 11, top + 2, PaneW - 22, h - 4, all.Length * line + 4); C.Clip(x + 11, top + 2, PaneW - 40, h - 4);
         for (int i = 0; i < all.Length; i++)
         {
@@ -77,7 +77,7 @@ sealed partial class OldScreen
     {
         var t = P.Tour; const int left = 236, line = 32; D.Window(x, y, PaneW, PaneH, t.Stops.Count == 0 ? "Plan a trip" : $"Your trip <ffffff>({t.Stops.Count} {(t.Stops.Count == 1 ? "stop" : "stops")}, {t.Metres() / 1000:0.0} km)</>", Shut);
         int top = y + 38, h = PaneH - 114; D.Sunk(x + 9, top, left, h); int from = D.Scroll("stops", ref _stopsAt, x + 11, top + 2, left - 4, h - 4, t.Stops.Count * line + 4); C.Clip(x + 11, top + 2, left - 22, h - 4);
-        if (t.Stops.Count == 0) D.Wrapped(D.Plain, "Choose something on the right. You ride there, do it, and go on to the next, all by yourself. Take a ready trip, or put your own together: a click adds a stop.", x + 20, top + 16, left - 42, Tint.White, true, true);
+        if (t.Stops.Count == 0) D.Wrapped(D.Plain, "Choose something on the right. You ride there, do it, and go on to the next, without a turn of your own. " + (P.Guided ? "" : $"Experience, coins and rare finds are {Play.Less} less meanwhile. ") + " Take a ready trip, or put your own together: a click adds a stop.", x + 20, top + 16, left - 42, Tint.White, true, true);
         for (int i = 0; i < t.Stops.Count; i++)
         {
             int ly = top + 3 + i * line - from, n = i; if (ly < top - line || ly > top + h) continue; var s = t.Stops[i]; bool now = t.On && t.At == i; int a = top + 2, b = top + h - 2; if (now) C.Fill(x + 11, ly, left - 22, line - 2, 0x5A4A20, 170);

@@ -92,6 +92,7 @@ sealed partial class OldScreen
         if (cross) { D.Cover(W - 22, 2, 20, 20); D.Place(W - 22, 2, 20, 20, new Option("Logout", "", () => Toggle(Tab.Logout))); D.Tip("Logout"); }
         Buffs(G.Depth > 0 ? 212 : 176);
         if (First is { Began: true, Open: false } begun) Movers(begun, W - 224, 172); if (D.Button(W - 160, 172, 72, 26, "Just ride", false, "Switch", "to just riding", P.Change, D.Small)) D.Tip("Only the ride: no quests, nobody\nwho starts anything (G)");
+        if (First is { Began: true, Open: false } && D.Button(W - 160, 201, 72, 26, P.Travels ? $"Auto, -{Play.Less}" : "Auto-travel", P.Travels, "Switch", P.Travels ? "auto-travel off" : "auto-travel on", () => P.Travel(!P.Travels), D.Small)) D.Tip(P.Travels ? $"Every turn is taken for you. Experience, coins\nand rare finds are {Play.Less} less meanwhile (V)" : $"You take the turns. Switched on, the game takes\nthem, and pays {Play.Less} less meanwhile (V)");
         if (_xp) Drops(ox - 6);
         if (G.Depth > 0) { C.Show(Art["skull"], W - 62, 172); D.Middle(D.Plain, $"Level: {G.Depth}", W - 90, 190, 74, Tint.Yellow); }
     }
@@ -104,6 +105,12 @@ sealed partial class OldScreen
             D.Raised(bx, y, 30, 26, over); if (on) { C.Fill(bx + 2, y + 2, 26, 22, 0x8A1E10, 170); C.Edge(bx, y, 30, 26, Tint.Yellow); } Mover(mode, bx + 5, y + 4, !can ? 0x9A8E78 : on ? Tint.White : 0xE8D8B0); if (!over) continue;
             D.Cover(bx, y, 30, 26); if (bike && on && !can) D.Place(bx, y, 30, 26, new Option("Set up", "bike", () => AllOptions(0))); else if (!on && b.HasFoot) D.Place(bx, y, 30, 26, new Option("Go by", bike ? "bike" : "foot", () => b.To(mode)));
             D.Tip(bike ? can ? "By bike" : "No trainer is awake yet.\nTurn the pedals, or click to set it up" : can ? "On foot, before the camera (J)" : "No camera part here");
+        }
+        if (P.Now.OnFoot && !P.ByKeys && Camera is { } feet)
+        {
+            // walk or jog, in one press; the camera also notices by itself
+            string way = feet.Walks ? "Walk" : "Jog"; bool over = D.Over(x, y + 29, 60, 18); D.Raised(x, y + 29, 60, 18, over); D.Middle(D.Small, way, x, y + 34, 60, over ? Tint.White : Tint.Yellow);
+            if (over) { D.Cover(x, y + 29, 60, 18); D.Place(x, y + 29, 60, 18, new Option(feet.Walks ? "Jog" : "Walk", "", feet.Swap)); D.Tip(feet.Walks ? "Your easy walk counts like an easy jog,\nonly the way takes longer. Jog instead (K)" : "Jogging gets you about faster.\nWalk instead (K), all else stays as it is"); }
         }
         if (!P.ByKeys || P.JustRiding) return; string pace = $"Keyboard: {P.Quick * 100:0}% pace"; int w = D.Small.Wide(pace) + 10; x = W - 146 - w; Box(x, y + 28, w, 17); D.Text(D.Small, pace, x + 5, y + 32, Tint.Orange);
         if (D.Over(x, y + 28, w, 17)) { D.Cover(x, y + 28, w, 17); D.Tip("Pedal or jog, and you're at full pace at once.\nEvery level makes the keys quicker too"); }

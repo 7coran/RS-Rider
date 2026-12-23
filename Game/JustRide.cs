@@ -41,7 +41,7 @@ public sealed partial class Play
         if (!JustRiding) return;
         var sum = Sum(); JustRiding = Game.Quiet = false; Menu.Close(); Riding.Drift = null; Lead((Spot?)null); Fresh(); Doors?.Invoke();
         if (_talk is { } t) { (Said, Choices, _after, _picks) = (t.Said, t.Choices, t.After, t.Picks); foreach (var l in t.Lines) _lines.Enqueue(l); _later.AddRange(t.Later); _saidFor = 3; _chooseFor = 10; } _talk = null;
-        foreach (var e in _heard.ToArray()) Hear(e); _heard.Clear();
+        _retold = true; foreach (var e in _heard.ToArray()) Hear(e); _retold = false; _heard.Clear();
         if (sum.Metres < 200) return; (Card, CardUntil) = (sum, Time + 14);
         Put($"You rode {Say(sum)}." + (sum.Learnt.Length > 0 ? $" It taught you {string.Join(", ", sum.Learnt.Select(l => $"{l.Points:N0} {l.Skill}"))} experience." : ""), Channel.Game, "", 0x0000B0);
         foreach (var (s, l) in sum.Levels.GroupBy(l => l.Skill).Select(g => g.Last())) Put($"Congratulations, your {s} level is now {l}.", Channel.Game, "", 0x0000B0);

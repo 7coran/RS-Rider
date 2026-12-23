@@ -112,7 +112,7 @@ sealed class RouteDolls(Scene scene, Dolls dolls, Ground land, Moved moved, Folk
         }
 
         var luck = t.Now(r.Metres);
-        if (luck.What == Luck.Rain) for (int i = 0; i < 90; i++)
+        if (luck.What == Luck.Rain && folk == null) for (int i = 0; i < 90; i++)
         {
             float at = time * 1.7f + i * 0.618f, part = at - MathF.Floor(at), seed = MathF.Floor(at) * 13 + i; var side = new Vector3(way.Z, 0, -way.X);
             var c = ride.At + way * (MathF.Abs(MathF.Sin(seed * 12.9f)) * 14 - 2) + side * (MathF.Sin(seed * 7.7f) * 8) + Vector3.UnitY * (4.6f - part * 4.8f); b.Stick(c, c + new Vector3(0.03f, -0.42f, 0.02f), 0.006f, _air);
@@ -141,18 +141,7 @@ sealed class Hours(Renderer renderer, Sapien.Engine.Way way, Roads roads)
     readonly Light _day = new(renderer.PlainSun, L(1, 0.9f, 0.76f, 2), L(0.62f, 0.60f, 0.57f, 1), L(0.55f, 0.62f, 0.72f, 1), 0);
     static readonly Light s_dawn = new(Towards(80, 14), L(1, 0.76f, 0.58f, 1.7f), L(0.56f, 0.55f, 0.62f, 0.9f), L(0.86f, 0.74f, 0.70f, 0.8f), 0.25f), s_dusk = new(Towards(-75, 9), L(1, 0.58f, 0.34f, 1.8f), L(0.52f, 0.46f, 0.56f, 0.8f), L(0.84f, 0.54f, 0.44f, 0.7f), 0.6f),
         s_night = new(Towards(-30, 48), L(0.50f, 0.62f, 0.95f, 0.42f), L(0.34f, 0.40f, 0.56f, 0.55f), L(0.10f, 0.13f, 0.24f, 0.6f), 1);
-    Light _now; bool _set; Hour _was; readonly List<Vector3> _posts = [.. Lanterns(roads)];
-
-    /// <summary>Where light falls into the streets of the town: from the houses, now on one side and now on the other.</summary>
-    static IEnumerable<Vector3> Lanterns(Roads roads)
-    {
-        const float Every = 26;
-        foreach (var r in roads.All) for (int i = 0; (i + 0.4f) * Every < r.Length; i++)
-        {
-            float along = (i + 0.4f) * Every; var (at, ahead) = r.Where(along); var (left, right) = r.Room(along); if (at.Z >= roads.WildFrom) continue;
-            yield return at + new Vector3(ahead.Z, 0, -ahead.X) * (i % 2 == 0 ? MathF.Min(right, 4) : -MathF.Min(left, 4));
-        }
-    }
+    Light _now; bool _set; Hour _was; readonly Vector3[] _posts = AfterDark.Lanterns(roads.Name);
 
     // the finished level: the day it was made for, and three hours that keep its colours but move the sun
     readonly Mood? _made = renderer.Fine?.Mood; Mood? _mood;
@@ -170,7 +159,12 @@ sealed class Hours(Renderer renderer, Sapien.Engine.Way way, Roads roads)
 
     static Mood Bright(Mood m) => m with { SkyTint = new(1.05f, 1.2f, 1.55f), Exposure = 1.2f, Saturation = 1.22f, Contrast = 1.15f, Haze = 0.5f, FogThick = 0.0006f, Wind = new(4, 0, 2) };
 
-    float _wild = -1; Mood? _wildOf, _seen;
+    /// <summary>It rains: the sky closes within half a minute, streets grow wet, and dry again in a minute once it is over.</summary>
+    public bool Rains; float _wet; public float Wetness => _wet;
+    /// <summary>What drops in the air shine with.</summary>
+    public Vector3 Gleam => _now.Sky * 2;
+    static Mood Rainy(Mood m) => m with { Wet = 1, Clouds = MathF.Max(m.Clouds, 0.97f), SunPower = m.SunPower * 0.30f, SkyTint = m.SkyTint * new Vector3(0.95f, 0.82f, 0.64f), Saturation = m.Saturation * 0.97f, Exposure = m.Exposure * 0.84f, Contrast = m.Contrast * 1.08f, FogThick = m.FogThick + 0.0008f, FogColour = new(0.86f, 0.92f, 1) };
+    float _wild = -1, _wetWas = -1; Mood? _wildOf, _seen;
     static Mood Grim(Mood m) => m with { SkyTint = m.SkyTint * new Vector3(0.80f, 0.66f, 0.58f), SunPower = m.SunPower * 0.72f, Clouds = MathF.Max(m.Clouds, 0.72f), Saturation = m.Saturation * 0.92f, FogThick = m.FogThick + 0.0022f, FogColour = new(0.92f, 0.84f, 0.80f) };
     const float Wander = 8; Mood? _from, _to; float _since = Wander;
     static readonly System.Reflection.FieldInfo[] s_parts = typeof(Mood).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
@@ -201,14 +195,19 @@ sealed class Hours(Renderer renderer, Sapien.Engine.Way way, Roads roads)
         {
             // the Wilderness has a sky of its own: heavy and grey, from the ditch on within forty metres. In steps, for each new sky costs a little
             float wild = MathF.Round(Math.Clamp((rider.Z - roads.WildFrom + 10) / 40, 0, 1) * 40) / 40;
-            if (_since < Wander || wild != _wild || !ReferenceEquals(_mood, _wildOf)) (_wild, _wildOf, _seen) = (wild, _mood, wild > 0 ? Between(_mood, Grim(_mood), wild) : _mood);
+            _wet = cut || !_set ? Rains ? 1 : 0 : Math.Clamp(_wet + (Rains ? dt / 30 : -dt / 60), 0, 1); float wet = MathF.Round(_wet * 60) / 60;
+            if (_since < Wander || wild != _wild || wet != _wetWas || !ReferenceEquals(_mood, _wildOf))
+            {
+                (_wild, _wetWas, _wildOf) = (wild, wet, _mood); var there = wild > 0 ? Between(_mood, Grim(_mood), wild) : _mood; _seen = wet > 0 ? Between(there, Rainy(there), wet) : there;
+            }
             renderer.Fine!.Mood = _seen!;
         }
         _set = true;
         _now = new(_now.Sun, Vector3.Lerp(_now.SunColour, want.SunColour, part), Vector3.Lerp(_now.Around, want.Around, part), Vector3.Lerp(_now.Sky, want.Sky, part), _now.Lamps + (want.Lamps - _now.Lamps) * part);
         renderer.PlainLight(_now.Sun, _now.SunColour, _now.Around, _now.Sky);
+        if (renderer.Fine is { } shines) shines.Dark = _now.Lamps;
         renderer.Lamps.Clear(); way.Lamps = _now.Lamps > 0.02f; if (!way.Lamps) return;
-        renderer.Lamps.Add(new() { At = rider + ahead * 4.5f + Vector3.UnitY * 1.3f, Range = 13, Colour = new Vector3(1, 0.80f, 0.52f) * 3 * _now.Lamps, Closest = 0.6f });
-        foreach (var p in _posts) if (Vector3.DistanceSquared(p, rider) < 90 * 90) renderer.Lamps.Add(new() { At = p + Vector3.UnitY * 2.8f, Range = 15, Colour = new Vector3(1, 0.62f, 0.28f) * 7 * _now.Lamps, Closest = 0.7f });
+        renderer.Lamps.Add(new() { At = rider + ahead * 4.5f + Vector3.UnitY * 1.3f, Range = 13, Colour = new Vector3(1, 0.80f, 0.52f) * 3 * _now.Lamps, Closest = 1.8f });
+        foreach (var p in _posts) if (Vector3.DistanceSquared(p, rider) < 90 * 90) renderer.Lamps.Add(new() { At = p, Range = 14, Colour = new Vector3(1, 0.60f, 0.26f) * 7 * _now.Lamps, Closest = 0.7f });
     }
 }

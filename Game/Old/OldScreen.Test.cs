@@ -9,7 +9,7 @@ namespace Rider.Game.Old;
 /// </summary>
 sealed partial class OldScreen
 {
-    Guided? _test; IPedals? _keysBefore; int _around; double _began, _walked; string _sent = "", _kept = ""; (Guided.Stage, bool) _stood; const int Wrong1 = 0xFF6040, Quiet = 0xD8D0B0;
+    Guided? _test; IPedals? _keysBefore; int _around; double _began, _walked; string _sent = "", _kept = ""; (Guided.Stage, bool, bool) _stood; const int Wrong1 = 0xFF6040, Quiet = 0xD8D0B0;
     /// <summary>For whoever films it.</summary>
     public Guided? Test1 => _test;
     /// <summary>What the test has found so far, after every step, for the report.</summary>
@@ -44,7 +44,7 @@ sealed partial class OldScreen
         t.Keys = SteersByKey; t.Step(dt); P.Bike.Ask(t.Ask); if (t.Now == Guided.Stage.Ready && t.Trainer is not { Stage: DeviceStage.Ready }) P.Bike.Looking();
         // in a ride keys and paddles go through the buttons as in every window
         if (First is not { Open: true } && !t.Steering && MathF.Abs(P.Bike.Now.Steer) > .6f) { if (_clock > _walked) { _walked = _clock + .35; _walksFirst = true; D.Step(P.Bike.Now.Steer < 0 ? -1 : 1, 0); _painted = -1; } } else _walked = 0;
-        if ((t.Now, t.Lost) != _stood) { _stood = (t.Now, t.Lost); D.Forget(); _painted = -1; } string now = $"{t.Now} {t.Step1} {t.News} {t.Lost}"; if (now != _kept && t.Now != Guided.Stage.Ready) { _kept = now; Tested?.Invoke(t.Text()); }
+        var stands = (t.Now, t.Lost, t.Trainer is { Stage: DeviceStage.Ready }); if (stands != _stood) { _stood = stands; D.Forget(); _painted = -1; } string now = $"{t.Now} {t.Step1} {t.News} {t.Lost}"; if (now != _kept && t.Now != Guided.Stage.Ready) { _kept = now; Tested?.Invoke(t.Text()); }
     }
     /// <summary>A button while the window is open. False when it goes through the window as everywhere.</summary>
     bool TestTakes(ref Bike.Press press)

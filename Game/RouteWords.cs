@@ -35,9 +35,9 @@ static class RouteWords
         yield return $"Silver under {RouteRide.Time(silver)}: a tenth more"; yield return $"Gold under {RouteRide.Time(gold)}: a fifth more";
         if (routes.Finishes(r.Id) == 0) yield return $"First time: {pay.First:N0} more Agility{(r.Prize is { } z ? $", {(z.Count > 1 ? z.Count + " " : "")}{Items.Of(z.Item).Name}" : "")}"; if (r.Finds.Length > 0) yield return "To find: " + string.Join(", ", r.Finds.Select(f => Items.Of(f + r.Tier).Name.ToLowerInvariant()));
     }
-    public static IEnumerable<string> Yours(RouteRide routes, Hero h, Route r, Track t, bool foot)
+    public static IEnumerable<string> Yours(RouteRide routes, Hero h, Route r, Track t, Gait gait)
     {
-        var best = routes.Book.Of(t, foot); int medal = routes.Medal(r.Id); yield return routes.Finishes(r.Id) is > 0 and var n ? $"Finished {n} {(n == 1 ? "time" : "times")}{(medal > 0 ? ", " + Medals[medal].ToLowerInvariant() : "")}" : "Never finished";
+        var best = routes.Book.Of(t, gait); int medal = routes.Medal(r.Id); yield return routes.Finishes(r.Id) is > 0 and var n ? $"Finished {n} {(n == 1 ? "time" : "times")}{(medal > 0 ? ", " + Medals[medal].ToLowerInvariant() : "")}" : "Never finished";
         if (r.Riders > 0) { int won = routes.Won(r.Id); yield return won > 0 ? $"Won {won} {(won == 1 ? "time" : "times")}" : "Not won yet"; int form = h.Counts.GetValueOrDefault("race form"); if (form != 0) yield return form > 0 ? "They know you: the field is stronger" : "They pity you: the field is weaker"; }
         if (best != null) yield return $"Best time {RouteRide.Time(best.Seconds)}"; if (best is { Lap: < 1e6f } && t.LapEnds.Length > 1) yield return $"Best lap {RouteRide.Time(best.Lap)}";
         yield return RoutePrizes.Next(h) is { } next ? $"All routes: {RoutePrizes.Medals(h)} of {next.Medals} medals to the {Items.Of(next.Item).Name}" : $"All routes: {RoutePrizes.Medals(h)} medals"; if (r.Both && routes.Finishes(r.Id) == 0) yield return "Finish it to ride it backwards";

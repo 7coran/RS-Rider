@@ -8,19 +8,25 @@ static class FilmOptions
     public static int Run(string[] args)
     {
         string dir = args[1]; Directory.CreateDirectory(dir); var legs = new SimRider("0.6 at 0"); var radio = new SimRadio(new SimTrainer(SimKind.Kickr, "sim:1", legs) { Rolls = 75, Ratio = 2.27f });
-        using var gpu = new Sapien.Engine.Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0); var play = Start.Game([.. args, "-ftp", "200"], null, null, null, null, radio); play.Bike.Pair(new("sim:1", "KICKR", [], -50));
+        using var gpu = new Sapien.Engine.Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0); var play = Start.Game([.. args, "-ftp", "200"], null, null, null, null, radio);
         var begin = new Begin(play.Bike, null, new KeyLegs(), Mode.Bike); begin.Show(); var wants = new Old.Wants { Size = int.Parse(Start.Option(args, "-ui") ?? "1") }; var view = new View(gpu, play, 0, null, begin, wants); var screen = view.Screen; screen.Reports = () => "RS Rider report.zip"; double t = 0; var wrong = new List<string>();
-        void Wait(int frames) { for (int i = 0; i < frames; i++) { t += 0.05; radio.Step(t); play.Bike.Pump(t); view.Frame(0.05f, null); } }
+        void Wait(int frames) { for (int i = 0; i < frames; i++) { t += 0.05; radio.Step(t); play.Bike.Pump(t); begin.Step(0.05f); view.Frame(0.05f, null); } }
         void Picture(string name) { Wait(3); Rides.Save(Path.Combine(dir, name + ".png"), view.Picture()); Console.WriteLine(name); }
         void Press(params Bike.Press[] all) { foreach (var p in all) { if (!screen.PressFirst(p)) wrong.Add($"{p} went to the first page"); Wait(2); } }
         void Must(bool so, string what) { if (!so) wrong.Add(what); }
 
-        Wait(40); Must(!screen.PressFirst(Bike.Press.Ok), "The first page didn't get its button"); screen.AllOptions(0); Wait(2);
+        // the only trainer around connects by itself, and one press says that it is somebody else's
+        Wait(20); Picture("first-looking"); Wait(80); Must(begin.HasBike && begin.Guessed == "sim:1", "The only trainer didn't connect by itself"); Picture("first-connected");
+        begin.Mine(false); Wait(80); Must(!begin.HasBike && begin.Offered != null, "Somebody else's trainer stayed, or isn't asked about"); Picture("first-asks"); begin.Mine(true); Wait(60); Must(begin.HasBike && begin.Guessed == null, "Yes didn't connect it");
+        radio.Trouble = "Bluetooth is off or missing on this computer. Switch it on in the Windows settings and start the game again, or play with the keyboard."; play.Bike.Forget("sim:1"); radio.Things(false); Wait(500); Picture("first-trouble"); radio.Trouble = null; Wait(5); Must(begin.Lost, "Nobody helps whoever finds nothing"); Picture("first-lost"); radio.Things(true); play.Bike.Settings.Asks = true; Wait(80); begin.Mine(true);
+        Wait(40); Must(!screen.PressFirst(Bike.Press.Map), "The first page didn't get its button"); screen.AllOptions(0); Wait(2);
         foreach (string page in new[] { "bike", "game", "picture", "sound", "help" }) { Picture("options-" + page); Press(Bike.Press.Map); }
-        // five pages, trainer, devices, then a pair for the weight, one for the watts and one for the hills
-        float felt = play.Bike.Settings.HillFeel; Press([.. Enumerable.Repeat(Bike.Press.Right, 11)]); Picture("options-walked"); Press(Bike.Press.Ok); Must(play.Bike.Settings.HillFeel < felt, $"Hills are still felt at {play.Bike.Settings.HillFeel}");
-        screen.AllOptions(0); Wait(2); Press([.. Enumerable.Repeat(Bike.Press.Right, 5)]); Press(Bike.Press.Ok); Must(screen.Pane == Old.Pane.Trainer, "The trainer's window didn't open"); Picture("options-trainer");
+        // five pages, devices, then how it feels, and in there the hills
+        float felt = play.Bike.Settings.HillFeel; Press([.. Enumerable.Repeat(Bike.Press.Right, 6)]); Press(Bike.Press.Ok); Picture("options-feel"); Press(Bike.Press.Right); Picture("options-walked"); Press(Bike.Press.Ok); Must(play.Bike.Settings.HillFeel < felt, $"Hills are still felt at {play.Bike.Settings.HillFeel}");
+        screen.AllOptions(0); Wait(2); Press([.. Enumerable.Repeat(Bike.Press.Right, 5)]); Press(Bike.Press.Ok); Press(Bike.Press.Right, Bike.Press.Right, Bike.Press.Ok); Must(screen.Pane == Old.Pane.Trainer, "The trainer's window didn't open"); Picture("options-trainer");
         Press(Bike.Press.Back); Must(screen.Pane == Old.Pane.Options, "The trainer's window didn't go back"); Must(screen.ShutFirst() && !screen.OverFirst && !screen.ShutFirst(), "Esc didn't shut it"); Picture("options-shut");
+        // the statistics lie over the first page in the same way
+        screen.AllStatistics(1); Wait(2); Press(Bike.Press.Map); Picture("options-statistics"); Must(screen.OverFirst && screen.ShutFirst() && !screen.OverFirst, "The statistics didn't open over the first page and shut again");
         foreach (string w in wrong) Console.WriteLine("WRONG: " + w); return wrong.Count == 0 ? 0 : 1;
     }
 }

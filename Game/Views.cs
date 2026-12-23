@@ -21,7 +21,9 @@ static class Views
     /// <summary>One kind of light: "plain", "still" (worked out ahead), "fine", "exact" (hundreds of rays a pixel) or a number of Fine's parts, an hour, "still@dusk", then changes of the mood: "fine+Haze=2".</summary>
     static void Light(View view, string kind)
     {
-        string[] part = kind.Split('+', 2), hour = part[0].Split('@'); part[0] = hour[0]; view.At = hour.Length > 1 ? Enum.Parse<Hour>(hour[1], true) : null;
+        string[] part = kind.Split('+', 2), hour = part[0].Split('@'); part[0] = hour[0]; view.At = null; view.Wet = false;
+        // "still@night-rain", "still@rain"
+        foreach (string word in hour.Skip(1).SelectMany(h => h.Split('-'))) if (word == "rain") view.Wet = true; else view.At = Enum.Parse<Hour>(word, true);
         // "still-calm": without the calm places; "still-side": with steps side by side, which are off as a rule
         string[] turns = part[0].Split('-'); part[0] = turns[0]; view.Does = turns.Skip(1).Aggregate(Fine.Usual, (all, t) => all ^ Enum.Parse<Fine.Ways>(t, true));
         view.Try = part[0] switch { "plain" => 0, "still" => Fine.Still, "fine" => Fine.Play, "exact" => Fine.Truth, var n => uint.Parse(n) };
@@ -54,7 +56,7 @@ static class Views
             foreach (string line in File.ReadAllLines(ask).Skip(done))
             {
                 done++; var w = line.Split(' ', StringSplitOptions.RemoveEmptyEntries); if (w.Length == 0) continue; if (w[0] == "end") return 0;
-                try { if (w[0] == "shader") { view.Reload(w[1], w[2]); continue; } if (w[0] != at) Go(Places.First(p => p.Name == w[0])); Take(w[0], w[1], w[2]); } catch (Exception e) { Console.WriteLine($"{line}: {e.Message}"); }
+                try { if (w[0] == "shader") { view.Reload(w[1], w[2]); continue; } if (w[0].Replace('>', '-') != at) Go(w[0].Contains('>') ? (w[0].Replace('>', '-'), w[0].Split('>')[0], w[0].Split('>')[1]) : Places.First(p => p.Name == w[0])); Take(at, w[1], w[2]); } catch (Exception e) { Console.WriteLine($"{line}: {e.Message}"); }
             }
         }
 

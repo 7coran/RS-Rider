@@ -42,6 +42,8 @@ public sealed partial class Play
     public string Big = ""; public double BigUntil;
     /// <summary>The rider's pages are open, and who looks after what is pressed in them.</summary>
     public bool Sheet; public Func<Press, bool>? Page; float _leant; public Action<string>? Opens;
+    /// <summary>A large window is open that has the bars and buttons whatever else is going on.</summary>
+    public bool Reading;
     /// <summary>What the last one beaten left on the road, for the picture only: it is in the bag already.</summary>
     public readonly List<string> Fallen = [];
     /// <summary>The foe's stand on the road ahead of the rider, metres.</summary>
@@ -85,7 +87,7 @@ public sealed partial class Play
     {
         if (Testing) { Now = Bike.Now; while (Bike.TryPress(out var press)) Page?.Invoke(press); return; }
         Time += dt;
-        Now = Bike.Now; Game.Held = Bike.Settings.Holds && !ByKeys && !Now.OnFoot;
+        Now = Bike.Now; Leads1(); Game.Held = Bike.Settings.Holds && !ByKeys && !Now.OnFoot;
         Presses();
         if (!JustRiding) { Talk(dt); if (_voices.Step(this, dt) is { } heard) Passing(heard); Reads(dt); }
 
@@ -104,9 +106,9 @@ public sealed partial class Play
         if (Game.Work != null && Bench is { } bench && Now.Pedalling && Vector3.Distance(bench.At, Riding.At) is > 3 and var left && Vector3.Dot(bench.At - Riding.At, Riding.Ahead) > 0.5f * left) Speed = MathF.Max(Speed, MathF.Min(4, left - 2));
         float metres = Speed * dt * Hero.Roll * Quick, y = Riding.At.Y;
         Turned += Now.Cadence / 60 * MathF.Tau * dt * Quick; Wheel += (stands ? Now.Cadence / 60 * 2.6f : Speed / 2.1f) * MathF.Tau * dt * Quick;
-        bool reads = Choices.Length > 0 || Menu.Shown || Sheet; Riding.Move(metres * Pace, reads ? 0 : Now.Steer, dt, reads || Game.Fight != null ? Now.Steer : null); Learns();
+        bool reads = Choices.Length > 0 || Menu.Shown || Sheet || Reading; Riding.Move(metres * Pace, reads ? 0 : Now.Steer, dt, reads || Game.Fight != null ? Now.Steer : null); Learns();
         Menu.Lean(Now.Steer);
-        if (Sheet && MathF.Abs(Now.Steer) > 0.6f) { if ((_leant -= dt) <= 0) { _leant = 0.28f; Page?.Invoke(Now.Steer < 0 ? Press.Left : Press.Right); } } else _leant = 0;
+        if ((Sheet || Reading) && MathF.Abs(Now.Steer) > 0.6f) { if ((_leant -= dt) <= 0) { _leant = 0.28f; Page?.Invoke(Now.Steer < 0 ? Press.Left : Press.Right); } } else _leant = 0;
         // metres up count wherever they come from: the legs lifted them
         float up = MathF.Max(0, Routes.Now == RouteRide.Stage.On || Loose ? Routes.Slope * metres : Riding.At.Y - y);
         Routes.Step(dt, metres); Training.Step(dt, metres);
@@ -115,7 +117,7 @@ public sealed partial class Play
         _climbed += up; _rode += metres;
         for (_tick += dt * Quick; _tick >= Ride.Dt - 1e-5f; _tick -= Ride.Dt)
         {
-            var pedal = new Pedal(Now.Effort, Now.Cadence, Now.Steer, _eat, _special, _ok, Now.OnFoot, Now.Knees);
+            var pedal = new Pedal(Now.Effort, Now.Cadence, Now.Steer, _eat, _special, _ok, Now.OnFoot, Now.Knees, Now.Walks);
             Game.Step(pedal, _rode, MathF.Min(_climbed, 1));
             (_rode, _climbed, _eat, _special, _ok) = (0, 0, false, false, false);
             foreach (var e in Game.News.ToArray()) Hear(e);
@@ -138,7 +140,8 @@ public sealed partial class Play
         while (Bike.TryPress(out var press))
         {
             // the derailleur is heard, and may choose in windows for whoever wants that; on the road it only changes gear
-            if (press is Press.ShiftUp or Press.ShiftDown) { if (!Bike.Settings.LeversChoose || !(Choices.Length > 0 || Sheet || Menu.Shown)) continue; press = press == Press.ShiftUp ? Press.Right : Press.Left; }
+            if (press is Press.ShiftUp or Press.ShiftDown) { if (!Bike.Settings.LeversChoose || !(Choices.Length > 0 || Sheet || Reading || Menu.Shown)) continue; press = press == Press.ShiftUp ? Press.Right : Press.Left; }
+            if (Reading && Page?.Invoke(press) == true) continue;
             // the same button twice: from the routes on to the trip, and there the bars go through the window
             if (Menu.Shown && press is Press.Action3) { if (JustRiding) { Change(); continue; } Menu.Close(); Sheet = true; Opens?.Invoke("trip"); continue; }
             if (Choices.Length == 0 && Menu.Press(press)) continue;
@@ -150,7 +153,7 @@ public sealed partial class Play
                 case Press.Ok: if (Game.Doing is Doing.Fighting) _ok = true; else if (Said != null) _saidFor = 0; else if (Finished != null) Finished = null; else if (Offer != null) { if (Time - _hushed > 0.8) Use(); } else if (Grown != null) Read(); else if (Tour.Held) Tour.GoOn(); break;
                 case Press.Back: if (Sheet) Sheet = false; else if (Said != null) { _lines.Clear(); Said = null; Choices = _after; _after = []; _chooseFor = 10; } else if (Game.Doing is Doing.Working or Doing.Fighting or Doing.Hunting) { _left = Here; Game.Leave(); } else if (Game.Doing == Doing.Riding) { if (Routes.Now != RouteRide.Stage.None) Menu.Open(); else { Sheet = true; Opens?.Invoke("next"); } } break;
                 case Press.Action3: Menu.Open(); break;
-                case Press.UTurn or Press.Down: if (Game.Doing != Doing.Working) { Riding.Around(); if (Riding.Goal != null && Riding.GoalBehind) Tour.Hold(); } break;
+                case Press.UTurn or Press.Down: if (Game.Doing != Doing.Working) { Riding.Around(); if (Riding.Goal != null && Riding.GoalBehind && Follows) Tour.Hold(); } break;
                 case Press.Up or Press.Action1: if (Game.Fight?.Spirit >= 1) _special = true; else if (Game.Doing == Doing.Riding) { Hero.Style = (Style)(((int)Hero.Style + 1) % 3); Tell($"{Hero.Style}: {StyleHow(Hero.Style)}", 1); } break;
                 case Press.Action2: _eat = true; break;
                 case Press.Map: Sheet = !Sheet; break;
@@ -295,9 +298,10 @@ public sealed partial class Play
     }
 
     /// <summary>Whoever else wants to know what happens: the sounds.</summary>
-    public Action<Event>? Heard;
+    public Action<Event>? Heard; bool _retold;
     void Hear(Event e)
     {
+        if (!_retold) Training.Ledger.Hear(e);
         // whoever only rides learns just as much, and hears of it at the end
         if (JustRiding) { if (e.What == What.Level) _levels.Add((e.Skill, e.Count)); else if (e.What is What.Find or What.Pet or What.Logged or What.Rank or What.Errand or What.Page or What.Ripe or What.Enough) _heard.Add(e); return; }
         Heard?.Invoke(e); Tour.Hear(e);

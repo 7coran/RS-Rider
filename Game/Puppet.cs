@@ -216,6 +216,11 @@ sealed class Puppet
     public Vector3 Moves(in Rows r, Vector3 v) { var w = new Vector4(v, 1); return new(Vector4.Dot(r.X, w), Vector4.Dot(r.Y, w), Vector4.Dot(r.Z, w)); }
     /// <summary>Where the shoulders are in a pose.</summary>
     public (Vector3 L, Vector3 R) Shoulders(in Pose p) { Set(p); return (_limb[(int)Limb.ArmL].To, _limb[(int)Limb.ArmR].To); }
+    /// <summary>How many metres the hands are too far from the shoulders for arms that are to stay a little bent; below 0 there is room.</summary>
+    public float Short(in Pose p)
+    {
+        Set(p); float most = -1; for (int s = 0; s < 2; s++) most = MathF.Max(most, Vector3.Distance(_limb[(int)(s == 0 ? Limb.ArmL : Limb.ArmR)].To, s == 0 ? p.HandL : p.HandR) - 0.97f * (Vector3.Distance(_arm[s, 0], _arm[s, 1]) + Vector3.Distance(_arm[s, 1], _arm[s, 2]))); return most;
+    }
     Vector3 Shoulder(in Pose p, int side) { Set(p); return _limb[(int)(side == 0 ? Limb.ArmL : Limb.ArmR)].To; }
     Pose Draws(Pose p, Vector3 draws, Vector3 bows, float t, float all)
     {

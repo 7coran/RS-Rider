@@ -49,6 +49,7 @@ namespace Sapien.Sound
         readonly ConcurrentQueue<(string name, Clip[] clips)> _ready = new ConcurrentQueue<(string, Clip[])>();
         readonly Dictionary<string, string> _pieces = new Dictionary<string, string>();
         readonly HashSet<string> _asked = new HashSet<string>();
+        readonly Dictionary<string, string> _lines = new Dictionary<string, string>();
         readonly float[] _groups = { 1f, 1f, 1f, 1f, 1f };
         Listener _ear = Listener.Origin;
         RoomEcho _room = RoomEcho.Outdoors;
@@ -70,6 +71,7 @@ namespace Sapien.Sound
             _walls = new WallAnswer(this, ray);
             if (Directory.Exists(content)) foreach (string folder in Directory.GetDirectories(content))
                 if (Path.GetFileName(folder) == "music") foreach (string path in Directory.EnumerateFiles(folder, "*.ogg")) _pieces[Path.GetFileNameWithoutExtension(path)] = path;
+                else if (Path.GetFileName(folder) == "speech") foreach (string path in Directory.EnumerateFiles(folder, "*.ogg", SearchOption.AllDirectories)) _lines[Path.GetFileNameWithoutExtension(path)] = path;
                 else Index(folder);
         }
 
@@ -360,6 +362,20 @@ namespace Sapien.Sound
 
         /// <summary>Everything soft steps back for a moment.</summary>
         public void Duck(float by) => _duck.Push(by);
+
+        // ------------------------------------------------------------------ speech
+
+        static readonly SoundSpec Spoken = new SoundSpec(SoundGroup.Voices, 1f, 1f, 1f, 0f, 250, 2);
+
+        /// <summary>Whether there is such a line in the folder "speech", however deep.</summary>
+        public bool Speaks(string name) => _lines.ContainsKey(name);
+
+        /// <summary>Reads a line on another thread. Nobody keeps it but who asked: hours of speech cost only what is being said.</summary>
+        public Task<Clip>? Line(string name) => _lines.TryGetValue(name, out string? path) ? Task.Run(() => Clip.Load(path)) : null;
+
+        /// <summary>A line that was read, close to the ear and without the room.</summary>
+        public Voice Speak(Clip line, float loud = 1f) =>
+            _open ? Start(line.Name, new Takes { Clips = new[] { line }, Spec = Spoken, Picker = new TakePicker(1) }, _ear.At, true, loud, 1f, 0f, 1f, 0f, 0) : default;
 
         Voice Start(string name, Takes t, Vector3 at, bool flat, float loud, float gain, float blocked, float pitch, float after, int take, float matters = 1f)
         {

@@ -31,6 +31,15 @@ sealed partial class OldScreen
         if (P.Chat.Count > 0 && P.Chat[^1] is { In: Channel.Game } l && l.At > P.RidesSince && P.Time - l.At < 6 + l.Text.Length * 0.04) { var lines = D.Bold.Break(l.Text, 460); int w = lines.Max(t => D.Bold.Wide(t)) + 28, h = lines.Count * 16 + 14, x = mid - w / 2, ny = Tall - h - 40; Box(x, ny, w, h); for (int i = 0; i < lines.Count; i++) D.Middle(D.Bold, lines[i], x, ny + 8 + i * 16, w, Tint.White); }
         return true;
     }
+    /// <summary>Who takes the turns, and how strongly left and right count.</summary>
+    void SteerOptions(int x)
+    {
+        Tick(x, "Auto-travel", $"Every turn is taken for you. Experience, coins and rare finds are {Play.Less} less meanwhile, never your kilometres. Just riding, routes and races cost nothing.", P.Travels, () => P.Travel(!P.Travels));
+        void Strong(string name, string why, float now, Action<float> set) => Set(x, name, why, $"{now * 100:0}%", d => set(Math.Clamp(MathF.Round(now * 10 + d) / 10, 0.5f, 2)));
+        Strong("Steering on the bike", "More: a smaller lean is enough.", _wants.SteerBike, v => _wants.SteerBike = v);
+        Strong("Steering on foot", "More: a smaller step or lean is enough.", _wants.SteerFoot, v => _wants.SteerFoot = v);
+        Strong("Steering by keys", "More: A and D cross the road more quickly.", _wants.SteerKeys, v => _wants.SteerKeys = v);
+    }
     /// <summary>A word about left and right, where the signs of the junction are.</summary>
     void Told2(int mid, int y, string text) { if (text == "" || Pane != Pane.None) return; int w = D.Bold.Wide(text) + 24; Box(mid - w / 2, y, w, 22); D.Middle(D.Bold, text, mid - w / 2, y + 5, w, Tint.Yellow); if (P.Rounding > 0) C.Fill(mid - w / 2 + 1, y + 19, (int)((w - 2) * P.Rounding), 2, Tint.Yellow); }
     double _leans = -10;
@@ -50,7 +59,7 @@ sealed partial class OldScreen
         Box(x, y, RideW, 74); string large = foot ? $"{e * 100:0}" : $"{e * n.Ftp:0}"; D.Text(D.Bold, large, x + 9, y + 7, Tint.Yellow, true, 3); int lx = x + 12 + D.Bold.Wide(large) * 3; D.Text(D.Bold, foot ? "%" : "W", lx, y + 31, 0xE8DCB8);
         D.Right(D.Bold, foot ? "effort" : $"{e * n.Ftp / P.Bike.Rider.Mass:0.0} W/kg", x + RideW - 9, y + 10, Tint.White); D.Right(D.Bold, zone, x + RideW - 9, y + 27, ink);
         D.Bar(x + 8, y + 54, RideW - 16, 11, e / 1.6f, ink, 0x23201B); C.Fill(x + 8 + (int)((RideW - 16) / 1.6f), y + 54, 1, 11, Tint.White, 170); y += 78;
-        List<(string Name, string Value, string Unit)> rows = [foot ? ("Steps", $"{Feet?.Pace ?? n.Cadence * 2:0}", "a min") : ("Cadence", $"{n.Cadence:0}", "rpm")]; if (n.Heart > 0) rows.Add(("Heart", $"{n.Heart:0}", "bpm"));
+        List<(string Name, string Value, string Unit)> rows = [foot ? ("Steps", $"{Feet?.Pace ?? n.Cadence * 2:0}", "a min") : ("Cadence", $"{n.Cadence:0}", "rpm")]; if (n.Heart > 0) rows.Add(("Heart", $"{n.Heart:0}", "bpm")); if (n.Gear > 0 && !foot) rows.Add(("Gear", $"{n.Gear}", $"of {Bike.Gears.Count}"));
         rows.Add(("Speed", $"{P.Speed * P.Quick * 3.6f / (foot ? RunModel.Reach : 1):0.0}", "km/h")); rows.Add(("Distance", $"{sum.Metres / (foot ? RunModel.Reach : 1) / 1000:0.00}", "km")); rows.Add(("Climb", $"{sum.Climb:0}", "m")); rows.Add(("Time", RouteRide.Time(Math.Floor(sum.Seconds)), ""));
         if (P.ByKeys) rows.Add(("Keyboard", $"{P.Quick * 100:0}", "% pace")); int h = rows.Count * 26 + 8; Box(x, y, RideW, h);
         for (int i = 0; i < rows.Count; i++) { int ry = y + 5 + i * 26; var (name, value, unit) = rows[i]; D.Text(D.Plain, name, x + 9, ry + 8, 0xE0D4B4); int ux = x + RideW - 9; if (unit != "") { D.Text(D.Small, unit, ux - 31, ry + 11, 0xC8C0B0); ux -= 35; } D.Right(D.Bold, value, ux, ry, name == "Keyboard" ? Tint.Orange : Tint.White, true, 2); }
@@ -72,7 +81,7 @@ sealed partial class OldScreen
     }
 
     /// <summary>Esc on a ride: what it came to, and where to go from here. Pressed once more it is the first page.</summary>
-    bool AsksRide() { if (_asksRide) { _asksRide = false; return false; } P.Card = null; return _asksRide = true; }
+    bool AsksRide() { if (Sums()) return true; if (_asksRide) { _asksRide = false; return false; } P.Card = null; return _asksRide = true; }
     void RideCard()
     {
         if (!_asksRide && (P.Card == null || P.Time > P.CardUntil) || G.Fight != null || P.Said != null || Pane != Pane.None && !_asksRide) return;
@@ -85,6 +94,6 @@ sealed partial class OldScreen
         if (learnt.Length + levels.Length > 0) { ly += 6; D.Middle(D.Bold, "Learnt by the way", x, ly, w, 0x000080, false); ly += 18; }
         foreach (var (k, n) in learnt) { D.Text(D.Plain, $"{k}", x + 90, ly, 0, false); D.Right(D.Bold, $"+{n:N0} XP", x + w - 90, ly, 0x5A3A10, false); ly += 16; } foreach (var (k, n) in levels) { D.Middle(D.Bold, $"{k} level {n}!", x, ly, w, 0x7F0000, false); ly += 16; }
         if (!_asksRide) { D.Place(x, y + 30, w, h - 30, new Option("Close", "", Close)); return; }
-        ly = y + h - 38; D.Button(x + 16, ly, 112, 26, "Ride on", false, "Close", "", Close); D.Button(x + 134, ly, 112, 26, "Adventure", false, "Switch", "to the adventure", () => { Close(); P.Change(); P.Card = null; }); D.Button(x + 252, ly, 112, 26, "First page", false, "Leave", "to the first page", () => { Close(); Leaves?.Invoke(); });
+        ly = y + h - 38; D.Button(x + 16, ly, 112, 26, "Ride on", false, "Close", "", Close); D.Button(x + 134, ly, 112, 26, "Adventure", false, "Switch", "to the adventure", () => { Close(); P.Change(); P.Card = null; }); D.Button(x + 252, ly, 112, 26, "First page", false, "Leave", "to the first page", () => { Close(); (Finished ?? Leaves)?.Invoke(); });
     }
 }

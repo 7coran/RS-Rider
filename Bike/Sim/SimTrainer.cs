@@ -204,8 +204,11 @@ public sealed class SimTrainer(SimKind kind, string address, IPedals legs, float
 public sealed class SimRadio(params SimTrainer[] all) : IRadio
 {
     public string? Trouble { get; set; }
+    bool away;
+    /// <summary>Everything is out of reach, or back.</summary>
+    public void Things(bool there) => away = !there;
     public void Scan(bool on) { foreach (var t in all) t.Scan(on); }
-    public bool TryFound(out Found found) { foreach (var t in all) if (t.TryFound(out found)) return true; found = null!; return false; }
+    public bool TryFound(out Found found) { foreach (var t in all) if (t.TryFound(out found) && !away) return true; found = null!; return false; }
     public Task<ILink> Open(string address, CancellationToken stop) => all.FirstOrDefault(t => t.Address == address)?.Open(address, stop) ?? Task.FromException<ILink>(new IOException("not there"));
     public void Step(double time) { foreach (var t in all) t.Step(time); }
     public void Dispose() { }

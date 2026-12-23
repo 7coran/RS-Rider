@@ -78,6 +78,7 @@ public static class RouteTrial
         string? only = args.Length > 1 && args[1][0] != '-' ? args[1] : null; var lines = new List<string>(); int bad = 0;
         void Wrong(string s) { lock (lines) { bad++; lines.Add("WRONG  " + s); } }
         var (first, _) = Game(args, People[1], 0, 0); var all = first.Routes.All.Where(r => only == null || r.Id.Contains(only)).ToList();
+        foreach (var (what, free, takes) in Placed.Clear(first.Roads)) { Console.WriteLine($"{what.Model} at {what.At.X:0.0}, {what.At.Z:0.0}: {free:0.00} m beside where one rides"); if (free < takes) Wrong($"{what.Model} at {what.At.X:0.0}, {what.At.Z:0.0} stands in the way"); }
         Console.WriteLine($"{"route",-20} {"opens",9} {"km",5} {"laps",4} {"up m",5} {"steep",5} {"asks",4} {"foes",4} | {"easy",8} {"silver",8} {"gold",8} | {"Agility",8} {"coins",7}  first time");
         foreach (var r in all.Where(r => r.Of == null))
         {

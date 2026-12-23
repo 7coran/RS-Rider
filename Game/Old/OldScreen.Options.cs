@@ -21,7 +21,7 @@ sealed partial class OldScreen
     /// <summary>Opens the window, on the first page as well.</summary>
     public void AllOptions(int page = -1) { if (page >= 0) _all = page; (Pane, _fromAll) = (Pane.Options, false); D.Forget(); _painted = -1; }
     /// <summary>One window of ours lies over the first page, and has the keys and the bars.</summary>
-    public bool OverFirst => First is { Open: true } && Pane is Pane.Options or Pane.Trainer or Pane.Test;
+    public bool OverFirst => First is { Open: true } && Pane is Pane.Options or Pane.Trainer or Pane.Statistics or Pane.Test;
     /// <summary>A key or a button of the bike on the first page or on a window over it. False when it is for the page itself.</summary>
     public bool PressFirst(Bike.Press press)
     {
@@ -35,7 +35,7 @@ sealed partial class OldScreen
     void PaintOverFirst()
     {
         D.Walks = _walksFirst; D.Begin(_hand, _clock); _dim += ((First!.Ready ? 0.5f : 1) - _dim) * 0.04f; C.Fill(0, 0, W, Tall, 0x0A0704, (int)(_dim * 255));
-        if (Pane == Pane.Test) TestPage(); else if (Pane == Pane.Options) All((W - AllW) / 2, (Tall - AllH) / 2); else Trainer((W - AllW) / 2, (Tall - AllH) / 2);
+        if (Pane == Pane.Test) TestPage(); else if (Pane == Pane.Options) All((W - AllW) / 2, (Tall - AllH) / 2); else if (Pane == Pane.Statistics) StatisticsPage((W - AllW) / 2, (Tall - AllH) / 2); else Trainer((W - AllW) / 2, (Tall - AllH) / 2);
         C.Whole(); D.End(); if (D.Clicked) _painted = -1;
     }
 
@@ -89,21 +89,6 @@ sealed partial class OldScreen
     // ---- the pages
 
     void ToTrainer(bool others) { (Pane, _others, _fromAll) = (Pane.Trainer, others, true); D.Forget(); }
-    void BikeOptions(int x)
-    {
-        var b = P.Bike; var set = b.Settings; var it = b.Devices.OrderByDescending(d => d.Stage == DeviceStage.Ready).ThenByDescending(d => (d.Can & Parts.Slope) != 0).FirstOrDefault(d => (d.Can & (Parts.Slope | Parts.Power)) != 0 || d.Stage != DeviceStage.Ready); bool there = it.Name != null && it.Stage == DeviceStage.Ready; int more = b.Devices.Count(d => d.Address != it.Address);
-        Go(x, "Your trainer", "What it says right now, and the one-minute check whether it does what the game asks.", P.Now.OnFoot ? "on foot" : it.Name == null ? "none yet" : there ? it.Name : it.Words, there ? Tint.Green : Tint.Yellow, "Open", () => ToTrainer(false));
-        Go(x, "Other devices", "Heart straps, power meters, clickers and controllers: add them or forget them.", more == 0 ? "none" : $"{more} more", more == 0 ? Tint.Grey : Tint.Green, "Open", () => ToTrainer(true));
-        Go(x, "Calibrate", "After ten minutes of riding, then every two weeks: pedal up, stop, and let it roll out.", set.Calibrated is { } on ? (DateTime.Now - on).Days switch { 0 => "today", 1 => "yesterday", var n => $"{n} days ago" } : "never", Tint.Grey, b.Calibration.Running ? "Running" : "Start", () => { ToTrainer(false); Calibrate(it.Name); }, there && Rides && !b.Calibration.Running);
-        void Felt(string name, string why, string value, Action<int> by) => Set(x, name, why, value, d => { by(d); b.Felt(); });
-        Set(x, "You weigh", "It decides how fast you climb.", $"{b.Rider.Kilograms:0} kg", d => b.Rider = b.Rider with { Kilograms = Math.Clamp(MathF.Round(b.Rider.Kilograms) + d, 30, 200) });
-        Set(x, "Watts for one hour", "The most you could hold for an hour. The whole game is measured against it.", $"{b.Rider.FtpInUse:0}", d => b.Rider = b.Rider with { Ftp = Math.Clamp(MathF.Round(b.Rider.FtpInUse / 5) * 5 + d * 5, 50, 500) });
-        Felt("Hills you feel", "How much of a hill reaches your legs. Your speed always follows the whole hill.", $"{set.HillFeel * 100:0}%", d => set.HillFeel = Math.Clamp(MathF.Round(set.HillFeel * 10 + d) / 10, 0, 1));
-        Felt("Steepest hill", "The trainer never gets steeper than this, whatever the game asks for.", $"{set.SteepestFelt * 100:0}%", d => set.SteepestFelt = Math.Clamp(set.SteepestFelt + d * 0.01f, 0.03f, 0.20f));
-        Felt("Most watts it holds", "The limit for when the trainer holds a power by itself.", $"{set.MostWatts:0}", d => set.MostWatts = Math.Clamp(set.MostWatts + d * 25, 100, 1000));
-        Tick(x, "It holds the power at work", "You only turn the pedals, in any gear: good for a film. It pays a little less.", set.Holds, () => set.Holds = !set.Holds);
-        Tick(x, "Gear levers choose in windows", "Harder gear is right, easier is left, so no hand leaves the bars.", set.LeversChoose, () => set.LeversChoose = !set.LeversChoose);
-    }
     /// <summary>Somebody rides, so the trainer can be checked and calibrated. Not on the first page, where the world stands still.</summary>
     bool Rides => First is not { Open: true } && G.Doing == Doing.Riding;
     void Calibrate(string? name) { P.Check = null; if (!P.Bike.Calibrate()) P.Put($"{name ?? "It"} can't be calibrated from here. The Wahoo app can do it: Sensors, KICKR, Spindown."); }
@@ -112,9 +97,10 @@ sealed partial class OldScreen
     {
         Pick(x, "Difficulty", "", [.. Grade.All.Select(g => g.Name)], Array.FindIndex(Grade.All, g => g.Is == _wants.Level), 96, i => Choose(Grade.All[i]), i => Pays(Grade.All[i]).Replace("\n", ". ").Replace("..", ".")); if (_why == "") _why = Pays(Grade.Of(_wants.Level), true) + ".";
         Tick(x, "Eats by itself", "Takes a bite whenever your health runs low in a fight.", _wants.EatsAlone, () => _wants.EatsAlone = G.EatsAlone = !_wants.EatsAlone);
-        Tick(x, "Banks by itself", "Rides to the bank when the bags are full, and back again.", _wants.BanksAlone, () => _wants.BanksAlone = !_wants.BanksAlone);
+        Tick(x, "Banks by itself", "Leads to the bank when the bags are full, puts it all away, and leads back again.", _wants.BanksAlone, () => _wants.BanksAlone = !_wants.BanksAlone);
         Tick(x, "The bag sorts itself", "Things of a kind lie together.", _wants.Sorts, () => { _wants.Sorts = !_wants.Sorts; _sorted = 0; });
         if (Leans != null && Rides) Tick(x, "Steer by leaning", "A camera sees your body lean to the left or right. Its picture is never stored.", Leans(), () => Lean?.Invoke());
+        SteerOptions(x);
     }
 
     static readonly int[] s_frames = [60, 120, 0];
@@ -133,7 +119,10 @@ sealed partial class OldScreen
     {
         void Loud(string name, string why, float now, Action<float> set) => Set(x, name, why, now <= 0 ? "off" : $"{now * 100:0}%", d => set(Math.Clamp(MathF.Round(now * 10 + d) / 10, 0, 1)));
         Loud("Everything", "All of the sounds together.", _wants.Volume, v => _wants.Volume = v);
-        Loud("The city", "Its people, its air and its bell.", _wants.CityLoud, v => _wants.CityLoud = v);
+        Loud("Music", "It changes with the place. The Music tab has all of it.", _wants.MusicLoud, v => _wants.MusicLoud = v);
+        Loud("Voices", "Everybody who has something to say to you.", _wants.VoiceLoud, v => _wants.VoiceLoud = v);
+        Loud("Coach", "The voice that says when to push and when to dodge.", _wants.CoachLoud, v => _wants.CoachLoud = v);
+        Loud("The world", "People, animals, water, wind and bells.", _wants.CityLoud, v => _wants.CityLoud = v);
         Loud("Bike and feet", "The chain, the tyres and your steps.", _wants.BikeLoud, v => _wants.BikeLoud = v);
         Loud("Fights and work", "Blows, spells, anvils and coins.", _wants.DeedsLoud, v => _wants.DeedsLoud = v);
         Loud("Warnings", "The tones that tell you to dodge or push without looking. Better left on.", _wants.WarnLoud, v => _wants.WarnLoud = v);
@@ -142,13 +131,15 @@ sealed partial class OldScreen
     static readonly (string Key, string Does)[] s_allKeys =
     [
         ("W, S", "pedal more, less"), ("Space, C", "sprint, coast"), ("A, D", "steer and choose"), ("B", "brake"), ("Enter", "yes, do it"), ("N", "what next?"), ("Back", "leave, go back"), ("Down", "turn round"), ("Up", "how you fight"), ("F", "eat"),
-        ("1, 2, 3", "answers"), ("Tab", "into the panel"), ("Esc", "close, then leave"), ("F1 to F12", "the tabs"), ("R", "routes"), ("L", "steer by leaning"), ("Right click", "all choices"), ("Wheel", "scroll"),
+        ("1, 2, 3", "answers"), ("Tab", "into the panel"), ("Esc", "close, then leave"), ("F1 to F12", "the tabs"), ("R", "routes"), ("G", "ride, adventure"), ("V", "auto-travel"), ("J", "go on foot"), ("K", "walk or jog"), ("L", "steer by leaning"), ("T", "statistics"), ("Right click", "all choices"),
     ];
     void Help(int x)
     {
-        int half = (AllW - 208) / 2, rows = s_allKeys.Length / 2; D.Sunk(x, _ay, AllW - 208, rows * 28 + 8);
-        for (int i = 0; i < s_allKeys.Length; i++) { int kx = x + 12 + i / rows * half, ky = _ay + 4 + i % rows * 28; D.Text(D.Plain, s_allKeys[i].Key, kx, ky, Tint.Yellow, true, 2); D.Text(D.Plain, s_allKeys[i].Does, kx + 122, ky, Tint.White, true, 2); }
-        _ay += rows * 28 + 12; Go(x, "Test your trainer", "Four minutes on the bike, told step by step. It shows what works, and saves a file for whoever gave you the game.", "", Tint.White, "Open", () => { _fromAll = true; TestTrainer(); });
+        // what somebody in trouble looks for comes first: the keys fill the rest of the page
+        Go(x, "Test your trainer", "Four minutes on the bike, told step by step. It shows what works, and saves a file for whoever gave you the game.", "", Tint.White, "Open", () => { _fromAll = true; TestTrainer(); });
         if (Reports != null) Go(x, "Something went wrong?", _reported ?? "Puts one file on your desktop: what the game and the trainer did, never your name. Send it to whoever gave you the game.", "", Tint.White, "Report", SaveReport); if (_reported != null) _why = _reported;
+        const int Line = 26; int half = (AllW - 208) / 2, rows = (s_allKeys.Length + 1) / 2; D.Sunk(x, _ay, AllW - 208, rows * Line + 6);
+        for (int i = 0; i < s_allKeys.Length; i++) { int kx = x + 12 + i / rows * half, ky = _ay + 2 + i % rows * Line; D.Text(D.Plain, s_allKeys[i].Key, kx, ky, Tint.Yellow, true, 2); D.Text(D.Plain, s_allKeys[i].Does, kx + 122, ky, Tint.White, true, 2); }
+        _ay += rows * Line + 10;
     }
 }
