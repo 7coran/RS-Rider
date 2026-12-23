@@ -49,7 +49,7 @@ public sealed class BikeLink : IAsyncDisposable
     public BikeSettings Settings { get; }
 
     RiderProfile rider; BikeAsk ask; double askedAt = -1e9, clock, lastPump = double.NaN, pedalledAt = -1e9;
-    bool stopped, scanning, closing, lookedFor; double lookUntil; float keySteer, keyBrake, smooth, turning; BikeNow now; DeviceLine[] lines = []; Found[] found = [];
+    bool afoot, stopped, scanning, closing, lookedFor; double lookUntil; float keySteer, keyBrake, smooth, turning; BikeNow now; DeviceLine[] lines = []; Found[] found = [];
     IPedals? pretend; IBody? body, lean; Thread? thread; volatile bool run; Calibration calibration; string? trouble;
 
     public BikeLink(RiderProfile rider, BikeSettings settings, params IRadio[] radios)
@@ -77,6 +77,9 @@ public sealed class BikeLink : IAsyncDisposable
     public void Resume() { lock (gate) stopped = false; }
     /// <summary>Rides without a bike: a script or the keyboard pedals. Null gives the real one back.</summary>
     public IPedals? Pretend { get { lock (gate) return pretend; } set { lock (gate) pretend = value; } }
+
+    /// <summary>Whoever pretends does it for somebody on foot: the game goes on seeing a runner while the keys move them.</summary>
+    public bool Afoot { get { lock (gate) return afoot; } set { lock (gate) afoot = value; } }
 
     /// <summary>How fast the pedals of the real bike turn, whoever else gives the watts just now: that is how the game notices that somebody has sat down on it. 80 where only the watts are known, 0 without a bike.</summary>
     public float Turning { get { lock (gate) return turning; } }
@@ -230,7 +233,7 @@ public sealed class BikeLink : IAsyncDisposable
                 Connected = signal, Live = live, PowerEstimated = estimated, Watts = w, Cadence = c, Heart = h, Effort = smooth < .005f ? 0 : smooth, Push = w / ftp, Ftp = ftp,
                 Zone = pedalling ? Zones.Of(smooth) : 0, Reserve = guard.Reserve, Steer = steer, Brake = brake, Gear = Gears.On ? Gears.Gear : 0, Pedalling = pedalling, Delay = gap,
                 RealGear = real, WheelSpeed = rolls, Shift = match.Shift, FeltSlope = order.Slope, FixedWatts = order.Fixed ? order.Watts : 0, Easing = calibration.Running ? Easing.Calibrating : away && guard.Easing == Easing.GameAsked ? Easing.None : guard.Easing,
-                OnFoot = body != null, Knees = feet.Seen ? RideModel.Clean(feet.Knees, 0, 1) : 0,
+                OnFoot = body != null || afoot && pretend != null, Knees = feet.Seen ? RideModel.Clean(feet.Knees, 0, 1) : body == null && afoot && c is > 0 and <= 76 ? .75f : 0, // slow and heavy legs are high knees
             };
             List();
         }

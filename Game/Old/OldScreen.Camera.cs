@@ -61,7 +61,7 @@ sealed partial class OldScreen
             const int w = 176, h = 62; int x = 4, y = Tall - ChatH - 23 - h - 6; Box(x, y, w, h); C.Disc(x + 16, y + h / 2, 7, 0x400806); C.Disc(x + 16, y + h / 2, 5.5f, 0xFF3020); D.Text(D.Bold, "Camera on", x + 30, y + h / 2 - 8, Tint.White); C.Clip(x + w - 68, y + 2, 66, h - 4); Sticks(s, x + w - 68, y + 2, 66, h - 4, 2.6f, !leans && j.Who.Mirrored); C.Whole();
             if (s.HandsUp > 0) D.Bar(x, y - 14, w, 10, s.HandsUp, 0x22A52A, 0x23201B);
         }
-        string say = !f.On ? "" : j.Trouble ?? (j.Step(0).Seen ? "" : Setup.Say(s.Sight)); bool wrong = say != ""; if (!wrong) say = f.Advice; if (say == "") return;
+        string say = !f.On || f.Rests ? "" : j.Trouble ?? (j.Step(0).Seen ? "" : Setup.Say(s.Sight)); bool wrong = say != ""; if (!wrong) say = f.Advice; if (say == "") return;
         // under whatever else is told in the middle, and never wider than what lies free between map and numbers
         int wide = Math.Min(620, W - 400), left = Mid - wide / 2; var lines = D.Bold.Break(say, (wide - 24) / 2); // two lines of about the same length, not one word alone
         for (int less = wide - 24; lines.Count > 1 && less > 200; less -= 16) { var other = D.Bold.Break(say, less / 2); if (other.Count > lines.Count) break; lines = other; } wide = lines.Max(l => D.Bold.Wide(l)) * 2 + 28; left = Mid - wide / 2; int high = lines.Count * 28 + 12, ly = Math.Max(_low + 40, Tall / 4); Box(left, ly, wide, high); if (wrong) C.Edge(left, ly, wide, high, Tint.Orange);
