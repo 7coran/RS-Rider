@@ -209,11 +209,11 @@ static class Rides
         if (wants.JustRide) play.JustRide(); play.Doors = () => { wants.JustRide = play.JustRiding; Remember(); };
         void Leave() { play.Training.End(); play.Anew(); play.Keep(); Remember(); foot.StopLean(); foot.Leave(); begin.Show(); }
         bool asked = wants.Whole; void Want() { noise.Volume(wants); if (wants.Whole != asked) window.Full = asked = wants.Whole; (play.Game.Grade, play.Game.EatsAlone, play.BanksAlone) = (Grade.Of(wants.Level), wants.EatsAlone, wants.BanksAlone); }
-        Want(); screen.Changed = () => { Want(); Remember(); }; screen.Leaves = Leave; screen.Reports = () => Report.Save(play.Bike); (screen.Leans, screen.Lean) = (() => foot.Leans, foot.ToggleLean);
+        Want(); screen.Changed = () => { Want(); Remember(); }; screen.Leaves = Leave; screen.Reports = () => Report.Save(play.Bike); screen.Tested = text => Report.Keep(text); (screen.Leans, screen.Lean) = (() => foot.Leans, foot.ToggleLean);
         begin.Swapped = to => { play.Swap(to); Remember(); };
         var clock = Stopwatch.StartNew(); double was = 0, told = 0; bool sent = false; int drawn = 0;
         var fit = new Fit(wants, $"{gpu.Name} {Renderer.Width}x{Renderer.Height}", Start.Option(args, "-drawn") != null || Nvidia.Dlss || !view.Fills);
-        while (!window.Closed && !(fit.Again && begin.Open))
+        while (!window.Closed && !(fit.Again && begin.Open && !play.Testing))
         {
             if ((begin.Open ? 60 : wants.Frames) is > 0 and var most) window.Rest((Nvidia.Frames ? 2d : 1d) / most - (clock.Elapsed.TotalSeconds - was));        // a made-up frame counts too
             if (falls > 0 && clock.Elapsed.TotalSeconds > falls) throw new InvalidOperationException("a fault made on purpose");
@@ -222,19 +222,19 @@ static class Rides
             window.Read();
             bool Down(SDL_Scancode k) => window.Down.Contains(k);
             bool Hit(SDL_Scancode k) => window.Pressed.Contains(k);
-            if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_J)) { if (Down(SDL_Scancode.SDL_SCANCODE_LSHIFT)) foot.Again(); else foot.Toggle(); }
-            if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_N)) screen.Next();
-            if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_G)) play.Change();
-            if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_L)) foot.ToggleLean();
+            if (begin.Began && !begin.Open && !play.Testing && Hit(SDL_Scancode.SDL_SCANCODE_J)) { if (Down(SDL_Scancode.SDL_SCANCODE_LSHIFT)) foot.Again(); else foot.Toggle(); }
+            if (begin.Began && !begin.Open && !play.Testing && Hit(SDL_Scancode.SDL_SCANCODE_N)) screen.Next();
+            if (begin.Began && !begin.Open && !play.Testing && Hit(SDL_Scancode.SDL_SCANCODE_G)) play.Change();
+            if (begin.Began && !begin.Open && !play.Testing && Hit(SDL_Scancode.SDL_SCANCODE_L)) foot.ToggleLean();
             bool asks = foot.Asks;
             if (asks && Hit(SDL_Scancode.SDL_SCANCODE_RETURN)) foot.Yes(false); else if (foot.Now == OnFoot.Page.Ask && Hit(SDL_Scancode.SDL_SCANCODE_M)) foot.Yes(true);
             if (Hit(SDL_Scancode.SDL_SCANCODE_ESCAPE)) { if (foot.Now != OnFoot.Page.None) foot.Leave(); else if (begin.Open) { if (!screen.ShutFirst() && !begin.Back()) break; } else if (!screen.Escape()) Leave(); }
-            if (!begin.Open) foreach (var (key, tab) in s_tabs) if (Hit(key)) screen.Toggle(tab);
+            if (!begin.Open && !play.Testing) foreach (var (key, tab) in s_tabs) if (Hit(key)) screen.Toggle(tab);
             view.Hand = view.Hand.With(new() { At = window.Point, Down = window.Fire, Pressed = window.FirePressed, Released = window.FireReleased, Right = window.AimPressed, Wheel = window.Wheel, Typed = window.Typed, Erase = window.Back }); window.Wheel = 0;
             (legs.More, legs.Less, legs.Sprint, legs.Coast) = (Down(SDL_Scancode.SDL_SCANCODE_W), Down(SDL_Scancode.SDL_SCANCODE_S), Down(SDL_Scancode.SDL_SCANCODE_SPACE), Down(SDL_Scancode.SDL_SCANCODE_C));
             play.ByKeys = !begin.Open && play.Bike.Pretend == legs && play.Bike.Body == null; (legs.Alone, legs.From, legs.To) = play.ByKeys ? play.Unmoved() : (0, 0, 0);
             float left = Down(SDL_Scancode.SDL_SCANCODE_A) || Down(SDL_Scancode.SDL_SCANCODE_LEFT) || Down(SDL_Scancode.SDL_SCANCODE_PAGEUP) ? 1 : 0, right = Down(SDL_Scancode.SDL_SCANCODE_D) || Down(SDL_Scancode.SDL_SCANCODE_RIGHT) || Down(SDL_Scancode.SDL_SCANCODE_PAGEDOWN) ? 1 : 0;
-            play.Bike.Steer(right - left, Down(SDL_Scancode.SDL_SCANCODE_B) ? 1 : 0);
+            screen.SteersByKey = right != left; play.Bike.Steer(right - left, Down(SDL_Scancode.SDL_SCANCODE_B) ? 1 : 0);
             window.Writing = begin.Open && begin.Writing;
             if (begin.Open && begin.Writing)
             {
@@ -249,7 +249,7 @@ static class Rides
             else if (play.Choices.Length > 0 && s_numbers.Take(play.Choices.Length).ToList().FindIndex(Hit) is >= 0 and var chosen) play.Choose(chosen);
             else if (!asks) foreach (var (key, press) in Keys) if (Hit(key)) play.Bike.Press(press);
             double now = clock.Elapsed.TotalSeconds, before = was; float dt = (float)Math.Min(now - was, 0.1); was = now;
-            foot.Step(dt); bool opened = begin.Open; begin.Step(dt); if (opened && !begin.Open) { (wants.HalfName, wants.HalfPage) = ("", default); Remember(); } begin.Ride(legs.More || legs.Sprint || sent); sent = false; if (!begin.Open) play.Step(dt); var wish = play.Wish; var drew = view.Frame(dt, window); sent = play.Wish != null && play.Wish != wish; if (begin.Ready) { fit.Frame(drew?.Gpu ?? 0, dt); if (fit.Told is { } word) { Remember(); if (!begin.Open) play.Put(word); } } Report.Frame(dt, play, !begin.Open); noise.Frame(view.Ear, view.Looks, dt, begin.Open); note?.Frame((float)(now - before));
+            foot.Step(dt); bool opened = begin.Open; begin.Step(dt); if (opened && !begin.Open) { (wants.HalfName, wants.HalfPage) = ("", default); Remember(); } begin.Ride(!play.Testing && (legs.More || legs.Sprint || sent)); sent = false; if (!begin.Open) play.Step(dt); var wish = play.Wish; var drew = view.Frame(dt, window); sent = play.Wish != null && play.Wish != wish; if (begin.Ready) { fit.Frame(drew?.Gpu ?? 0, dt); if (fit.Told is { } word) { Remember(); if (!begin.Open) play.Put(word); } } Report.Frame(dt, play, !begin.Open); noise.Frame(view.Ear, view.Looks, dt, begin.Open || play.Testing); note?.Frame((float)(now - before));
         }
         view.Finish();
         // whoever never got through the first pages is still new next time, and goes on where they were

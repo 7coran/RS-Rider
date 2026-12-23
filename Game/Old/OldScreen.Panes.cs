@@ -23,7 +23,7 @@ sealed partial class OldScreen
         C.Whole();
     }
     /// <summary>Shuts the window. The trainer's goes back to the options when it was opened there.</summary>
-    void Shut() { if (Pane == Pane.Next) P.Sheet = false; (Pane, _fromAll) = (_fromAll && Pane == Pane.Trainer ? Pane.Options : Pane.None, false); D.Forget(); }
+    void Shut() { if (Pane == Pane.Test && TestStays()) return; if (Pane == Pane.Next) P.Sheet = false; (Pane, _fromAll) = (_fromAll && Pane is Pane.Trainer or Pane.Test ? Pane.Options : Pane.None, false); D.Forget(); }
     /// <summary>A paper to read: parchment with rolled edges.</summary>
     void Paper(int x, int y, int w, int h, Action shut)
     {

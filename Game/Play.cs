@@ -79,8 +79,11 @@ public sealed partial class Play
     void Shout(string text, float seconds = 2.5f) => (Big, BigUntil) = (text, Time + seconds);
     void Say(IEnumerable<Line> lines, Choice[]? after = null) { foreach (var l in _voices.Say(lines)) _lines.Enqueue(l); if (after is { Length: > 0 }) _after = after; }
 
+    /// <summary>The guided test of the trainer is open: time stands still here, and nothing is asked of the trainer but by the test.</summary>
+    public bool Testing;
     public void Step(float dt)
     {
+        if (Testing) { Now = Bike.Now; while (Bike.TryPress(out var press)) Page?.Invoke(press); return; }
         Time += dt;
         Now = Bike.Now; Game.Held = Bike.Settings.Holds && !ByKeys && !Now.OnFoot;
         Presses();

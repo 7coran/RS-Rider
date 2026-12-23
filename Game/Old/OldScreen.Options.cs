@@ -21,11 +21,11 @@ sealed partial class OldScreen
     /// <summary>Opens the window, on the first page as well.</summary>
     public void AllOptions(int page = -1) { if (page >= 0) _all = page; (Pane, _fromAll) = (Pane.Options, false); D.Forget(); _painted = -1; }
     /// <summary>One window of ours lies over the first page, and has the keys and the bars.</summary>
-    public bool OverFirst => First is { Open: true } && Pane is Pane.Options or Pane.Trainer;
+    public bool OverFirst => First is { Open: true } && Pane is Pane.Options or Pane.Trainer or Pane.Test;
     /// <summary>A key or a button of the bike on the first page or on a window over it. False when it is for the page itself.</summary>
     public bool PressFirst(Bike.Press press)
     {
-        if (!OverFirst && (First is not { Page: not Page.Who } || press is Bike.Press.Back or Bike.Press.Map)) return false; _walksFirst = true;
+        if (!OverFirst && (First is not { Page: not Page.Who } || press is Bike.Press.Back or Bike.Press.Map)) return false; _walksFirst = true; if (Pane == Pane.Test) { Press(press); return true; }
         if (press is Bike.Press.ShiftUp or Bike.Press.ShiftDown) { if (!P.Bike.Settings.LeversChoose) return true; press = press == Bike.Press.ShiftUp ? Bike.Press.Right : Bike.Press.Left; }
         Press(press); return true;
     }
@@ -35,7 +35,7 @@ sealed partial class OldScreen
     void PaintOverFirst()
     {
         D.Walks = _walksFirst; D.Begin(_hand, _clock); _dim += ((First!.Ready ? 0.5f : 1) - _dim) * 0.04f; C.Fill(0, 0, W, Tall, 0x0A0704, (int)(_dim * 255));
-        if (Pane == Pane.Options) All((W - AllW) / 2, (Tall - AllH) / 2); else Trainer((W - AllW) / 2, (Tall - AllH) / 2);
+        if (Pane == Pane.Test) TestPage(); else if (Pane == Pane.Options) All((W - AllW) / 2, (Tall - AllH) / 2); else Trainer((W - AllW) / 2, (Tall - AllH) / 2);
         C.Whole(); D.End(); if (D.Clicked) _painted = -1;
     }
 
@@ -146,8 +146,9 @@ sealed partial class OldScreen
     ];
     void Help(int x)
     {
-        int half = (AllW - 208) / 2, rows = s_allKeys.Length / 2; D.Sunk(x, _ay, AllW - 208, rows * 32 + 10);
-        for (int i = 0; i < s_allKeys.Length; i++) { int kx = x + 12 + i / rows * half, ky = _ay + 6 + i % rows * 32; D.Text(D.Plain, s_allKeys[i].Key, kx, ky, Tint.Yellow, true, 2); D.Text(D.Plain, s_allKeys[i].Does, kx + 122, ky, Tint.White, true, 2); }
-        _ay += rows * 32 + 16; if (Reports != null) Go(x, "Something went wrong?", _reported ?? "Puts one file on your desktop: what the game and the trainer did, never your name. Send it to whoever gave you the game.", "", Tint.White, "Report", SaveReport); if (_reported != null) _why = _reported;
+        int half = (AllW - 208) / 2, rows = s_allKeys.Length / 2; D.Sunk(x, _ay, AllW - 208, rows * 28 + 8);
+        for (int i = 0; i < s_allKeys.Length; i++) { int kx = x + 12 + i / rows * half, ky = _ay + 4 + i % rows * 28; D.Text(D.Plain, s_allKeys[i].Key, kx, ky, Tint.Yellow, true, 2); D.Text(D.Plain, s_allKeys[i].Does, kx + 122, ky, Tint.White, true, 2); }
+        _ay += rows * 28 + 12; Go(x, "Test your trainer", "Four minutes on the bike, told step by step. It shows what works, and saves a file for whoever gave you the game.", "", Tint.White, "Open", () => { _fromAll = true; TestTrainer(); });
+        if (Reports != null) Go(x, "Something went wrong?", _reported ?? "Puts one file on your desktop: what the game and the trainer did, never your name. Send it to whoever gave you the game.", "", Tint.White, "Report", SaveReport); if (_reported != null) _why = _reported;
     }
 }

@@ -39,6 +39,8 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, KeyLegs legs, Mode mode)
     public bool Open { get; private set; } = true;
     /// <summary>The city stands. <see cref="Waiting"/>: a choice was made before it did.</summary>
     public bool Ready; public bool Waiting { get; private set; } public bool Began { get; private set; }
+    /// <summary>A window lies over the page, and whoever pedals behind it opens no door.</summary>
+    public bool Covered;
     int _trainer;
 
     /// <summary>Which page is open, and whether this is somebody's first start.</summary>
@@ -136,7 +138,7 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, KeyLegs legs, Mode mode)
     public void Step(float dt = 1 / 60f)
     {
         // whoever sits on the bike already need not get off to press a key: three seconds of pedalling open the door of the last time
-        _pedals = Open && Page == Page.Home && !New && !Waiting && Ready && HasBike && At == Mode.Bike && bike.Now.Cadence > 40 ? _pedals + dt : 0; if (_pedals > 3) Go(Wants.Adventures);
+        _pedals = Open && !Covered && Page == Page.Home && !New && !Waiting && Ready && HasBike && At == Mode.Bike && bike.Now.Cadence > 40 ? _pedals + dt : 0; if (_pedals > 3) Go(Wants.Adventures);
         if (!Open || !Waiting || !Ready) return; var go = _go;
         (Open, Waiting, Began, New, Page, _go) = (false, false, true, false, Page.Home, null); bike.Look(false);
         if (HasBike) Let(); else Take(); To(At); go?.Invoke();
