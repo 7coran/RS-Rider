@@ -93,6 +93,8 @@ public sealed class RouteRide
             _leg = Track.LegAt(Metres); _lap = Track.LapAt(Metres); Skip();
         }
         else Book.Waits = null;
+        // whoever only wants to ride is not sent across the town to begin
+        if (_play.JustRiding) { _play.Lead((Spot?)null); var leg = Track.Legs[_leg]; float from = Now == Stage.ToStart ? 0 : Metres - leg.Start; _play.Riding.Put(leg.Road, leg.Forward, from * Play.Pace); _play.Jumped(); }
         return true;
     }
     (Forecast Usual, Forecast Silver, Forecast Gold) Times(Track t, Mover legs)
@@ -119,7 +121,7 @@ public sealed class RouteRide
         {
             float at = (i + 0.2f + 0.6f * Roll()) * Track.Length / n, side = Roll() < 0.65f ? -1.2f : 1.2f;
             // not right before a junction: leaning there means turning off
-            var leg = Track.Legs[Track.LegAt(at)]; float room = MathF.Min(Riding.Choosing / Play.Pace + 4, (leg.End - leg.Start) * 0.6f); at = MathF.Min(at, leg.End - room);
+            var leg = Track.Legs[Track.LegAt(at)]; float room = MathF.Min(Riding.Choosing1 / Play.Pace + 4, (leg.End - leg.Start) * 0.6f); at = MathF.Min(at, leg.End - room);
             // where the street is wide enough to steer for it, if that is anywhere near
             float best = at, most = -1; for (int k = 0; k < 12; k++) { float a = at - k * 4; if (a <= leg.Start) break; var (left, right) = Track.Room(a); float there = MathF.Min(1.2f, side < 0 ? left : right); if (there > most + 0.05f) (best, most) = (a, there); }
             at = best; side = side < 0 ? -most : most;
@@ -150,13 +152,13 @@ public sealed class RouteRide
     public BikeAsk Feels(Surface surface, float draft, float load)
     {
         var r = _play.Riding; float mass = _legs.Mass; if (Race != null && Now == Stage.On) draft = MathF.Max(draft, Race.Shelter);
-        var ask = Now == Stage.On ? Track!.Feels(Metres, r.Slope, r.Ahead, surface, _play.Speed, mass, draft) : BikeAsk.Road(Math.Clamp(r.Slope, -Rider.Game.Track.Most, Rider.Game.Track.Most), surface, draft);
+        var ask = Now == Stage.On ? Track!.Feels(Metres, r.Slope, r.Ahead, surface, _play.Speed, mass, draft) : BikeAsk.Road(_play.Loose ? _play.Free.Slope : Math.Clamp(r.Slope, -Rider.Game.Track.Most, Rider.Game.Track.Most), surface, draft);
         return load > 0 ? ask with { ExtraSlope = ask.ExtraSlope + load } : ask;
     }
     /// <summary>What the slope here is more than the land shows: the part that is only in the legs.</summary>
-    public float Hill => Now == Stage.On ? Track!.Slope(Metres) - Track.Ground(Metres) : 0;
+    public float Hill => Now == Stage.On ? Track!.Slope(Metres) - Track.Ground(Metres) : _play.Loose ? _play.Free.Hill : 0;
     /// <summary>The slope the legs feel here.</summary>
-    public float Slope => Now == Stage.On ? Track!.Slope(Metres) : _play.Riding.Slope;
+    public float Slope => Now == Stage.On ? Track!.Slope(Metres) : _play.Loose ? _play.Free.Slope : _play.Riding.Slope;
 
     /// <param name="moved">Metres ridden in this step.</param>
     public void Step(float dt, float moved)
@@ -261,7 +263,7 @@ public sealed class RouteRide
         var (next, from, _) = all[_askDone++];
         if (next.What == Lies.Foe)
         {
-            var foe = Foes.Of(next.Name);
+            if (_play.JustRiding) return; var foe = Foes.Of(next.Name);
             // they have no time for whoever is busy already
             if (g.Doing == Doing.Riding && g.Begin(foe)) { _play.FoeAt = 14; _play.Loud(foe.Name + "!", 2); }
             return;
@@ -290,7 +292,7 @@ public sealed class RouteRide
     {
         while (_nextFind < Finds.Length && Metres >= Finds[_nextFind].At)
         {
-            var f = Finds[_nextFind++];
+            var f = Finds[_nextFind++]; if (_play.JustRiding) continue;
             // on a path nobody can swerve on, every bag is in the way; elsewhere it takes more than riding along
             float off = MathF.Abs(MathF.Min(Riding.Mine, Track!.Room(f.At).Right) - f.Across);
             if (off > 0.4f && MathF.Abs(_play.Riding.Across - f.Across) > MathF.Min(0.8f, off * 0.6f)) continue;
@@ -299,7 +301,7 @@ public sealed class RouteRide
         }
     }
     /// <summary>The bags that are still to come and can be seen.</summary>
-    public IEnumerable<Find> Ahead(float metres) { if (Now == Stage.On) for (int i = _nextFind; i < Finds.Length && Finds[i].At < Metres + metres; i++) yield return Finds[i]; }
+    public IEnumerable<Find> Ahead(float metres) { if (Now == Stage.On && !_play.JustRiding) for (int i = _nextFind; i < Finds.Length && Finds[i].At < Metres + metres; i++) yield return Finds[i]; }
 
     /// <summary>Off the way: how a detour ends by itself.</summary>
     void Away(float dt)
@@ -312,6 +314,8 @@ public sealed class RouteRide
         _quiet = g.Doing == Doing.Riding && _play.Said == null ? _quiet + dt : 0;
         if (_quiet > 14) Return();
     }
+    /// <summary>Straight back to the route.</summary>
+    public void Undetour() { if (Detour != null) Return(); }
     void Return() { Detour = null; Say($"{Track!.Route.Name} waits for you", 4); }
 
     /// <summary>What the one button would do for the route, or null.</summary>

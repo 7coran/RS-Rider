@@ -25,6 +25,8 @@ public sealed class Wants
     public string Body { get; set; } = ""; public Looks? Chosen { get; set; } [System.Text.Json.Serialization.JsonIgnore] public Looks Look { get => Chosen ?? Who.Plain; set => Chosen = value; }
     /// <summary>Somebody else from now on: whoever comes with a beard has it, until the player says otherwise.</summary>
     public void Be(Guise to) { if (Chosen is { } mine && mine.Beard == Who.Bearded) Chosen = mine with { Beard = to.Bearded }; Body = to.Id; }
+    /// <summary>Which door was taken last: only riding, or the adventure.</summary>
+    public bool JustRide { get; set; }
     /// <summary>How far somebody got with the first pages who then closed the game.</summary>
     public string HalfName { get; set; } = ""; public Page HalfPage { get; set; }
     /// <summary>The door taken last: to the adventure, or else to a ride. And whether they were asked who they are, which happens once.</summary>
@@ -119,7 +121,7 @@ sealed partial class OldScreen
     /// <returns>False when there was nothing left to shut.</returns>
     public bool Escape()
     {
-        if (D.MenuOpen) D.Dismiss(); else if (_spell != null) _spell = null; else if (P.Menu.Shown) P.Menu.Close(); else if (Pane != Pane.None) Shut(); else if (P.Sheet) P.Sheet = false; else if (Tab != Tab.Inventory && !_away) Open(Tab.Inventory); else return false;
+        if (D.MenuOpen) D.Dismiss(); else if (_spell != null) _spell = null; else if (P.Menu.Shown) P.Menu.Close(); else if (Pane != Pane.None) Shut(); else if (P.Sheet) P.Sheet = false; else if (P.JustRiding && !_away) _away = true; else if (Tab != Tab.Inventory && !_away) Open(Tab.Inventory); else return P.JustRiding && AsksRide();
         return true;
     }
 
@@ -136,14 +138,14 @@ sealed partial class OldScreen
         if (P.Menu.Shown) Pane = Pane.Routes; else if (Pane == Pane.Routes) Pane = Pane.None;
         if (Pane is Pane.Bank or Pane.Shop && P.Here?.Kind is not ("bank" or "exchange") && P.Speed > 1 && !_posed) Pane = Pane.None;
         D.Walks = (P.Sheet || P.Menu.Shown) && G.Doing is Doing.Riding or Doing.Working && !P.Menu.Shown;
-        if (P.Sheet || Pane is Pane.Bank or Pane.Shop) { if (_away) Open(Tab); }
+        if (P.Sheet && !P.JustRiding || Pane is Pane.Bank or Pane.Shop) { if (_away) Open(Tab); }
         D.Begin(_hand, _clock);
         D.Aside = true;
-        World(); Over(); Round(); Chat();
+        bool rides = Rides1(); if (!rides) { World(); Over(); Round(); Chat(); }
         D.Aside = false;
-        if (Pane == Pane.None || !D.Walks) Side(); else { D.Aside = true; Side(); D.Aside = false; }
+        if (rides && _away) { } else if (Pane == Pane.None || !D.Walks) Side(); else { D.Aside = true; Side(); D.Aside = false; }
         if (Pane != Pane.None) Panes();
-        D.Aside = true; Done(); D.Aside = false;
+        D.Aside = true; Done(); RideCard(); D.Aside = false;
         if (Camera is { } eyes) { if (eyes.Now != OnFoot.Page.None) CameraPage(eyes); else CameraSign(eyes); }
         if (_spell != null) { D.C.Show(Art["spell_" + _spell.Id], D.X - 12, D.Y - 12); }
         D.End();
