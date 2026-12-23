@@ -10,7 +10,7 @@
 const uint NONE = 0xffffffffu;
 const uint SIMPLE = 0xfffffffeu;     // Group.inSun of a building's simple shape: the sun's maps take the level the camera takes
 const uint CHUNK = 64;              // clusters looked at by one work group
-const uint NO_SHADOW = 1, ONLY_SHADOW = 2, OWN_VIEW = 4, HOLES = 8;     // Object.flags; OWN_VIEW: hands and weapons, drawn squeezed towards the eye (FirstPerson/Draw)
+const uint NO_SHADOW = 1, ONLY_SHADOW = 2, OWN_VIEW = 4, HOLES = 8, MIRRORED = 16, LEANS = 32, SWAYS = 64, STIRS = 128;     // Object.flags; OWN_VIEW: hands and weapons, drawn squeezed towards the eye (FirstPerson/Draw)
 const uint LAMP_WORDS = 8;          // of 32 lamps each, a tile
 const uint MAPS = 4;                // the sun's, Renderer.Maps: two near the camera with everything in them, two far ones with what stands still
 const uint PIECE = 29;              // in the list of a kept map, the bits of a cluster's number from here on are the piece it is drawn in
@@ -107,7 +107,8 @@ layout(buffer_reference, scalar) readonly buffer Frame
     Casts casts; Layers layers; Fx fx; Uints order; uint castFirst, castCount, castNow; float fxBudget; Uints colours; Building building; Uints shade; uint shadeOn; float shadeSoft; Uints lampCells; vec3 lampLo; uint arena, seenEvery; float lampsEnd;       // effects.comp and sparksort.comp
     Uints seen;                  // for each material, how fine a picture it could use: PictureStream.cs
     Uints farLamps;              // LevelLamps.Far: the light of all lamps on a map, for what lies beyond lampsEnd, metres; 0 there is none
-    float farPower; uint pad4;
+    float farPower, blow;       // blow: how hard the wind moves what grows, 0 to 1
+    
     vec3 kept; float keep;       // somebody who must be seen: leaves and twigs between them and the eye are left out, this many metres round the line; 0: nobody
     Objects objectsBefore;       // from f.still on: what moves without being a body, as it stood a frame ago
     uvec2 what; Look look;       // Trials/Style only: four bytes a vertex, and light, sky, fog
@@ -125,6 +126,8 @@ layout(set = 0, binding = 9) uniform sampler2D letters;
 
 // row vectors of a 3 by 4 matrix
 vec3 Move(vec4 x, vec4 y, vec4 z, vec3 p) { vec4 q = vec4(p, 1); return vec3(dot(x, q), dot(y, q), dot(z, q)); }
+// what is turned over as in a mirror has its facings the other way round
+float Hand(Object o) { return (o.flags & MIRRORED) != 0 ? -1 : 1; }
 vec3 Turn(vec4 x, vec4 y, vec4 z, vec3 d) { return vec3(dot(x.xyz, d), dot(y.xyz, d), dot(z.xyz, d)); }
 
 void Skinned(Object o, uint vertex, inout vec3 at, inout vec3 normal)
@@ -158,6 +161,16 @@ vec3 World(Object o, uint vertex)
     vec3 p = f.vertices.v[vertex].at, n = vec3(0);
     Skinned(o, vertex, p, n);
     return Move(o.x, o.y, o.z, p);
+}
+
+// what grows moves in the wind: gusts go over the land, a tree sways slowly and its leaves flutter. The same place always moves the same way, so what hangs together stays together.
+// Only what is drawn with holes does (holes.vert), and only for the camera: its shadow stands still.
+bool Blows(Object o) { return (o.flags & (SWAYS | STIRS)) != 0 && f.blow > 0; }
+vec3 Blown(Object o, vec3 p, float time)
+{
+    float far = ((o.flags & SWAYS) != 0 ? 0.075 : 0.022) * f.blow * (0.55 + 0.45 * sin(dot(p.xz, vec2(0.11, 0.06)) - time * 0.8));
+    float sway = 0.3 + sin(time * 1.7 + dot(p, vec3(0.5, 0.3, 0.4))), flutter = sin(time * 5.1 + dot(p, vec3(3.1, 2.3, 2.7)));
+    return p + far * (vec3(0.9, 0, 0.4) * sway + vec3(-0.12, 0.2, 0.28) * flutter);
 }
 
 vec3 ToView(View v, vec3 world) { vec3 d = world - v.eye; return vec3(dot(d, v.right), dot(d, v.up), dot(d, v.ahead)); }

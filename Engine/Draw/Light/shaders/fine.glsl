@@ -34,7 +34,8 @@ layout(set = 1, binding = 0, scalar) buffer Fine
     vec3 sunWay; float haze; vec3 sunPower; float stars; vec3 moonWay; float adapt; vec3 moonPower; uint steady; vec2 wind, shadeAt; float clouds, wet; uint sureSun, steadyFrom; uvec2 whole;       // before the air takes its share; steady: the first so many lamps always burn, and those after steadyFrom
     Vec4s probeRays, probeStates; Exposure expose; Uints rayParts; uvec2 bodies;
     vec4 glassNextX[2], glassNextY[2];   // the pictures of coloured sun that are in the making (S_GLASS_NEXT)
-    vec4 aheadBox, aheadSize; uint aheadHour, aheadWas; float aheadPart;        // the light worked out ahead: x and z of its first spot, metres between two, how high it goes; how many spots, how far the lowest lie under the ground
+    vec4 beyond;                        // the level goes on beyond its edges, turned over again and again: how wide one turn is, how steep the first, second and third rise
+    vec4 aheadBox, aheadSize; uint aheadHour, aheadWas; float aheadPart, dark;        // the light worked out ahead: x and z of its first spot, metres between two, how high it goes; how many spots, how far the lowest lie under the ground
     // the clouds' pictures, worked out over seconds for one moment and then carried along by the wind: the two that show (which, how far the wind has gone since, how much stronger the sun is now) and how much of the second;
     vec2 cloudGone[2]; vec3 cloudLit[2]; uint cloudShows[2]; float cloudPart;
     // the moment the next is made for: how far the wind had come, its clock, the lamp in the sky, how many clouds; and how far the wind is now

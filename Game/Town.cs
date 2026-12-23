@@ -20,7 +20,7 @@ sealed class Town : Ground, IDisposable
     /// <summary>What a body stands up to: walls and trunks above this height over the ground hold a camera back.</summary>
     const float Wall = 1.4f;
 
-    readonly Roads _roads; readonly float[] _ground, _wall; readonly float _x0, _z0; readonly int _nx, _nz;
+    readonly Roads _roads; readonly float[] _ground, _wall; readonly float _x0, _z0, _side; readonly int _nx, _nz; readonly HashSet<(int, int)> _squares;
     public readonly Folk Folk; readonly string _packs, _world; Stream? _stream;
 
     /// <summary>The folder with a world of this name, or null: as asked for, beside the game, or where the player keeps such things.</summary>
@@ -38,12 +38,17 @@ sealed class Town : Ground, IDisposable
         string packs = _packs = Path.Combine(dir, "packs"); _world = world;
         using var text = JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, world + ".level.json")));
         var grounds = text.RootElement.GetProperty("items").EnumerateArray().Where(i => i.GetProperty("kind").GetString() == "ground").Select(i => (Model: i.GetProperty("model").GetString()!, At: V(i.GetProperty("at")))).ToArray();
-        _x0 = grounds.Min(g => g.At.X); _z0 = grounds.Min(g => g.At.Z);
-        float side = text.RootElement.GetProperty("square").GetSingle();
-        _nx = (int)((grounds.Max(g => g.At.X) + side - _x0) / Cell) + 1; _nz = (int)((grounds.Max(g => g.At.Z) + side - _z0) / Cell) + 1;
+        // a square stands by its middle
+        float side = _side = text.RootElement.GetProperty("square").GetSingle(); _x0 = grounds.Min(g => g.At.X) - side / 2; _z0 = grounds.Min(g => g.At.Z) - side / 2;
+        _nx = (int)((grounds.Max(g => g.At.X) + side / 2 - _x0) / Cell) + 1; _nz = (int)((grounds.Max(g => g.At.Z) + side / 2 - _z0) / Cell) + 1;
+        _squares = [.. grounds.Select(g => Square(g.At))];
         _ground = new float[_nx * _nz]; _wall = new float[_nx * _nz];
         Array.Fill(_ground, float.NaN); Array.Fill(_wall, float.NegativeInfinity);
         Parallel.ForEach(grounds.GroupBy(g => g.At), square => { foreach (var (model, at) in square) Read(packs, model, at); });
+        // where a square is missing its neighbour stands in, turned over: see Again
+        int cells = (int)(side / Cell);
+        for (int k = 0; k * cells < _nz - 1; k++) for (int i = 1; i * cells < _nx - 1; i++) if (!_squares.Contains((i, k)))
+            for (int z = k * cells; z <= (k + 1) * cells; z++) for (int x = i * cells + 1; x <= (i + 1) * cells; x++) if (float.IsNaN(_ground[z * _nx + x])) _ground[z * _nx + x] = _ground[z * _nx + 2 * i * cells - x];
         Folk = new(scene, packs, text.RootElement.GetProperty("places"), this);
         static Vector3 V(JsonElement e) => new(e[0].GetSingle(), e[1].GetSingle(), e[2].GetSingle());
     }
@@ -53,7 +58,43 @@ sealed class Town : Ground, IDisposable
     /// <summary>Everything of our own is in the scene: from here the level comes round the camera.</summary>
     /// <summary>The whole level at its finest is 2.9 GB. A card with 8 GB holds that, now that no ray trees lie beside it; a smaller one makes do with coarser shapes far off.</summary>
     static long Roomy(Gpu gpu) => (gpu.Whole >= 7L << 30 ? 3200L : gpu.Whole >= 5L << 30 ? 2048 : gpu.Whole >= 7L << 29 ? 1536 : 1024) << 20;
-    public void Open(Gpu gpu, Scene scene) { scene.Stream = _stream = new(gpu, scene, _packs, [new("levels/" + _world)], Roomy(gpu)); scene.SunReach = 600; }
+    public void Open(Gpu gpu, Scene scene) { scene.Stream = _stream = new(gpu, scene, _packs, [new("levels/" + _world), new("levels/" + _world, Again: Again)], Roomy(gpu)); scene.SunReach = 600; }
+
+    // ---- beyond the edges
+
+    /// <summary>
+    /// The level ends as if cut off, so beyond each edge it stands again, turned over as in a mirror: ground, water and trees meet without a gap, and it takes no memory of its own. The further out, the coarser.
+    /// The first turn lies as flat as the level; the next two lean outwards, a rising valley side that hides where it all ends. x: how wide a turn is; y, z, w: how steep the three are.
+    /// </summary>
+    public Vector4 Beyond => new(_side, 0, 0.12f, 0.35f);
+    /// <summary>To see what the land beyond the edges costs.</summary>
+    public bool Wider { set => _stream?.ShowLevel(1, value); }
+
+    (int, int) Square(Vector3 at) => ((int)Math.Clamp((at.X - _x0) / _side, 0, (_nx - 1) * Cell / _side - 1), (int)Math.Clamp((at.Z - _z0) / _side, 0, (_nz - 1) * Cell / _side - 1));
+
+    /// <summary>One way across, in the turn'th square before the first edge (below 0) or after the last (from `count` on): the square it repeats, which way round and moved how far, and how it rises with the place there.</summary>
+    static (int Of, float Hand, float Move, float Rise, float Up) Turn(int turn, int count, float edge, float side, Vector4 beyond)
+    {
+        if (turn >= 0 && turn < count) return (turn, 1, 0, 0, 0);
+        bool low = turn < 0; int n = low ? -turn : turn - count + 1; float e = low ? edge : edge + count * side, s = low ? -1 : 1, up = 0; for (int i = 1; i < n; i++) up += beyond[i] * side;
+        // q: metres into this square, away from the level
+        bool over = n % 2 == 1; float steep = beyond[n];
+        return over ? (low ? 0 : count - 1, -1, 2 * e + s * side * (n - 1), -s * steep, up + s * steep * e) : (low ? 0 : count - 1, 1, s * side * n, s * steep, up + steep * (side - s * e));
+    }
+
+    static int Out(int turn, int count) => Math.Max(-turn, turn - count + 1);
+
+    IEnumerable<(Pose, float)> Again(string? kind, Vector3 middle)
+    {
+        var at = Square(middle); int nx = (int)((_nx - 1) * Cell / _side), nz = (int)((_nz - 1) * Cell / _side); var beyond = Beyond;
+        for (int k = -3; k < nz + 3; k++) for (int i = -3; i < nx + 3; i++)
+        {
+            var x = Turn(i, nx, _x0, _side, beyond); var z = Turn(k, nz, _z0, _side, beyond); bool there = _squares.Contains((x.Of, z.Of));
+            if (at != (there ? x.Of : x.Of - 1, z.Of) || there && i == x.Of && k == z.Of || kind == "water" && (x.Rise != 0 || z.Rise != 0)) continue;
+            Pose by = new(new(x.Hand, x.Rise, 0), Vector3.UnitY, new(0, z.Rise, z.Hand), new(x.Move, x.Up + z.Up, z.Move));
+            yield return (there ? by : by.Then(new(-Vector3.UnitX, Vector3.UnitY, Vector3.UnitZ, new(2 * (_x0 + x.Of * _side), 0, 0))), Math.Max(Out(i, nx), Out(k, nz)) switch { 0 => 1, 1 => 1.5f, 2 => 3, _ => 5 });
+        }
+    }
 
     void Read(string packs, string name, Vector3 at)
     {

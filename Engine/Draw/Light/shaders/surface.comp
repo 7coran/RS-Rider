@@ -77,7 +77,7 @@ void main()
     uint triangle = f.clusters.v[pair.y].triangles + (id & 127u);
     Object o = f.objects.v[pair.x];
     uvec3 t = f.triangles.v[triangle];
-    vec3 at[3], n[3], old[3]; vec2 uv[3]; bool rides = g.fresh == 0 && Rides(o, pair.x);
+    vec3 at[3], n[3], old[3]; vec2 uv[3]; bool blows = Blows(o), rides = !blows && g.fresh == 0 && Rides(o, pair.x);
     uint bones = f.clusters.v[pair.y].bones; Hold h; bool held = !WITHOUT_BONES && o.bones != NONE && bones != NONE;
     if (held)
     {
@@ -105,7 +105,9 @@ void main()
         if (o.body != NONE) old[i] = Before(o, t[i], v.at); else if (rides) old[i] = RodeBefore(pair.x, BentBefore(o, t[i], v.at)); else if ((KINDS & 128) != 0 && (o.flags & OWN_VIEW) != 0) old[i] = OwnBefore(o, t[i], v.at);
         Skinned(o, t[i], at[i], n[i]);
         }
-        at[i] = Move(o.x, o.y, o.z, at[i]) - g.now.eye;
+        at[i] = Move(o.x, o.y, o.z, at[i]);
+        if (blows) { old[i] = Blown(o, at[i], g.before.time); at[i] = Blown(o, at[i], g.now.time); }
+        at[i] -= g.now.eye;
     }
     vec3 c0 = cross(at[1], at[2]), c1 = cross(at[2], at[0]), c2 = cross(at[0], at[1]);
     vec3 w = vec3(dot(ray, c0), dot(ray, c1), dot(ray, c2));
@@ -117,7 +119,7 @@ void main()
     vec3 place = at[0] * w.x + at[1] * w.y + at[2] * w.z, world = place + g.now.eye;
     vec3 normal = n[0] * w.x + n[1] * w.y + n[2] * w.z;
     bool own = (KINDS & 128) != 0 && (o.flags & OWN_VIEW) != 0;
-    mat3 turn = mat3(cross(o.y.xyz, o.z.xyz), cross(o.z.xyz, o.x.xyz), cross(o.x.xyz, o.y.xyz));
+    mat3 turn = mat3(cross(o.y.xyz, o.z.xyz), cross(o.z.xyz, o.x.xyz), cross(o.x.xyz, o.y.xyz)) * Hand(o);
     float deep = dot(place, g.now.ahead);
     if (own)
     {
@@ -128,6 +130,7 @@ void main()
     vec3 face = normalize(cross(at[1] - at[0], at[2] - at[0]));
     bool behind = dot(face, place) > 0;
     if (behind) face = -face;
+    if ((o.flags & MIRRORED) != 0) behind = !behind;
     // seen this close, a palm folded round a grip would show each of its long thin triangles as a stripe of its own light
     if (own) { vec3 round = normalize(normal * turn); if (dot(round, face) > 0.3) face = round; }
 
@@ -266,7 +269,7 @@ void main()
     // facing that changes within a pixel would sparkle: count it as roughness (Kaplanyan and others, 2016)
     if (dot(normal, place) > 0 && dot(face, normal) < 0) normal = normalize(normal - 2 * dot(normal, face) * face);
 
-    float z; vec2 was = Seen(g.before, o.body != NONE || own || rides ? old[0] * w.x + old[1] * w.y + old[2] * w.z : world, z);
+    float z; vec2 was = Seen(g.before, o.body != NONE || own || rides || blows ? old[0] * w.x + old[1] * w.y + old[2] * w.z : world, z);
     imageStore(paper[S_ALBEDO], p, vec4(sqrt(clamp(albedo, 0, 1)), open));
     imageStore(paper[S_FACING], p, vec4(Octa(normal), Octa(face)));
     imageStore(paper[S_MATTER], p, vec4(rough, metal, float(kind) / 255.0, own ? 1 : 0));

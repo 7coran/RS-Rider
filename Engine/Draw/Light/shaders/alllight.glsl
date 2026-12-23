@@ -92,6 +92,7 @@ vec3 GlowOf(uint id, vec2 uvp)
     Material m = f.materials.v[o.material];
     vec3 glow = MadeGlow(m.pad2);
     if (m.glowMap == NONE) return glow;
+    bool dark = (m.pad1 & MADE_DARK) != 0; if (dark && g.dark <= 0) return vec3(0);
     uvec3 t = f.triangles.v[f.clusters.v[pair.y].triangles + (id & 127u)];
     vec3 at[3], n; vec2 uv[3];
     for (int i = 0; i < 3; i++)
@@ -107,7 +108,16 @@ vec3 GlowOf(uint id, vec2 uvp)
     w /= w.x + w.y + w.z; wx /= wx.x + wx.y + wx.z; wy /= wy.x + wy.y + wy.z;
     mat3x2 uvs = mat3x2(uv[0], uv[1], uv[2]);
     vec2 u = uvs * w;
-    return glow * textureGrad(maps[nonuniformEXT(PictureOf(m.glowMap))], u, uvs * wx - u, uvs * wy - u).rgb;
+    vec3 c = textureGrad(maps[nonuniformEXT(PictureOf(m.glowMap))], u, uvs * wx - u, uvs * wy - u).rgb;
+    if (dark)
+    {
+        if ((m.pad1 & MADE_DARK_BRIGHTEST) != 0) c *= smoothstep(0.35, 0.75, c.r) * smoothstep(0.02, 0.10, c.r - c.b);
+        else { float l = Lum(c); c = vec3(l * l * 2); }        // glass of any colour, with a warm room behind it
+        // a flame is never quite still: every four metres another one
+        vec3 cell = floor((at[0] + g.now.eye) / 4); float t_ = g.now.time * 1.7 + dot(cell, vec3(12.9, 7.1, 31.7));
+        c *= g.dark * (0.93 + 0.07 * sin(t_ * 3.1) * sin(t_ * 5.3 + 1));
+    }
+    return glow * c;
 }
 
 // ---- what water mirrors: whatever of it stands in the picture, taken from the frame before; the sky where nothing is met

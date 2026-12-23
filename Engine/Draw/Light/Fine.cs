@@ -94,7 +94,7 @@ unsafe struct FineFrame
     public Vector3 SunWay; public float Haze; public Vector3 SunPower; public float Stars; public Vector3 MoonWay; public float Adapt; public Vector3 MoonPower; public uint Steady; public Vector2 Wind, ShadeAt; public float Clouds, Wet; public uint SureSun, SteadyFrom; public uint WholeW, WholeH;
     public ulong ProbeRays, ProbeStates, Expose, RayParts, Bodies;
     public Vector4 GlassNextX0, GlassNextX1, GlassNextY0, GlassNextY1;
-    public Vector4 AheadBox, AheadSize; public uint AheadHour, AheadWas; public float AheadPart;
+    public Vector4 Beyond, AheadBox, AheadSize; public uint AheadHour, AheadWas; public float AheadPart, Dark;
     public Vector2 CloudGone0, CloudGone1; public Vector3 CloudLit0, CloudLit1; public uint CloudShows0, CloudShows1; public float CloudPart;
     public Vector2 CloudAt; public float CloudTime, CloudMany; public Vector3 CloudWay, CloudPower; public Vector2 WindNow;
 }
@@ -211,10 +211,10 @@ sealed unsafe class Fine
     }
 
     /// <summary>Single ways of saving work or looking better, which a measured run can switch one by one (`pace -light still,still-calm`), so that one build tells what each costs: the soft edges of shadows,
-    /// the river's mirror and ripples, bones read once a pixel, bikes and carts that know where they were, calm places that ask once for four pixels, steps side by side, and the clouds' pictures made seldom and carried by the wind.</summary>
-    [Flags] public enum Ways : uint { None = 0, Soft = 1, River = 2, Bones = 4, Rides = 8, Calm = 16, Side = 32, Drift = 64 }
-    /// <summary>What the game does. Not side by side: on the RTX 4060 surfaces and clouds together took longer than one after the other.</summary>
-    public const Ways Usual = Ways.Soft | Ways.River | Ways.Bones | Ways.Rides | Ways.Calm | Ways.Drift;
+    /// the river's mirror and ripples, bones read once a pixel, bikes and carts that know where they were, calm places that ask once for four pixels, steps side by side, the clouds' pictures made seldom and carried by the wind, and the land beyond the level's edges and the wind in leaves and grass (which the game shows and hides).</summary>
+    [Flags] public enum Ways : uint { None = 0, Soft = 1, River = 2, Bones = 4, Rides = 8, Calm = 16, Side = 32, Drift = 64, Beyond = 128, Wind = 256 }
+    /// <summary>What the game does, by what was measured on an RTX 4060 (12-23): calm places cost a third of the light's time instead of saving any, bones read once a pixel a third of the surfaces', and steps side by side took longer than one after the other.</summary>
+    public const Ways Usual = Ways.Soft | Ways.River | Ways.Rides | Ways.Drift | Ways.Beyond | Ways.Wind;
     Ways _ways = Usual;
     /// <summary>Whoever changes it waits for the card first; a program made once is kept, so going to and fro costs nothing.</summary>
     public Ways Does { get => _ways; set { if (_ways == value) return; _ways = value; (_cloudShows, _cloudPart, _cloudMakes, _cloudDone) = ((0, 0), 1, 1, 0); Pick("surface"); Pick("light"); } }
@@ -287,21 +287,44 @@ sealed unsafe class Fine
     }
 
     Action<uint, ImageView> _aheadIn = null!; string[] _aheadHours = [];
-    /// <summary>Which hour of the light worked out ahead is to be seen: one of its names. Another name leaves the last.</summary>
-    public string AheadHour { set { int i = Array.IndexOf(_aheadHours, value); if (i >= 0 && i != _f.AheadHour) (_f.AheadWas, _f.AheadHour) = (_f.AheadHour, (uint)i); } }
+    // two hours at most are on the card, the one that shows and the one before or to come: 210 MB each for Varrock
+    Settled? _aheadOf; Sending? _aheadTo; readonly Image[,] _aheadRoom = new Image[2, 4]; readonly string?[] _aheadIs = new string?[2]; string _aheadWants = ""; Task<ulong>? _aheadComes; string _aheadNext = ""; float _aheadPart = 1, _aheadFrom; uint _aheadRests;
+    /// <summary>Which hour of the light worked out ahead is to be seen: one of its names. Another name leaves the last. One that isn't on the card comes from the file, about a second beside the game, and shows from then on.</summary>
+    public string AheadHour { set { if (_aheadHours.Contains(value)) _aheadWants = value; } }
+    /// <summary>How much of what shines after dark (Scene.AfterDark) does: 0 by day, 1 at night.</summary>
+    public float Dark { set => _f.Dark = value; }
+    /// <summary>The level goes on beyond its edges (Stream.Part.Again): how wide one turn is, and how steep the first, second and third rise. Zero: it ends there.</summary>
+    public Vector4 Beyond { set => _f.Beyond = value; }
     /// <summary>How much of it is there already, 0 to 1; the rest is still the hour before.</summary>
-    public float AheadPart { set => _f.AheadPart = value; }
+    public float AheadPart { set => _aheadPart = value; }
+
+    /// <summary>Once a frame: fetches the hour that is wanted and begins to show it when it is there.</summary>
+    void Hours()
+    {
+        if (_aheadOf == null) return;
+        uint shows = _f.AheadHour, other = 1 - shows;
+        if (_aheadComes is { IsCompleted: true } done)
+        {
+            ulong time = done.GetAwaiter().GetResult(); if (_aheadTo!.Arrived < time) return;
+            _aheadTo.Use(time); (_aheadIs[other], _aheadComes) = (_aheadNext, null);
+        }
+        if (_aheadWants == _aheadIs[shows]) { _f.AheadPart = _aheadFrom >= 1 ? 1 : Math.Clamp((_aheadPart - _aheadFrom) / (1 - _aheadFrom), 0, 1); if (_f.AheadPart >= 1) _aheadRests++; else _aheadRests = 0; return; }
+        // the one before is given up, and must not be written while a frame on its way still reads it
+        _f.AheadPart = 1; if (_aheadComes != null) return;
+        if (_aheadWants == _aheadIs[other]) { (_f.AheadWas, _f.AheadHour, _aheadFrom, _aheadRests) = (shows, other, _aheadPart, 0); _f.AheadPart = _aheadPart < 1 ? 0 : 1; return; }
+        if (_aheadRests++ < 4) return;
+        string name = _aheadNext = _aheadWants; _aheadIs[other] = null; var to = _aheadTo!; var of = _aheadOf;
+        _aheadComes = Task.Run(() => { of.Read(name, (part, texels) => to.Send(_aheadRoom[other, part], (uint)of.Box.X, (uint)of.Box.Y, texels)); to.Submit(); return to.Time; });
+    }
+    /// <summary>Waits until the hour that is wanted shows, for pictures that must not come out in the light of another.</summary>
+    public void Sure() { if (_aheadOf == null) return; for (; ; Thread.Sleep(1)) { Hours(); if (_aheadIs[_f.AheadHour] == _aheadWants) return; } }
     /// <summary>Hands over what was worked out for a level, at most four hours of it; from then on <see cref="Ahead"/> among the parts takes it.</summary>
     void UseAhead(Settled of)
     {
         var s = of.Box; (_f.AheadBox, _f.AheadSize) = (new(s.X0, s.Z0, s.Cell, s.High), new(s.X, s.Y, s.Z, s.Under));
         _aheadIn(4, _g.Solid(MemoryMarshal.AsBytes(s.Ground.AsSpan()), (uint)s.X, (uint)s.Z, 1, Format.R32Sfloat).View);
-        _aheadHours = [.. of.Names.Take(4)];
-        for (uint i = 0; i < _aheadHours.Length; i++)
-        {
-            var hour = of.Read(_aheadHours[i]); void Put(uint at, uint[] a, Format f) => _aheadIn(5 + i * 4 + at, _g.Solid(MemoryMarshal.AsBytes(a.AsSpan()), (uint)s.X, (uint)s.Y, (uint)s.Z, f).View);
-            Put(0, hour.Light, Format.B10G11R11UfloatPack32); for (uint c = 0; c < 3; c++) Put(c + 1, hour.Ways[c], Format.R8G8B8A8SNorm);
-        }
+        (_aheadHours, _aheadOf, _aheadTo) = ([.. of.Names.Take(4)], of, new(_g)); _aheadWants = _aheadHours[0]; _aheadRests = 4;
+        for (uint i = 0; i < 2; i++) for (uint k = 0; k < 4; k++) { var p = _g.Solid(default, (uint)s.X, (uint)s.Y, (uint)s.Z, k == 0 ? Format.B10G11R11UfloatPack32 : Format.R8G8B8A8SNorm); _aheadRoom[i, k] = p.Image; _aheadIn(5 + i * 4 + k, p.View); }
         Load("light", "light ahead", _kinds | 2048); Load("fog", "fog ahead", _kinds | 2048); _aheadIn = null!;
     }
     bool HasAhead => _aheadHours.Length > 0;
@@ -324,6 +347,7 @@ sealed unsafe class Fine
 
     void Set(uint options, bool fresh)
     {
+        if (_aheadIs[_f.AheadHour] == null) Sure(); else Hours();
         var m = Now; var eye = _f.Now;
         (_f.WholeW, _f.WholeH) = (WholeW, WholeH);
         (_f.Frame, _f.Fresh, _f.Options) = (_n, fresh ? 1u : 0, options);

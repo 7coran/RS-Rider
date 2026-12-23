@@ -31,7 +31,7 @@ sealed class View
             scene.Close();
             _dolls = new(scene); _land = _town = new(scene, level, play.Roads.Name, play.Roads);
             var moved = new Moved(scene); _bike = new(scene); _things = Things.Of(scene); _workplace = new(scene, _land); _workplace.Open(); _treasure = new(scene, _land); _treasure.Open(play.Roads); _blows = new(scene); _spoils = new(scene); _route = new(scene, _dolls, _land, moved, _town.Folk); _boxes = new(scene, 1100);
-            _town.Open(gpu, scene);
+            AfterDark.Tell(scene); Growing.Tell(scene); _town.Open(gpu, scene);
         }
         else
         {
@@ -50,7 +50,7 @@ sealed class View
             // the light the place was made for
             _renderer.PlainSun = Town.Sun;
             _way.Fill = true; uint parts = Fine.Play; string level_ = play.Level!;
-            if (!play.Plain && Settled.Open(play.Light ?? Path.Combine(level_, play.Roads.Name + ".light")) is var ahead && (ahead != null || gpu.Rays)) { if (ahead != null) parts = Fine.Still; _renderer.UseFine(ahead, ahead == null || play.Rays && gpu.Rays); (_way.Fine, _way.HalfCorners, _way.Parts) = (true, true, parts); }
+            if (!play.Plain && Settled.Open(play.Light ?? Path.Combine(level_, play.Roads.Name + ".light")) is var ahead && (ahead != null || gpu.Rays)) { if (ahead != null) parts = Fine.Still; _renderer.UseFine(ahead, ahead == null || play.Rays && gpu.Rays); (_way.Fine, _way.HalfCorners, _way.Parts) = (true, true, parts); _renderer.Fine!.Beyond = _town.Beyond; }
         }
         _hours = new(_renderer, _way, play.Roads);
         // loading leaves four times as much behind as the ride needs: handed back now, while nobody rides yet
@@ -59,13 +59,13 @@ sealed class View
     }
 
     /// <summary>For trials of the picture (<see cref="Views"/>): the finer light's parts, 0 for the plain light; changes of its mood; no interface.</summary>
-    public Hour? At; public uint? Try; public string? Mood; public bool Bare; public Fine.Ways Does { set { if (_renderer.Fine is { } fine) fine.Does = value; } }
+    public Hour? At; public uint? Try; public string? Mood; public bool Bare; public Fine.Ways Does { set { if (_renderer.Fine is { } fine) fine.Does = value; if (_town != null) _town.Wider = value.HasFlag(Fine.Ways.Beyond); _renderer.Blow = value.HasFlag(Fine.Ways.Wind) ? 1 : 0; } }
     /// <summary>What the last frame drew, in words; and what each step of the finer light took on average since <see cref="Restart"/>.</summary>
     public string Work => $"{_renderer.Finish().Counts.Triangles} triangles, {_scene.Stream?.State}"; public string Means => Fine.Means(_way.Fine ? _renderer.Fine : null); public void Restart() => _renderer.Fine?.Restart();
     /// <summary>What the finer light's steps took in the newest frame the card has told of, in milliseconds; and how many bytes of pictures have come so far, and how many were changed for another size.</summary>
     public double[] Steps => _renderer.Fine?.Newest ?? []; public (long Came, int Turned) Pictures => (_renderer.Pictures?.Read ?? 0, _renderer.Pictures?.Switched ?? 0);
     /// <summary>The next frame starts from nothing, with everything where it is.</summary>
-    public void Fresh() { _cut = true; _renderer.Cut(); }
+    public void Fresh() { _cut = true; _renderer.Cut(); _renderer.Fine?.Sure(); }
 
     /// <summary>How much of the picture's width is really drawn: at most what 1080 lines have. On a finer screen the frames before fill in the rest (steady.comp), and the card stays cooler. The interface always has every pixel.</summary>
     public static float Share(string? asked) => asked != null ? Math.Clamp(float.Parse(asked, System.Globalization.CultureInfo.InvariantCulture), 0.5f, 1) : MathF.Min(1, 1080f / Renderer.Height);

@@ -1,7 +1,7 @@
 // Materials that came through the bake (MaterialNote in Core/Model.cs, written by Scene.Packs.cs): any kind from 16 on.
 // map: colour; facing: two numbers, green up; extra: red open, green rough, blue metal; smoothness: 1 - rough; pad1: metal in the low byte, then flags; pad2: glow, three bytes and a power of two; glowMap: what of it shines.
 uint PictureOf(uint i) { return i == NONE ? 0 : i; }        // some drivers look the picture up even where nothing asks for it
-const uint MADE = 16, MADE_COLOURED = 256;          // its corners have colours of their own
+const uint MADE = 16, MADE_COLOURED = 256, MADE_DARK = 1024, MADE_DARK_BRIGHTEST = 2048;          // its corners have colours of their own; it shines once it is dark; only the bright and warm part of its picture does
 
 vec3 MadeGlow(uint g) { return vec3(g & 255, g >> 8 & 255, g >> 16 & 255) / 255 * exp2(float(g >> 24) - 128); }
 

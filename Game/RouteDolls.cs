@@ -141,18 +141,7 @@ sealed class Hours(Renderer renderer, Sapien.Engine.Way way, Roads roads)
     readonly Light _day = new(renderer.PlainSun, L(1, 0.9f, 0.76f, 2), L(0.62f, 0.60f, 0.57f, 1), L(0.55f, 0.62f, 0.72f, 1), 0);
     static readonly Light s_dawn = new(Towards(80, 14), L(1, 0.76f, 0.58f, 1.7f), L(0.56f, 0.55f, 0.62f, 0.9f), L(0.86f, 0.74f, 0.70f, 0.8f), 0.25f), s_dusk = new(Towards(-75, 9), L(1, 0.58f, 0.34f, 1.8f), L(0.52f, 0.46f, 0.56f, 0.8f), L(0.84f, 0.54f, 0.44f, 0.7f), 0.6f),
         s_night = new(Towards(-30, 48), L(0.50f, 0.62f, 0.95f, 0.42f), L(0.34f, 0.40f, 0.56f, 0.55f), L(0.10f, 0.13f, 0.24f, 0.6f), 1);
-    Light _now; bool _set; Hour _was; readonly List<Vector3> _posts = [.. Lanterns(roads)];
-
-    /// <summary>Where light falls into the streets of the town: from the houses, now on one side and now on the other.</summary>
-    static IEnumerable<Vector3> Lanterns(Roads roads)
-    {
-        const float Every = 26;
-        foreach (var r in roads.All) for (int i = 0; (i + 0.4f) * Every < r.Length; i++)
-        {
-            float along = (i + 0.4f) * Every; var (at, ahead) = r.Where(along); var (left, right) = r.Room(along); if (at.Z >= roads.WildFrom) continue;
-            yield return at + new Vector3(ahead.Z, 0, -ahead.X) * (i % 2 == 0 ? MathF.Min(right, 4) : -MathF.Min(left, 4));
-        }
-    }
+    Light _now; bool _set; Hour _was; readonly Vector3[] _posts = AfterDark.Lanterns(roads.Name);
 
     // the finished level: the day it was made for, and three hours that keep its colours but move the sun
     readonly Mood? _made = renderer.Fine?.Mood; Mood? _mood;
@@ -207,8 +196,9 @@ sealed class Hours(Renderer renderer, Sapien.Engine.Way way, Roads roads)
         _set = true;
         _now = new(_now.Sun, Vector3.Lerp(_now.SunColour, want.SunColour, part), Vector3.Lerp(_now.Around, want.Around, part), Vector3.Lerp(_now.Sky, want.Sky, part), _now.Lamps + (want.Lamps - _now.Lamps) * part);
         renderer.PlainLight(_now.Sun, _now.SunColour, _now.Around, _now.Sky);
+        if (renderer.Fine is { } shines) shines.Dark = _now.Lamps;
         renderer.Lamps.Clear(); way.Lamps = _now.Lamps > 0.02f; if (!way.Lamps) return;
         renderer.Lamps.Add(new() { At = rider + ahead * 4.5f + Vector3.UnitY * 1.3f, Range = 13, Colour = new Vector3(1, 0.80f, 0.52f) * 3 * _now.Lamps, Closest = 0.6f });
-        foreach (var p in _posts) if (Vector3.DistanceSquared(p, rider) < 90 * 90) renderer.Lamps.Add(new() { At = p + Vector3.UnitY * 2.8f, Range = 15, Colour = new Vector3(1, 0.62f, 0.28f) * 7 * _now.Lamps, Closest = 0.7f });
+        foreach (var p in _posts) if (Vector3.DistanceSquared(p, rider) < 90 * 90) renderer.Lamps.Add(new() { At = p, Range = 14, Colour = new Vector3(1, 0.60f, 0.26f) * 7 * _now.Lamps, Closest = 0.7f });
     }
 }
