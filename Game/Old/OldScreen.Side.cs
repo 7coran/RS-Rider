@@ -131,7 +131,8 @@ sealed partial class OldScreen
         Cell(2, "sub_quests", "Quests", $"{done}/{G.Journal.All.Count}", "View", () => _sub = 1); Cell(3, "map_quest", "Quest Points", QuestPoints.ToString(), "View", () => _sub = 1);
         Cell(4, "sub_diaries", "Diaries", $"{G.Diaries!.All.Count(c => Diaries.Done(H, c))}/{G.Diaries.All.Count}", "View", () => _sub = 2); Cell(5, "sub_log", "Collection", $"{have}/{all}", "View", () => _sub = 4);
         Cell(6, "sub_routes", "Medals", RoutePrizes.Medals(H).ToString(), "View", () => _sub = 3); Cell(7, "skull", "Seals", $"{H.Seals}/8", "View", () => { Pane = Pane.Bounties; });
-        int ty = y + 178; D.Text(D.Small, "Distance:", x + 8, ty, Tint.Orange); D.Right(D.Small, $"{H.Metres / 1000:0.0} km, {H.Climbed:0} m up", x + 182, ty, Tint.Green); D.Text(D.Small, "Time played:", x + 8, ty + 14, Tint.Orange); D.Right(D.Small, H.Seconds < 5400 ? $"{H.Seconds / 60:0} minutes" : $"{H.Seconds / 3600:0.0} hours", x + 182, ty + 14, Tint.Green);
+        int ty = y + 178; D.Raised(x + 4, ty - 6, 182, 38, D.Over(x + 4, ty - 6, 182, 38)); if (D.Place(x + 4, ty - 6, 182, 38, new Option("Open", "Statistics", () => AllStatistics()))) D.Tip("All statistics (T)");
+        D.Text(D.Small, "Distance:", x + 8, ty, Tint.Orange); D.Right(D.Small, $"{H.Metres / 1000:0.0} km, {H.Climbed:0} m up", x + 182, ty, Tint.Green); D.Text(D.Small, "Time played:", x + 8, ty + 14, Tint.Orange); D.Right(D.Small, H.Seconds < 5400 ? $"{H.Seconds / 60:0} minutes" : $"{H.Seconds / 3600:0.0} hours", x + 182, ty + 14, Tint.Green);
         if (H.Title != "") D.Middle(D.Small, H.Title, x, ty + 28, 190, Tint.Yellow);
     }
     /// <summary>A list in the lower part of the panel. The line is told what it is and whether the mouse is on it.</summary>
@@ -345,6 +346,7 @@ sealed partial class OldScreen
         for (int i = 0; i < Math.Min(3, there.Length); i++) { D.Text(D.Small, there[i].Name, x + 10, ly + 18 + i * 14, there[i].Stage == DeviceStage.Ready ? Tint.Green : Tint.Yellow); D.Right(D.Small, there[i].Stage == DeviceStage.Ready ? "ready" : there[i].Words, x + 182, ly + 18 + i * 14, Tint.Grey); }
         if (!P.Now.OnFoot && D.Place(x + 4, ly, 182, 62, new Option("Open", "Trainer", () => { Pane = Pane.Trainer; }))) { C.Edge(x + 4, ly, 182, 62, Tint.Orange); D.Tip("How it feels, calibration, and a check\nthat it does what the game asks."); }
         ly += 68; var form = P.Training.Records.FormOn(DateTime.Today); int weeks = P.Training.Records.WeeksInARow(DateTime.Today); var best = P.Training.Records.Best();
+        if (D.Place(x + 4, ly - 3, 182, y + 246 - ly, new Option("Open", "Statistics", () => AllStatistics(2)))) D.Tip("All statistics (T)");
         void Fact(string name, string value) { D.Text(D.Small, name, x + 8, ly, Tint.Orange); D.Right(D.Small, value, x + 183, ly, Tint.Green); ly += 14; }
         if (P.ByKeys) Fact("World's pace", $"{P.Quick * 100:0}%"); Fact("Today", $"{G.Session.Seconds / 60:0} min"); Fact("Form", P.Training.Records.Rides.Count == 0 ? "first ride" : form.Freshness < -20 ? "tired" : form.Freshness > 8 ? "fresh" : "in training"); if (weeks > 1) Fact("In a row", $"{weeks} weeks");
         foreach (var (s, n) in new[] { (5, "5 seconds"), (300, "5 minutes"), (1200, "20 minutes") }) if (best[Array.IndexOf(Records.Spans, s)] is > 0 and var w && ly < y + 246) Fact("Best " + n, $"{w:0} watts");

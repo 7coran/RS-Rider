@@ -374,6 +374,7 @@ public sealed class RouteRide
             var hills = _hills.Select((s, i) => old != null && i < old.Hills.Length && old.Hills[i] > 0 && (s <= 0 || old.Hills[i] < s) ? old.Hills[i] : s).ToArray();
             if (record) Book.Put(t, _foot, new((float)Clock, _bestLap, [.. _way], DateTime.Today, hills, t.Length)); else Book.Put(t, _foot, old! with { Hills = hills, Lap = MathF.Min(old.Lap, _bestLap) });
         }
+        _play.Training.Ledger.Rode(new(r.Id, r.Name, (float)Clock, medal, place, _foot, Clean, record));
         int row = Clean ? Book.Add(t, _foot, new((float)Clock, DateTime.Today, place)) : 0;
         if (_today) Book.TodayDone = Day;
         Book.Waits = null; Now = Stage.None; Asking = -1; _play.Riding.Planned = null; _play.Riding.Goal = null;

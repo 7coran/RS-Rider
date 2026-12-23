@@ -38,7 +38,7 @@ public sealed class Wants
 
 /// <summary>The tabs of the side panel, thirteen in a row; Logout hides behind the cross beside the minimap.</summary>
 public enum Tab { Combat, Skills, Quests, Inventory, Worn, Prayer, Magic, Company, People, Rider, Logout, Settings, Emotes, Workouts }
-public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, Prices, Routes, Bounties, Map, Workout, Times, Trip, Lamp, Trainer, Loot, Options, Next }
+public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, Prices, Routes, Bounties, Map, Workout, Times, Trip, Lamp, Trainer, Loot, Options, Next, Statistics, Summary }
 
 /// <summary>
 /// The whole interface over the ride, built and working as Old School RuneScape's today, in its "Resizable, modern" shape: one row of tabs at the bottom right with
@@ -99,7 +99,9 @@ sealed partial class OldScreen
             case Bike.Press.Down or Bike.Press.UTurn: D.Step(0, 1); break;
             case Bike.Press.Ok: D.Take(); break;
             case Bike.Press.Map when Pane == Pane.Options: _all = (_all + 1) % s_all.Length; D.Forget(); break;
-            case Bike.Press.Map when OverFirst: break; case Bike.Press.Map when Pane == Pane.Next: Shut(); break;
+            case Bike.Press.Map when Pane == Pane.Next: Shut(); break;
+            case Bike.Press.Map when Pane == Pane.Statistics: (_stat, _ride, _brought, _listAt) = ((_stat + 1) % s_pages.Length, null, false, 0); _known.Clear(); _stands = true; break;
+            case Bike.Press.Map when OverFirst || Pane == Pane.Summary: break;
             case Bike.Press.Map: Pane = Pane.None; Open(s_row[(Array.IndexOf(s_row, Tab) + 1) % s_row.Length]); break;
             case Bike.Press.Back: if (Pane == Pane.None) return false; Shut(); break;
             default: return false;
@@ -138,7 +140,8 @@ sealed partial class OldScreen
     {
         if (P.Menu.Shown) Pane = Pane.Routes; else if (Pane == Pane.Routes) Pane = Pane.None;
         if (Pane is Pane.Bank or Pane.Shop && P.Here?.Kind is not ("bank" or "exchange") && P.Speed > 1 && !_posed) Pane = Pane.None;
-        D.Walks = (P.Sheet || P.Menu.Shown) && (Pane == Pane.None || _walksFirst) && G.Doing is Doing.Riding or Doing.Working && !P.Menu.Shown;
+        P.Reading = Pane is Pane.Statistics or Pane.Summary;
+        D.Walks = P.Reading ? _walksFirst : (P.Sheet || P.Menu.Shown) && (Pane == Pane.None || _walksFirst) && G.Doing is Doing.Riding or Doing.Working && !P.Menu.Shown;
         if (Pane == Pane.Next && !P.Sheet) Shut();
         if (P.Sheet && !P.JustRiding && Pane != Pane.Next || Pane is Pane.Bank or Pane.Shop) { if (_away) Open(Tab); }
         D.Begin(_hand, _clock);

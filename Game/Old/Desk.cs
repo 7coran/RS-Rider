@@ -47,6 +47,8 @@ public sealed class Desk
     public bool Behind => _steps.Count > 0 || _take;
     public void Take() => _take = true;
     public void Forget() { _walker = new(-1); _cells.Clear(); }
+    /// <summary>Whoever walks goes on from here.</summary>
+    public void Stand(int x, int y) => _walker = new(x, y);
     /// <summary>Whoever starts to walk starts here, at the place painted next.</summary>
     public void Prefer() => _first = _cells.Count; int _first;
 

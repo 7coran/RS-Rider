@@ -36,8 +36,8 @@ public sealed class Records
     public Form FormOn(DateTime day)
     {
         if (Rides.Count == 0) return default; float built = 0, tired = 0;
-        var first = Rides.Min(r => r.Day).Date; if ((day.Date - first).TotalDays > 400) first = day.Date.AddDays(-400);
-        var loads = Rides.GroupBy(r => r.Day.Date).ToDictionary(g => g.Key, g => g.Sum(r => r.Load));
+        var first = Outings.Here(Rides.Min(r => r.Day)).Date; if ((day.Date - first).TotalDays > 400) first = day.Date.AddDays(-400);
+        var loads = Rides.GroupBy(r => Outings.Here(r.Day).Date).ToDictionary(g => g.Key, g => g.Sum(r => r.Load));
         for (var d = first; d <= day.Date; d = d.AddDays(1)) { var l = loads.GetValueOrDefault(d); built += (l - built) / 42; tired += (l - tired) / 7; }
         return new(built, tired);
     }
@@ -45,7 +45,7 @@ public sealed class Records
     public int WeeksInARow(DateTime today)
     {
         static DateTime Monday(DateTime d) => d.Date.AddDays(-(((int)d.DayOfWeek + 6) % 7));
-        var weeks = Rides.Where(r => r.Seconds >= 1200).Select(r => Monday(r.Day)).ToHashSet(); var w = Monday(today); var n = weeks.Contains(w) ? 1 : 0;
+        var weeks = Rides.Where(r => r.Seconds >= 1200).Select(r => Monday(Outings.Here(r.Day))).ToHashSet(); var w = Monday(today); var n = weeks.Contains(w) ? 1 : 0;
         for (w = w.AddDays(-7); weeks.Contains(w); w = w.AddDays(-7)) n++;
         return n;
     }
