@@ -3,8 +3,8 @@ using Rider.Game;
 
 // Rider ride | film OUT | try: README.md. Only ride opens a window.
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
-// options alone mean the game itself
-if (args.FirstOrDefault()?.StartsWith('-') == true) args = ["ride", .. args];
+// options alone mean the game itself, and so does a rider's file that was double-clicked
+if (args.FirstOrDefault() is { } first && (first.StartsWith('-') || first.EndsWith(Rider.Rules.Keepsafe.Ending, StringComparison.OrdinalIgnoreCase))) args = ["ride", .. args];
 return args.FirstOrDefault() switch
 {
     "try" => Trial.Run(args),

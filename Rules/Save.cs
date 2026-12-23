@@ -3,6 +3,9 @@ using System.Text.Json;
 
 namespace Rider.Rules;
 
+/// <summary>Nothing is wrong with the save: this game is too old for it, and must not write over it.</summary>
+public sealed class NewerSave() : Exception("This rider was last played with a newer version of RS Rider. Please update the game. Nothing was changed.");
+
 /// <summary>One rider in one file. Written beside the old one and then put in its place, and the last three stay, so a crash or a pulled plug costs seconds at most.</summary>
 public static class Save
 {
@@ -28,7 +31,7 @@ public static class Save
         int line = text.IndexOf('\n');
         if (line < 0 || Sum(text[(line + 1)..]) != text[..line]) throw new InvalidDataException("The save is damaged");
         var f = JsonSerializer.Deserialize<File1>(text[(line + 1)..]) ?? throw new InvalidDataException("The save is empty");
-        if (f.Version > Version) throw new InvalidDataException($"The save is from a newer game ({f.Version})");
+        if (f.Version > Version) throw new NewerSave();
         var h = new Hero { Name = f.Name, Style = f.Style, Seals = f.Seals, Contract = f.Contract, ContractLeft = f.ContractLeft, Metres = f.Metres, Climbed = f.Climbed, Seconds = f.Seconds, At = f.At,
             Stance = f.Stance, Warm = f.Warm, BoostLeft = f.BoostLeft, Boost = f.Boost, Scroll = f.Scroll, BoughtIn = f.BoughtIn, Called = f.Called, HomeAt = f.HomeAt };
         h.Bag.Clear();
@@ -53,10 +56,11 @@ public static class Save
     }
 
     /// <summary>One file in one go: on the disk before it takes the old one's place, so that a power cut leaves one of the two.</summary>
-    public static void Put(string path, string text)
+    public static void Put(string path, string text) => Put(path, System.Text.Encoding.UTF8.GetBytes(text));
+    public static void Put(string path, byte[] all)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!); string fresh = path + ".new";
-        using (var f = System.IO.File.Create(fresh)) { f.Write(System.Text.Encoding.UTF8.GetBytes(text)); f.Flush(true); }
+        using (var f = System.IO.File.Create(fresh)) { f.Write(all); f.Flush(true); }
         System.IO.File.Move(fresh, path, true);
     }
 

@@ -42,7 +42,7 @@ public sealed class Wants
 
 /// <summary>The tabs of the side panel, thirteen in a row; Logout hides behind the cross beside the minimap.</summary>
 public enum Tab { Combat, Skills, Quests, Inventory, Worn, Prayer, Magic, Company, People, Rider, Logout, Settings, Emotes, Workouts }
-public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, Prices, Routes, Bounties, Map, Workout, Times, Trip, Lamp, Trainer, Loot, Options, Next, Statistics, Summary, Try }
+public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, Prices, Routes, Bounties, Map, Workout, Times, Trip, Lamp, Trainer, Loot, Options, Next, Statistics, Summary, Try, Safe }
 
 /// <summary>
 /// The whole interface over the ride, built and working as Old School RuneScape's today, in its "Resizable, modern" shape: one row of tabs at the bottom right with
@@ -59,7 +59,8 @@ sealed partial class OldScreen
     public Func<bool>? Leans; public Action? Lean;
     /// <summary>Back to the first page, and somebody makes a gesture.</summary>
     /// <summary>Writes the report for whoever made the game and says where it lies.</summary>
-    public Func<string?>? Reports; string? _reported; void SaveReport() { _reported = Reports?.Invoke() is { } file ? $"Saved {Report.Where(file)}: {Path.GetFileName(file)}" : "The report couldn't be written."; P.Put(_reported); }
+    /// <summary>The backups, and what starts the game again after another rider was chosen.</summary>
+    public Keepsafe? Safe; public Action? Restarts; public Func<string?>? Reports; string? _reported; void SaveReport() { _reported = Reports?.Invoke() is { } file ? $"Saved {Report.Where(file)}: {Path.GetFileName(file)}" : "The report couldn't be written."; P.Put(_reported); }
     public Action? Leaves; public Action<string>? Emote; public Action? Changed;
 
     readonly Func<int, (Desk, Glass)> _make; readonly Dictionary<int, (Desk Desk, Glass Glass)> _sizes = []; int _lines;

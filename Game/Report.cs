@@ -15,6 +15,8 @@ namespace Rider.Game;
 public static class Report
 {
     public static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create), "RS Rider");
+    /// <summary>Where a second copy of the rider lies, away from the folder of the game: Windows has a place for saved games. Null when there is none.</summary>
+    public static string? Afar => OperatingSystem.IsWindows() && Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Saved Games") is var games && Directory.Exists(games) ? Path.Combine(games, "RS Rider") : null;
     static string Logs => Path.Combine(Home, "Log");
     /// <summary>Whatever has to happen even when the game falls over: the trainer goes light.</summary>
     static Action? s_last;
@@ -33,6 +35,7 @@ public static class Report
         if (CrashNote.Died) Environment.SetEnvironmentVariable("VK_LOADER_LAYERS_DISABLE", "~implicit~");
         AppDomain.CurrentDomain.UnhandledException += (_, e) => { if (e.ExceptionObject is Exception fault) Say(fault); };
         try { return game(args); }
+        catch (Rules.NewerSave e) { Log.Fail(e.Message); Last(); Tell(e.Message); return 1; }
         catch (CardUnfit e) { Log.Fail(e.Message); Last(); Tell(e.Message); return 1; }
         // a lost card starts the game again by itself (CrashNote), which only an uncaught fault does
         catch (Exception e) when (!CrashNote.Lost(e) || Start.Option(args, "-after-loss") == "3") { Last(); CrashNote.Keep(e); Say(e); return 1; }
