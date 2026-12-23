@@ -189,14 +189,16 @@ sealed partial class OldScreen
 
     // ---- what is learnt, for the drops of experience beside the minimap
 
-    readonly double[] _was = new double[Levels.Count], _owed = new double[Levels.Count]; bool _met; double _beat; Skill _last = Skill.Agility; double _lastAt = -100;
+    readonly double[] _was = new double[Levels.Count], _owed = new double[Levels.Count]; bool _met; double _beat, _busyAt = -100, _roadAt = -100; Skill _last = Skill.Agility; double _lastAt = -100;
     readonly List<(double At, (Skill Skill, long Points)[] What)> _drops = [];
     void Learn(float dt)
     {
         for (int i = 0; i < Levels.Count; i++) { double p = H.Points[i]; if (_met && p > _was[i]) _owed[i] += p - _was[i]; _was[i] = p; }
-        _met = true; if (_clock < _beat) return;
+        _met = true; if (G.Doing != Doing.Riding) _busyAt = _clock; if (_clock < _beat) return;
+        // what the road teaches comes in all the time: told together now and then, and never in the way of what a fight or work brought
+        bool road = _clock - _busyAt > 2, waits = road && _clock - _roadAt < 10;
         // one tick of old is six tenths of a second; two of them make drops worth a look
-        _beat = _clock + 1.2; var all = Enumerable.Range(0, Levels.Count).Where(i => _owed[i] >= 1 && (i != (int)Skill.Agility || _owed[i] >= 12 || _clock - _lastAt > 6)).OrderByDescending(i => _owed[i]).Take(4).Select(i => ((Skill)i, (long)_owed[i])).ToArray(); if (all.Length == 0) return;
+        _beat = _clock + 1.2; var all = Enumerable.Range(0, Levels.Count).Where(i => _owed[i] >= 1 && (!waits || i == (int)Skill.Agility) && (i != (int)Skill.Agility || _owed[i] >= 12 || _clock - _lastAt > 6)).OrderByDescending(i => _owed[i]).Take(4).Select(i => ((Skill)i, (long)_owed[i])).ToArray(); if (all.Length == 0) return; if (road && !waits) _roadAt = _clock;
         foreach (var (s, n) in all) _owed[(int)s] -= n; _drops.Add((_clock, all)); if (all[0].Item1 != Skill.Agility || all.Length == 1) (_last, _lastAt) = (all[0].Item1, _clock); _drops.RemoveAll(d => _clock - d.At > 4);
     }
 }
