@@ -28,6 +28,7 @@ dotnet build -c Release -o /tmp/run/t
 /tmp/run/t/Rider try -world gielinor -minutes 40        a made-up rider plays; ends with checks. -foot jogs, -sound counts sounds
 /tmp/run/t/Rider swap [OUT -grey]                       bike, feet and keyboard changed in the middle of everything; with OUT, pictures at the three sizes
 /tmp/run/t/Rider train                                  a workout, its ride file and its records
+/tmp/run/t/Rider outing                                 bike, keyboard and feet in the statistics, each for itself, also after a crash
 /tmp/run/t/Rider routes                                 four made-up people ride every route
 /tmp/run/t/Rider film OUT -grey -when ride,talk,page    pictures. With the models: -level DIR instead of -grey; -plain is the quick light
 /tmp/run/t/Rider spots OUT -level DIR -what mine        every place with something to do, from above

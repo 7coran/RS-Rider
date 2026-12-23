@@ -88,12 +88,19 @@ public sealed class Outings
     {
         _folder = folder; if (folder == null) return; _file = Path.Combine(folder, "outings.jsonl");
         if (File.Exists(_file)) foreach (var line in File.ReadLines(_file)) if (Read(line) is { } o) All.Add(o);
-        var known = All.Select(o => o.File).Where(f => f != "").ToHashSet(); foreach (var r in records.Rides) if (r.File == "" ? All.All(o => Math.Abs((o.Start - r.Day).TotalSeconds) > 5) : !known.Contains(r.File)) All.Add(Outing.Of(r));
+        var known = All.Select(o => o.File).Where(f => f != "").ToHashSet();
+        int lines = All.Count; foreach (var r in records.Rides)
+        {
+            if (r.File != "" && known.Contains(r.File)) continue;
+            // the same ride to the last digit, only that its line lost the name of the file
+            int same = All.FindIndex(0, lines, o => o.File == "" && o.Bike is { } b && b.Seconds == r.Seconds && b.Metres == r.Metres); if (same >= 0) All[same] = All[same] with { File = r.File };
+            else if (r.File != "" || All.All(o => Math.Abs((o.Start - r.Day).TotalSeconds) > 5)) All.Add(Outing.Of(r));
+        }
         All.Sort((a, b) => a.Start.CompareTo(b.Start));
     }
     static Outing? Read(string line)
     {
-        try { var o = JsonSerializer.Deserialize<Outing>(line); return o is { Earned: not null } && o.Start > new DateTime(2020, 1, 1) && o.Power is null or { Bests.Length: 10, Zones: not null } ? o : null; } catch (JsonException) { return null; }
+        try { var o = JsonSerializer.Deserialize<Outing>(line); return o is { Earned: not null } && o.Start > new DateTime(2020, 1, 1) && o.Power is null or { Bests.Length: 10, Zones: not null } && (o.File == "" || o is { Bike: not null, Power: not null }) ? o : null; } catch (JsonException) { return null; }
     }
 
     /// <summary>Kept in memory at once, and in the file if the disk lets it; it throws what the disk says.</summary>
@@ -110,7 +117,10 @@ public sealed class Outings
     public Outing Whole(Outing o)
     {
         if (o.Lines != null || o.File == "" || _folder == null || Path.GetFileName(o.File) != o.File) return o; int at = All.IndexOf(o); Outing whole = o;
-        try { if (File.Exists(Path.Combine(_folder, o.File)) && FitFile.Read(File.ReadAllBytes(Path.Combine(_folder, o.File))) is { } log) { var (leg, power, lines) = Outing.Of(log, o.Power?.Known ?? false, o.Power?.Estimated ?? false); whole = o with { Bike = leg, Power = power, Lines = lines }; } } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        try { if (File.Exists(Path.Combine(_folder, o.File)) && FitFile.Read(File.ReadAllBytes(Path.Combine(_folder, o.File))) is { } log) { var (leg, power, lines) = Outing.Of(log, o.Power?.Known ?? false, o.Power?.Estimated ?? false);
+            // the file is rounded, so what was noted at the time stays: a total doesn't change because somebody looks
+            if (o.Bike is { } b) leg = leg with { Seconds = b.Seconds, Metres = b.Metres, Climbed = b.Climbed }; if (o.Power is { } p) power = power with { Watts = p.Watts, Weighted = p.Weighted, Kilojoules = p.Kilojoules, Load = p.Load, Ftp = p.Ftp, Bests = p.Bests };
+            whole = o with { Bike = leg, Power = power, Lines = lines }; } } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         if (at >= 0) All[at] = whole; return whole;
     }
 
@@ -121,7 +131,11 @@ public sealed class Outings
         foreach (var path in Directory.GetFiles(folder, "* RS Rider.fit").Order())
         {
             string name = Path.GetFileName(path); if (known.Contains(name)) continue;
-            try { if (FitFile.Read(File.ReadAllBytes(path)) is { } log) { records.Rides.Add(Records.Note(log, name)); n++; } } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            try { if (FitFile.Read(File.ReadAllBytes(path)) is { } log)
+            {
+                // a note without a file's name may be this very ride
+                int same = records.Rides.FindIndex(r => r.File == "" && Math.Abs((r.Day - log.Start).TotalSeconds) < 60); if (same >= 0) records.Rides[same] = records.Rides[same] with { File = name }; else records.Rides.Add(Records.Note(log, name)); n++;
+            } } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
         return n;
     }

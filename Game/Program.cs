@@ -11,6 +11,7 @@ return args.FirstOrDefault() switch
     "keys" => Trial.Keys(args),
     "swap" => SwapTrial.Run(args),
     "train" => Trial.Train(args),
+    "outing" => TrialOuting.Run(args),
     "feel" => Feel.Run(args),
     "routes" => RouteTrial.Run(args),
     "trips" => TripTrial.Run(args),

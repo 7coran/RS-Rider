@@ -14,9 +14,9 @@ using Way = Rider.Bike.Training.Way;
 /// </summary>
 public sealed class Ledger
 {
-    readonly Play _play; readonly string? _half; readonly Tally[] _legs = [new(), new(), new()]; DateTime _start; double[] _points = []; int _coins; long _earned; int _made; double _estimated, _told, _kept, _built = -9; bool _open; Outing? _now;
+    readonly Play _play; readonly string? _half; readonly Tally[] _legs = [new(), new(), new()]; DateTime _start; double[] _points = []; int _coins; long _earned; int _made; double _estimated, _told, _kept, _built = -9; float _y = float.NaN; bool _open; Outing? _now;
     readonly Dictionary<string, int> _beaten = []; readonly List<string> _finds = [], _quests = []; readonly List<RouteDone> _routes = [];
-    sealed class Tally { public double Seconds, Metres, Climbed, Turned, Beats, Turning, Beating; public int Top; public float Up, Low = float.NaN; }
+    sealed class Tally { public double Seconds, Metres, Climbed, Turned, Beats, Turning, Beating; public int Top; public float Up; }
     public Outings Outings { get; }
     /// <summary>An outing shorter than this is none.</summary>
     public const int Least = 120;
@@ -30,18 +30,22 @@ public sealed class Ledger
     {
         var now = _play.Now; var h = _play.Hero; bool moves = metres > 0.0001f || now.Pedalling || now.Cadence > 1;
         if (!_open) { if (!moves) return; Clear(); (_open, _start, _points, _coins) = (true, DateTime.UtcNow, [.. h.Points], h.Has("coins")); }
-        int coins = h.Has("coins"); if (coins > _coins) _earned += coins - _coins; _coins = coins;
+        float y = _play.Riding.At.Y, was = _y; _y = y; Purse();
         // what a trainer says is in the log, second by second; the other two are only added up
         if (now.OnFoot || _play.ByKeys)
         {
-            var l = _legs[(int)(now.OnFoot ? Way.Foot : Way.Keys)]; if (moves) l.Seconds += dt; l.Metres += metres; float y = _play.Riding.At.Y;
+            var l = _legs[(int)(now.OnFoot ? Way.Foot : Way.Keys)]; if (moves) l.Seconds += dt; l.Metres += metres;
             // as in a ride's log, half a metre has to be climbed before it counts
-            l.Up += _play.Routes.Now == RouteRide.Stage.On ? _play.Routes.Slope * metres : float.IsNaN(l.Low) || metres <= 0 ? 0 : Math.Clamp(y - l.Low, -1, 1); l.Low = y; if (l.Up > 0.5f) { l.Climbed += l.Up; l.Up = 0; } else if (l.Up < 0) l.Up = 0;
+            l.Up += _play.Routes.Now == RouteRide.Stage.On ? _play.Routes.Slope * metres : float.IsNaN(was) || metres <= 0 ? 0 : Math.Clamp(y - was, -1, 1); if (l.Up > 0.5f) { l.Climbed += l.Up; l.Up = 0; } else if (l.Up < 0) l.Up = 0;
             if (now.OnFoot) { if (now.Cadence > 0) { l.Turned += now.Cadence * dt; l.Turning += dt; } if (now.Heart > 0) { l.Beats += now.Heart * dt; l.Beating += dt; l.Top = Math.Max(l.Top, (int)now.Heart); } }
         }
         else if (now.Connected && now.Pedalling) { _told += dt; if (now.PowerEstimated) _estimated += dt; }
-        if (_half != null && _play.Time - _kept > 60) { _kept = _play.Time; try { Save.Put(_half, JsonSerializer.Serialize(Sum(null))); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Sapien.Core.Log.Warn("The outing couldn't be written: " + e.Message); } }
+        if (_half != null && _play.Time - _kept > 60) { _kept = _play.Time; try { Save.Put(_half, JsonSerializer.Serialize(Half())); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Sapien.Core.Log.Warn("The outing couldn't be written: " + e.Message); } }
     }
+    void Purse() { int coins = _play.Hero.Has("coins"); if (coins > _coins) _earned += coins - _coins; _coins = coins; }
+    /// <summary>For after a crash. The watts are in the bike's journal; what it doesn't have is whose they were and whether they were measured.</summary>
+    Outing Half() => Sum(null) with { Power = _told > 0 ? new(0, 0, 0, 0, 0, 0, Known, Estimated, new float[Records.Spans.Length], []) : null };
+    bool Known => _play.Bike.Rider.Ftp > 0; bool Estimated => _estimated > _told * 0.1;
     void Clear() { for (int i = 0; i < 3; i++) _legs[i] = new(); (_earned, _made, _estimated, _told, _kept, _built, _now) = (0, 0, 0, 0, _play.Time, -9, null); _beaten.Clear(); _finds.Clear(); _quests.Clear(); _routes.Clear(); }
 
     public void Hear(Event e)
@@ -64,11 +68,11 @@ public sealed class Ledger
 
     Outing Sum(RideLog? log)
     {
-        Went? Of(Way w) { var l = _legs[(int)w]; return l.Seconds < 1 ? null : new((int)l.Seconds, l.Metres, (float)l.Climbed, l.Turning > 0 ? (float)(l.Turned / l.Turning) : 0, l.Beating > 0 ? (float)(l.Beats / l.Beating) : 0, l.Top); }
+        Purse(); Went? Of(Way w) { var l = _legs[(int)w]; return l.Seconds < 1 ? null : new((int)l.Seconds, l.Metres, (float)l.Climbed, l.Turning > 0 ? (float)(l.Turned / l.Turning) : 0, l.Beating > 0 ? (float)(l.Beats / l.Beating) : 0, l.Top); }
         var h = _play.Hero; var points = new Dictionary<string, double>(); var levels = new Dictionary<string, int[]>();
         for (int i = 0; i < _points.Length; i++) { double up = h.Points[i] - _points[i]; if (up < 1) continue; string name = ((Skill)i).ToString(); points[name] = Math.Floor(up); int a = Levels.Of(_points[i]), b = Levels.Of(h.Points[i]); if (b > a) levels[name] = [a, b]; }
         var o = new Outing { Start = _start, Foot = Of(Way.Foot), Keys = Of(Way.Keys), Earned = new() { Points = points, Levels = levels, Beaten = new(_beaten), Coins = _earned, Made = _made, Finds = [.. _finds], Quests = [.. _quests], Routes = [.. _routes] } };
-        return log is { Samples.Count: > 0 } ? With(o, log, _play.Bike.Rider.Ftp > 0, _estimated > _told * 0.1) : o;
+        return log is { Samples.Count: > 0 } ? With(o, log, Known, Estimated) : o;
     }
     public static Outing With(Outing o, RideLog log, bool known, bool estimated) { var (leg, power, lines) = Outing.Of(log, known, estimated); return o with { Bike = leg, Power = power, Lines = lines }; }
 
