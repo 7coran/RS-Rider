@@ -86,6 +86,28 @@ public static class LinkTests
         Check.That(r.MostSlopeStep <= Guard.SlopeUp * .55f + .001f, "steps up are small: " + r.MostSlopeStep);
     }
 
+    public static void TheFeelCanBeSet()
+    {
+        var r = new Ride(Rider, Kickr("0.8")); var set = r.Link.Settings; (set.HillFeel, set.SteepestFelt, set.HillPace) = (1, .18f, 2); r.Link.Felt(); r.Go(5); r.Wish = BikeAsk.Road(.16f); r.Go(2.5);
+        Check.That(r.Things[0].Now.Slope > .06f, "a quick hill is there sooner: " + r.Things[0].Now.Slope); r.Go(10); Check.Near(r.Things[0].Now.Slope, .16, .001, "the whole hill, above fifteen percent as well");
+        r.Wish = BikeAsk.Road(0, Surface.Mud); r.Go(10); var mud = r.Things[0].Now.Slope; set.GroundFeel = 0; r.Link.Felt(); r.Go(10); Check.That(mud > .015f && r.Things[0].Now.Slope < .001f, $"mud is felt, or not: {mud} and {r.Things[0].Now.Slope}");
+        set.HeartLimit = 150; set.VirtualGears = true; r.Link.Felt(); Check.That(r.Link.Gears.On && r.Link.Rider.HeartLimit == 150, "gears and pulse");
+        set.HillFeel = float.NaN; set.HillPace = -9; r.Link.Felt(); r.Go(1); Check.That(float.IsFinite(r.Things[0].Now.Slope), "nonsense in the file");
+        set.Plain(); r.Link.Felt(); Check.That(set.HillFeel == .5f && !r.Link.Gears.On && r.Link.Rider.HeartLimit == 150, "the feel goes back, the limit stays");
+    }
+
+    public static void EffortEvensOutAsWished()
+    {
+        float After(float evens) { var r = new Ride(Rider, Kickr("1 at 90 for 20 s, then rest")); r.Link.Settings.Evens = evens; r.Go(22.5); return r.Link.Now.Effort; }
+        var (quick, usual, calm) = (After(.5f), After(1.2f), After(2.5f)); Check.That(quick < usual && usual < calm, $"{quick}, {usual}, {calm}");
+    }
+
+    public static void GearsCanBeTriedWithoutABike()
+    {
+        var r = new Ride(Rider, new BikeSettings { VirtualGears = true }, Kickr("rest")); r.Things[0].Mishaps.Gone = true; r.Link.Pretend = SimRider.Tour(); r.Go(50); Check.That(r.Link.Now.Pedalling, "the tour goes round"); r.Link.Pretend = new SimRider("0.8 at 90"); r.Wish = BikeAsk.Road(.04f); r.Go(10); var before = r.Link.Now.FeltSlope;
+        for (var i = 0; i < 4; i++) r.Link.Press(Press.ShiftUp); r.Go(5); Check.That(r.Link.Now.FeltSlope > before + .005f, $"a harder gear feels steeper: {before} to {r.Link.Now.FeltSlope}");
+    }
+
     public static void OldFirmwareWorksThroughWahoosOwnControl()
     {
         var r = new Ride(Rider, Kickr("0.8 at 90", SimKind.KickrOldFirmware)); r.Wish = BikeAsk.Road(.08f); r.Go(20);

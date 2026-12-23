@@ -17,6 +17,9 @@ public sealed partial class SimRider : IPedals
     readonly bool again; readonly bool restless; float at, watts, cadence, heart = 70, time; int part;
     public bool Finished { get; private set; }
 
+    /// <summary>Goes through easy, steady, hard and a sprint in under a minute, then again: for trying the settings without a bike.</summary>
+    public static SimRider Tour() => new("0.6 at 80 for 15 s, then 0.9 at 88 for 12 s, then 1.2 at 95 for 8 s, then 1.8 at 110 for 4 s, then rest for 5 s, repeat");
+
     /// <param name="restless">Real legs waver by a few percent; off for exact numbers.</param>
     public SimRider(string script, bool restless = true)
     {
