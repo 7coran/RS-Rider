@@ -25,7 +25,7 @@ public static class Start
     }
 }
 
-/// <summary>`Rider try`: rides the first hour by itself, without a picture, and says what happened when. Fails when something of it can't be done. With `-on -minutes 240` it goes on to the next quests.</summary>
+/// <summary>`Rider try`: rides the first hour by itself, without a picture, and says what happened when. Fails when something of it can't be done. With `-on -minutes 240` it goes on to the next quests, with `-patient` it hears everybody out.</summary>
 public static class Trial
 {
     /// <summary>`Rider train`: somebody made up rides a workout as told, stops for a minute in the middle, and the file, the bests and the lessons are looked at. No picture.</summary>
@@ -73,7 +73,7 @@ public static class Trial
     public static int Run(string[] args)
     {
         string save = Path.Combine(Path.GetTempPath(), $"rider-try-{Environment.ProcessId}.save");
-        var legs = new KeyLegs(); var play = Start.Game(args, legs, save); var robot = new Robot(play, legs) { Did = s => Say(play, s) };
+        var legs = new KeyLegs(); var play = Start.Game(args, legs, save); var robot = new Robot(play, legs) { Did = s => Say(play, s), Listens = args.Contains("-patient") };
         foreach (var w in new[] { ("mine", 10), ("smelt", 5), ("make", 1) }) robot.Wishes.Enqueue(w);
         var feet = args.Contains("-foot") ? new RobotFeet(play.Bike) : null; robot.OnFoot = feet != null;
         // -sound: everything that would be heard is counted, and nothing is
