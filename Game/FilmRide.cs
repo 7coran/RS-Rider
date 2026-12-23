@@ -47,7 +47,7 @@ static class FilmRide
     readonly record struct Row(float T, float Dt, float Speed, Vector3 At, float Yaw, float Lean, Vector3 Eye, Vector3 Looks, float Roll, float Wide, float Cadence);
 
     /// <summary>What the legs are at, as a share of what they hold for an hour. Before the film begins they ride along.</summary>
-    static float Want(string does, float t) => does switch
+    public static float Want(string does, float t) => does switch
     {
         "sprint" => t is > 3 and < 9 ? 1.9f : t is >= 9 and < 13 ? 0 : 0.8f, "stop" => t is > 4 and < 10 ? 0 : 0.9f, "start" => t is > 1 and < 9 ? 0 : 1, "easy" => 0.4f, _ => 0.85f,
     };

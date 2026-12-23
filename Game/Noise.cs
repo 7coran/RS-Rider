@@ -10,25 +10,29 @@ namespace Rider.Game;
 /// </summary>
 sealed class Noise : IDisposable
 {
-    readonly Play _play; readonly SoundEngine _sound; readonly Vector3? _church; float _until, _steps, _work, _warned; bool _sheet; int _coins; double _bell = 600; Offer _offer; Blow _blow;
+    readonly Play _play; readonly SoundEngine _sound; readonly RideSound _ride; readonly Task _loads; readonly Vector3? _church; float _until, _steps, _work, _warned; bool _sheet; int _coins; double _bell = 600; Offer _offer; Blow _blow;
     enum Offer : byte { None, Something }
 
     public Noise(Play play, string content)
     {
-        _play = play; _sound = new(content); _coins = play.Hero.Has("coins"); play.Heard = Hear;
+        _play = play; _sound = new(content); _ride = new(play, _sound); _coins = play.Hero.Has("coins"); play.Heard = Hear;
         int church = Array.IndexOf(play.Roads.Nodes, "church"); if (church >= 0) _church = play.Roads.At[church] + Vector3.UnitY * 18;
-        _sound.Load(["ChainRun", "FreeWheel", "TyresRoll", "AirTown", "AirPeople", "AirGarden", "AirHigh", "Forge", "Market", "River", "LevelUp", "LevelBig", "QuestDone", "SealWon", "RareFound", "Coin", "Gain", "WarnEase", "WarnPush", "WarnLeft", "WarnRight", "BikeBell",
+        _loads = _sound.Load([.. RideSound.Names, "AirTown", "AirPeople", "AirGarden", "AirHigh", "Forge", "Market", "River", "LevelUp", "LevelBig", "QuestDone", "SealWon", "RareFound", "Coin", "Gain", "WarnEase", "WarnPush", "WarnLeft", "WarnRight", "BikeBell",
             "HitBlade", "HitFlesh", "HitBone", "HitStone", "Swing", "Struck", "Stab", "SpellShot", "SpellHit", "SpellCast", "Heal", "ArrowHit", "BowTake", "StepCobble", "StepGrass", "StepGravel", "LandMud", "BreakStone", "BreakWood", "Anvil", "Mallet", "Sawing", "Cheer", "Blades", "BellParish", "Open", "Close", "Pick", "Place", "Refused", "Wear", "Upgrade", "Found", "Rare", "Tick"]);
     }
     /// <summary>False when there is no sound device: the game goes on in silence.</summary>
     public bool Open() => _sound.Open();
     /// <summary>For tests: everything runs, nothing is heard.</summary>
     public void OpenSilent() => _sound.OpenSilent();
+    /// <summary>For a film: nobody listens, every bit is fetched by <see cref="Film"/> instead.</summary>
+    public RideSound OpenFilm() { _sound.OpenWithoutCard(); _loads.Wait(); return _ride; }
+    /// <summary>The next bit as the sound card would get it, left and right by turns.</summary>
+    public void Film(Span<float> into) => _sound.Mixer.Render(into);
     public Action<string>? Started { set => _sound.Started = value; }
     /// <summary>How loud everything is, and each kind of sound within it.</summary>
     public void Volume(Old.Wants wants) { _wants = wants; _sound.Volume(wants.Volume); }
     Old.Wants _wants = new();
-    float Kind(string name) => name.StartsWith("Warn") ? _wants.WarnLoud : name.StartsWith("Air") ? _wants.CityLoud : name.StartsWith("Step") || name is "ChainRun" or "FreeWheel" or "TyresRoll" ? _wants.BikeLoud : _wants.DeedsLoud;
+    float Kind(string name) => name.StartsWith("Warn") ? _wants.WarnLoud : name.StartsWith("Air") ? _wants.CityLoud : name.StartsWith("Step") ? _wants.BikeLoud : _wants.DeedsLoud;
     void Own(string name, float loud = 1, float pitch = 1, float after = 0) { float kind = Kind(name); if (kind > 0) _sound.Own(name, loud * kind, pitch, after); }
     /// <summary>A heavy board hits stone and breaks.</summary>
     public void Slam() { Own("LandMud", 1, 0.55f); Own("HitStone", 0.8f, 0.6f); Own("BreakWood", 1, 0.8f); Own("BreakWood", 0.35f, 1.3f, 0.45f); }
@@ -66,15 +70,10 @@ sealed class Noise : IDisposable
         _sound.Frame(ear, ahead, right, dt);
         // the city hums less the fewer pedal: when the legs stop, its people hold their breath
         bool wild = p.Roads.Wild(at); float alive = p.Now.Cadence > 1 || p.Speed > 0.5f || g.Doing != Doing.Riding ? 1 : 0.25f;
-        Bed(wild ? "AirHigh" : "AirTown", (wild ? 0.5f : 0.4f) * (hushed ? 0.5f : 1)); if (!wild) Bed("AirPeople", 0.4f * alive * (hushed ? 0.4f : 1));
+        Bed(wild ? "AirHigh" : "AirTown", (wild ? 0.5f : 0.4f) * (hushed ? 0.5f : 1)); if (!wild) Bed("AirPeople", 0.4f * alive * (hushed ? 0.4f : 1 - 0.4f * Math.Clamp(p.Speed / 12, 0, 1)));        // whoever flies past hears less of them
         if (hushed) return;
-        if (!p.Now.OnFoot)
-        {
-            float turn = Math.Clamp(p.Now.Cadence / 90, 0, 1.3f), roll = Math.Clamp(p.Speed / 10, 0, 1);
-            if (turn > 0.15f) Bed("ChainRun", 0.10f + 0.16f * turn); else if (p.Speed > 1.5f) Bed("FreeWheel", 0.16f + 0.2f * roll);
-            if (p.Speed > 0.5f && g.Work == null) Bed("TyresRoll", 0.45f * roll);
-        }
-        else
+        _ride.Frame(dt, _wants.BikeLoud);
+        if (p.Now.OnFoot)
         {
             // Turned goes round once for two steps
             float half = p.Turned / MathF.PI; if (MathF.Floor(half) != MathF.Floor(_steps) && p.Now.Cadence > 0) Own(wild ? "StepGravel" : "StepCobble", 0.5f); _steps = half;

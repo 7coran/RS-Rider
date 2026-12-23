@@ -14,7 +14,7 @@ A cycling role-playing game on our own engine: ride a smart trainer, jog in fron
 | `Body` | Jogging: what a camera sees of somebody becomes steps, knees and leaning |
 | `Content` | Quests (README there), diaries, riddles, routes, the road map, sounds, looks |
 | `Engine` | Began as a copy of Sapien's engine and since 22 December goes its own way, tuned for this one small level. Take single things over from there by hand, never the whole folder |
-| `tools` | Packing for Windows, making the sounds |
+| `tools` | Packing for Windows, making the sounds, reading off the map what lies under the wheels |
 | `Tests` | `dotnet run -c Release` in `Rules`, `Bike` and `Body` |
 
 The models of Varrock are on the branch `level` of this repository. Without them the game runs on plain shapes, so everything but the look can be worked on.
@@ -27,6 +27,7 @@ Needs .NET 10. Without a window, on any Linux machine:
 dotnet build -c Release -o /tmp/run/t
 /tmp/run/t/Rider try -world gielinor -minutes 40        a made-up rider plays; ends with checks. -foot jogs, -sound counts sounds
 /tmp/run/t/Rider swap [OUT -grey]                       bike and feet, and the keys beside them, changed in the middle of everything; with OUT, pictures at the three sizes
+/tmp/run/t/Rider ride-sound OUT.wav [-still]            what is heard on a ride over every ground, with sprint, roll-out and brakes, as a file; -still leaves the city out. Loudness: Game/RideSound.cs
 /tmp/run/t/Rider train                                  a workout, its ride file and its records
 /tmp/run/t/Rider routes                                 four made-up people ride every route
 /tmp/run/t/Rider film OUT -grey -when ride,talk,page    pictures. With the models: -level DIR instead of -grey; -plain is the quick light
