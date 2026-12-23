@@ -233,7 +233,7 @@ public sealed class BikeLink : IAsyncDisposable
                 Connected = signal, Live = live, PowerEstimated = estimated, Watts = w, Cadence = c, Heart = h, Effort = smooth < .005f ? 0 : smooth, Push = w / ftp, Ftp = ftp,
                 Zone = pedalling ? Zones.Of(smooth) : 0, Reserve = guard.Reserve, Steer = steer, Brake = brake, Gear = Gears.On ? Gears.Gear : 0, Pedalling = pedalling, Delay = gap,
                 RealGear = real, WheelSpeed = rolls, Shift = match.Shift, FeltSlope = order.Slope, FixedWatts = order.Fixed ? order.Watts : 0, Easing = calibration.Running ? Easing.Calibrating : away && guard.Easing == Easing.GameAsked ? Easing.None : guard.Easing,
-                OnFoot = body != null || afoot && pretend != null, Knees = feet.Seen ? RideModel.Clean(feet.Knees, 0, 1) : body == null && afoot && c is > 0 and <= 76 ? .75f : 0, // slow and heavy legs are high knees
+                OnFoot = body != null || afoot && pretend != null, Walks = body != null && feet.Walks, Knees = feet.Seen ? RideModel.Clean(feet.Knees, 0, 1) : body == null && afoot && c is > 0 and <= 76 ? .75f : 0, // slow and heavy legs are high knees
             };
             List();
         }

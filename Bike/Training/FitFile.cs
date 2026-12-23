@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 
 namespace Rider.Bike.Training;
 
-/// <summary>Writes a ride as an activity file (.fit), which Strava, Garmin, TrainingPeaks and all others read.</summary>
+/// <summary>Writes a ride as an activity file (.fit), which Strava, Garmin, TrainingPeaks and all others read, and reads its own files back.</summary>
 public static class FitFile
 {
     const byte Enum8 = 0, U8 = 2, U16 = 0x84, S32 = 0x85, U32 = 0x86, U32z = 0x8C;
@@ -45,6 +45,74 @@ public static class FitFile
     }
     static long Or(float v) => v > 0 ? (long)MathF.Round(v) : 0xFF;
     static long Half(double degrees) => (long)(degrees / 180 * 2147483648d);
+
+    /// <summary>
+    /// A ride from a file that <see cref="Write"/> made, or null when it is not one whole, sound activity file with at least one second in it. What it is made of comes from the file itself, so fields and
+    /// messages nobody here needs are passed over. Not in the file, so not given back: when the program was started (<see cref="RideLog.Start"/> is the first second that was ridden), a lap pressed after the last
+    /// second, the part of the ftp behind the point, and north and east unless it was written with a map (NaN then). Rounded down: distance to 1 cm, speed to 1 mm/s, height to 20 cm; places to about 1 cm.
+    /// </summary>
+    public static RideLog? Read(byte[] file)
+    {
+        if (file is not { Length: >= 14 } || file[0] < 12 || file.Length < file[0] + 2 || !file.AsSpan(8, 4).SequenceEqual(".FIT"u8)) return null;
+        int at = file[0], end = file.Length - 2; if (BinaryPrimitives.ReadUInt32LittleEndian(file.AsSpan(4)) != end - at || Crc(file) != 0) return null;
+        var kinds = new Kind?[16]; var samples = new List<Sample>(); var laps = new List<uint>(); var turn = Math.Cos(Latitude * Math.PI / 180); uint clock = 0; long ftp = 0;
+        while (at < end)
+        {
+            var head = file[at++]; var packed = (head & 0x80) != 0; // a packed head carries the last five bits of the time
+            if (!packed && (head & 0x40) != 0) { if ((kinds[head & 15] = Kind.Read(file, ref at, end, (head & 0x20) != 0)) == null) return null; continue; }
+            if (kinds[packed ? head >> 5 & 3 : head & 15] is not { } k || k.Size > end - at) return null;
+            if (packed && clock > 0) clock += (uint)((head & 31) - clock & 31);
+            long watts = 0, cadence = 0, heart = 0, speed = 0, from = 0; long? distance = null, height = null, north = null, east = null; var i = at; at += k.Size;
+            foreach (var (n, size, type) in k.Fields)
+            {
+                var v = Value(file.AsSpan(i, size), type, k.Big); i += size; if (v is not { } x) continue;
+                switch (k.Global, n)
+                {
+                    case (_, 253): clock = (uint)x; break;
+                    case (20, 7): watts = x; break; case (20, 4): cadence = x; break; case (20, 3): heart = x; break; case (20, 6): speed = x; break;
+                    case (20, 5): distance = x; break; case (20, 2): height = x; break; case (20, 0): north = x; break; case (20, 1): east = x; break;
+                    case (19, 2): from = x; break; case (18, 45): ftp = x; break;
+                }
+            }
+            if (k.Global == 19 && from > 0) laps.Add((uint)from);
+            if (k.Global != 20 || clock <= (samples.Count > 0 ? samples[^1].Time : 0)) continue; // time only ever goes on
+            var was = samples.Count > 0 ? samples[^1] : default; var map = north != null && east != null;
+            samples.Add(new(clock, (ushort)Math.Clamp(watts, 0, 65534), (byte)Math.Clamp(cadence, 0, 254), (byte)Math.Clamp(heart, 0, 254), speed / 1000f, distance / 100.0 ?? was.Distance, height / 5f - 500 ?? was.Height,
+                map ? (float)((Degrees(north!.Value) - Latitude) * 111320) : float.NaN, map ? (float)((Degrees(east!.Value) - Longitude) * 111320 * turn) : float.NaN));
+        }
+        if (samples.Count == 0) return null;
+        var r = new RideLog(RideLog.Epoch.AddSeconds(samples[0].Time), ftp); r.Samples.AddRange(samples); laps.Sort(); var s = 0;
+        foreach (var l in laps) { while (s < samples.Count && samples[s].Time < l) s++; if (s < samples.Count && s > r.Laps[^1]) r.Laps.Add(s); }
+        return r;
+    }
+    static double Degrees(long half) => half * 180 / 2147483648d;
+
+    /// <summary>One whole number, or null when it is marked as missing or is something else: a text, a list, a fraction.</summary>
+    static long? Value(ReadOnlySpan<byte> b, byte type, bool big)
+    {
+        var (size, signed, zero) = (type & 31) switch { 0 or 2 or 13 => (1, false, false), 1 => (1, true, false), 3 => (2, true, false), 4 => (2, false, false), 5 => (4, true, false), 6 => (4, false, false), 10 => (1, false, true), 11 => (2, false, true), 12 => (4, false, true), _ => (0, false, false) };
+        if (size == 0 || b.Length != size) return null;
+        long v = 0; for (var i = 0; i < size; i++) v |= (long)b[big ? size - 1 - i : i] << 8 * i;
+        var all = (1L << 8 * size) - 1; if (v == (zero ? 0 : signed ? all >> 1 : all)) return null;
+        return signed && v > all >> 1 ? v - all - 1 : v;
+    }
+
+    /// <summary>What the rows of one kind are made of, as the file itself says.</summary>
+    sealed record Kind(int Global, bool Big, (byte Field, byte Size, byte Type)[] Fields, int Size)
+    {
+        /// <param name="more">Fields of other makers follow, which only have to be passed over.</param>
+        public static Kind? Read(byte[] d, ref int at, int end, bool more)
+        {
+            if (end - at < 5 || d[at + 1] > 1) return null;
+            var big = d[at + 1] == 1; var global = big ? d[at + 2] << 8 | d[at + 3] : d[at + 3] << 8 | d[at + 2]; int n = d[at + 4], size = 0; at += 5; if (end - at < n * 3) return null;
+            var fields = new (byte, byte, byte)[n]; for (var i = 0; i < n; i++, at += 3) { fields[i] = (d[at], d[at + 1], d[at + 2]); size += d[at + 1]; }
+            if (!more) return new(global, big, fields, size);
+            if (at >= end) return null;
+            n = d[at++]; if (end - at < n * 3) return null;
+            for (var i = 0; i < n; i++, at += 3) size += d[at + 1];
+            return new(global, big, fields, size);
+        }
+    }
 
     sealed class Out
     {

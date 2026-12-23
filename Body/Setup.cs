@@ -76,7 +76,7 @@ public sealed class Setup
                 if (!j.Going) { if (at > 1) Help = "Keep going. Lift your feet clear of the floor."; break; }
                 at += dt; Progress = at / JogFor;
                 if (at > Warm) { sum += j.Working * dt; rates += j.Pace * dt; lifts += j.Lifting * dt; n++; counted += dt; }
-                if (at >= JogFor && n > 20) { j.Who = j.Who with { Chat = sum / counted, Rate = rates / counted, Lift = lifts / counted, Gentle = gentle, Sprint = 0, ChatPulse = 0 }; Go(Part.Aside); }
+                if (at >= JogFor && n > 20) { j.Who = j.Who with { Chat = sum / counted, Rate = rates / counted, Lift = lifts / counted, Gentle = gentle, Sprint = 0, ChatPulse = 0, Guessed = false, Other = j.Who.Gentle == gentle ? j.Who.Other : null }; Go(Part.Aside); }
                 break;
             case Part.Aside:
                 (Title, Help) = ("Step to your right", "One step to the side, then back. That's how you steer and dodge.");
