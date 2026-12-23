@@ -58,6 +58,42 @@ static class Look
                 for (int k = 0; k * 6 < foes.Length; k++) { int n = k; Take("foes" + k, new(0, 2.2f, 9.5f), new(0, 1.1f, 0), () => { for (int i = 0; i < 6 && n * 6 + i < foes.Length; i++) folk.Foe(foes[n * 6 + i], i, new(i * 1.7f - 4.2f, 0, 0), i % 2 == 0 ? 0.6f : 0, i < 2 ? 1.5f + 3 * i : 0, i is 2 or 3 ? 0.5f : 0, i == 4, time, i == 5 ? 1.4f : -1); }); }
                 continue;
             }
+            if (args.Contains("-bosses"))
+            {
+                // each at rest, going, and through both halves of a blow: seen from the rider's place and from the side
+                bike.Hide(); string only = Start.Option(args, "-only") ?? "gate1,gate2,gate3,gate4,gate5,gate6,gate7,gate8"; string what = Start.Option(args, "-blows") ?? "Ease,SweepLeft,SweepRight"; float clock = 0;
+                foreach (string id in only.Split(','))
+                {
+                    float h = Folk.Tall(id); bool rides = Bosses.Tall(id) > 0 && Bosses.Rides(id), beast = Bosses.Tall(id) == 0;
+                    void Shot(string name, Bosses.Moment? m, bool side, float speed, float fallen = -1) { float up = 0; Take($"{id}-{name}", side ? new(h * 1.6f, h * 0.8f, -h * 0.9f) : new(0.6f, h * 0.75f + 0.5f, -h * 2.2f), new(0, h * 0.5f, 0), () =>
+                    {
+                        // whoever moves by clips has to live through the seconds before
+                        if (up == 0 && beast) for (float w = fallen >= 0 ? 0 : m is { Until: < 4 } b ? 4 - b.Until - 0.5f : 0.3f; w > 0; w -= 1 / 60f) { folk.Heading = 0; folk.Fights = m is { Until: < 4 } n ? n with { Until = n.Until + w + 0.5f } : m; folk.Foe(id, 0, default, speed == 0 || m is { Until: < 4.4f } ? MathF.PI : 0, speed, 0, false, clock, -1); folk.End(default, 1 / 60f); folk.Begin(); }
+                        clock += 1 / 60f; up += 1 / 60f; folk.Heading = 0; folk.Fights = m; folk.Foe(id, 0, default, m is { Until: < 4.4f } && !rides || speed == 0 ? MathF.PI : 0, speed, 0, m?.Hurt == true, clock, fallen); }); }
+                    Shot("still", null, true, 0); Shot("goes", Bosses.Moment.Peace with { Until = 8 }, true, 5);
+                    foreach (string b in what.Split(',')) { var blow = Enum.Parse<Blow>(b); Shot(b + "1", new(blow, 1.2f, 1, false), false, 4); Shot(b + "2", new(blow, 0.02f, 1, false), false, 4); }
+                    Shot("hurt", new(Blow.Ease, 8, 0.9f, true), true, 3); Shot("dead", null, true, 0, 1.5f);
+                }
+                folk.Fights = null; continue;
+            }
+            if (args.Contains("-gear"))
+            {
+                // every tier of the three styles, from ahead and from behind, in the saddle and on foot; and the blows, six moments of each
+                Things.Of(scene)!.Eye = new(2, 1, 2); int from = (int)Start.Number(args, "-from", 0), to = (int)Start.Number(args, "-to", 7); string only = Start.Option(args, "-only") ?? "stand,ride,sword,bow,staff";
+                Outfit On(int style, int t, Outfit.Carries how, int cape = -1) => new((Style)style, t, t, t, cape, how);
+                void Row(string name, Vector3 eyeAt, Vector3 look, Outfit what, Func<Puppet.Pose> pose, bool rides) => Take(name, eyeAt, look, () => { if (rides) bike.Put(Pose.Yaw(0, default), 1.57f, 0, tier, tier, tier); else bike.Hide(); folk.Wears(what); folk.Rides(pose(), default, 0, Quaternion.Identity); });
+                for (int t = from; t <= to; t++) for (int s = 0; s < 3; s++)
+                {
+                    int st = s, ti = t; if (only.Contains("stand")) { Row($"g{s}{t}-front", new(1.3f, 1.3f, 2.9f), new(0, 0.95f, 0), On(st, ti, Outfit.Carries.Hand), () => folk.Body.Still(time), false); Row($"g{s}{t}-back", new(-1.3f, 1.6f, -2.9f), new(0, 0.95f, 0), On(st, ti, Outfit.Carries.Back, ti == 7 ? 4 + st : -1), () => folk.Body.Still(time), false); }
+                    if (only.Contains("ride")) { Row($"g{s}{t}-ride", new(2.3f, 1.3f, 1.9f), new(0, 0.85f, 0), On(st, ti, Outfit.Carries.Back), () => Bicycle.Sit(folk.Body, 1.57f, 0.3f, time), true); Row($"g{s}{t}-rideback", new(-1.5f, 2.0f, -2.9f), new(0, 0.85f, 0), On(st, ti, Outfit.Carries.Back, ti == 7 ? 4 + st : -1), () => Bicycle.Sit(folk.Body, 1.57f, 0.3f, time), true); }
+                }
+                for (int s = 0; s < 3; s++) if (only.Contains(((string[])["sword", "bow", "staff"])[s])) for (int k = 0; k < 6; k++) foreach (bool rides in new[] { true, false })
+                {
+                    int st = s; float t = (st == 0 ? new[] { 0f, 0.24f, 0.37f, 0.47f, 0.24f, 0.45f } : [0.02f, 0.16f, 0.3f, 0.5f, 0.8f, 0.99f])[k]; bool across = st == 0 && k > 3; var how = st == 1 && t > Puppet.Nocked ? Outfit.Carries.Drawn : Outfit.Carries.Hand;
+                    foreach (bool behind in new[] { false, true }) Row($"b{s}{k}-{(rides ? "ride" : "foot")}{(behind ? "-back" : "")}", behind ? new(1.0f, 2.0f, -3.0f) : new(2.2f, 1.4f, 2.3f), new(0, 1.0f, 0.1f), On(st, tier, how), () => folk.Body.Fights(rides ? Bicycle.Sit(folk.Body, 1.57f, 0.5f, time) : folk.Body.Walk(1.1f, 0.35f, time), (Style)st, t, across, 1, rides, time), rides);
+                }
+                continue;
+            }
             if (args.Contains("-bikes"))
             {
                 // the bike alone, in every tier, and close to

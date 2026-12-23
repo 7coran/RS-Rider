@@ -38,7 +38,7 @@ public sealed class Race
 {
     public const float Dt = 0.1f;
     /// <summary>Two who only came along, and then the weakest and the strongest of a field, as shares of the effort that gold asks for over the same time.</summary>
-    public const float Weakest = 0.80f, Strongest = 1.044f;
+    public const float Weakest = 0.80f, Strongest = 1.038f;
     /// <summary>A win makes the next field this much stronger, a bad day weaker; never more than so many steps.</summary>
     public const float Step1 = 0.008f; public const int MostUp = 6, MostDown = 8;
     readonly Track _track; readonly Roads _roads; readonly Mover _legs; float _left; readonly float _together;
