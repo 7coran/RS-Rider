@@ -1,6 +1,6 @@
 # RS Rider
 
-A cycling role-playing game on our own engine: ride a smart trainer, jog in front of a camera or use the keyboard, and do everything a RuneScape fan would want to do with your legs. Private: a fan game for its owner's own use.
+A cycling role-playing game on our own engine: ride a smart trainer, jog in front of a camera or use the keyboard, and do everything a RuneScape fan would want to do with your legs.
 
 **Not yet ridden on a real trainer or in front of a real camera.** Everything so far was tried with made-up riders.
 
@@ -17,7 +17,7 @@ A cycling role-playing game on our own engine: ride a smart trainer, jog in fron
 | `tools` | Packing for Windows, making the sounds |
 | `Tests` | `dotnet run -c Release` in `Rules`, `Bike` and `Body` |
 
-The models of Varrock are bought and private. They are never in this repository, in a release or on a rented machine. Without them the game runs on plain shapes, so everything but the look can be worked on.
+The models of Varrock are on the branch `level` of this repository. Without them the game runs on plain shapes, so everything but the look can be worked on.
 
 ## Build and look
 
@@ -49,7 +49,7 @@ For Windows: `sh tools/windows.sh OUTDIR` writes the folder `RS Rider` with ever
 `Content/world/NAME.routes` (the format is explained at its top) holds the named routes of the world file with the same name. A route names places and is laid on the roads by itself, so it survives a new road map as long as the names stay.
 
 - `Rider routes [part of an id]`: on the bike and on foot, and leave, stop, lose the signal and come back. `-table` prints what each route asks and pays.
-- `Rider heads -level DIR` and `Rider chart -level DIR`: the talking heads and the picture of the land for the maps, photographed in the level itself into `DIR/heads` and `DIR/map.png`. Like the level they never go into git; without them the chatbox shows words alone and the maps are drawn. `Content/world/heads.txt` says where each head lies in its picture.
+- `Rider heads -level DIR` and `Rider chart -level DIR`: the talking heads and the picture of the land for the maps, photographed in the level itself into `DIR/heads` and `DIR/map.png`. Without them the chatbox shows words alone and the maps are drawn. `Content/world/heads.txt` says where each head lies in its picture.
 - The game fills the screen; `-window` or the settings keep it in a window. The interface is painted on 540 lines or a few more, so that each of its pixels is a whole number of the screen's.
 - `Rider film-route OUT ID -at list,5,40,end [-foot] [-twice]`: pictures of one route; `-twice` rides against a ghost; `bag`, `coins` and `mud` in the list are the first of them on the way.
 
