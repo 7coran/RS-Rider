@@ -18,12 +18,13 @@ sealed partial class OldScreen
         {
             case Pane.Bank: Bank(x, y); break; case Pane.Shop: Shop(x, y); break; case Pane.Guide: Guide(x, y); break; case Pane.Journal: Journal1(x, y); break; case Pane.Diary: DiaryPage(x, y); break; case Pane.Log: Collection(x, y); break;
             case Pane.Stats: Stats(x, y); break; case Pane.Death: Kept(x, y); break; case Pane.Prices: Worth(x, y); break; case Pane.Routes: Routes1(x, y); break; case Pane.Bounties: Deals(x, y); break; case Pane.Map: Map(); break; case Pane.Times: Times(x, y); break; case Pane.Trip: Plan1(x, y); break; case Pane.Workout: Plan(x, y); break; case Pane.Lamp: Wish(x, y); break;
-            case Pane.Trainer: Trainer((W - AllW) / 2, Math.Clamp(y, 0, Tall - AllH - 8)); break; case Pane.Options: All((W - AllW) / 2, Math.Clamp(y, 0, Tall - AllH - 8)); break; case Pane.Loot: Loot(x, y); break;
+            case Pane.Trainer: Trainer((W - AllW) / 2, Math.Clamp(y, 0, Tall - AllH - 8)); break; case Pane.Options: All((W - AllW) / 2, Math.Clamp(y, 0, Tall - AllH - 8)); break; case Pane.Loot: Loot(x, y); break; case Pane.Next: Next1((W - AllW) / 2, Math.Clamp(y, 0, Tall - AllH - 8)); break;
+            case Pane.Statistics: StatisticsPage((W - AllW) / 2, Math.Clamp(y, 0, Tall - AllH - 8)); break; case Pane.Summary: SummaryPage((W - AllW) / 2, (Tall - AllH) / 2); break;
         }
         C.Whole();
     }
     /// <summary>Shuts the window. The trainer's goes back to the options when it was opened there.</summary>
-    void Shut() { (Pane, _fromAll) = (_fromAll && Pane == Pane.Trainer ? Pane.Options : Pane.None, false); D.Forget(); }
+    void Shut() { if (Pane == Pane.Statistics && _ride != null) { _ride = null; _stands = true; return; } if (Pane == Pane.Next) P.Sheet = false; (Pane, _fromAll) = (_fromAll && Pane == Pane.Trainer ? Pane.Options : Pane.None, false); D.Forget(); }
     /// <summary>A paper to read: parchment with rolled edges.</summary>
     void Paper(int x, int y, int w, int h, Action shut)
     {
@@ -246,7 +247,7 @@ sealed partial class OldScreen
         int ly = y + 38; ly += D.Wrapped(D.Plain, r.Says, x + 16, ly, PaneW - 32, Tint.White, true, true) + 4; bool today = r == routes.Today && routes.TodayPays; string state = routes.Book.Waits is { } w && w.Route == r.Id ? $"Waits for you at {w.Share * 100:0}%" : today ? "Route of the day: pays half as much again" : open ? $"{RouteWords.Hard(easy, t.Climb)}, about {RouteWords.Minutes(easy)} at an easy pace" : "Not yet: " + routes.Shut(r); D.Middle(D.Bold, state, x, ly, PaneW, open ? Tint.Green : Tint.Red); ly += 18;
         bool here = routes.Now == RouteRide.Stage.On && routes.Track == t; Hills(t, x + 12, ly, PaneW - 24, 58, 0, t.Length, here ? routes.Metres : -1, null, null); ly += 64; int top = ly, cw = (PaneW - 32) / 3;
         void Column(int i, string head, IEnumerable<string> what) { int cx = x + 16 + i * cw, cy = top; D.Text(D.Bold, head, cx, cy, Tint.Orange); cy += 16; foreach (string s in what.Where(s => s != "")) foreach (string l in D.Small.Break(s, cw - 10)) { if (cy > y + 278) return; D.Text(D.Small, l, cx, cy, Tint.White); cy += 12; } }
-        Column(0, "What it asks", RouteWords.Asks(t, foot)); Column(1, "What it gives", RouteWords.Gives(routes, r, t, pay, silver, gold)); Column(2, "You and it", RouteWords.Yours(routes, H, r, t, foot));
+        Column(0, "What it asks", RouteWords.Asks(t, foot)); Column(1, "What it gives", RouteWords.Gives(routes, r, t, pay, silver, gold)); Column(2, "You and it", RouteWords.Yours(routes, H, r, t, P.Now.Gait()));
         D.Button(x + 16, y + 296, 106, 26, "Add to trip", false, "Add", r.Name, () => P.Tour.Add("route:" + r.Id), null, open); D.Button(x + 366, y + 296, 106, 26, "Your times", false, "Open", "Best times", () => { m.Close(); Pane = Pane.Times; }); D.Button(x + 144, y + 296, 200, 26, m.Does, false, "Take", m.Does, () => m.Press(Bike.Press.Ok), D.Bold, open);
     }
 

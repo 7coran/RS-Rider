@@ -81,7 +81,7 @@ sealed unsafe class Stream : IDisposable
     {
         public Pose At;
         public Vector3 Middle;
-        public float Radius, Stretch, Far;
+        public float Radius, Stretch, Far, Rough;
         public int Thing, Shown, Number;             // Shown: -1 nothing, 0 the simple shape alone, 1 and on the steps up to that one
         public uint First, Count, Group, Groups, Flags;
         public Vector3 Lo, Hi;                       // round all that is in the lists for it
@@ -206,7 +206,8 @@ sealed unsafe class Stream : IDisposable
     /// <param name="Leave">Kinds of items to leave out, because the game moves them.</param>
     /// <param name="Changes">Every arrangement is kept ready, for <see cref="Arrange"/>.</param>
     /// <param name="More">Models the game shows and hides itself with <see cref="Show(int, bool)"/>, numbered from <see cref="FirstMore"/>; hidden at first.</param>
-    public sealed record Part(string Name, Vector3 At = default, IReadOnlySet<string>? Chosen = null, IReadOnlyCollection<string>? Leave = null, bool Changes = false, IReadOnlyList<(string Model, Pose At)>? More = null);
+    /// <param name="Again">The level a second time: for the kind of each item and its middle, where else it is to stand, turned over or leaning as may be (what carries it there), and how many pixels its shapes may be off (1 as everywhere). Its own place and its lamps are left to another part.</param>
+    public sealed record Part(string Name, Vector3 At = default, IReadOnlySet<string>? Chosen = null, IReadOnlyCollection<string>? Leave = null, bool Changes = false, IReadOnlyList<(string Model, Pose At)>? More = null, Func<string?, Vector3, IEnumerable<(Pose By, float Rough)>>? Again = null);
 
     /// <summary>An item as the game may ask for it, in the world.</summary>
     public readonly record struct Known(int Number, string Kind, string Name, string? When, Vector3 At);
@@ -299,12 +300,12 @@ sealed unsafe class Stream : IDisposable
         var items = new List<Item>();
         List<string?> when = [], kind = [], name = [];
         int line = 0;
-        void Put(int model, in Pose at, float far, uint flags)
+        void Put(int model, in Pose at, float far, uint flags, float rough = 1)
         {
             int n = number[model]; var t = _things[n]; var a = t.Model.About;
             Vector3 lo = new(a.Lo), hi = new(a.Hi);
             t.Items.Add(items.Count);
-            items.Add(new() { At = at, Middle = at.Move((lo + hi) / 2), Stretch = at.Widest, Radius = (hi - lo).Length() / 2 * at.Widest, Far = far == 0 ? float.MaxValue : far, Thing = n, Shown = -1, Number = line, Flags = flags });
+            items.Add(new() { At = at, Middle = at.Move((lo + hi) / 2), Stretch = at.Widest / rough, Rough = rough, Radius = (hi - lo).Length() / 2 * at.Widest, Far = far == 0 ? float.MaxValue : far, Thing = n, Shown = -1, Number = line, Flags = flags });
         }
         _sets = new Set[parts.Count];
         for (int l = 0; l < parts.Count; l++)
@@ -316,7 +317,14 @@ sealed unsafe class Stream : IDisposable
             {
                 line++;
                 if (!There(l, i) || number[i.Model] < 0) continue;
-                Put(i.Model, new(new(i.At.X.X, i.At.Y.X, i.At.Z.X), new(i.At.X.Y, i.At.Y.Y, i.At.Z.Y), new(i.At.X.Z, i.At.Y.Z, i.At.Z.Z), new Vector3(i.At.X.W, i.At.Y.W, i.At.Z.W) + part.At), i.Far, (i.Flags & LevelNote.NoShadow) != 0 ? Scene.NoShadow : 0);
+                Pose at = new(new(i.At.X.X, i.At.Y.X, i.At.Z.X), new(i.At.X.Y, i.At.Y.Y, i.At.Z.Y), new(i.At.X.Z, i.At.Y.Z, i.At.Z.Z), new Vector3(i.At.X.W, i.At.Y.W, i.At.Z.W) + part.At); uint flags = (i.Flags & LevelNote.NoShadow) != 0 ? Scene.NoShadow : 0;
+                if (part.Again is { } again)
+                {
+                    var a = _things[number[i.Model]].Model.About;
+                    foreach (var (by, rough) in again(Word(i.Kind), at.Move((new Vector3(a.Lo) + new Vector3(a.Hi)) / 2))) { var to = by.Then(at); Put(i.Model, to, i.Far, flags | (to.Mirrored ? Scene.Mirrored : 0) | (to.Leans > 1.001f ? Scene.Leans : 0), rough); when.Add(Word(i.When)); kind.Add(Word(i.Kind)); name.Add(Word(i.Name)); }
+                    continue;
+                }
+                Put(i.Model, at, i.Far, flags);
                 when.Add(Word(i.When)); kind.Add(Word(i.Kind)); name.Add(Word(i.Name));
             }
             set.More = items.Count;
@@ -329,7 +337,7 @@ sealed unsafe class Stream : IDisposable
                 when.Add(null); kind.Add(null); name.Add(m.Model);
             }
             set.Count = items.Count - set.First;
-            set.Lamps = [.. about.Lamps.Where(q => part.Changes || LevelNote.There(q.When, part.Chosen)).Select(q => q with { At = [q.At[0] + part.At.X, q.At[1] + part.At.Y, q.At[2] + part.At.Z] })];
+            set.Lamps = part.Again != null ? [] : [.. about.Lamps.Where(q => part.Changes || LevelNote.There(q.When, part.Chosen)).Select(q => q with { At = [q.At[0] + part.At.X, q.At[1] + part.At.Y, q.At[2] + part.At.Z] })];
         }
         _items = [.. items];
         (_when, _kind, _name) = ([.. when], [.. kind], [.. name]);
@@ -664,7 +672,7 @@ sealed unsafe class Stream : IDisposable
         {
             for (int s = 0; s < t.FarEnough.Length; s++) if (middle > t.FarEnough[s]) return s;
         }
-        else if (middle * 2 * Pixel > it.Radius * 2 / it.Stretch) return -1;           // smaller than a pixel
+        else if (middle * 2 * Pixel > it.Radius * 2 / (it.Stretch * it.Rough * it.Rough)) return -1;           // smaller than a pixel
         for (int s = t.Middle; s < t.Enough.Length; s++) if (near >= t.Enough[s]) return s + 1;
         return t.Enough.Length;
     }
@@ -830,7 +838,7 @@ sealed unsafe class Stream : IDisposable
         void Meet(Shape s, uint material, in Pose at) { if (_g.Rays && s.Radius * at.Widest > MathF.Max(SmallestForRays, (at.Move(s.Centre) - eye).Length() * SmallWithRays)) rays.Add(new(first + (uint)n, s.Triangles, s.TriangleCount, material, at)); }
         void Put(Shape s, uint material, in Pose at, uint levels, uint flags)
         {
-            if (Scene.MayHaveHoles(_scene.Materials[(int)material])) flags |= Scene.Holes;
+            if (Scene.MayHaveHoles(_scene.Materials[(int)material])) flags |= Scene.Holes | Scene.Wind(_scene.Materials[(int)material]);
             on[n] = new() { Sphere = new(at.Move(s.Centre), s.Radius * at.Widest), Group = group + (uint)g - 1, Levels = levels };
             var r = Scene.Rows(at);
             things[n++] = new() { X = r.X, Y = r.Y, Z = r.Z, Clusters = s.Clusters, ClusterCount = s.ClusterCount, Triangles = s.Triangles, TriangleCount = s.TriangleCount, Material = material, Bones = Scene.None, Flags = flags, Body = Scene.None };
@@ -875,7 +883,7 @@ sealed unsafe class Stream : IDisposable
                     int rough = finest;
                     float off = MathF.Max(RoughForRays, ((at.Move((lo + hi) / 2) - eye).Length() - (hi - lo).Length() / 2 * at.Widest) * RoughWithRays);
                     while (rough + 1 < levels && part.Errors[rough + 1] * at.Widest < off) rough++;
-                    sets[g++] = Scene.Ladder(part, at.Move((lo + hi) / 2), (hi - lo).Length() * at.Widest, at.Widest);
+                    sets[g++] = Scene.Ladder(part, at.Move((lo + hi) / 2), (hi - lo).Length() * at.Widest, at.Widest, it.Rough);
                     if (!simple) Meet(t.Steps[levels - 1 - rough + t.Middle]!.Shapes[p]!, t.Materials[part.Material], at);
                     for (int l = finest; l < levels; l++) Put(t.Steps[levels - 1 - l + t.Middle]!.Shapes[p]!, t.Materials[part.Material], at, (l == finest ? (2u << l) - 1 : 1u << l) | whole << 8, flags | Scene.Turn(it.Number, p, i));
                 }

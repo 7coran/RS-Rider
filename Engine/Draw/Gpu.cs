@@ -124,11 +124,15 @@ sealed unsafe partial class Gpu : IDisposable
         var trees = new PhysicalDeviceAccelerationStructureFeaturesKHR { SType = StructureType.PhysicalDeviceAccelerationStructureFeaturesKhr, AccelerationStructure = true };
         var queries = new PhysicalDeviceRayQueryFeaturesKHR { SType = StructureType.PhysicalDeviceRayQueryFeaturesKhr, RayQuery = true, PNext = &trees };
         void* next = mesh ? &meshes : null;
+        // when memory runs short, Windows moves something of ours into ordinary memory, and what every frame draws into must not be it: that made one step take three times as long, for good
+        const string Ranking = "VK_EXT_memory_priority"; var ranks = new PhysicalDeviceMemoryPriorityFeaturesEXT { SType = StructureType.PhysicalDeviceMemoryPriorityFeaturesExt, MemoryPriority = true };
+        if (_ranks = extensions.Any(e => SilkMarshal.PtrToString((nint)e.ExtensionName) == Ranking)) { ranks.PNext = next; next = &ranks; }
         if (Rays) { trees.PNext = next; next = &queries; }
         var (f, f11, f12, f13) = Needs(); f.PNext = &f11; f11.PNext = &f12; f12.PNext = &f13; f13.PNext = next;
         var names = new List<string>();
         if (mesh) names.Add(ExtMeshShader.ExtensionName);
         if (Rays) names.AddRange(rays);
+        if (_ranks) names.Add(Ranking);
         if (windowCount > 0) names.Add(KhrSwapchain.ExtensionName);
         var extension = (byte**)SilkMarshal.StringArrayToPtr(names);
         var create = new DeviceCreateInfo { SType = StructureType.DeviceCreateInfo, PNext = &f, QueueCreateInfoCount = CopyFamily == Family ? 1u : 2, PQueueCreateInfos = queue, EnabledExtensionCount = (uint)names.Count, PpEnabledExtensionNames = extension };
@@ -161,10 +165,15 @@ sealed unsafe partial class Gpu : IDisposable
         throw new InvalidOperationException("No memory of kind " + need);
     }
 
-    public DeviceMemory Allocate(MemoryRequirements r, MemoryPropertyFlags need, bool address)
+    readonly bool _ranks;
+    /// <summary>What stays on the card when there isn't room for all: what frames draw into, then shapes and lists, then what was made ahead, last the pictures.</summary>
+    public const float Drawn = 1, Listed = 0.75f, Made = 0.6f, Pictured = 0.25f;
+
+    public DeviceMemory Allocate(MemoryRequirements r, MemoryPropertyFlags need, bool address, float rank)
     {
-        var flags = new MemoryAllocateFlagsInfo { SType = StructureType.MemoryAllocateFlagsInfo, Flags = MemoryAllocateFlags.DeviceAddressBit };
-        var info = new MemoryAllocateInfo { SType = StructureType.MemoryAllocateInfo, PNext = address ? &flags : null, AllocationSize = r.Size, MemoryTypeIndex = Kind(r.MemoryTypeBits, need) };
+        var ranked = new MemoryPriorityAllocateInfoEXT { SType = StructureType.MemoryPriorityAllocateInfoExt, Priority = rank };
+        var flags = new MemoryAllocateFlagsInfo { SType = StructureType.MemoryAllocateFlagsInfo, Flags = MemoryAllocateFlags.DeviceAddressBit, PNext = _ranks ? &ranked : null };
+        var info = new MemoryAllocateInfo { SType = StructureType.MemoryAllocateInfo, PNext = address ? &flags : _ranks ? &ranked : null, AllocationSize = r.Size, MemoryTypeIndex = Kind(r.MemoryTypeBits, need) };
         Check(Vk.AllocateMemory(Device, &info, null, out var m));
         if (need == MemoryPropertyFlags.DeviceLocalBit) Interlocked.Add(ref _used, (long)r.Size);
         return m;
@@ -185,7 +194,7 @@ sealed unsafe partial class Gpu : IDisposable
         // 256 lamps in sight did it. No element is longer.
         r.Size += 1024;
         const MemoryPropertyFlags Host = MemoryPropertyFlags.HostVisibleBit | MemoryPropertyFlags.HostCoherentBit;
-        var m = Allocate(r, !host ? MemoryPropertyFlags.DeviceLocalBit : back && Has(r.MemoryTypeBits, Host | MemoryPropertyFlags.HostCachedBit) ? Host | MemoryPropertyFlags.HostCachedBit : Host, true);
+        var m = Allocate(r, !host ? MemoryPropertyFlags.DeviceLocalBit : back && Has(r.MemoryTypeBits, Host | MemoryPropertyFlags.HostCachedBit) ? Host | MemoryPropertyFlags.HostCachedBit : Host, true, Listed);
         Check(Vk.BindBufferMemory(Device, b, m, 0));
         var a = new BufferDeviceAddressInfo { SType = StructureType.BufferDeviceAddressInfo, Buffer = b };
         void* mapped = null;
@@ -281,7 +290,7 @@ sealed unsafe partial class Gpu : IDisposable
         };
         Check(Vk.CreateImage(Device, &info, null, out var image));
         Vk.GetImageMemoryRequirements(Device, image, out var r);
-        Check(Vk.BindImageMemory(Device, image, Allocate(r, MemoryPropertyFlags.DeviceLocalBit, false), 0));
+        Check(Vk.BindImageMemory(Device, image, Allocate(r, MemoryPropertyFlags.DeviceLocalBit, false, Drawn), 0));
         var aspect = format == Format.D32Sfloat ? ImageAspectFlags.DepthBit : ImageAspectFlags.ColorBit;
         ImageView Look(uint first, uint count, uint layer = 0, uint deep = 1)
         {
@@ -313,7 +322,7 @@ sealed unsafe partial class Gpu : IDisposable
         };
         Check(Vk.CreateImage(Device, &info, null, out var image));
         Vk.GetImageMemoryRequirements(Device, image, out var r);
-        Check(Vk.BindImageMemory(Device, image, Allocate(r, MemoryPropertyFlags.DeviceLocalBit, false), 0));
+        Check(Vk.BindImageMemory(Device, image, Allocate(r, MemoryPropertyFlags.DeviceLocalBit, false, Drawn), 0));
         var v = new ImageViewCreateInfo { SType = StructureType.ImageViewCreateInfo, Image = image, ViewType = ImageViewType.Type3D, Format = format, SubresourceRange = new(ImageAspectFlags.ColorBit, 0, 1, 0, 1) };
         Check(Vk.CreateImageView(Device, &v, null, out var view));
         Once(c => Ready(c, image, ImageAspectFlags.ColorBit));
@@ -367,18 +376,22 @@ sealed unsafe partial class Gpu : IDisposable
     }
 
     /// <summary>A picture with a third side, such as the light in a building's air.</summary>
+    /// <param name="texels">None: filled later by the copy queue (<see cref="Sending"/>).</param>
     public Picture Solid(ReadOnlySpan<byte> texels, uint width, uint height, uint depth, Format format)
     {
+        var both = stackalloc uint[] { Family, CopyFamily };
         var info = new ImageCreateInfo
         {
             SType = StructureType.ImageCreateInfo, ImageType = ImageType.Type3D, Format = format, Extent = new(width, height, depth), MipLevels = 1, ArrayLayers = 1,
             Samples = SampleCountFlags.Count1Bit, Tiling = ImageTiling.Optimal, Usage = ImageUsageFlags.SampledBit | ImageUsageFlags.TransferDstBit, InitialLayout = ImageLayout.Undefined,
         };
+        if (texels.Length == 0 && Family != CopyFamily) { info.SharingMode = SharingMode.Concurrent; info.QueueFamilyIndexCount = 2; info.PQueueFamilyIndices = both; }
         Check(Vk.CreateImage(Device, &info, null, out var image));
         Vk.GetImageMemoryRequirements(Device, image, out var r);
-        Check(Vk.BindImageMemory(Device, image, Allocate(r, MemoryPropertyFlags.DeviceLocalBit, false), 0));
+        Check(Vk.BindImageMemory(Device, image, Allocate(r, MemoryPropertyFlags.DeviceLocalBit, false, Made), 0));
         var look = new ImageViewCreateInfo { SType = StructureType.ImageViewCreateInfo, Image = image, ViewType = ImageViewType.Type3D, Format = format, SubresourceRange = new(ImageAspectFlags.ColorBit, 0, 1, 0, 1) };
         Check(Vk.CreateImageView(Device, &look, null, out var view));
+        if (texels.Length == 0) { Once(c => Ready(c, image, ImageAspectFlags.ColorBit)); return new(image, view, [view], width, height); }
         var from = Room((ulong)texels.Length, true);
         texels.CopyTo(new((void*)from.Mapped, texels.Length));
         Once(c =>

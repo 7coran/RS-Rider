@@ -21,7 +21,10 @@ static class Rides
         using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0);
         var legs = new KeyLegs(); var play = Start.Game(args, legs, Copy(args)); var robot = new Robot(play, legs);
         foreach (var w in new[] { ("mine", 10), ("smelt", 5), ("make", 1) }) robot.Wishes.Enqueue(w);
-        if (args.Contains("-rich")) Rich(play.Hero); var begin = args.Contains("-begin") ? new Begin(play.Bike, null, legs, Mode.Bike) : null; var view = new View(gpu, play, 0, null, begin, new() { Size = int.Parse(Start.Option(args, "-ui") ?? "1") });
+        if (args.Contains("-rich")) Rich(play.Hero);
+        // -looks hat_cone,cape_towel,bell_duck: with these on
+        foreach (var look in (Start.Option(args, "-looks") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)) play.Hero.Shown[look[..look.IndexOf('_')]] = look;
+        var begin = args.Contains("-begin") ? new Begin(play.Bike, null, legs, Mode.Bike) : null; var view = new View(gpu, play, 0, null, begin, new() { Size = int.Parse(Start.Option(args, "-ui") ?? "1") });
         var moments = (Start.Option(args, "-moments") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(double.Parse).ToList();
         var when = (Start.Option(args, "-when") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).ToList();
         double most = 60 * (double.TryParse(Start.Option(args, "-minutes"), out double m) ? m : 30);
@@ -36,7 +39,7 @@ static class Rides
             string? name = moments.FirstOrDefault(t => t <= play.Time, -1) is > 0 and var at ? at.ToString("0000") : when.FirstOrDefault(w => Is(w, play));
             if (name == null) continue;
             moments.RemoveAll(t => t <= play.Time); when.Remove(name);
-            string[] part = name.Split('-'); if (part[0] == "tab") view.Screen.Open(Enum.Parse<Old.Tab>(part[1], true)); if (part[0] == "pane") view.Screen.Show(Enum.Parse<Old.Pane>(part[1], true), part.ElementAtOrDefault(2)); play.Sheet = part[0] == "walk";
+            string[] part = name.Split('-'); if (part[0] == "tab") view.Screen.Open(Enum.Parse<Old.Tab>(part[1], true)); if (part[0] == "pane") view.Screen.Show(Enum.Parse<Old.Pane>(part[1], true), part.ElementAtOrDefault(2)); play.Sheet = part[0] == "walk" || name == "pane-next";
             if (part.ElementAtOrDefault(part[0] == "pane" ? 3 : 2)?.Split('x') is { Length: 2 } p2) { var spot = new Vector2(int.Parse(p2[0]) / (Renderer.Width * 540f / Renderer.Height), int.Parse(p2[1]) / 540f); view.Hand = new() { At = spot, Right = args.Contains("-right"), Pressed = args.Contains("-click") }; }
             view.Cut();
             for (int i = 0; i < 40; i++) { play.Bike.Pump(play.Time); robot.Step(); play.Step(dt); if (name == "caught") view.Frame(dt, null); else if (i > 36 || i % 8 == 0 && play.Level == null) view.Frame(i > 36 ? 0.3f : 8 * dt, null); }
@@ -57,6 +60,21 @@ static class Rides
         if (Start.Option(args, "-size")?.Split('x').Select(uint.Parse).ToArray() is { } size) (Renderer.Width, Renderer.Height) = (size[0], size[1]);
         using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0);
         var play = Start.Game([.. args, "-plain"], new KeyLegs(), null); var view = new View(gpu, play, 0); int n = 0;
+        // "-placed": what of our own stands in the level, as somebody sees it who comes along the road
+        if (args.Contains("-placed"))
+        {
+            foreach (var p in Placed.Read())
+            {
+                var (road, along) = play.Roads.On(p.At with { Y = 2.2f }); var r = play.Roads.All[road]; string name = $"{n++:00}-{Path.GetFileName(p.Model)}"; if (what != null && !what.Contains(n - 1 + "")) continue;
+                foreach (int way in new[] { 1, -1 })
+                {
+                    float back = way * 7; if (along - back < 0 || along - back > r.Length) back = -back; var from = r.Where(along - back).At; (play.Riding.Road, play.Riding.Along) = (road, along); play.Riding.Move(0.01f, 0, 1 / 60f);
+                    Save(Path.Combine(dir, $"{name}{(way > 0 ? "a" : "b")}.png"), view.From(from + Vector3.UnitY * 2.6f, p.At with { Y = from.Y + 1.3f }));
+                }
+                Console.WriteLine($"{name}: near {play.Roads.Nodes[r.From]} to {play.Roads.Nodes[r.To]}");
+            }
+            return 0;
+        }
         foreach (var s in play.Roads.Spots.Where(s => what == null ? s.Kind is not ("talk" or "foe") : what.Contains(s.What) || what.Contains(s.Kind)))
         {
             var (road, along) = play.Roads.On(s.At); (play.Riding.Road, play.Riding.Along) = (road, along); play.Riding.Move(0.01f, 0, 1 / 60f); var at = play.Riding.At; var ahead = play.Riding.Ahead;
@@ -83,7 +101,7 @@ static class Rides
         File.WriteAllText(Path.Combine(level, "map.txt"), $"{x0} {z0} {Dots}\n"); return 0;
     }
 
-    /// <summary>`Rider film-route OUT ID -at 5,20,50`: somebody rides one route, and the named percents of it become pictures. "list" and "end" are the list before it and the finish, "times" and "trip" the windows after it, "bag", "coins" and "mud" the first of them on the way. "-foot" jogs, "-twice" rides against a ghost.</summary>
+    /// <summary>`Rider film-route OUT ID -at 5,20,50`: somebody rides one route, and the named percents of it become pictures. "list" and "end" are the list before it and the finish, "times" and "trip" the windows after it, "bag", "coins" and "mud" the first of them on the way. "-foot" jogs, "-twice" rides against a ghost. "-near X,Z": in a race instead, up to three moments (or "-shots N") when several are within 4 m of that place, from the saddle and from "-eye X,Y,Z", and how near anybody came to the gates and signposts.</summary>
     public static int FilmRoute(string[] args)
     {
         string dir = args[1]; Directory.CreateDirectory(dir);
@@ -102,7 +120,7 @@ static class Rides
             Save(Path.Combine(dir, $"{r.Id}-{name}.png"), view.Picture()); Console.WriteLine($"{r.Id} {name}: {play.Routes.Now} {play.Routes.Metres:0} m at {play.Riding.At:0.0} on road {play.Riding.Road}, {play.Speed * 3.6f:0} km/h, slope {play.Routes.Slope:P1}, felt {play.Now.FeltSlope:P1}");
         }
         for (int i = 0; i < 300; i++) Once();
-        var want = (Start.Option(args, "-at") ?? "list,30").Split(',').ToList();
+        var want = (Start.Option(args, "-at") ?? (args.Contains("-near") ? "30" : "list,30")).Split(',').ToList();
         if (args.Contains("-twice")) { play.Routes.Begin(r); while (play.Routes.Last == null) Once(); }
         if (want.Remove("list")) { play.Menu.Open(); while (play.Menu.List[play.Menu.At] != r) play.Menu.Press(Press.Right); Take("list"); play.Menu.Close(); }
         bool end = want.Remove("end"), times = want.Remove("times"), trip = want.Remove("trip"); var things = new[] { "bag", "coins", "mud" }.Where(want.Remove).ToList(); play.Routes.Begin(r); play.Routes.Last = null;
@@ -110,6 +128,31 @@ static class Rides
         {
             Once(); if (play.Routes.Now != RouteRide.Stage.On) continue; float m = play.Routes.Metres;
             if (things.Find(t => t == "mud" ? play.Routes.Track!.On(Lies.Mud, m - 4) != null : play.Routes.Ahead(13).Any(f => f.At > m + 9 && f.Item == "coins" == (t == "coins"))) is { } seen) { things.Remove(seen); Take(seen); }
+        }
+        if (Start.Option(args, "-near")?.Split(',').Select(float.Parse).ToArray() is { } gate)
+        {
+            // what stands there, and how near anybody's middle comes to it: a gate's leaves and posts, a signpost's post
+            Vector2 there = new(gate[0], gate[1]); var eye = Start.Option(args, "-eye")?.Split(',').Select(float.Parse).ToArray(); var solid = new List<(string What, Vector2 A, Vector2 B)>();
+            foreach (var p in Placed.Read())
+            {
+                float turn = p.Yaw * MathF.PI / 180; Vector2 Put(float x, float z) => new Vector2(p.At.X, p.At.Z) + new Vector2(x * MathF.Cos(turn) + z * MathF.Sin(turn), z * MathF.Cos(turn) - x * MathF.Sin(turn)) * p.Size;
+                if (p.Model.Contains("gate")) foreach (int s in new[] { -1, 1 }) solid.Add((p.Model, Put(s * 2, 0), Put(s * 2.35f, 2))); else solid.Add((p.Model, Put(0, 0), Put(0, 0)));
+            }
+            var least = new Dictionary<string, (float Free, string Who)>(); int shots = 0, passed = 0, most = (int)Start.Number(args, "-shots", 3); float until = 0;
+            while (play.Routes.Last == null)
+            {
+                Once(); if (play.Routes is not { Now: RouteRide.Stage.On, Race: { } race, Track: { } track }) continue; int close = 0, seen = 0;
+                foreach (var (name, m, x) in race.Field.Where(o => o.Done == null).Select(o => (o.Who.Name, o.Metres, o.Across)).Append(("the rider", play.Routes.Metres, 0)))
+                {
+                    var at3 = name == "the rider" ? play.Riding.At : track.At(m, x).At; var at = new Vector2(at3.X, at3.Z); if (Vector2.Distance(at, there) < 4) { close++; if (Vector3.Distance(at3, play.Riding.At) < 35) seen++; }
+                    foreach (var (what, a, b) in solid) { var way = b - a; float l = way.LengthSquared(), free = Vector2.Distance(at, a + way * (l > 0 ? Math.Clamp(Vector2.Dot(at - a, way) / l, 0, 1) : 0)); string key = $"{what} at {a.X:0.0}, {a.Y:0.0}"; if (free < least.GetValueOrDefault(key, (9, "")).Free) least[key] = (free, name); }
+                }
+                passed = Math.Max(passed, close); if (seen < (shots == 0 ? 4 : 3) || shots >= most || play.Routes.Metres < until) continue;
+                until = play.Routes.Metres + 250; view.Cut(); for (int i = 0; i < 4; i++) view.Frame(0.02f, null); view.Load(); for (int i = 0; i < view.Settles; i++) view.Frame(1e-4f, null);
+                Save(Path.Combine(dir, $"{r.Id}-near{shots}.png"), view.Picture()); if (eye != null) { view.Watch = (new(eye[0], eye[1], eye[2]), new(gate[0], eye[1] - 1.6f, gate[1])); view.Load(); for (int i = 0; i < view.Settles; i++) view.Frame(1e-4f, null); Save(Path.Combine(dir, $"{r.Id}-near{shots}-aside.png"), view.Picture()); view.Watch = null; }
+                Console.WriteLine($"{r.Id} {play.Routes.Metres:0} m: {seen} within 4 m of {gate[0]}, {gate[1]}, the rider at {play.Riding.At:0.0}"); shots++;
+            }
+            foreach (var (what, (free, whose)) in least.OrderBy(l => l.Value.Free)) Console.WriteLine($"{what}: {free:0.00} m from the middle of {whose}"); Console.WriteLine($"at most {passed} at once"); return 0;
         }
         foreach (float at in want.Select(float.Parse).Order()) { while (play.Routes.Last == null && (play.Routes.Now != RouteRide.Stage.On || play.Routes.Metres < at / 100 * play.Routes.Track!.Length)) Once(); Take($"{at:00}"); }
         if (end) { while (play.Routes.Last == null) Once(); Take("end"); }
@@ -136,18 +179,18 @@ static class Rides
         return shots.Count == 0 ? 0 : 1;
     }
 
-    /// <summary>`Rider film OUT -foot [-walk]`: the pages of going on foot and somebody made up who runs or walks, without any camera.</summary>
+    /// <summary>`Rider film OUT -foot [-walk] [-close]`: the pages of going on foot and somebody made up who runs or walks, without any camera; close up only head and shoulders show.</summary>
     static int FilmFeet(string dir, string[] args)
     {
         using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0);
-        var play = Start.Game(args, null, null); using var foot = new OnFoot(play.Bike, Path.Combine(dir, "jog.json")); foot.Jogger.Who = new(); var view = new View(gpu, play, 0, foot, null, new() { Size = int.Parse(Start.Option(args, "-ui") ?? "1") }); var body = new Rider.Body.Sim.MadeUp { Middle = new(320, 215), PixelsAMetre = 190 }; using var note = Start.Option(args, "-note") is { } to ? new FootNote(to, foot, play.Bike) : null;
-        double t = 0; const float dt = 1 / 30f; var shots = new Queue<(string Name, Func<bool> When)>([("ask", () => t > 1), ("place", () => foot.Jogger.Setup is { Part: Rider.Body.Part.Place } && t > 3), ("stand", () => foot.Jogger.Setup is { Part: Rider.Body.Part.Stand, Progress: > 0.5f }), ("jog", () => foot.Jogger.Setup is { Part: Rider.Body.Part.Jog, Progress: > 0.6f }), ("aside", () => foot.Jogger.Setup is { Part: Rider.Body.Part.Aside } && body.Aside > 0.1f), ("sprint", () => foot.Jogger.Setup is { Part: Rider.Body.Part.Sprint, Progress: > 0.5f }), ("run", () => foot.Now == OnFoot.Page.None && play.Speed > (args.Contains("-walk") ? 2 : 5)), ("lost", () => !play.Now.Connected && t > 70)]);
+        var play = Start.Game(args, null, null); using var foot = new OnFoot(play.Bike, Path.Combine(dir, "jog.json")); foot.Jogger.Who = new(); var view = new View(gpu, play, 0, foot, null, new() { Size = int.Parse(Start.Option(args, "-ui") ?? "1") }); bool close = args.Contains("-close"); var body = close ? new Rider.Body.Sim.MadeUp { Middle = new(320, 480), PixelsAMetre = 420, Feet = .1f, Knees = .1f, Hips = .1f } : new() { Middle = new(320, 215), PixelsAMetre = 190 }; using var note = Start.Option(args, "-note") is { } to ? new FootNote(to, foot, play.Bike) : null;
+        double t = 0; const float dt = 1 / 30f; var shots = new Queue<(string Name, Func<bool> When)>([("ask", () => t > 1), ("place", () => foot.Jogger.Setup is { Part: Rider.Body.Part.Place, Progress: var p } && (close ? p > 0.5f : t > 3)), ("stand", () => foot.Jogger.Setup is { Part: Rider.Body.Part.Stand, Progress: > 0.5f }), ("jog", () => foot.Jogger.Setup is { Part: Rider.Body.Part.Jog, Progress: > 0.6f }), ("aside", () => foot.Jogger.Setup is { Part: Rider.Body.Part.Aside } && body.Aside > 0.1f), ("sprint", () => foot.Jogger.Setup is { Part: Rider.Body.Part.Sprint, Progress: > 0.5f }), ("run", () => foot.Now == OnFoot.Page.None && play.Speed > (args.Contains("-walk") ? 2 : 5)), ("lost", () => !play.Now.Connected && t > 70)]);
         foot.Toggle();
         while (shots.Count > 0 && t < 200)
         {
-            t += dt; var u = foot.Jogger.Setup; bool lose = shots.Peek().Name is "lost" or "place"; bool walks = args.Contains("-walk");
+            t += dt; var u = foot.Jogger.Setup; bool lose = shots.Peek().Name == "lost" || !close && shots.Peek().Name == "place"; bool walks = args.Contains("-walk");
             body.Rate = u == null ? foot.Now == OnFoot.Page.None ? walks ? 105 : 162 : 0 : u.Part is Rider.Body.Part.Jog or Rider.Body.Part.Aside ? walks ? 105 : 155 : u.Part == Rider.Body.Part.Sprint ? walks ? 135 : 220 : 0; body.Aside = u?.Part == Rider.Body.Part.Aside ? MathF.Min(0.5f, body.Aside + dt * 0.3f) : MathF.Max(0, body.Aside - dt);
-            if (foot.Now != OnFoot.Page.Ask) foot.Jogger.Pretend(body.Step(t, dt), 640, 480, lose ? Rider.Body.Eyes.Sight.LegsHidden : Rider.Body.Eyes.Sight.Good);
+            if (foot.Now != OnFoot.Page.Ask) foot.Jogger.Pretend(body.Step(t, dt), 640, 480, lose ? Rider.Body.Eyes.Sight.Nobody : close ? Rider.Body.Eyes.Sight.LegsHidden : Rider.Body.Eyes.Sight.Good);
             play.Bike.Pump(t); foot.Step(dt); play.Step(dt); note?.Frame(dt); if (!shots.Peek().When()) continue;
             string name = shots.Dequeue().Name; view.Cut(); for (int i = 0; i < 6; i++) view.Frame(dt, null);
             Save(Path.Combine(dir, "foot-" + name + ".png"), view.Picture()); Console.WriteLine($"{t:0} s {name}"); if (name == "ask") foot.Pretend(walks);
@@ -202,13 +245,15 @@ static class Rides
         Report.AtTheLast(() => play.Bike.DisposeAsync().AsTask().Wait(3000));        // the trainer goes light, whatever happened
         using var foot = new OnFoot(play.Bike, Path.Combine(home, "jog.json"));
         using var note = Start.Option(args, "-note") is { } to ? new FootNote(to, foot, play.Bike) : null;
-        var wants = person.Wants; var begin = new Begin(play.Bike, foot, legs, person.Mode) { Grey = play.Level == null, Wants = wants, Hero = play.Hero }; begin.Show(); if (!File.Exists(save)) begin.Meet(wants.HalfName, wants.HalfPage);
+        var wants = person.Wants; var begin = new Begin(play.Bike, foot, legs, person.Mode) { Play = play, Grey = play.Level == null, Wants = wants, Hero = play.Hero }; begin.Show(); if (!File.Exists(save)) begin.Meet(wants.HalfName, wants.HalfPage);
         var view = new View(gpu, play, 1, foot, begin, wants); var screen = view.Screen; play.Bike.Start();
         using var noise = new Noise(play, Path.Combine(Start.Content, "sound")); if (!args.Contains("-silent")) noise.Open(); view.Screen.Slams = noise.Slam;
         void Remember() => (person with { Wants = wants, Kilograms = play.Bike.Rider.Kilograms, Ftp = play.Bike.Rider.Ftp, Mode = begin.At, Bike = play.Bike.Settings }).Save(self);
-        void Leave() { play.Training.End(); play.Keep(); Remember(); foot.StopLean(); foot.Leave(); begin.Show(); }
-        bool asked = wants.Whole; void Want() { noise.Volume(wants); if (wants.Whole != asked) window.Full = asked = wants.Whole; (play.Game.Grade, play.Game.EatsAlone, play.BanksAlone) = (Grade.Of(wants.Level), wants.EatsAlone, wants.BanksAlone); }
-        Want(); screen.Changed = () => { Want(); Remember(); }; screen.Leaves = Leave; screen.Reports = () => Report.Save(play.Bike); (screen.Leans, screen.Lean) = (() => foot.Leans, foot.ToggleLean);
+        if (wants.JustRide) play.JustRide(); play.Doors = () => { wants.JustRide = play.JustRiding; Remember(); };
+        void Leave() { if (!screen.Sums()) Finish(); }
+        void Finish() { screen.Pane = Old.Pane.None; play.Sheet = play.Reading = false; play.Training.End(); play.Anew(); play.Keep(); Remember(); foot.StopLean(); foot.Leave(); begin.Show(); }
+        bool asked = wants.Whole; void Want() { noise.Volume(wants); if (wants.Whole != asked) window.Full = asked = wants.Whole; (play.Game.Grade, play.Game.EatsAlone, play.BanksAlone) = (Grade.Of(wants.Level), wants.EatsAlone, wants.BanksAlone); (play.SteerBike, play.SteerFoot, play.SteerKeys) = (wants.SteerBike, wants.SteerFoot, wants.SteerKeys); play.Travel(wants.AutoTravel, false); }
+        play.Guided = false; play.Travelled = () => { wants.AutoTravel = play.Travels; Remember(); }; Want(); screen.Changed = () => { Want(); Remember(); }; (screen.Leaves, screen.Finished) = (Leave, Finish); screen.Reports = () => Report.Save(play.Bike); (screen.Leans, screen.Lean) = (() => foot.Leans, foot.ToggleLean);
         begin.Swapped = to => { play.Swap(to); Remember(); };
         var clock = Stopwatch.StartNew(); double was = 0, told = 0; bool sent = false; int drawn = 0;
         var fit = new Fit(wants, $"{gpu.Name} {Renderer.Width}x{Renderer.Height}", Start.Option(args, "-drawn") != null || Nvidia.Dlss || !view.Fills);
@@ -222,7 +267,13 @@ static class Rides
             bool Down(SDL_Scancode k) => window.Down.Contains(k);
             bool Hit(SDL_Scancode k) => window.Pressed.Contains(k);
             if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_J)) { if (Down(SDL_Scancode.SDL_SCANCODE_LSHIFT)) foot.Again(); else foot.Toggle(); }
+            if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_N)) screen.Next();
+            if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_G)) play.Change();
+            if (begin.Began && !begin.Open && !play.JustRiding && Hit(SDL_Scancode.SDL_SCANCODE_V)) play.Travel(!play.Travels);
+            if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_K)) foot.Swap();
+            foot.Jogger.Free = !play.Need.Must;
             if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_L)) foot.ToggleLean();
+            if (begin.Began && !begin.Open && Hit(SDL_Scancode.SDL_SCANCODE_T)) screen.ToggleStatistics();
             bool asks = foot.Asks;
             if (asks && Hit(SDL_Scancode.SDL_SCANCODE_RETURN)) foot.Yes(false); else if (foot.Now == OnFoot.Page.Ask && Hit(SDL_Scancode.SDL_SCANCODE_M)) foot.Yes(true);
             if (Hit(SDL_Scancode.SDL_SCANCODE_ESCAPE)) { if (foot.Now != OnFoot.Page.None) foot.Leave(); else if (begin.Open) { if (!screen.ShutFirst() && !begin.Back()) break; } else if (!screen.Escape()) Leave(); }
@@ -246,11 +297,11 @@ static class Rides
             else if (play.Choices.Length > 0 && s_numbers.Take(play.Choices.Length).ToList().FindIndex(Hit) is >= 0 and var chosen) play.Choose(chosen);
             else if (!asks) foreach (var (key, press) in Keys) if (Hit(key)) play.Bike.Press(press);
             double now = clock.Elapsed.TotalSeconds, before = was; float dt = (float)Math.Min(now - was, 0.1); was = now;
-            foot.Step(dt); bool opened = begin.Open; begin.Step(); if (opened && !begin.Open) { (wants.HalfName, wants.HalfPage) = ("", default); Remember(); } begin.Ride(legs.More || legs.Sprint || sent); sent = false; if (!begin.Open) play.Step(dt); var wish = play.Wish; var drew = view.Frame(dt, window); sent = play.Wish != null && play.Wish != wish; if (begin.Ready) { fit.Frame(drew?.Gpu ?? 0, dt); if (fit.Told is { } word) { Remember(); if (!begin.Open) play.Put(word); } } Report.Frame(dt, play, !begin.Open); noise.Frame(view.Ear, view.Looks, dt, begin.Open); note?.Frame((float)(now - before));
+            foot.Step(dt); bool opened = begin.Open; begin.Step(dt); if (opened && !begin.Open) { (wants.HalfName, wants.HalfPage) = ("", default); Remember(); } begin.Ride(legs.More || legs.Sprint || sent); sent = false; if (!begin.Open) play.Step(dt); var wish = play.Wish; var drew = view.Frame(dt, window); sent = play.Wish != null && play.Wish != wish; if (begin.Ready) { fit.Frame(drew?.Gpu ?? 0, dt); if (fit.Told is { } word) { Remember(); if (!begin.Open) play.Put(word); } } Report.Frame(dt, play, !begin.Open); noise.Frame(view.Ear, view.Looks, dt, begin.Open); note?.Frame((float)(now - before));
         }
         view.Finish();
         // whoever never got through the first pages is still new next time, and goes on where they were
-        if (begin.New) (wants.HalfName, wants.HalfPage) = (play.Hero.Name, begin.Page); else { play.Training.End(); play.Keep(); }
+        if (begin.New) (wants.HalfName, wants.HalfPage) = (play.Hero.Name, begin.Page); else { play.Training.End(); play.Settle(); play.Keep(); }
         Remember();
         play.Bike.DisposeAsync().AsTask().Wait(3000);        // the trainer goes flat before we go
         // too slow a card: once more with fewer pixels, while nobody rides yet
@@ -267,6 +318,6 @@ static class Rides
     static readonly (SDL_Scancode, Press)[] Keys =
     [
         (SDL_Scancode.SDL_SCANCODE_RETURN, Press.Ok), (SDL_Scancode.SDL_SCANCODE_E, Press.Ok), (SDL_Scancode.SDL_SCANCODE_BACKSPACE, Press.Back), (SDL_Scancode.SDL_SCANCODE_DOWN, Press.UTurn), (SDL_Scancode.SDL_SCANCODE_UP, Press.Up),
-        (SDL_Scancode.SDL_SCANCODE_Q, Press.Action1), (SDL_Scancode.SDL_SCANCODE_F, Press.Action2), (SDL_Scancode.SDL_SCANCODE_TAB, Press.Map), (SDL_Scancode.SDL_SCANCODE_R, Press.Action3),
+        (SDL_Scancode.SDL_SCANCODE_Q, Press.Action1), (SDL_Scancode.SDL_SCANCODE_F, Press.Action2), (SDL_Scancode.SDL_SCANCODE_TAB, Press.Map), (SDL_Scancode.SDL_SCANCODE_R, Press.Action3), (SDL_Scancode.SDL_SCANCODE_MINUS, Press.ShiftDown), (SDL_Scancode.SDL_SCANCODE_EQUALS, Press.ShiftUp), (SDL_Scancode.SDL_SCANCODE_KP_MINUS, Press.ShiftDown), (SDL_Scancode.SDL_SCANCODE_KP_PLUS, Press.ShiftUp),
     ];
 }

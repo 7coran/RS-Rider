@@ -362,7 +362,7 @@ sealed unsafe class PictureStream : IDisposable
         if (p.Pool < 0)
         {
             var room = new Room(Math.Max(Block / page, p.Pages));
-            var memory = _g.Allocate(new MemoryRequirements { Size = (ulong)room.Size * page, Alignment = page, MemoryTypeBits = need.MemoryTypeBits }, MemoryPropertyFlags.DeviceLocalBit, false);
+            var memory = _g.Allocate(new MemoryRequirements { Size = (ulong)room.Size * page, Alignment = page, MemoryTypeBits = need.MemoryTypeBits }, MemoryPropertyFlags.DeviceLocalBit, false, Gpu.Pictured);
             _blocks.Add((memory, need.MemoryTypeBits << 1 | (stays ? 1u : 0), room));
             (p.Pool, p.At) = (_blocks.Count - 1, room.Take(p.Pages));
         }
@@ -393,7 +393,7 @@ sealed unsafe class PictureStream : IDisposable
         if (time == 0) return;
         var clock = _clock;
         var wait = new SemaphoreWaitInfo { SType = StructureType.SemaphoreWaitInfo, SemaphoreCount = 1, PSemaphores = &clock, PValues = &time };
-        Gpu.Check(_vk.WaitSemaphores(_g.Device, &wait, 60_000_000_000));
+        Gpu.Check(_vk.WaitSemaphores(_g.Device, &wait, 240_000_000_000));        // as long as a frame may take, as in Stream
     }
 
     public void Dispose()

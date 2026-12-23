@@ -14,12 +14,14 @@ link.Body = jogger;                                        // link.Body = null a
 | `Eyes/Watcher.cs` | follows one person, stays with them when others walk by, says why it can't see |
 | `Eyes/PoseNet.cs` | the two nets: RTMPose-s (17 joints) and RTMDet-nano (who is there), on the processor |
 | `Gait/Steps.cs` | counts steps from how far one leg is above the other |
+| `Gait/Beat.cs`, `Gait/Whole.cs` | steps from head and shoulders when the legs are out of the picture; hips put where they must be |
 | `Gait/Work.cs` | work, effort, what is kept of a player, getting fitter |
 | `Leaner.cs`, `LeanTry.cs`, `Gait/BikeLean.cs` | steering by leaning while the bike gives the watts, see below |
 | `Eyes/Gaze.cs` | the camera's own thread, for both |
 | `Gait/Lean.cs`, `Gait/Hands.cs` | steering by a side step or leaning; one hand up is Ok, both are Back |
 | `Setup.cs` | the one screen before the first run, and `Care`: easy start, water, breaks |
 | `RunModel.cs` | speed on foot |
+| `Gait/Pace.cs` | whether somebody walks or jogs |
 | `Sim/MadeUp.cs` | a made-up person for tests and pictures |
 
 **Privacy.** A picture is held in one buffer in memory and written over by the next. No code here writes or sends one; the screen gets joints only. The camera is off until the player says yes, and `Watching` is true for as long as it is on. `jog.json` keeps a handful of numbers.
@@ -32,10 +34,18 @@ Made-up riders, 60 to 110 rpm (`Tests/Body lean [hours each]`): from in front, l
 **Why these nets.** Seven trackers on eight clips of real workouts, against RTMPose-x as the measure (ms a picture on two threads of a 2.1 GHz server core; share of pictures with the right leg up; steps found in poor light):
 RTMPose-s 12 ms, 99.5 %; RTMPose-m 32 ms, 99.7 %; DWPose-t 14 ms, 88 %; DWPose-s 16 ms, 97 %; MoveNet Lightning 9 ms, 99.1 % but loses half the steps in the dark; MoveNet Thunder 20 ms, 100 %, the same; BlazePose full 18 ms, 89 %. Only timed: RTMO-t 57 ms, YOLO26n 63 ms, RTMO-s 132 ms, all too dear because they look at the whole picture.
 
+**Walk and jog.** Two ways of going, each with its own easy pace and own sprint in `jog.json` (`Marks`). K, the button under the runner, or simply doing it for four seconds changes over (`Pace`; never while something is asked of the legs). A way never measured is reckoned from the other, and the first quarter minute that nothing is asked for makes it the player's own. An easy walk is an effort of 0.65 like an easy jog, so skills, fights and quests go as well; only the character gets about at 0.65 of the speed (`RunModel.Walk`), and routes keep times for walks apart. Bands are met with twice a jogger's leeway, and the marks for quick feet and high knees lie closer to the easy pace, since walking has less room above it.
+Made-up people (`Tests/Body play`), share of the time that counts, all skills together: cyclist 84, joggers 77 to 84, marcher 78, walker 81, very slow walker 65. Before: 65, 76 and 57 for the walkers.
+Border between the two, from recorded people: a quiet walk 71 to 128 steps with 2 to 5 % of the trunk's length of bounce, a jog 103 to 212 with 4 to 14 %.
+
 **Quick feet, high knees.** The rules have one mark for each, 170 steps a minute and a lift of 0.55, right for somebody who jogs. `Own` (in `Gait/Work.cs`) stretches what is reported so that the mark becomes clearly quicker or higher than this player's own easy pace from the setup: about 113 steps for somebody who walks at 100. Below the easy pace nothing changes, and it never gets harder. `Jogger.Pace` has the true steps, for showing.
 Made-up people do every skill and see only their bar (`Tests/Body play`), beside a cyclist with the same reactions. Share of the time that counts, all skills together, before and after: cyclist 84 % both times, joggers 79 to 81, marcher 54 to 68, walker of 100 steps 38 to 73, very slow walker 42 to 55. High knees alone: joggers 56 to 72, marcher 34 to 45, walker 5 to 56. Quick feet: joggers 78 to 82, marcher 6 to 74, walker 3 to 58. Weak still: quick feet for whoever hardly lifts them. These people are guesses: compare before with after, not with real legs.
 
 **Dark rooms.** A dark piece of the picture is lifted by a curve and each spot is the mean of nine before the nets look; costs 3 ms a picture and only when it is dark. Nineteen clips of real workouts darkened by hand, 565 steps when light: dim 471 found before, 522 now; very dark 352 before, 477 now. No more false steps in 26 clips of other exercises. Tried and worse: a plain factor, the curve without the mean.
+
+**Legs out of the picture.** Feet that show are believed, also when they stand still. Otherwise knees count as long as they keep up, and `Beat` listens to head and shoulders: they rise with every step and sway over and back with every second one. It needs about two seconds to be sure, and forgets within one. Measured on: 21 clips of real people running on the spot, cut off by hand (565 steps in the whole picture), and recorded motion of real people drawn as joints with a tracker's trembling (31 quiet walks on the spot, 519 steps; 491 clips of people who stand and gesture, about an hour in all).
+Steps found before and now, clips cut off at the shins 529, 554; thighs 327, 437; hips 452, 428; waist 132, 432; chest 7, 374 (much of the rest is the two seconds at the start of each ten second clip). Quiet walks: knees shown 447, 506; hips 322, 461; chest 4, 470. Taken for walking by mistake: 3 % of the time that people gesture, mostly dancing, flapping and swaying; jumping jacks and rope skipping count with the legs hidden, and that is meant to be.
+How high the knees come can't be seen then: the player's own easy lift counts, more of it when the body bobs more than of late, or the knee itself when it comes up into the picture. That part is a guess.
 
 **Known limits.** Feet that hardly leave the floor (under about three centimetres) are not steps. A slow walk (75 steps) counts from about four centimetres on. In the dark some steps are still lost, see above. Skipping with both feet together, squats and jumping jacks are not steps either; puddle jumps and mountain climbers are taken for steps. Never tried yet: a real camera on a real PC, see `SdlCamera`.
 

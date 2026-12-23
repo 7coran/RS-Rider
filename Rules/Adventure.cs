@@ -42,9 +42,11 @@ public sealed partial class Adventure
     public int Depth;
     /// <summary>How hard it all is, as chosen by the rider. What a step is given is measured against it at once, so nothing behind it needs to know.</summary>
     public Grade Grade = Grade.Elite;
+    /// <summary>What is left of experience, coins and luck while the game takes the turns for the rider: 1 for whoever takes them.</summary>
+    public float Share = 1; public const float Led = 0.9f;
     /// <summary>The trainer holds the right power at work and the rider only turns the pedals: easier on the head, and a shallower groove.</summary>
     public bool Held;
-    float Luck => Hero.Luck * Grade.Luck;
+    float Luck => Hero.Luck * Grade.Luck * Share;
     /// <summary>Eats by itself when it gets tight, for whoever wants their hands on the bars.</summary>
     public bool EatsAlone = true;
     public float Down;
@@ -157,6 +159,10 @@ public sealed partial class Adventure
     }
 
     /// <summary>Rides away from whatever it was. A lost fight is only a lost fight.</summary>
+    /// <summary>Somebody only wants to ride: nobody comes after them, and quests, contracts and clues wait. What is learnt is learnt all the same.</summary>
+    public bool Quiet;
+    /// <summary>Lets go of everything that is going on, whoever began it.</summary>
+    public void Calm() { Leave(); (Chase, Down) = (null, 0); Doing = Doing.Riding; _calm = 60; }
     public void Leave() { Settle(); if (Work is { Made: > 0 } w) Freshen(w.Job.Skill); (Work, Fight, Hunt, _patch, _site) = (null, null, null, null, null); if (Doing is Doing.Working or Doing.Fighting or Doing.Hunting) Doing = Doing.Riding; }
 
     /// <summary>What a rider carries to eat; a bag full of other people's lunch would leave no room for ore.</summary>
@@ -259,6 +265,7 @@ public sealed partial class Adventure
     /// <summary>For talking, arriving and choosing; everything else tells the quests by itself.</summary>
     public void Tell(Aim aim, string what, int count = 1)
     {
+        if (Quiet) return;
         foreach (var (q, s, whole) in Journal.Did(aim, what, count)) News.Add(new(whole ? What.QuestDone : What.QuestStep, q.Id, 0, Told.Nothing, q, s));
         if (Hero.Scroll != null) Follow(aim, what, count);
         if (Deeds(aim) is { } deed) Did(deed, what, count);
@@ -266,7 +273,7 @@ public sealed partial class Adventure
     void Learn(Skill s, double points)
     {
         if (points <= 0) return;
-        points *= Grade.Pays; points *= 1 + (Rested ? Home.Rested : 0) + Hero.Perk(Does.Learns);
+        points *= Grade.Pays * Share; points *= 1 + (Rested ? Home.Rested : 0) + Hero.Perk(Does.Learns);
         Gain(s, points);
     }
     void Gain(Skill s, double points)
@@ -294,7 +301,7 @@ public sealed partial class Adventure
         switch (Doing)
         {
             case Doing.Hunting: Stalking(p, worth); break;
-            case Doing.Riding when Depth > 0: Prowl(); break;
+            case Doing.Riding when Depth > 0 && !Quiet: Prowl(); break;
             case Doing.Working: Toil(p, worth); break;
             case Doing.Fighting: Battle(p, worth); break;
             case Doing.Hunted:
@@ -375,9 +382,9 @@ public sealed partial class Adventure
         bool hired = Hero.Contract == foe.Id; float luck = Luck * (foe.Superior ? 6 : 1) + (hired ? Hero.Gift(Skill.Slayer, Gift.Luck) : 0);
         void Drop(string item, int count, bool worth = false) { if (count <= 0) return; Hero.Add(Hero.Bag, item, count); News.Add(new(What.Drop, item, count, Worth: worth)); }
         var table = Drops.Of(foe.Id);
-        Drop("coins", (int)(10 * Math.Pow(1.055, foe.Level) * (0.6f + Roll()) * times * Grade.Pays * (foe.Superior ? 4 : 1) * table.Purse * (1 + Hero.Gift(Skill.Magic, Gift.Coins) + Hero.Has(Boon.Coins) + Hero.Perk(Does.Coins) + (hired ? Hero.Gift(Skill.Slayer, Gift.Coins) : 0))));
+        Drop("coins", (int)(10 * Math.Pow(1.055, foe.Level) * (0.6f + Roll()) * times * Grade.Pays * Share * (foe.Superior ? 4 : 1) * table.Purse * (1 + Hero.Gift(Skill.Magic, Gift.Coins) + Hero.Has(Boon.Coins) + Hero.Perk(Does.Coins) + (hired ? Hero.Gift(Skill.Slayer, Gift.Coins) : 0))));
         foreach (var d in table.Often) if (Roll() < d.Chance) { string item = Known(d.Item); if (Buried(item, d.Count * times)) continue; Drop(item, d.Count * times); }
-        for (int more = foe.Superior ? 2 : Lucky("seldom", Drops.Now, Grade.Luck, times) ? 1 : 0; more > 0; more--)
+        for (int more = foe.Superior ? 2 : Lucky("seldom", Drops.Now, Grade.Luck * Share, times) ? 1 : 0; more > 0; more--)
         {
             float all = 0; foreach (var d in table.Seldom) all += d.Chance;
             float at = Roll() * all;

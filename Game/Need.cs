@@ -36,7 +36,7 @@ public readonly record struct Need
     public int Cadence => To > 0 ? Legs == Legs.Heavy ? To - 7 : Legs == Legs.Quick ? From + 6 : (From + To) / 2 : 0;
 
     /// <summary>-1 too little, 0 right, 1 too much.</summary>
-    public int Push(in BikeNow n) { float rough = n.OnFoot ? Ride.Rough : 0; return n.Effort < Low - rough ? -1 : High < Open && n.Effort > High + rough ? 1 : 0; }
+    public int Push(in BikeNow n) { float rough = new Pedal(0, 0, OnFoot: n.OnFoot, Walks: n.Walks).Rough; return n.Effort < Low - rough ? -1 : High < Open && n.Effort > High + rough ? 1 : 0; }
     /// <summary>-1: legs too slow (or feet, or knees too low), 1: too fast.</summary>
     public int Turn(in BikeNow n) => To == 0 ? 0 : !n.OnFoot ? n.Cadence < From ? -1 : n.Cadence > To ? 1 : 0 : Legs switch { Legs.Heavy => n.Knees >= Ride.HighKnees ? 0 : -1, Legs.Quick => n.Cadence >= Ride.QuickStrides ? 0 : -1, _ => 0 };
     public bool Right(in BikeNow n) => Push(n) == 0 && Turn(n) == 0;
@@ -44,7 +44,7 @@ public readonly record struct Need
     /// <summary>The one thing to change, in a few words.</summary>
     public string Verdict(in BikeNow n)
     {
-        if (!Must) return n.Effort < 0.05f ? "" : n.Effort < Low ? "Easy riding" : n.Effort <= High ? "A pace for all day" : n.Effort < 1 ? "Working" : "That's hard";
+        if (!Must) return n.Effort < 0.05f ? "" : n.Effort < Low ? "Easy riding" : n.Effort <= High ? "A pace for all day" : n.Effort < 1 ? "A good push" : "That's hard";
         if (Steer != 0) return n.OnFoot ? "Move over" : "Steer";
         int push = Push(n), turn = Turn(n);
         // whoever has the power but not the legs, or can't find the power at these legs, is in the wrong gear

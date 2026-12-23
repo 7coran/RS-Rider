@@ -24,7 +24,7 @@ sealed partial class OldScreen
         {
             // nothing is asked: a slim one, and what a pace for all day would be
             Box(x, y, w, 36); C.Fill(bx, y + 7, bw, 10, 0); C.Fill(bx + 1, y + 8, bw - 2, 8, 0x23201B); Zone(y + 7, 10); You(y + 7, 10);
-            D.Text(D.Plain, $"You {you}", bx, y + 21, Tint.White); D.Middle(D.Plain, n.Verdict(now), x, y + 21, w, Tint.Yellow); D.Right(D.Plain, $"All day {n.Band(foot, ftp)}", bx + bw, y + 21, 0xB8B0A0); return y + 40;
+            D.Text(D.Plain, $"You {you}" + (now.Gear > 0 && !foot ? $", gear {now.Gear}" : ""), bx, y + 21, Tint.White); D.Middle(D.Plain, n.Verdict(now), x, y + 21, w, Tint.Yellow); D.Right(D.Plain, $"All day pace {n.Band(foot, ftp)}", bx + bw, y + 21, 0xB8B0A0); return y + 40;
         }
 
         bool spins = n.To > 0; string says = n.Verdict(now); int high = 114 + (spins ? 22 : 0) + (n.Done >= 0 ? 10 : 0); C.Fill(x, y, w, high, 0x2A241D, 215); C.Edge(x, y, w, high, n.Blow ? n.Soon ? 0xFF3020 : Tint.Yellow : 0x0E0C09); C.Edge(x + 1, y + 1, w - 2, high - 2, 0x5F5342);

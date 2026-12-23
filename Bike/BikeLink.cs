@@ -27,9 +27,24 @@ public sealed record BikeSettings
     public bool Checked { get; set; }
     /// <summary>When the trainer's zero was last set from here.</summary>
     public DateTime? Calibrated { get; set; }
+    /// <summary>Found a trainer that is somebody else's once, so from now on every one is asked about.</summary>
+    public bool Asks { get; set; }
+    public float MostWatts { get; set; } = 600;
+    /// <summary>The pulse at which the pedals go light. 0: no limit.</summary>
+    public float HeartLimit { get; set; }
+    public float BikeKilograms { get; set; } = 9;
+
+    // ---------- how it feels, all of which <see cref="Plain"/> puts back
     public float HillFeel { get; set; } = .5f;
     public float SteepestFelt { get; set; } = .10f;
-    public float MostWatts { get; set; } = 600;
+    /// <summary>How much of sand, mud and grass reaches the pedals.</summary>
+    public float GroundFeel { get; set; } = 1;
+    /// <summary>How quickly a hill comes up in the pedals, 1 as built.</summary>
+    public float HillPace { get; set; } = 1;
+    /// <summary>Seconds over which the game evens out the effort it counts with. Speed always follows the watts as they come.</summary>
+    public float Evens { get; set; } = 1.2f;
+    /// <summary>Everything about the feel as it was on the first day. Devices, limits and the rider's body stay.</summary>
+    public void Plain() { var d = new BikeSettings(); (HillFeel, SteepestFelt, GroundFeel, HillPace, Evens, VirtualGears, Holds) = (d.HillFeel, d.SteepestFelt, d.GroundFeel, d.HillPace, d.Evens, d.VirtualGears, d.Holds); }
 }
 
 /// <summary>
@@ -50,7 +65,7 @@ public sealed class BikeLink : IAsyncDisposable
 
     RiderProfile rider; BikeAsk ask; double askedAt = -1e9, clock, lastPump = double.NaN, pedalledAt = -1e9;
     bool afoot, stopped, scanning, closing, lookedFor; double lookUntil; float keySteer, keyBrake, smooth, turning; BikeNow now; DeviceLine[] lines = []; Found[] found = [];
-    IPedals? pretend; IBody? body, lean; Thread? thread; volatile bool run; Calibration calibration; string? trouble;
+    IPedals? pretend; IBody? body, lean; Thread? thread; volatile bool run; Calibration calibration; string? trouble, fault;
 
     public BikeLink(RiderProfile rider, BikeSettings settings, params IRadio[] radios)
     {
@@ -66,9 +81,10 @@ public sealed class BikeLink : IAsyncDisposable
     public void Press(Press press) { lock (gate) Pressed(press); }
     /// <summary>The same for steering and braking by keys or a stick.</summary>
     public void Steer(float steer, float brake = 0) { lock (gate) { keySteer = RideModel.Clean(steer, -1, 1); keyBrake = RideModel.Clean(brake, 0, 1); } }
-    RiderProfile Limits(RiderProfile r) => r with { HillFeel = RideModel.Clean(Settings.HillFeel, 0, 1), SteepestFelt = RideModel.Clean(Settings.SteepestFelt, 0, .15f), MostWatts = Math.Clamp(RideModel.Clean(Settings.MostWatts, 0, 1500), 80, 1500) };
-    /// <summary>The rider changed how much of a hill they want to feel, or their limits.</summary>
-    public void Felt() { lock (gate) rider = Limits(rider); }
+    RiderProfile Limits(RiderProfile r) => r with { HillFeel = RideModel.Clean(Settings.HillFeel, 0, 1), SteepestFelt = RideModel.Clean(Settings.SteepestFelt, 0, .2f), GroundFeel = RideModel.Clean(Settings.GroundFeel, 0, 1), HillPace = Math.Clamp(RideModel.Clean(Settings.HillPace, 0, 2), .3f, 2),
+        HeartLimit = RideModel.Clean(Settings.HeartLimit, 0, 230), BikeKilograms = Math.Clamp(RideModel.Clean(Settings.BikeKilograms, 0, 40), 4, 40), MostWatts = Math.Clamp(RideModel.Clean(Settings.MostWatts, 0, 1500), 80, 1500) };
+    /// <summary>The rider changed how it feels, or their limits.</summary>
+    public void Felt() { lock (gate) { rider = Limits(rider); Gears.On = Settings.VirtualGears; } }
     /// <summary>The trainer is warm and hasn't been set to zero for two weeks, which a KICKR of 2018 to 2020 wants now and then.</summary>
     public bool WantsCalibration { get { lock (gate) return warm > 600 && Boss()?.Reach.SpinDown == true && !calibration.Running && !(Settings.Calibrated is { } on && DateTime.Now - on < TimeSpan.FromDays(14)); } }
     public RiderProfile Rider { get { lock (gate) return rider; } set { lock (gate) { rider = value; Learner.Set(value); } } }
@@ -145,7 +161,7 @@ public sealed class BikeLink : IAsyncDisposable
     {
         if (thread != null) return;
         run = true;
-        thread = new(() => { while (run) { try { Pump(Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency); } catch (Exception e) { lock (gate) trouble = "Something went wrong with the bike: " + e.Message; } Thread.Sleep(15); } }) { IsBackground = true, Name = "bike", Priority = ThreadPriority.AboveNormal };
+        thread = new(() => { while (run) { try { Pump(Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency); } catch (Exception e) { lock (gate) { var raw = "trouble\t" + e; if (raw != fault) Note(fault = raw); trouble = "The connection to the bike stumbled. It tries again by itself."; } } Thread.Sleep(15); } }) { IsBackground = true, Name = "bike", Priority = ThreadPriority.AboveNormal };
         thread.Start();
     }
 
@@ -180,6 +196,7 @@ public sealed class BikeLink : IAsyncDisposable
             else if (pretend != null)
             {
                 pretend.Step(dt, rider.FtpInUse, out w, out c, out var beat); if (beat > 0) h = beat; gap = 0;
+                if (Gears.On) Gears.Measure(c, c / 60 * 2.6f * Settings.WheelMetres, Settings.WheelMetres); // a chain in the middle, so that the gears can be tried without a bike
                 live |= Parts.Power | Parts.Cadence | (beat > 0 ? Parts.Heart : 0);
             }
             else
@@ -200,7 +217,7 @@ public sealed class BikeLink : IAsyncDisposable
             Learner.Step(dt, estimated || pretend != null ? 0 : w, signal); // what a key pushes says nothing about anybody's legs
             if (Learner.Ftp > 0 && !estimated && Learner.Ftp != rider.Ftp && pretend == null) rider = rider with { Ftp = Learner.Ftp };
             var ftp = rider.FtpInUse;
-            smooth += (w / ftp - smooth) * (1 - MathF.Exp(-dt / 1.2f)); // settles within three seconds
+            smooth += (w / ftp - smooth) * (1 - MathF.Exp(-dt / Math.Clamp(RideModel.Clean(Settings.Evens, 0, 5), .3f, 5))); // as built it settles within three seconds
             if (!signal) smooth = 0;
 
             var legs = new Legs { Signal = signal, Watts = w, Cadence = c, Heart = h, Still = (float)Math.Min(time - pedalledAt, 1e6) };
@@ -233,7 +250,7 @@ public sealed class BikeLink : IAsyncDisposable
                 Connected = signal, Live = live, PowerEstimated = estimated, Watts = w, Cadence = c, Heart = h, Effort = smooth < .005f ? 0 : smooth, Push = w / ftp, Ftp = ftp,
                 Zone = pedalling ? Zones.Of(smooth) : 0, Reserve = guard.Reserve, Steer = steer, Brake = brake, Gear = Gears.On ? Gears.Gear : 0, Pedalling = pedalling, Delay = gap,
                 RealGear = real, WheelSpeed = rolls, Shift = match.Shift, FeltSlope = order.Slope, FixedWatts = order.Fixed ? order.Watts : 0, Easing = calibration.Running ? Easing.Calibrating : away && guard.Easing == Easing.GameAsked ? Easing.None : guard.Easing,
-                OnFoot = body != null || afoot && pretend != null, Knees = feet.Seen ? RideModel.Clean(feet.Knees, 0, 1) : body == null && afoot && c is > 0 and <= 76 ? .75f : 0, // slow and heavy legs are high knees
+                OnFoot = body != null || afoot && pretend != null, Walks = body != null && feet.Walks, Knees = feet.Seen ? RideModel.Clean(feet.Knees, 0, 1) : body == null && afoot && c is > 0 and <= 76 ? .75f : 0, // slow and heavy legs are high knees
             };
             List();
         }
