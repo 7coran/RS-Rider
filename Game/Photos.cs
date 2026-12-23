@@ -14,7 +14,7 @@ sealed class Photos
     /// <summary>Words of the voice commands and of the buttons: "photo", "photo mode", "next camera", "album", "replay", "stop". True when it did something.</summary>
     public bool Say(string what) => false;
     /// <summary>Once a frame, before the stage: what to show instead of the ride, or null.</summary>
-    public Shown? Frame(float dt) => null;
+    public Staged? Frame(float dt) => null;
     /// <summary>After a picture was drawn: whether its pixels are wanted now, and then what takes them (RGBA, without the interface).</summary>
     public bool Wants => false; public void Take(byte[] pixels, int wide, int high) { }
     /// <summary>For the screen: photo mode is on, and the seconds to its next picture.</summary>

@@ -33,4 +33,4 @@ sealed partial class Take
 
 /// <summary>What the view shows instead of the ride: a second of a take, from there.</summary>
 /// <param name="Wide">Degrees from left to right.</param><param name="Cut">Nothing glides or smears from the picture before.</param><param name="Bare">Without the interface.</param>
-readonly record struct Shown(Take Take, double At, Vector3 Eye, Vector3 Look, float Wide, bool Cut, bool Bare);
+readonly record struct Staged(Take Take, double At, Vector3 Eye, Vector3 Look, float Wide, bool Cut, bool Bare);
