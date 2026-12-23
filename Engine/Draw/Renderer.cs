@@ -480,13 +480,16 @@ sealed unsafe class Renderer
     }
 
     // URP's cascades: a ball round each slice of what the camera sees (up to 20 m and 80 m), and a square map round the ball that moves in whole texels
-    Cascade Cover(Eye e, Vector3 sun, float near, float far)
+    Cascade Cover(Eye e, Vector3 sun, float near, float far, ref float size)
     {
         float k = 1 / (e.Fx * e.Fx) + 1 / (e.Fy * e.Fy), middle = MathF.Min((near + far) / 2 * (1 + k), far);
         float radius = MathF.Sqrt((far - middle) * (far - middle) + k * far * far);
         // the first ball always holds the player too, who asks it about the sun on their own hands: a narrow view, down the sights, would leave them outside
         const float Me = 1;
         if (near < Me && middle + Me > radius) { radius = (radius + middle + Me) / 2; middle = radius - Me; }
+        // a kept map can't change its size, and the view widens and narrows all the time in play (sprint, slide, sights, every shot): so it has some to spare, and
+        // stays as it is down the sights
+        if (size > 0) { if (radius > size * Sure || radius * 1.7f < size) size = radius * 1.1f; radius = size; }
         var centre = e.At + e.Ahead * middle;
         Vector3 ahead = -sun, right = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, ahead)), up = Vector3.Cross(ahead, right);
         float texel = 2 * radius / SunSize, x = MathF.Floor(Vector3.Dot(centre, right) / texel) * texel, y = MathF.Floor(Vector3.Dot(centre, up) / texel) * texel, z = Vector3.Dot(centre, ahead);
@@ -510,14 +513,18 @@ sealed unsafe class Renderer
 
     const int Squares = 32;                 // a map is mended in squares, this many each way
     const float Depth = 2048, FarDepth = 8192;      // metres of light depth, fixed to the world so that kept depths stay true
-    const int Step = 16;                    // texels
+    const int Step = 16, NearStep = 64;     // texels
+    float Sure => 1 - (NearStep / 2 + 5) * 2f / SunSize;       // of a map's half width: what is left of it when it lags a step behind (Keep)
     readonly bool[][] _lastMoving = new bool[2][], _touched = new bool[2][];         // only in the two near maps does anything move
     readonly (int x, int y, float texel, Vector3 sun)?[] _window = new (int, int, float, Vector3)?[Maps];
+    readonly float[] _sizes = new float[2];         // half the width of the two near maps, in metres: see Cover
     readonly Rect2D[][] _cuts = Enumerable.Range(0, 2 * Maps).Select(_ => new Rect2D[8]).ToArray();
     readonly List<ClearRect>[] _wipes = [[], [], [], []];
     readonly List<ImageCopy>[] _mends = [[], []];
     /// <summary>Of the last frame: how many pieces the kept maps had drawn anew, and how much was copied back from them, in whole maps.</summary>
     public int SunPieces { get { int n = 0; for (int i = 0; i < Maps; i++) n += (int)_f.RegionCount[i]; return n; } }
+    /// <summary>How much of the kept maps that was, in whole maps.</summary>
+    public float SunDrawn { get { float n = 0; for (int i = 0; i < Maps; i++) for (int k = 0; k < _f.RegionCount[i]; k++) n += (float)_cuts[i][k].Extent.Width * _cuts[i][k].Extent.Height; return n / SunSize / SunSize; } }
     public float SunMended { get { float n = 0; foreach (var m in _mends) foreach (var c in m) n += (float)c.Extent.Width * c.Extent.Height; return n / SunSize / SunSize; } }
 
     /// <summary>Towards the sun in the plain light. It may wander: see Keep.</summary>
@@ -527,26 +534,44 @@ sealed unsafe class Renderer
     public void PlainLight(Vector3 sun, Vector3 colour, Vector3 around, Vector3 sky) => (_plainSun, _plainSunColour, _sky) = (Vector3.Normalize(sun), colour, (around, sky));
 
     /// <summary>Forgets the kept maps: everything that stands still has changed.</summary>
-    public void SunChanged() { _rested = true; Array.Clear(_window); foreach (var s in _stale) s.Clear(); }
+    public void SunChanged() { _rested = true; Array.Clear(_window); Array.Clear(_sizes); foreach (var s in _stale) s.Clear(); foreach (var w in _worn) w.Clear(); }
 
-    /// <summary>Something that stands still came, went or changed inside this box: only its part of the kept maps is drawn again, one map a frame.</summary>
-    public void SunChanged(Vector3 lo, Vector3 hi)
+    /// <summary>Something that stands still came, went or changed inside this box: its part of the kept maps is drawn again, square by square over the next frames.</summary>
+    /// <param name="by">How far its shape may have moved, in metres: a map whose texels are larger than that stays as it is.</param>
+    public void SunChanged(Vector3 lo, Vector3 hi, float by = float.MaxValue)
     {
-        foreach (var s in _stale.AsSpan(0, _scene.SunReach > 0 ? Maps : 2))
-        {
-            // many at once become one large part: more to draw, but never a long queue
-            if (s.Count >= MostStale) { for (int i = 1; i < s.Count; i++) s[0] = (Vector3.Min(s[0].lo, s[i].lo), Vector3.Max(s[0].hi, s[i].hi)); s.RemoveRange(1, s.Count - 1); }
-            s.Add((lo, hi));
-        }
+        for (int i = 0; i < (_scene.SunReach > 0 ? Maps : 2); i++)
+            if (_window[i] is { } kept && by > kept.texel) _stale[i].Add((lo, hi));
     }
     /// <summary>RS Rider's addition: whether the second map rests every other frame.</summary>
     public bool TakeTurns = true; bool _rested; float _heldAt; Cascade _held; Vector4 _heldFor;
-    const int MostStale = 16;
-    readonly List<(Vector3 lo, Vector3 hi)>[] _stale = [[], [], [], []];
+    readonly List<(Vector3 lo, Vector3 hi)>[] _stale = [[], [], [], []];         // told since the last frame
+    /// <summary>The squares of each kept map that wait to be drawn again, by their place on the endless map.</summary>
+    readonly Waiting[] _worn = [new(), new(), new(), new()];
+    /// <summary>So many squares of one map a frame, a sixteenth of it; all of them while a place is loading.</summary>
+    const int MostSquares = Squares * Squares / 16;
     int _mended;
+    bool _hurry;
     bool _turned;                           // a map has been drawn for a new sun in this frame
     /// <summary>Whether some of the kept maps still wait for a change to be drawn.</summary>
-    public bool SunWaits => _stale.Any(s => s.Count > 0);
+    public bool SunWaits => _stale.Any(s => s.Count > 0) || _worn.Any(w => w.Count > 0);
+
+    /// <summary>Squares of the endless map, as far as the window on it reaches: 33 each way, so that 64 never meet themselves.</summary>
+    sealed class Waiting
+    {
+        const int Side = 2 * Squares;
+        readonly bool[] _on = new bool[Side * Side];
+        public int Count { get; private set; }
+        static int At(int x, int y) => (y & Side - 1) * Side + (x & Side - 1);
+        public bool Has(int x, int y) => _on[At(x, y)];
+        public void Set(int x, int y, bool on) { ref bool now = ref _on[At(x, y)]; if (now != on) { now = on; Count += on ? 1 : -1; } }
+        public void Clear() { Array.Clear(_on); Count = 0; }
+        /// <summary>Drops what lies outside a window: it comes in new.</summary>
+        public void Keep(int x0, int y0, int x1, int y1)
+        {
+            for (int y = y0; y < y0 + Side; y++) for (int x = x0; x < x0 + Side; x++) if ((x > x1 || y > y1) && Has(x, y)) Set(x, y, false);
+        }
+    }
 
     /// <summary>Changes one thing that stands still, from the next picture on: a door that opened, a barrel that broke (no clusters left), a wall that came down.</summary>
     /// <param name="ball">Middle and reach of where it is now, in the world.</param>
@@ -598,42 +623,45 @@ sealed unsafe class Renderer
             if (off < 20 * may && (off < may || _turned)) sun = kept.sun; else _turned |= off < 20 * may;
         }
         Vector3 ahead = -sun, right = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, ahead)), up = Vector3.Cross(ahead, right), centre = new(c.Sphere.X, c.Sphere.Y, c.Sphere.Z);
-        int step = map < 2 ? 1 : Step;        // the far maps move on in steps, so that most frames draw nothing into them
-        int x = (int)MathF.Floor(Vector3.Dot(centre, right) / texel / step) * step - s / 2, y = (int)MathF.Floor(Vector3.Dot(centre, up) / texel / step) * step - s / 2;
+        // the maps move on in steps, so that most frames draw nothing into them. RS Rider: the near ones in larger steps and to the nearest, for here the eye rides on in every frame
+        int step = map < 2 ? NearStep : Step; float half_ = map < 2 ? 0.5f : 0;
+        int x = (int)MathF.Floor(Vector3.Dot(centre, right) / texel / step + half_) * step - s / 2, y = (int)MathF.Floor(Vector3.Dot(centre, up) / texel / step + half_) * step - s / 2;
         (c.X, c.Y, c.Z) = (new(right / radius, -1), new(up / radius, -1), new(ahead / (map < 2 ? Depth : FarDepth), 0.5f));
 
-        // what changed since the map was drawn. A map takes eight pieces in a frame, and a part may need up to four where the map wraps
+        // What changed since the map was drawn: noted as squares, so that many changes in one place are one, and drawn as a few rectangles of them a frame.
+        // A map takes eight pieces in a frame, and what came into sight has gone first.
         void Mend()
         {
-            var stale = _stale[map];
-            if (map != _mended) return;
-            // the parts of one house lie together: join those that make the least more to draw, until few are left
+            var (stale, worn) = (_stale[map], _worn[map]);
             Vector3 u_ = Vector3.Abs(right), v_ = Vector3.Abs(up);
-            float Area((Vector3 lo, Vector3 hi) b) => Vector3.Dot(b.hi - b.lo, u_) * Vector3.Dot(b.hi - b.lo, v_);
-            while (stale.Count > 2)
+            int left = Turns(x, square), top = Turns(y, square), end = Turns(x + s - 1, square), foot = Turns(y + s - 1, square);
+            foreach (var (lo, hi) in stale)
             {
-                (int a, int b, float more) best = (0, 1, float.MaxValue);
-                for (int a = 0; a < stale.Count; a++)
-                    for (int b = a + 1; b < stale.Count; b++)
-                    {
-                        float more = Area((Vector3.Min(stale[a].lo, stale[b].lo), Vector3.Max(stale[a].hi, stale[b].hi))) - Area(stale[a]) - Area(stale[b]);
-                        if (more < best.more) best = (a, b, more);
-                    }
-                stale[best.a] = (Vector3.Min(stale[best.a].lo, stale[best.b].lo), Vector3.Max(stale[best.a].hi, stale[best.b].hi));
-                stale.RemoveAt(best.b);
-            }
-            while (stale.Count > 0)
-            {
-                var (lo, hi) = stale[^1];
                 Vector3 middle = (lo + hi) / 2, half = (hi - lo) / 2;
                 float u = Vector3.Dot(middle, right) / texel, v = Vector3.Dot(middle, up) / texel, ru = Vector3.Dot(half, u_) / texel + 2, rv = Vector3.Dot(half, v_) / texel + 2;
-                int At(float a, int from) => (int)Math.Clamp(MathF.Floor(a), from, from + s);
-                int x0 = At(u - ru, x), y0 = At(v - rv, y), x1 = At(u + ru + 1, x), y1 = At(v + rv + 1, y);
-                int pieces = x0 >= x1 || y0 >= y1 ? 0 : (Turns(x1 - 1, s) - Turns(x0, s) + 1) * (Turns(y1 - 1, s) - Turns(y0, s) + 1);
-                if (_f.RegionCount[map] + pieces > 8) { _mended = (map + Maps - 1) % Maps; return; }         // no room beside what came into sight: this map again in the next frame
-                stale.RemoveAt(stale.Count - 1);
-                Fill(x0, y0, x1, y1);
+                int On(float a, int from, int to) => (int)Math.Clamp(MathF.Floor(a / square), from, to + 1);
+                for (int j = On(v - rv, top, foot); j <= Math.Min(On(v + rv, top - 1, foot), foot); j++)
+                    for (int i = On(u - ru, left, end); i <= Math.Min(On(u + ru, left - 1, end), end); i++) worn.Set(i, j, true);
             }
+            stale.Clear();
+            if (worn.Count == 0) return;
+            worn.Keep(left, top, end, foot);
+            if (map != _mended) return;
+            int room = _hurry ? int.MaxValue : MostSquares;
+            for (int j = top; j <= foot; j++)
+                for (int i = left; i <= end; i++)
+                {
+                    if (!worn.Has(i, j)) continue;
+                    if (room <= 0 || _f.RegionCount[map] >= 8) return;
+                    // as wide as it goes, then as deep, and never over the edge where the real map wraps round
+                    int wide = 1, deep = 1;
+                    while (wide < room && i + wide <= end && Wrap(i + wide, Squares) != 0 && worn.Has(i + wide, j)) wide++;
+                    bool Whole(int row) { for (int k = 0; k < wide; k++) if (!worn.Has(i + k, row)) return false; return true; }
+                    while ((deep + 1) * wide <= room && j + deep <= foot && Wrap(j + deep, Squares) != 0 && Whole(j + deep)) deep++;
+                    for (int q = 0; q < deep; q++) for (int k = 0; k < wide; k++) worn.Set(i + k, j + q, false);
+                    room -= wide * deep;
+                    Fill(Math.Max(i * square, x), Math.Max(j * square, y), Math.Min((i + wide) * square, x + s), Math.Min((j + deep) * square, y + s));
+                }
         }
 
         bool[]? touched = map < 2 ? _touched[map] : null;
@@ -653,15 +681,12 @@ sealed unsafe class Renderer
             Fill(dx > 0 ? old.x + s : x, y, dx > 0 ? x + s : old.x, y + s);
             Fill(Math.Max(x, old.x), dy > 0 ? old.y + s : y, Math.Min(x, old.x) + s, dy > 0 ? y + s : old.y);
         }
-        else { Fill(x, y, x + s, y + s); _stale[map].Clear(); }
+        else { Fill(x, y, x + s, y + s); _stale[map].Clear(); _worn[map].Clear(); }
         Mend();
         _window[map] = (x, y, texel, sun);
-        if (touched == null)
-        {
-            float sure = radius - (step + 5) * texel;        // the step it may lag behind, and the filter's width
-            c.Sphere.W = sure * sure;
-            return c;
-        }
+        float sure = radius - ((map < 2 ? step / 2 : step) + 5) * texel;        // the step it may lag behind, and the filter's width
+        c.Sphere.W = sure * sure;
+        if (touched == null) return c;
         _mends[map].Clear();
 
         // mended: where something that moves threw its shadow in the last frame, and what has just come into sight
@@ -746,7 +771,9 @@ sealed unsafe class Renderer
         while (stream is { Settled: false } && InTime()) Draw(eye, new Way { Under = way.Under });
         _nothing = false;
         ShapesAfter = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalSeconds;
+        _hurry = true;
         while ((stream is { Settled: false } or { Switches.Count: > 0 } || worn is { Settled: false } || _scene.People is { Waiting: true } || way.KeepSun && SunWaits) && InTime()) Draw(eye, way);
+        _hurry = false;
         if (pictures != null)
         {
             pictures.Hurry = true;
@@ -909,7 +936,7 @@ sealed unsafe class Renderer
         _f.Now = eye;
         if (_scene.Feet.Count > 0) Feet(eye.At);
         if (_scene.Stream != null) _f.ObjectCount = Math.Max((uint)_scene.Objects.Count, _scene.Stream.ObjectTop);
-        if (_scene.Stream is { } came) { foreach (var (lo, hi) in came.Switches) SunChanged(lo, hi); came.Switches.Clear(); }       // the kept shadows of what came or went in the last frame
+        if (_scene.Stream is { } came) { foreach (var (lo, hi, by) in came.Switches) SunChanged(lo, hi, by); came.Switches.Clear(); }       // the kept shadows of what came or went in the last frame
         if (_nothing) _f.ObjectCount = 0;
         _f.LampCount = 0;
         if (way.Lamps)
@@ -934,24 +961,24 @@ sealed unsafe class Renderer
         _f.Occlusion = way.Cull && way.Occlusion && !_fresh ? 1u : 0;
         _f.Backfaces = way.Cull ? 1u : 0;
         _f.Cascades = default;
-        _f.Cascades[0] = Cover(eye, _f.Sun, eye.Near, _scene.Split);
-        _f.Cascades[1] = Cover(eye, _f.Sun, _scene.Split, _scene.ShadowFar);
+        bool keep = way.KeepSun && way.Sun;
+        for (int i = 0; i < 2; i++) _sizes[i] = keep ? MathF.Max(_sizes[i], 1e-6f) : 0;
+        _f.Cascades[0] = Cover(eye, _f.Sun, eye.Near, _scene.Split, ref _sizes[0]);
+        _f.Cascades[1] = Cover(eye, _f.Sun, _scene.Split, _scene.ShadowFar, ref _sizes[1]);
         float reach = way.KeepSun && _scene.SunReach > 0 ? _scene.SunReach * 0.97f : _scene.ShadowFar;
         (_f.ShadowFade, _f.ShadowFadeOver) = (0.64f * reach * reach, 0.36f * reach * reach);       // URP lets shadows go over the last fifth of the way
         bool halfCorners = way.HalfCorners || finer;       // the finer light has corners of its own from its rays
         _f.HalfCorners = halfCorners ? 1u : 0;
-        bool keep = way.KeepSun && way.Sun;
         (_f.KeepSun, _f.Still) = (keep ? 1u : 0, (uint)_scene.Still);
         for (int i = 0; i < 2 * Maps; i++) _f.RegionCount[i] = 0;
         if (keep)
         {
-            // one map a frame, so that a whole square of the city coming in is no hitch
-            for (int i = 0; i < Maps; i++) if (_stale[_mended = (_mended + 1) % Maps].Count > 0) break;
+            for (int i = 0; i < Maps; i++) { _mended = (_mended + 1) % Maps; if (_stale[_mended].Count + _worn[_mended].Count > 0) break; }      // one map a frame
             _turned = false;
             _f.Cascades[0] = Keep(0, _f.Cascades[0], _f.Sun);
             // RS Rider: shadows more than 20 m away (Scene.Split) move every other frame, unless frames are slow or the eye jumped
             float since = eye.Time - _heldAt; _heldAt = eye.Time; Vector4 now1 = _f.Cascades[1].Sphere;
-            _rested = TakeTurns && !_rested && _window[1] != null && since is >= 0 and < 1 / 45f && Vector3.DistanceSquared(new(now1.X, now1.Y, now1.Z), new(_heldFor.X, _heldFor.Y, _heldFor.Z)) < 4;
+            _rested = TakeTurns && !_rested && (_mended != 1 || _worn[1].Count + _stale[1].Count == 0) && _window[1] != null && since is >= 0 and < 1 / 45f && Vector3.DistanceSquared(new(now1.X, now1.Y, now1.Z), new(_heldFor.X, _heldFor.Y, _heldFor.Z)) < 4;
             if (_rested) { _f.Cascades[1] = _held; _mends[1].Clear(); } else { _heldFor = now1; _held = _f.Cascades[1] = Keep(1, _f.Cascades[1], _f.Sun); }
             for (int i = 2; i < Maps && _scene.SunReach > 0; i++) _f.Cascades[i] = Keep(i, Ring(eye.At, i == 2 ? _scene.SunReach / 4 : _scene.SunReach), _f.Sun);
         }
