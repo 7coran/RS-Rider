@@ -20,6 +20,6 @@ jobs:
       - name: The packed program rides its make-believe trainer and saves its report beside itself
         shell: pwsh
         run: |
-          & "packed/Rider.Bike.Windows.exe" -sim | Select-Object -Last 12
+          & "packed/Rider.Bike.Windows.exe" -sim | Select-Object -First 9 -Last 12
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          Get-ChildItem packed; if (-not (Get-ChildItem packed/bike-*.txt)) { exit 1 }
+          Get-ChildItem packed; if (-not (Get-ChildItem packed/bike-*.txt)) { exit 1 }; Select-String computer packed/bike-*.txt | ForEach-Object Line
