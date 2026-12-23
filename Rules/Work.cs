@@ -13,7 +13,7 @@ public readonly record struct Stretch(float Seconds, float Low, float High, int 
 
     public bool Fits(in Pedal p, float wider = 0)
     {
-        float rough = (p.OnFoot ? Ride.Rough : 0) + wider;
+        float rough = p.Rough + wider;
         if (p.Effort < Low - rough || p.Effort > High + rough) return false;
         return Legs switch
         {

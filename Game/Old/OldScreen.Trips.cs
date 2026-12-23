@@ -54,9 +54,9 @@ sealed partial class OldScreen
     /// <summary>The rider's best over everything they ever finished, on wheels or on foot, whichever they are on.</summary>
     void Times(int x, int y)
     {
-        var r = P.Routes; bool foot = P.Now.OnFoot; D.Window(x, y, PaneW, PaneH, foot ? "Your best times on foot" : "Your best times", Shut); int top = y + 54, h = PaneH - 94;
+        var r = P.Routes; bool foot = P.Now.OnFoot; D.Window(x, y, PaneW, PaneH, P.Now.Walks ? "Your best times walking" : foot ? "Your best times on foot" : "Your best times", Shut); int top = y + 54, h = PaneH - 94;
         D.Text(D.Small, "Route", x + 18, y + 40, Tint.Orange); D.Right(D.Small, "Km", x + 214, y + 40, Tint.Orange); D.Right(D.Small, "Best", x + 270, y + 40, Tint.Orange); D.Right(D.Small, "2nd", x + 322, y + 40, Tint.Orange); D.Right(D.Small, "3rd", x + 374, y + 40, Tint.Orange); D.Right(D.Small, "Day", x + 446, y + 40, Tint.Orange);
-        D.Sunk(x + 9, top, PaneW - 18, h); var all = r.All.Where(a => r.Finishes(a.Id) > 0).Select(a => (Route: a, Track: r.Lay(a))).Select(a => (a.Route, a.Track, Rows: r.Book.Table(a.Track, foot))).OrderBy(a => a.Route.Riders > 0).ThenBy(a => a.Track.Length).ToArray(); if (all.Length == 0) { D.Middle(D.Plain, "Finish a route without stopping, and its time stands here.", x, top + 60, PaneW, Tint.White); D.Button(x + 144, y + PaneH - 34, 200, 26, "Choose a route", false, "Open", "Routes", P.Menu.Open); return; }
+        D.Sunk(x + 9, top, PaneW - 18, h); var all = r.All.Where(a => r.Finishes(a.Id) > 0).Select(a => (Route: a, Track: r.Lay(a))).Select(a => (a.Route, a.Track, Rows: r.Book.Table(a.Track, P.Now.Gait()))).OrderBy(a => a.Route.Riders > 0).ThenBy(a => a.Track.Length).ToArray(); if (all.Length == 0) { D.Middle(D.Plain, "Finish a route without stopping, and its time stands here.", x, top + 60, PaneW, Tint.White); D.Button(x + 144, y + PaneH - 34, 200, 26, "Choose a route", false, "Open", "Routes", P.Menu.Open); return; }
         const int line = 17; int from = D.Scroll("times", ref _times, x + 11, top + 2, PaneW - 22, h - 4, all.Length * line + 4); C.Clip(x + 11, top + 2, PaneW - 40, h - 4);
         for (int i = 0; i < all.Length; i++)
         {

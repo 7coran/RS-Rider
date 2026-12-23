@@ -9,6 +9,8 @@ public readonly record struct BodyNow
     public float Effort { get; init; }
     /// <summary>Strides a minute, two steps each: 160 steps are 80.</summary>
     public float Cadence { get; init; }
+    /// <summary>They walk rather than jog. Effort is then measured against their own easy walk.</summary>
+    public bool Walks { get; init; }
     /// <summary>-1 left to 1 right, by leaning or stepping aside.</summary>
     public float Steer { get; init; }
     /// <summary>How high the knees come up, 0 to 1.</summary>
