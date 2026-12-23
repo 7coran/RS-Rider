@@ -103,4 +103,12 @@ public static class Statistics
     public static (string Is, string So) Words(Form f, int rides) => rides < 4 ? ("Getting to know you", "After a few more rides this says how rested you are.")
         : f.Freshness < -20 ? ("Tired", "You did a lot this week. An easy ride or a day off does more for you now.") : f.Freshness < -8 ? ("Training hard", "Tired in the good way. This is how legs get stronger.")
         : f.Freshness <= 8 ? ("In balance", "About as much as you are used to.") : f.Built < 8 ? ("Rested", "Hardly any riding lately. Any ride builds you up.") : ("Fresh", "Well rested. A good day for a hard ride or a best time.");
+
+    /// <summary>How often somebody has been up Mount Everest, and how far they are on the way there now, as a share.</summary>
+    public static (int Times, double Share) Everests(double climbed) { double up = Math.Max(0, climbed) / 8849; return ((int)up, up - Math.Floor(up)); }
+
+    /// <summary>Real distances. Those between cities are as the crow flies.</summary>
+    static readonly (string Name, double Km)[] s_far = [("a marathon", 42.2), ("the Panama Canal", 82), ("Hadrian's Wall", 117), ("the Suez Canal", 193), ("London to Paris by air", 344), ("London to Edinburgh by air", 534), ("London to Berlin by air", 932), ("London to Rome by air", 1434), ("London to Moscow by air", 2500), ("London to New York by air", 5570), ("London to Tokyo by air", 9560), ("London to Sydney by air", 16990), ("once round the Earth", 40075), ("the way to the Moon", 384400)];
+    /// <summary>The longest real distance that so many kilometres have passed, and the next one. Without a name and 0 km long when there is none.</summary>
+    public static ((string? Name, double Km) Past, (string? Name, double Km) Next) Far(double km) { int i = 0; while (i < s_far.Length && s_far[i].Km <= km) i++; return (i > 0 ? s_far[i - 1] : default, i < s_far.Length ? s_far[i] : default); }
 }

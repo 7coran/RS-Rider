@@ -40,6 +40,13 @@ static class FilmStatistics
         File.WriteAllText(Path.Combine(dir, "records.json"), System.Text.Json.JsonSerializer.Serialize(book));
     }
 
+    static void Lived(Play play)
+    {
+        var h = play.Hero; int i = 0; foreach (var s in Enum.GetValues<Rules.Skill>()) { int level = new[] { 46, 31, 38, 41, 47, 27, 24, 52, 0, 36, 33, 29, 1, 34, 0, 44, 30, 22, 0, 12, 0, 8, 19 }[i++]; if (level > 0) h.Points[(int)s] = Math.Max(h.Points[(int)s], Rules.Levels.Total(level) + 0.7 * (Rules.Levels.Total(level + 1) - Rules.Levels.Total(level))); }
+        foreach (string q in play.Game.Journal.All.Keys.Take(23)) h.Quests[q] = -1; foreach (var f in Rules.Foes.List.Take(14)) h.Killed[f.Id] = 9 + f.Id.Length * 3; foreach (var e in Rules.Log.Pages.SelectMany(p => p.Entries).Where((_, k) => k % 4 == 0)) h.Got.Add(e.Id);
+        foreach (var r in play.Routes.All.Take(7)) h.Counts["medal " + r.Id] = 1 + r.Id.Length % 3; h.Counts["route prizes"] = 2; h.Seals = 3; Rules.Hero.Add(h.Bank, "coins", 48_350); h.Seconds += 151_000;
+    }
+
     public static int Run(string[] args)
     {
         string dir = args[1], rides = Path.Combine(Path.GetTempPath(), $"rider-statistics-{Environment.ProcessId}"); Directory.CreateDirectory(dir); Directory.CreateDirectory(rides); bool bare = args.Contains("-new"); if (!bare) Past(rides);
@@ -63,8 +70,11 @@ static class FilmStatistics
             Page("history", 1, () => { });
             Page("progress", 2, () => { });
             Page("records", 3, () => { });
+            // the hero of this film is new: a few months of adventure for them, only for this page, after the ride has earned what the checks ask for
+            if (only is null or "lifetime") Lived(play);
             Page("lifetime", 4, () => { });
         }
+        else if (only == "lifetime") Page("lifetime", 4, () => { });      // after somebody's first ride
         Press(Bike.Press.Back); Must(screen.Pane == Old.Pane.None && !play.Reading, "Back didn't shut the statistics"); Must(screen.Sums(), "No summary came"); Picture("summary"); Press(Bike.Press.Right, Bike.Press.Ok); Must(screen.Pane == Old.Pane.None && !finished, "Ride on didn't go on");
         Must(screen.Sums(), "No second summary came"); play.JustRide(); Must(!screen.Sums(), "The summary came twice"); Picture("summary-just"); Wait(2); screen.Escape(); Wait(2); Must(screen.Pane == Old.Pane.Summary, "Leaving a mere ride shows no summary"); Wait(2); Press(Bike.Press.Ok); Must(finished, "Save and finish did nothing"); play.Training.End(); Must(play.Training.Ledger.Outings.All.Count == had + 1, "The ride isn't in the history");
         Directory.Delete(rides, true); foreach (string w in wrong) Console.WriteLine("WRONG: " + w); return wrong.Count == 0 ? 0 : 1;

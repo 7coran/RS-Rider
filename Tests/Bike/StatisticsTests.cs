@@ -151,4 +151,11 @@ public static class StatisticsTests
         var (leg, p, _) = Outing.Of(log, true, true); Check.That(p.Zones is [1, 2, 3, 4, 5, 6, 7], string.Join(' ', p.Zones)); Check.That(p is { Top: 400, Known: true, Estimated: true, Ftp: 200 } && leg is { Seconds: 36, Metres: 180, Cadence: 0, Heart: 0, TopHeart: 0 }, "" + leg); Check.Near(p.Kilojoules, 7.32, 0.001, "work"); // 100 + 280 + 510 + 800 + 1150 + 1680 + 2800 joules
         Check.That(Outing.Of(new RideLog(At(2026, 12, 1), 0) { Samples = { new(1, 100, 0, 0, 5, 5, 0, 0, 0) } }, false, false).Item2.Zones.Sum() == 0, "no zones without a one-hour power");
     }
+
+    // ---------- a lifetime held against the world
+    public static void EverestAndFarPlaces()
+    {
+        Check.That(Statistics.Everests(0) == (0, 0) && Statistics.Everests(8848.9).Times == 0 && Statistics.Everests(8849) == (1, 0) && Statistics.Everests(-5) == (0, 0), "never rounded up"); Check.Near(Statistics.Everests(8849 * 2.25).Share, 0.25, 0.0001, "on the third way up");
+        Check.That(Statistics.Far(10) is { Past.Km: 0, Next.Name: "a marathon" }, "nothing passed yet"); Check.That(Statistics.Far(1434) is { Past.Name: "London to Rome by air", Next.Name: "London to Moscow by air" }, "reached is passed"); Check.That(Statistics.Far(1e6) is { Past.Name: "the way to the Moon", Next.Km: 0 }, "nothing farther");
+    }
 }
