@@ -47,7 +47,7 @@ unsafe struct Frame
     public ulong BonesBefore, MovingBefore; public uint FirstBody, FirstBodyGroup, BodyObjects, PlainBodies;
     public ulong Casts, Layers, Fx, Order; public uint CastFirst, CastCount, CastNow; public float FxBudget; public ulong Colours, Building; public ulong Shade; public uint ShadeOn; public float ShadeSoft; public ulong LampCells; public Vector3 LampLo; public uint Arena, SeenEvery; public float LampsEnd;
     public ulong Seen, FarLamps; public float FarPower; public float Blow; public Vector3 Kept; public float Keep;
-    public ulong ObjectsBefore;
+    public ulong ObjectsBefore, Grass;
     public ulong What; public StyleLook Look;        // Trials/Style only
 }
 
@@ -121,6 +121,8 @@ sealed unsafe class Renderer
     readonly uint _kinds;
     readonly Pipeline _styled, _styledCorners, _styleGlow;
     readonly Pipeline _hard, _hardMesh, _sun, _sunMesh, _keep, _keepMesh, _flat, _spark;
+    /// <summary>Whether short grass is drawn, where the scene has any; only the finer lighting knows how.</summary>
+    public bool Grass = true; Pipeline _grass; readonly Memory _visible; readonly uint[] _pieces = []; int _grassCount;
     readonly Pipeline[] _holes = new Pipeline[6];        // for the camera, a map of the sun, a kept one; then the same with mesh shaders
     readonly Slot[] _slots;
     readonly Vector3 _fill;
@@ -177,7 +179,7 @@ sealed unsafe class Renderer
             Vertices = vertices.Address, Skins = skins.Address, Bones = _bones.Address, Clusters = clusters.Address,
             ClusterVertices = corners.Address, LocalTriangles = local.Address, Triangles = triangles.Address, Bounds = _bounds.Address,
             Objects = _objects.Address, ObjectsBefore = _objectsBefore.Address, Groups = _groups.Address, Materials = (_materials = gpu.Put(scene.Materials)).Address, Lamps = _lamps.Address, Quads = _quads.Address,
-            Jobs = gpu.Room(JobRoom * Looks * 12).Address, Visible = gpu.Room(Room / 4 * Looks * 8).Address, LaterObjects = gpu.Room(((ulong)scene.Objects.Count + moreObjects) * 4).Address, LaterClusters = gpu.Room(Room / 2 * 8).Address,
+            Jobs = gpu.Room(JobRoom * Looks * 12).Address, Visible = (_visible = gpu.Room((Room / 4 * Looks + (scene.Grass != null ? Engine.Grass.Most : 0u)) * 8)).Address, Grass = scene.Grass is { } lawn ? gpu.Put(lawn.Data).Address : 0, LaterObjects = gpu.Room(((ulong)scene.Objects.Count + moreObjects) * 4).Address, LaterClusters = gpu.Room(Room / 2 * 8).Address,
             Tiles = gpu.Room(((DrawnWidth + 15) / 16) * ((DrawnHeight + 15) / 16) * LampWords * 4).Address, Counts = _counts.Address,
             Sparks = _sparks.Address, Moving = _moving.Address, Poses = scene.People != null ? gpu.Put<Vector4>(CollectionsMarshal.AsSpan(scene.People.Frames)).Address : scene.Poses == null ? 0 : gpu.Put<float>(scene.Poses.Frames).Address, Rest = scene.People != null ? _blocks.Address : scene.Poses == null ? 0 : gpu.Put<Vector3>(scene.Poses.Rest).Address, BoneCount = (uint)(scene.Poses?.Rest.Length ?? 0),
             ShadowLevels = scene.ShadowLevels, ShadowLift = scene.ShadowLift,
@@ -239,6 +241,8 @@ sealed unsafe class Renderer
         if (gpu.Mesh != null) { _hardMesh = Graphics("cluster.mesh", "idmesh.frag", Pass.Ids); _sunMesh = Graphics("sun.mesh", null, Pass.Sun); _keepMesh = Graphics("keep.mesh", null, Pass.Sun, true); }
         for (uint i = 0; i < (gpu.Mesh != null ? 6 : 3); i++)
             _holes[i] = Graphics(i < 3 ? "holes.vert" : "holes.mesh", i % 3 > 0 ? "holesun.frag" : i < 3 ? "holes.frag" : "holesmesh.frag", i % 3 == 0 ? Pass.Ids : Pass.Sun, i % 3 == 2, i % 3);
+
+        if (scene.Grass != null) (_grass, _pieces) = (GrassPipeline(), new uint[2 * Engine.Grass.Most]);
 
         _slots = new Slot[inFlight + 1];
         if (later.Contains(true))
@@ -851,6 +855,18 @@ sealed unsafe class Renderer
         _vk.CmdEndRendering(c);
     }
 
+    Pipeline GrassPipeline() => _g.Mesh != null ? Graphics("grass.mesh", "idmesh.frag", Pass.Ids, false, 0) : Graphics("grass.vert", "id.frag", Pass.Ids, false, 0);
+    // Grass after all else of the camera's, so that walls and people in front of it save its pixels; it hides nothing from anybody (Pyramid)
+    void DrawGrass(CommandBuffer c)
+    {
+        if (_grassCount == 0) return;
+        var colour = new RenderingAttachmentInfo { SType = StructureType.RenderingAttachmentInfo, ImageView = _ids.View, ImageLayout = ImageLayout.General, LoadOp = AttachmentLoadOp.Load, StoreOp = AttachmentStoreOp.Store }; var depth = colour with { ImageView = _depth.View };
+        var info = new RenderingInfo { SType = StructureType.RenderingInfo, RenderArea = new(new(0, 0), new Extent2D(DrawnWidth, DrawnHeight)), LayerCount = 1, ColorAttachmentCount = 1, PColorAttachments = &colour, PDepthAttachment = &depth };
+        _vk.CmdBeginRendering(c, &info); _vk.CmdBindPipeline(c, PipelineBindPoint.Graphics, _grass); Say(c, 0, _f.Room / 4 * Looks);
+        if (_g.Mesh != null) _g.Mesh.CmdDrawMeshTask(c, (uint)_grassCount, 1, 1); else _vk.CmdDraw(c, 240, (uint)_grassCount, 0, 0);
+        _vk.CmdEndRendering(c); _g.Wait(c);
+    }
+
     void Pyramid(CommandBuffer c)
     {
         for (uint l = 0; l < _hzb.Levels.Length; l++)
@@ -921,9 +937,11 @@ sealed unsafe class Renderer
     {
         Finish();
         _g.Fresh[name] = code;
+        name = name.Replace(".still.", ".");         // without rays the program has another file: fine.glsl
         if (name == "resolve.comp") for (int i = 0; i < _resolve.Length; i++) _resolve[i] = Compute(name, (uint)i | _kinds);
         else if (Fine != null && (Fine.Has(name[..^5]) || Fine.Has(name[..^5] + " ahead"))) Fine.Load(name[..^5]);
         else if (_steps.ContainsKey(name[..^5])) _steps[name[..^5]] = Compute(name, 0);
+        else if (name is "grass.mesh" or "grass.vert") _grass = GrassPipeline();
         else throw new ArgumentException($"No step is called {name}");
     }
 
@@ -1025,6 +1043,8 @@ sealed unsafe class Renderer
         ulong finished = _n > (ulong)_slots.Length ? _n - (ulong)_slots.Length : 0;
         _scene.People?.Clothe(eye, _f.LodBias, _n - 1, finished);
         Send(c, slot, way);
+        _grassCount = Grass && finer && !_nothing && _scene.Grass is { } grass ? grass.Pick(eye, _pieces) : 0;
+        if (_grassCount > 0) fixed (uint* p = _pieces) _vk.CmdUpdateBuffer(c, _visible.Buffer, (ulong)_f.Room / 4 * Looks * 8, (ulong)_grassCount * 8, p);
         slot.Frame = _n;
         if (Pictures is { } pictures) { _vk.CmdFillBuffer(c, pictures.Seen.Buffer, 0, Vk.WholeSize, 0); pictures.Frame(c, _n, finished); }
         if (_scene.Stream is { } stream) stream.Frame(c, _n - 1, (int)((_n - 1) % (ulong)_slots.Length), eye, finished);
@@ -1070,11 +1090,13 @@ sealed unsafe class Renderer
             _g.Wait(c);
             DrawClusters(c, 1, mesh);
             _g.Wait(c);
+            DrawGrass(c);
             Stamp();
         }
         else { Stamp(); Stamp(); }
         // the next picture hides things behind what the first look drew: a pyramid with less in it hides less, never too much
         if (way.Cull && way.Occlusion && _f.Occlusion == 0) Pyramid(c);
+        if (_f.Occlusion == 0) DrawGrass(c);
         Stamp();
 
         // the sun's maps come after the camera, which by now knows where shade is looked at

@@ -10,7 +10,7 @@
 const uint NONE = 0xffffffffu;
 const uint SIMPLE = 0xfffffffeu;     // Group.inSun of a building's simple shape: the sun's maps take the level the camera takes
 const uint CHUNK = 64;              // clusters looked at by one work group
-const uint NO_SHADOW = 1, ONLY_SHADOW = 2, OWN_VIEW = 4, HOLES = 8, MIRRORED = 16, LEANS = 32, SWAYS = 64, STIRS = 128;     // Object.flags; OWN_VIEW: hands and weapons, drawn squeezed towards the eye (FirstPerson/Draw)
+const uint NO_SHADOW = 1, ONLY_SHADOW = 2, OWN_VIEW = 4, HOLES = 8, MIRRORED = 16, LEANS = 32, SWAYS = 64, STIRS = 128, GRASS = 256;     // Object.flags; OWN_VIEW: hands and weapons, drawn squeezed towards the eye (FirstPerson/Draw)
 const uint LAMP_WORDS = 8;          // of 32 lamps each, a tile
 const uint MAPS = 4;                // the sun's, Renderer.Maps: two near the camera with everything in them, two far ones with what stands still
 const uint PIECE = 29;              // in the list of a kept map, the bits of a cluster's number from here on are the piece it is drawn in
@@ -91,6 +91,9 @@ layout(buffer_reference, scalar) readonly buffer Building
     vec3 day; uint clouds; vec3 glow; float pad0; vec3 skyUp; float pad1; vec3 skySide; float pad2; vec3 skyDown; float pad3;
 };
 
+// what grows where: Grass.cs. For each spot its height and the colour of what grows there, then for each quarter of the cell behind it how much grass and how many stones
+layout(buffer_reference, scalar) readonly buffer GrassMap { vec2 lo; float cell, low, step_; ivec2 size; float many, near_, end, stonesEnd, pad; uvec2 v[]; };
+
 #include "look.glsl"
 layout(buffer_reference, scalar) readonly buffer Frame
 {
@@ -111,6 +114,7 @@ layout(buffer_reference, scalar) readonly buffer Frame
     
     vec3 kept; float keep;       // somebody who must be seen: leaves and twigs between them and the eye are left out, this many metres round the line; 0: nobody
     Objects objectsBefore;       // from f.still on: what moves without being a body, as it stood a frame ago
+    GrassMap grass;
     uvec2 what; Look look;       // Trials/Style only: four bytes a vertex, and light, sky, fog
 };
 

@@ -2,6 +2,7 @@
 #extension GL_GOOGLE_include_directive : require
 #include "fine.glsl"
 #include "building.glsl"
+#include "grass.glsl"
 
 float Grain(vec3 p) { vec3 i = floor(p), u = fract(p); u = u * u * (3 - 2 * u); float r[8]; for (int k = 0; k < 8; k++) { uvec3 c = uvec3(ivec3(i) + ivec3(k & 1, k >> 1 & 1, k >> 2) + 4096); r[k] = float(Hash(c.x + Hash(c.y + Hash(c.z))) >> 8) / 16777216.0; }
     return mix(mix(mix(r[0], r[1], u.x), mix(r[2], r[3], u.x), u.y), mix(mix(r[4], r[5], u.x), mix(r[6], r[7], u.x), u.y), u.z); }
@@ -56,6 +57,41 @@ bool Rides(Object o, uint which)
 }
 vec3 RodeBefore(uint which, vec3 at) { Object was = f.objectsBefore.v[which - f.still]; return Move(was.x, was.y, was.z, at); }
 
+// grass and small stones
+void GrassSurface(ivec2 p, vec2 uvp, vec3 ray, uint piece, uint t)
+{
+    uint what = piece >> 28, first = piece >> 20 & 255u; ivec2 patch_ = GrassPatch(piece); vec3 at[3], old[3], normal, face, albedo; float up[3], open, rough; GrassSpot spot;
+    if (what == 2)
+    {
+        Pebble s = PebbleOf(patch_, first * GRASS_STONES + t / 10); uvec3 k = PebbleTriangle(t % 10); spot = s.spot;
+        for (int i = 0; i < 3; i++) { old[i] = PebbleCorner(s, k[i]); at[i] = old[i] - g.now.eye; up[i] = float(k[i] > 3); }
+        // light stone, a little of the ground's colour; no two alike
+        float tone = GrassUnit(s.hash, 1); albedo = mix(vec3(0.085, 0.075, 0.07), vec3(0.20, 0.185, 0.175), tone * tone) * mix(vec3(1), spot.tint / max(Lum(spot.tint), 1e-3), 0.18) * (Barren(spot) ? 0.5 : 1);
+    }
+    else
+    {
+        bool bent = what == 0; uint each = bent ? 3 : 1; Blade b_ = BladeOf(patch_, first * (bent ? GRASS_NEAR : GRASS_FAR) + t / each); uvec3 k = BladeTriangle(bent, t % each); spot = b_.spot;
+        for (int i = 0; i < 3; i++) { at[i] = BladeCorner(b_, k[i], g.now.time, up[i]) - g.now.eye; float same; old[i] = BladeCorner(b_, k[i], g.before.time, same); }
+        // the ground's own colour, darker at the foot, lighter and a little yellower at the tip; some blades dry, some fresh
+        albedo = spot.tint * mix(vec3(0.62, 0.92, 0.75), vec3(1.05, 1.05, 0.8), b_.tone);
+    }
+    vec3 w = vec3(dot(ray, cross(at[1], at[2])), dot(ray, cross(at[2], at[0])), dot(ray, cross(at[0], at[1]))); w /= w.x + w.y + w.z; w = clamp(w, 0, 1);
+    vec3 place = at[0] * w.x + at[1] * w.y + at[2] * w.z, land = normalize(vec3(-spot.slope.x, 1, -spot.slope.y)); float high = up[0] * w.x + up[1] * w.y + up[2] * w.z, far = length(place), near = smoothstep(30, 10, far);
+    face = normalize(cross(at[1] - at[0], at[2] - at[0])); if (dot(face, place) > 0) face = -face;
+    if (what == 2) { normal = normalize(face + land * 0.35); open = mix(0.55, 1, high); rough = 0.8; }
+    else
+    {
+        // It is lit as the ground it stands on, or every blade would be a splinter of light or dark; further off it is the ground's colour and nothing else
+        normal = normalize(land + face * (0.35 * near)); face = land; albedo *= mix(1.05, mix(0.6, 1.6, high), mix(0.6, 1, near)); open = mix(1, mix(0.75, 1, high), near); rough = 0.85;
+    }
+    if (g.wet > 0) { float soak = g.wet * Rained(place + g.now.eye + vec3(0, 0.3, 0)); albedo *= mix(1, 0.6, soak); rough = mix(rough, 0.42, soak); }
+    float z; vec2 was = Seen(g.before, old[0] * w.x + old[1] * w.y + old[2] * w.z, z);
+    imageStore(paper[S_ALBEDO], p, vec4(sqrt(clamp(albedo, 0, 1)), open));
+    imageStore(paper[S_FACING], p, vec4(Octa(normal), Octa(face)));
+    imageStore(paper[S_MATTER], p, vec4(rough, 0, float(K_GROUND) / 255.0, 0));
+    imageStore(paper[S_MOTION], p, vec4(uvp - g.shift * 0.5 - was, dot(place, g.now.ahead), z));
+}
+
 void main()
 {
     ivec2 p = ivec2(gl_GlobalInvocationID.xy);
@@ -74,8 +110,9 @@ void main()
     vec2 step1 = 2 / vec2(g.whole);       // pictures as sharp as the finished size needs
     vec3 across = g.now.right / g.now.fx, down = -g.now.up / g.now.fy;
     uvec2 pair = f.visible.v[id >> 7];
-    uint triangle = f.clusters.v[pair.y].triangles + (id & 127u);
     Object o = f.objects.v[pair.x];
+    if ((o.flags & GRASS) != 0) { GrassSurface(p, uvp, ray, pair.y, id & 127u); return; }
+    uint triangle = f.clusters.v[pair.y].triangles + (id & 127u);
     uvec3 t = f.triangles.v[triangle];
     vec3 at[3], n[3], old[3]; vec2 uv[3]; bool blows = Blows(o), rides = !blows && g.fresh == 0 && Rides(o, pair.x);
     uint bones = f.clusters.v[pair.y].bones; Hold h; bool held = !WITHOUT_BONES && o.bones != NONE && bones != NONE;
