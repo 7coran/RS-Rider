@@ -61,7 +61,8 @@ static class FilmStatistics
         if (!bare)
         {
             Page("history", 1, () => { });
-            Page("progress", 2, () => { });
+            // from its tab: records, lifetime, the cross, less, more, the five measures, weeks or months, bike or foot, the bars
+            Page("progress", 2, () => { Right(9); Picture("progress-strength"); Right(1); Picture("progress-xp"); Right(1); Picture("progress-xp-months"); Press(Bike.Press.Left, Bike.Press.Left, Bike.Press.Left, Bike.Press.Left, Bike.Press.Ok); Picture("progress-months"); Right(5); Picture("progress-foot"); Press(Bike.Press.Right, Bike.Press.Right, Bike.Press.Right); Picture("progress-bar"); });
             Page("records", 3, () => { });
             Page("lifetime", 4, () => { });
         }

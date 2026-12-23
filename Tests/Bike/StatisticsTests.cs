@@ -151,4 +151,17 @@ public static class StatisticsTests
         var (leg, p, _) = Outing.Of(log, true, true); Check.That(p.Zones is [1, 2, 3, 4, 5, 6, 7], string.Join(' ', p.Zones)); Check.That(p is { Top: 400, Known: true, Estimated: true, Ftp: 200 } && leg is { Seconds: 36, Metres: 180, Cadence: 0, Heart: 0, TopHeart: 0 }, "" + leg); Check.Near(p.Kilojoules, 7.32, 0.001, "work"); // 100 + 280 + 510 + 800 + 1150 + 1680 + 2800 joules
         Check.That(Outing.Of(new RideLog(At(2026, 12, 1), 0) { Samples = { new(1, 100, 0, 0, 5, 5, 0, 0, 0) } }, false, false).Item2.Zones.Sum() == 0, "no zones without a one-hour power");
     }
+
+    // ---------- the page of progress
+    public static void AheadOnlyWhenItIsFair()
+    {
+        Outing Xp(int m, int d, double xp) => new() { Start = At(2026, m, d), Keys = new(60, 1, 0), Earned = new() { Points = { ["Mining"] = xp, ["Magic"] = 1 } } }; var wednesday = new DateTime(2026, 12, 23);
+        Outing[] all = [Xp(12, 14, 9), Xp(12, 16, 19), Xp(12, 17, 99), Xp(12, 21, 49)]; Check.That(Statistics.Ahead(all, Statistics.Points, wednesday, false) == (50, 30, true), "this week to Wednesday, last week to Wednesday"); Check.That(!Statistics.Ahead(all[1..], Statistics.Points, wednesday, false).Fair, "last week began on its Wednesday");
+        Check.That(!Statistics.Ahead(all, Statistics.Points, wednesday, true).Fair && !Statistics.Ahead([], Statistics.Points, wednesday, true).Fair, "no month before"); Check.That(Statistics.Ahead([Ridden(At(2026, 12, 1)), .. all], Statistics.Points, wednesday, false) == (50, 30, true), "rides from before experience was kept");
+    }
+    public static void WhatIsCommon()
+    {
+        Check.That(Statistics.Common([]) == 0 && Statistics.Common([5, 0]) == 0, "one is no habit"); Check.That(Statistics.Common([3, 0, 9, 4]) == 4, "the middle one, without gaps"); Check.That(Statistics.Common([99, 99, 99, 99, 99, 1, 1, 1, 1, 1, 1, 1, 1]) == 1, "the last eight");
+        Check.That(Statistics.Tick(10, 5) == 2 && Statistics.Tick(11, 5) == 2 && Statistics.Tick(12, 5) == 5 && Statistics.Tick(23, 4) == 5 && Statistics.Tick(25, 4) == 10 && Statistics.Tick(0, 4) == 1, "steps"); Check.Near(Statistics.Tick(0.5, 5), 0.1, 1e-9, "small steps");
+    }
 }
