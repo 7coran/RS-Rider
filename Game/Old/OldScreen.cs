@@ -21,7 +21,8 @@ public sealed class Wants
     /// <summary>How much of the picture's width a slow card draws, found out once for each card and screen (<see cref="Fit"/>).</summary>
     public float Share { get; set; } = 1; public string FitFor { get; set; } = "";
     /// <summary>The player's body: a woman's, or else a man's.</summary>
-    public bool Woman { get; set; } public Looks Look { get; set; } = new();
+    public bool Woman { get; set; } /// <summary>What they chose; nothing yet means the body as it was painted.</summary>
+    public Looks? Chosen { get; set; } [System.Text.Json.Serialization.JsonIgnore] public Looks Look { get => Chosen ?? Looks.First(Woman); set => Chosen = value; }
     /// <summary>How far somebody got with the first pages who then closed the game.</summary>
     public string HalfName { get; set; } = ""; public Page HalfPage { get; set; }
     public string Rider => Woman ? "rider_f" : "rider_m";

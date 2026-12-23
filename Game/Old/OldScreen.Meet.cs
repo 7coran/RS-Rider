@@ -5,7 +5,7 @@ namespace Rider.Game.Old;
 sealed partial class OldScreen
 {
     static readonly string[] s_steps = ["You", "Your bike", "Your legs", "How it works"];
-    static readonly string[][] s_words = [["Man", "Woman"], ["Short", "Two", "Three", "Four", "Five", "Six"]];
+    static readonly string[][] s_words = [["Man", "Woman"]];
 
     /// <summary>The frame all four share: which page this is, what it asks, and the way on and back. From the second page on everything is twice as large: it is read from the saddle.</summary>
     (int X, int Y) Sheet(Begin b, int x, int y, int w, int h, string asks, string next, bool may = true)
@@ -37,7 +37,7 @@ sealed partial class OldScreen
             else if (of == 2) for (int i = 0; i < 2; i++) { int n = i; D.Button(lx + Left + i * 124, ly - 4, 120, 26, name == "Beard" ? i == 0 ? "None" : "Beard" : s_words[0][i], i == at, "Choose", name.ToLowerInvariant(), () => Set(n), D.Bold); }
             else
             {
-                D.Button(lx + Left, ly - 4, 30, 26, "<", false, "Before", name, () => Set((at + of - 1) % of), D.Bold); D.Middle(D.Bold, of > 1 ? $"Style {at + 1} of {of}" : "Short", lx + Left + 30, ly + 3, 184, Tint.White); D.Button(lx + Left + 214, ly - 4, 30, 26, ">", false, "Next", name, () => Set((at + 1) % of), D.Bold);
+                D.Button(lx + Left, ly - 4, 30, 26, "<", false, "Before", name, () => Set((at + of - 1) % of), D.Bold); D.Middle(D.Bold, Looks.Styles(_wants.Woman)[at], lx + Left + 30, ly + 3, 184, Tint.White); D.Button(lx + Left + 214, ly - 4, 30, 26, ">", false, "Next", name, () => Set((at + 1) % of), D.Bold);
             }
             ly += 33;
         }
