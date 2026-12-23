@@ -11,10 +11,10 @@ On the bike: turn the pedals once so the trainer wakes up. Its name appears, pre
   Close Zwift and Wahoo's app first, they hold on to the trainer. Try it with a glass of water nearby and get off if anything feels wrong.
 On your feet: two clear metres around you, shoes on, the camera sees you from head to feet. It asks before the camera goes on.
   Its pictures are never stored and never leave this computer.
-On the keyboard: W more, S less, Space sprint, C coast, A and D steer.
+On the keyboard, whenever your legs rest: W more, S less, Space sprint, C coast, A and D steer.
 
 Everywhere: lean, A and D or the arrows steer and choose. Enter does what the sign says. Backspace leaves work or a fight.
-  Down turns round, Up changes how you fight, F eats, R lists the routes, J turns jogging on and off, K changes between bike, feet and keyboard.
+  Down turns round, Up changes how you fight, F eats, R lists the routes, J turns jogging on and off.
 With the mouse: as in Old School RuneScape. Left does the first thing, right shows all there is to do, the wheel scrolls. Click a place or somebody and you are led there.
   F1 to F12 open the tabs at the lower right, Esc closes what is open. From the bike: Tab goes into the panel, the bars choose, Enter takes.
 

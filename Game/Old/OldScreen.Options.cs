@@ -22,10 +22,10 @@ sealed partial class OldScreen
     public void AllOptions(int page = -1) { if (page >= 0) _all = page; (Pane, _fromAll) = (Pane.Options, false); D.Forget(); _painted = -1; }
     /// <summary>One window of ours lies over the first page, and has the keys and the bars.</summary>
     public bool OverFirst => First is { Open: true } && Pane is Pane.Options or Pane.Trainer or Pane.Statistics;
-    /// <summary>A key or a button of the bike on the first page. False when no window is open there.</summary>
+    /// <summary>A key or a button of the bike on the first page or on a window over it. False when it is for the page itself.</summary>
     public bool PressFirst(Bike.Press press)
     {
-        if (!OverFirst) return false; _walksFirst = true;
+        if (!OverFirst && (First is not { Page: not Page.Who } || press is Bike.Press.Back or Bike.Press.Map)) return false; _walksFirst = true;
         if (press is Bike.Press.ShiftUp or Bike.Press.ShiftDown) { if (!P.Bike.Settings.LeversChoose) return true; press = press == Bike.Press.ShiftUp ? Bike.Press.Right : Bike.Press.Left; }
         Press(press); return true;
     }
@@ -142,7 +142,7 @@ sealed partial class OldScreen
     static readonly (string Key, string Does)[] s_allKeys =
     [
         ("W, S", "pedal more, less"), ("Space, C", "sprint, coast"), ("A, D", "steer and choose"), ("B", "brake"), ("Enter", "yes, do it"), ("Back", "leave, go back"), ("Down", "turn round"), ("Up", "how you fight"), ("F", "eat"),
-        ("1, 2, 3", "answers"), ("Tab", "into the panel"), ("Esc", "close, then leave"), ("F1 to F12", "the tabs"), ("R", "routes"), ("K", "bike, feet, keys"), ("J, L", "jog, lean by camera"), ("T", "statistics"), ("Right click", "all choices"),
+        ("1, 2, 3", "answers"), ("Tab", "into the panel"), ("Esc", "close, then leave"), ("F1 to F12", "the tabs"), ("R", "routes"), ("J, L", "jog, lean by camera"), ("T", "statistics"), ("Right click", "all choices"), ("Wheel", "scroll"),
     ];
     void Help(int x)
     {

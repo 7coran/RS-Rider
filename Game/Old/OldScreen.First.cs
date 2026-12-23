@@ -5,26 +5,26 @@ namespace Rider.Game.Old;
 sealed partial class OldScreen
 {
     public Begin? First; float _dim = 1; readonly byte[][] _fires = [new byte[FireW * FireH], new byte[FireW * FireH]]; uint _spark = 7; bool _lit; const int FireW = 96, FireH = 200;
-    static readonly (string Name, string Icon, string About)[] s_modes = [("Bike", "slot_wheels", "A smart trainer over Bluetooth, the network or an ANT+ stick."), ("On foot", "foot", "Jog or walk on the spot in front of a camera. Its picture stays on this computer and is never stored."), ("Keyboard", "keys", "The slow way: W is more, S less, Space a sprint, A and D steer.")];
 
-    double _dimmed; Placard? _placard; int _shaken;
+    public bool Behind => D.Behind; public bool Knows(string icon) => Art[icon] != null;
+    double _dimmed; Page? _paged; Placard? _placard; int _shaken;
     /// <summary>The sign of those without a bike hits the logo.</summary>
     public Action? Slams;
     void FirstPage(Begin b)
     {
         // the rider themself stands behind the page where their look is chosen
-        bool mirror = b.Page == Page.Who; D.Walks = false; D.Begin(_hand, _clock); _dim += ((!b.Ready ? 1 : mirror ? 0 : 0.5f) - _dim) * MathF.Min(1, (float)(_clock - _dimmed) * 2.4f); _dimmed = _clock; C.Fill(0, 0, W, Tall, 0x0A0704, (int)(_dim * 255));
+        bool mirror = b.Page == Page.Who; if (_paged != b.Page) { _paged = b.Page; _walksFirst = true; D.Forget(); } D.Walks = _walksFirst && !mirror; D.Begin(_hand, _clock); _dim += ((!b.Ready ? 1 : mirror ? 0 : 0.5f) - _dim) * MathF.Min(1, (float)(_clock - _dimmed) * 2.4f); _dimmed = _clock; C.Fill(0, 0, W, Tall, 0x0A0704, (int)(_dim * 255));
         if (!mirror)
         {
             if (!_lit) { _lit = true; for (int i = 0; i < 160; i++) foreach (var f in _fires) Burn(f, W, 0); }
             Burn(_fires[0], 40, Tall - 150 - FireH + 8); Burn(_fires[1], W - 40 - FireW, Tall - 150 - FireH + 8); foreach (int bx in new[] { 40, W - 40 - FireW }) Bowl(bx, Tall - 150);
         }
-        _shaken = _placard == null ? 0 : _placard.Shakes; Logo("RS Rider", W / 2, 22 + _shaken); if (mirror && !Tight && b.At == Mode.Bike) D.Middle(D.Plain, "Varrock only exists while you pedal. Its people have started to notice.", 0, 142, W, Tint.Yellow);
+        _shaken = _placard == null ? 0 : _placard.Shakes; Logo("RS Rider", W / 2, (Tight ? 8 : 22) + _shaken, Tight ? 3 : 5); if (mirror && !Tight && b.At == Mode.Bike) D.Middle(D.Plain, "Varrock only exists while you pedal. Its people have started to notice.", 0, 142, W, Tint.Yellow);
 
-        switch (b.Page) { case Page.Who: WhoPage(b); break; case Page.How: HowPage(b); break; case Page.Legs: LegsPage(b); break; case Page.Plays: PlaysPage(b); break; default: HomePage(b); break; }
-        // whoever comes without a bike is told so
-        (_placard ??= new(D.Bold)).Paint(C, W / 2, Tight ? 60 : 98, _clock, b.At != Mode.Bike, !Tight, Slams);
-        int low = Tight ? Tall - 29 : Tall - 38; const string Shapes = "The real Varrock is not on this computer. Grey shapes stand in for it."; if (b.Grey) { if (Tight) D.Text(D.Small, Shapes, 8, Tall - 30, Tint.Orange); else D.Middle(D.Plain, Shapes, 0, Tall - 36, W, Tint.Orange); }
+        switch (b.Page) { case Page.Who: WhoPage(b); break; case Page.Legs: LegsPage(b); break; default: HomePage(b); break; }
+        // whoever comes without a bike is told so; a little to the left, or the last letter hangs over the name of the fourth page
+        (_placard ??= new(D.Bold)).Paint(C, W / 2 - 38, Tight ? 60 : 98, _clock, b.At == Mode.Foot, !Tight, Slams);
+        int low = Tight ? Tall - 29 : Tall - 38; const string Shapes = "The real Varrock is not on this computer. Grey shapes stand in for it."; if (b.Grey && _reported == null) { if (Tight) D.Text(D.Small, Shapes, 8, Tall - 30, Tint.Orange); else D.Middle(D.Plain, Shapes, 0, Tall - 36, W, Tint.Orange); }
         if (Tight) D.Text(D.Small, "A fan game. RuneScape and its names belong to Jagex.", 8, Tall - 16, 0x9A8A70); else D.Middle(D.Small, "A fan game. RuneScape and its names belong to Jagex.", 0, Tall - 18, W, 0x9A8A70);
         D.Button(W - 262, low, 110, 26, "Options", false, "Open", "everything that can be set", () => AllOptions(), D.Bold); if (Reports != null) { D.Button(W - 384, low, 114, 26, "Save a report", false, "Save", "a report to send when something is wrong", SaveReport, D.Small); if (_reported != null) D.Middle(D.Small, _reported, 0, Tall - 34, Tight ? W - 390 : W, Tint.Yellow); }
         // the sound, where it always was
@@ -32,35 +32,71 @@ sealed partial class OldScreen
         D.End(); if (D.Clicked) _painted = -1;
     }
 
-    /// <summary>The one page of everybody who has been here before: how they ride today, how it stands with the bike, and off.</summary>
+    // the first page is this large, the other one that it leads to as well
+    const int PageW = 760, PageH = 446;
+    /// <summary>The largest interface leaves the pages hardly any room around them.</summary>
+    bool Tight => Tall < PageH + 150;
+    (int X, int Y) Middle() => ((W - PageW) / 2, Tight ? Math.Max(4, Tall - PageH - 36) : Math.Max((Tall - PageH) / 2, Math.Min(First!.At == Mode.Foot ? 176 : 150, Tall - PageH - 42)));
+    string Dots => new('.', (int)(_clock * 2) % 4);
+
+    /// <summary>
+    /// The page everybody starts at: on the bike or on foot, how it stands with that, and below it two doors of the same size. Under each the best three things to do right now,
+    /// one press away. The keyboard is no way of its own: it always works, beside either.
+    /// </summary>
     void HomePage(Begin b)
     {
-        var (x, y) = Wide(); const int w = AllW; int lx = x + 20, ly = y + 56; D.Framed(x, y, w, AllH); D.Middle(D.Large, $"Welcome back, {H.Name}", x, y + 12, w, Tint.Yellow);
-        for (int i = 0; i < 3; i++) { int n = i, bx = lx + i * 283; bool on = i == (int)b.At; Knob(bx, ly, 274, 52, on); D.Middle(D.Bold, s_modes[i].Name, bx, ly + 12, 274, on ? Tint.White : Tint.Orange, true, 2); D.Place(bx, ly, 274, 52, new Option("Play", s_modes[i].Name, () => b.Choose((Mode)n))); }
+        var (x, y) = Middle(); int lx = x + 20; const int In = PageW - 40, Half = (In - 10) / 2; D.Framed(x, y, PageW, PageH); D.Middle(D.Large, b.New ? "How are you playing?" : $"Welcome back, {H.Name}", x, y + 11, PageW, Tint.Yellow);
+        Mode(0, Rider.Game.Mode.Bike, "Bike", "icon_bike", "Your bike on a smart trainer. Hills get heavy."); Mode(1, Rider.Game.Mode.Foot, "On foot", "icon_foot", "Walk or jog on the spot, seen by a camera.");
+        void Mode(int i, Mode mode, string name, string icon, string about)
+        {
+            int bx = lx + i * (Half + 10), by = y + 46; bool on = b.At == mode; Knob(bx, by, Half, 54, on); C.Mid(Art[icon], bx + 8, by, 44, 54); D.Text(D.Large, name, bx + 60, by + 2, on ? Tint.White : Tint.Orange); D.Text(D.Plain, about, bx + 60, by + 33, on ? Tint.White : 0xD8D0B0);
+            D.Place(bx, by, Half, 54, new Option("Play", name.ToLowerInvariant(), () => b.Choose(mode)));
+        }
 
-        // how it stands with the bike, or with what else was chosen
-        var there = b.Paired.FirstOrDefault(); var offered = b.Offered; int more = b.Around.Length - 1; bool pair = b.At == Mode.Bike && !b.HasBike, may = !b.Waiting && b.Ready && !(pair && offered == null);
-        string state = b.At != Mode.Bike ? b.At == Mode.Foot ? "It asks before the camera goes on. Two minutes to learn your steps." : $"Only {Play.Slowly(H.Total) * 100:0}% of the pace until you're stronger. Pedal, and the bike takes over."
-            : b.HasBike ? $"{there.Name} is ready{(b.Now.Watts > 0 ? $", {b.Now.Watts:0} watts." : ". Pedal and we go.")}" : there.Name != null ? $"{there.Name}: {there.Words}" : offered != null ? $"{offered.Name}. Is this yours?" : b.Trouble ?? "Looking for it. Turn the pedals once to wake it.";
-        ly += 62; D.Sunk(lx, ly, w - 40, 142); Words(s_modes[(int)b.At].About, lx + 12, ly + 8, w - 64, Tint.White); Words(state, lx + 12, ly + 74, w - 64, b.HasBike && b.At == Mode.Bike ? Tint.Green : Tint.Yellow);
+        // how it stands with the trainer or the camera, and what the rider weighs, for the hills
+        int sy = y + 108; D.Sunk(lx, sy, In, 38); var there = b.Paired.FirstOrDefault(); var offered = b.Offered; int more = b.Around.Length - 1, room = In - 210;
+        var (said, ink) = b.At == Rider.Game.Mode.Foot ? ("The camera asks first, and its picture never leaves this computer.", 0xD8D0B0)
+            : b.HasBike ? ($"{there.Name} is ready. {(b.Now.Watts > 0 ? $"You push {b.Now.Watts:0} watts." : "Turn the pedals to see it work.")}", Tint.Green)
+            : there.Name != null ? ($"{there.Name}: {there.Words}", Tint.Yellow) : offered != null ? ($"{offered.Name}. Is that yours?", Tint.Yellow) : (b.Trouble ?? $"Looking for your trainer{Dots}\nTurn the pedals once to wake it, and close Zwift and the Wahoo app.", Tint.Yellow);
+        if (b.At == Rider.Game.Mode.Bike && !b.HasBike && there.Name == null && offered != null) { room -= more > 0 ? 170 : 70; D.Button(lx + room + 8, sy + 6, 62, 26, "Yes", false, "Yes,", "that's my bike", () => b.Mine(true), D.Bold); if (more > 0) D.Button(lx + room + 74, sy + 6, 96, 26, $"Not mine ({more})", false, "Show", "the next one", () => b.Mine(false)); }
+        var lines = said.Split('\n').SelectMany(l => D.Plain.Break(l, room - 20)).Take(2).ToArray(); for (int i = 0; i < lines.Length; i++) D.Text(D.Plain, lines[i], lx + 12, sy + (lines.Length == 1 ? 13 : 6) + i * 14, ink);
+        Weight(b, lx + In - 196, sy + 6);
+        D.Middle(D.Plain, $"The keyboard always works as well: hold W. It is the slow way, {Play.Slowly(H.Total) * 100:0}% of the pace{(H.Total > 400 ? "" : " until you are strong")}.", x, y + 153, PageW, 0xB8AE96);
 
-        // how hard it all is: what is chosen says what it gives
-        ly += 152; for (int i = 0; i < 4; i++) { var g = Grade.All[i]; int bx = lx + i * 211; bool on = _wants.Level == g.Is; Knob(bx, ly, 206, 46, on); D.Middle(D.Bold, g.Name, bx, ly + 9, 206, on ? Tint.White : Tint.Orange, true, 2); D.Place(bx, ly, 206, 46, new Option("Select", g.Name, () => { _wants.Level = g.Is; Changed?.Invoke(); })); }
-        Words(Pays(Grade.Of(_wants.Level), true), x, ly + 54, w, 0xD8D0B0);
+        // two doors, the same size, because one is as good as the other
+        int dy = y + 174; bool wait = b.Waiting || !b.Ready; Door(0, false, "Just ride", "Roads, climbs and races. Nobody wants anything from you."); Door(1, true, "Adventure", "Quests, skills, fights and treasure, all by pedalling.");
+        void Door(int i, bool deeds, string name, string about)
+        {
+            int bx = lx + i * (Half + 10); bool last = b.Adventures == deeds; D.Sunk(bx, dy, Half, 204); if (last) D.Prefer(); bool on = D.Place(bx, dy, Half, 44, new Option(deeds ? "Go on an" : "Just", deeds ? "adventure" : "ride", () => b.Go(deeds)));
+            Knob(bx, dy, Half, 44, last && b.Waiting); if (last && b.Opening > 0) C.Fill(bx + 2, dy + 2, (int)((Half - 4) * b.Opening), 40, 0x2F8A2F, 170);
+            D.Middle(D.Large, last && b.Waiting ? "One moment" + Dots : last && b.Opening > 0 ? "Keep pedalling" : name, bx, dy + 7, Half, on || last && b.Waiting ? Tint.White : Tint.Orange); D.Middle(D.Plain, about, bx, dy + 50, Half, 0xD8D0B0);
+        }
+        // side by side, so that whoever goes right along the doors comes to the other one first
+        for (int row = 0; row < 3; row++) for (int i = 0; i < 2; i++)
+        {
+            var all = i == 0 ? b.Rides : b.Deeds; int bx = lx + i * (Half + 10) + 6, by = dy + 68 + row * 44; if (row >= all.Length) { if (row == 0) D.Middle(D.Plain, b.Ready ? "Nothing in particular today." : "The city is being built" + Dots, bx, by + 50, Half - 12, 0x9A8A70); continue; }
+            var it = all[row]; bool deeds = i == 1, on = D.Place(bx, by, Half - 12, 42, new Option("Start", it.Name, () => b.Go(deeds, it))); D.Raised(bx, by, Half - 12, 42, on); C.Mid(Art[it.Icon], bx + 4, by, 36, 42); D.Text(D.Bold, it.Name, bx + 46, by + 7, on ? Tint.White : Tint.Orange); D.Text(D.Plain, it.Line, bx + 46, by + 23, 0xD8D0B0);
+        }
 
-        int by = y + AllH - 64; Large(lx, by, 200, "Your look", b.Mirror); if (pair && offered != null && more > 0) Large(lx + 210, by, 240, $"Not mine ({more})", () => b.Press(Bike.Press.Map));
-        Large(x + w - 400, by, 380, b.Waiting || !b.Ready ? "One moment" + Dots : pair ? offered != null ? "That's my bike" : "Looking" + Dots : "Ride", () => b.Press(Bike.Press.Ok), may);
+        int ly = y + PageH - 60; D.Button(lx, ly, 96, 30, "Your look", false, "Change", "your look", b.Mirror, D.Bold);
+        D.Right(D.Plain, "How hard", lx + In - 4 * 92 - 6, ly + 9, 0xD8D0B0); for (int i = 0; i < 4; i++) { var g = Grade.All[i]; D.Button(lx + In - (4 - i) * 92 + 4, ly, 88, 30, g.Name, _wants.Level == g.Is, "Choose", g.Name, () => { b.Level(g.Is); Changed?.Invoke(); }, D.Bold); }
+        D.Right(D.Plain, Pays(Grade.Of(_wants.Level), true), lx + In, ly + 35, 0xB8AE96);
+    }
+    /// <summary>What the rider weighs, with a button for less and one for more.</summary>
+    void Weight(Begin b, int x, int y)
+    {
+        D.Text(D.Plain, "You weigh", x, y + 7, 0xD8D0B0); D.Button(x + 64, y, 28, 26, "-", false, "Less", "", () => b.Weigh(-1), D.Bold); D.Middle(D.Bold, $"{b.Kilograms:0} kg", x + 92, y + 7, 68, Tint.White); D.Button(x + 160, y, 28, 26, "+", false, "More", "", () => b.Weigh(1), D.Bold);
     }
 
     /// <summary>The name in letters of gold three times their size, lit from above and with a dark edge.</summary>
-    void Logo(string name, int mx, int y)
+    void Logo(string name, int mx, int y, int big)
     {
-        const int Big = 5; var f = D.Quill; int wide = f.Wide(name) * Big, x = mx - wide / 2; for (int a = -3; a <= 3; a++) for (int b = -3; b <= 4; b++) if (a * a + b * b <= 17) f.Draw(C, name, x + a, y + b, 0x1A0E04, false, Big);
-        f.Draw(C, name, x, y + 2, 0x7A4A08, false, Big); _gold ??= Gold(name, wide); var (mask, gw, gh) = _gold.Value;
+        var f = D.Quill; int wide = f.Wide(name) * big, round = big * big * 17 / 25, x = mx - wide / 2; for (int a = -3; a <= 3; a++) for (int b = -3; b <= 4; b++) if (a * a + b * b <= round) f.Draw(C, name, x + a, y + b, 0x1A0E04, false, big);
+        f.Draw(C, name, x, y + 2, 0x7A4A08, false, big); if (_gold?.W != wide + 5) _gold = Gold(name, wide, big); var (mask, gw, gh) = _gold!.Value;
         for (int v = 0; v < gh; v++) { float k = v / (float)gh, s = k < 0.45f ? 1 - k * 0.5f : 0.62f + (k - 0.45f) * 0.6f; int ink = (int)(255 * Math.Min(1, s * 1.02f)) << 16 | (int)(214 * s) << 8 | (int)(74 * s * s); for (int u = 0; u < gw; u++) if (mask[v * gw + u]) C.Dot(x + u, y + v, ink); }
     }
     (bool[] Mask, int W, int H)? _gold;
-    (bool[], int, int) Gold(string name, int wide) { var c = new Canvas(wide + 5, 130); D.Quill.Draw(c, name, 0, 0, 0xFFFFFF, false, 5); return ([.. c.Pixels.Select(p => p != 0)], c.W, c.H); }
+    (bool[], int, int) Gold(string name, int wide, int big) { var c = new Canvas(wide + 5, 130); D.Quill.Draw(c, name, 0, 0, 0xFFFFFF, false, big); return ([.. c.Pixels.Select(p => p != 0)], c.W, c.H); }
 
     /// <summary>One step of an old kind of fire: every spot takes the warmth from below, a little of it is lost on the way.</summary>
     void Burn(byte[] heat, int x, int y)

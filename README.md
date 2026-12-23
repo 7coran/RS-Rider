@@ -26,7 +26,7 @@ Needs .NET 10. Without a window, on any Linux machine:
 ```
 dotnet build -c Release -o /tmp/run/t
 /tmp/run/t/Rider try -world gielinor -minutes 40        a made-up rider plays; ends with checks. -foot jogs, -sound counts sounds
-/tmp/run/t/Rider swap [OUT -grey]                       bike, feet and keyboard changed in the middle of everything; with OUT, pictures at the three sizes
+/tmp/run/t/Rider swap [OUT -grey]                       bike and feet, and the keys beside them, changed in the middle of everything; with OUT, pictures at the three sizes
 /tmp/run/t/Rider train                                  a workout, its ride file and its records
 /tmp/run/t/Rider outing                                 bike, keyboard and feet in the statistics, each for itself, also after a crash
 /tmp/run/t/Rider routes                                 four made-up people ride every route

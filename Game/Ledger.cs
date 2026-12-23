@@ -34,10 +34,10 @@ public sealed class Ledger
         // what a trainer says is in the log, second by second; the other two are only added up
         if (now.OnFoot || _play.ByKeys)
         {
-            var l = _legs[(int)(now.OnFoot ? Way.Foot : Way.Keys)]; if (moves) l.Seconds += dt; l.Metres += metres;
+            var l = _legs[(int)(_play.ByKeys ? Way.Keys : Way.Foot)]; if (moves) l.Seconds += dt; l.Metres += metres;
             // as in a ride's log, half a metre has to be climbed before it counts
             l.Up += _play.Routes.Now == RouteRide.Stage.On ? _play.Routes.Slope * metres : float.IsNaN(was) || metres <= 0 ? 0 : Math.Clamp(y - was, -1, 1); if (l.Up > 0.5f) { l.Climbed += l.Up; l.Up = 0; } else if (l.Up < 0) l.Up = 0;
-            if (now.OnFoot) { if (now.Cadence > 0) { l.Turned += now.Cadence * dt; l.Turning += dt; } if (now.Heart > 0) { l.Beats += now.Heart * dt; l.Beating += dt; l.Top = Math.Max(l.Top, (int)now.Heart); } }
+            if (!_play.ByKeys) { if (now.Cadence > 0) { l.Turned += now.Cadence * dt; l.Turning += dt; } if (now.Heart > 0) { l.Beats += now.Heart * dt; l.Beating += dt; l.Top = Math.Max(l.Top, (int)now.Heart); } }
         }
         else if (now.Connected && now.Pedalling) { _told += dt; if (now.PowerEstimated) _estimated += dt; }
         if (_half != null && _play.Time - _kept > 60) { _kept = _play.Time; try { Save.Put(_half, JsonSerializer.Serialize(Half())); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Sapien.Core.Log.Warn("The outing couldn't be written: " + e.Message); } }
