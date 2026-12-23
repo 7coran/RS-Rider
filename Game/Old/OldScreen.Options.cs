@@ -133,7 +133,10 @@ sealed partial class OldScreen
     {
         void Loud(string name, string why, float now, Action<float> set) => Set(x, name, why, now <= 0 ? "off" : $"{now * 100:0}%", d => set(Math.Clamp(MathF.Round(now * 10 + d) / 10, 0, 1)));
         Loud("Everything", "All of the sounds together.", _wants.Volume, v => _wants.Volume = v);
-        Loud("The city", "Its people, its air and its bell.", _wants.CityLoud, v => _wants.CityLoud = v);
+        Loud("Music", "It changes with the place. The Music tab has all of it.", _wants.MusicLoud, v => _wants.MusicLoud = v);
+        Loud("Voices", "Everybody who has something to say to you.", _wants.VoiceLoud, v => _wants.VoiceLoud = v);
+        Loud("Coach", "The voice that says when to push and when to dodge.", _wants.CoachLoud, v => _wants.CoachLoud = v);
+        Loud("The world", "People, animals, water, wind and bells.", _wants.CityLoud, v => _wants.CityLoud = v);
         Loud("Bike and feet", "The chain, the tyres and your steps.", _wants.BikeLoud, v => _wants.BikeLoud = v);
         Loud("Fights and work", "Blows, spells, anvils and coins.", _wants.DeedsLoud, v => _wants.DeedsLoud = v);
         Loud("Warnings", "The tones that tell you to dodge or push without looking. Better left on.", _wants.WarnLoud, v => _wants.WarnLoud = v);

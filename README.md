@@ -27,6 +27,7 @@ Needs .NET 10. Without a window, on any Linux machine:
 dotnet build -c Release -o /tmp/run/t
 /tmp/run/t/Rider try -world gielinor -minutes 40        a made-up rider plays; ends with checks. -foot jogs, -sound counts sounds
 /tmp/run/t/Rider swap [OUT -grey]                       bike and feet, and the keys beside them, changed in the middle of everything; with OUT, pictures at the three sizes
+/tmp/run/t/Rider listen OUT.wav -world gielinor -at square -seconds 30       what a player would hear, as a file (Game/Listen.cs has the rest)
 /tmp/run/t/Rider train                                  a workout, its ride file and its records
 /tmp/run/t/Rider routes                                 four made-up people ride every route
 /tmp/run/t/Rider film OUT -grey -when ride,talk,page    pictures. With the models: -level DIR instead of -grey; -plain is the quick light
@@ -87,6 +88,12 @@ The level is small, so its bounced light is worked out ahead instead of being tr
 - `Game/Wander.cs` is the way nobody has to choose: without end, through town and Wilderness, no block twice in a row, never into a dead end, with hills made up on the way (`Riding.Drift` is its next turn). A hand steers elsewhere and it goes on from there. The display is `Game/Old/OldScreen.Ride.cs`; `Play.QuickRides()` are the suggestions of the first page.
 - One lean, side step or key is one sign further to that side at the junction ahead, and held it goes on to the next (`Riding.Choose`). What is lit is what will be ridden. On a route it has to be held for 0.9 s. Standing still, holding it turns round. A hand that answers a question, goes through a window or gets out of the way of a blow chooses no road.
 - `Rider just [-foot] [-tell]` rides for hours without a hand and goes through the doors in the middle of everything; `Rider steer [-tell]` takes every road at every junction by keyboard, walking, jogging and leaning on a bike; `Rider film-just OUT [-only ride,hand,...]` photographs the display.
+
+## Sound
+
+- `Game/Noise.cs` is the mix: how loud each kind is (`Wants`, Options > Sound), what steps back under a voice, warnings, and the news of the rules. `Game/RideNoise.cs` is the bike, the wind and the own feet.
+- Speech: `noise.Say(LINE)` says `Content/sound/speech/**/LINE.ogg` (any sample rate), `Talk.Coach` for the coach, `Ready` reads ahead, `Speaking` is true meanwhile. Music goes to 35 %, the town to 50 %; warnings never step back.
+- Never play sound on somebody's computer to try it: `Rider listen` writes a file, `Rider try -sound` counts.
 
 ## What was here before
 
