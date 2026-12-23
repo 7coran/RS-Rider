@@ -72,6 +72,10 @@ public sealed class OnFoot : IDisposable
     }
     /// <summary>Yes, with somebody made up instead of the camera: see <see cref="Jogger.Pretend"/>.</summary>
     public void Pretend(bool gentle = false) { Now = Page.Setup; Jogger.Setup = new(gentle); }
+    /// <summary>Walk instead of jog, or back: the same key and button at any moment.</summary>
+    public void Swap() { if (On) Jogger.Swap(); }
+    public bool Walks => Jogger.Walks;
+
     /// <summary>Measures again: new shoes, another room, another player.</summary>
     public void Again() { StopLean(); _waits = _rests = false; _bike.Body = null; Jogger.Stop(); Jogger.Setup = null; Now = Page.Ask; }
     public void Leave() { if (Leans) { StopLean(); return; } _waits = _rests = false; _bike.Body = null; Jogger.Stop(); Jogger.Setup = null; Now = Page.None; Advice = ""; }
@@ -84,6 +88,7 @@ public sealed class OnFoot : IDisposable
         if (Now == Page.Setup && Jogger.Setup is { Done: true }) { Jogger.Setup = null; Now = Page.None; _bike.Body = Jogger; JogStore.Save(_file, Jogger.Who); Tell("You're set. One hand up is yes, both are back", 9); }
         // the first steps take over, or whoever only stands there for a while
         if (_waits) { var n = Jogger.Step(0); _stood = n.Seen ? _stood + dt : 0; if (n.Effort > 0.1f || !_rests && _stood > 3) { _waits = _rests = false; _bike.Body = Jogger; } }
+        if (Jogger.Swapped && Now != Page.Setup) Tell(Jogger.Walks ? "Walking. An easy walk counts as much as a jog, only the way takes longer (K)" : "Jogging. You get about faster now (K)", 6);
         if (Jogger.Learned) JogStore.Save(_file, Jogger.Who);
         if (_bike.Body != Jogger) return;
         _care.Step(dt, _bike.Now.Effort); if (_care.TryAdvice(out var a)) Tell(a, 12);

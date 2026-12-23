@@ -70,7 +70,7 @@ public static class MovementTests
             {
                 var t = new Try(4); (t.Body.Feet, t.Body.Knees, t.Body.Hips) = (.1f, .1f, hips); t.For(4); That(t.Jogger.Count == 0, "standing first");
                 (t.Body.Rate, t.Body.Bounce, t.Body.Sway) = (rate, bounce, sway); var from = t.Time; while (t.For(.1).Effort < .1f && t.Time < from + 9) { } That(t.Time - from < 3, $"{rate} steps: noticed after {t.Time - from:0.0} s");
-                var now = t.For(40); Near(t.Jogger.Count, t.Body.Taken, t.Body.Taken * .08 + 3, $"{rate} steps, hips {hips}"); Near(now.Cadence, rate / 2, rate * .05, "strides"); That(MathF.Abs(now.Steer) < .1f, "walking steers nothing");
+                var now = t.For(40); Near(t.Jogger.Count, t.Body.Taken, t.Body.Taken * .08 + 3, $"{rate} steps, hips {hips}"); Near(t.Jogger.Pace, rate, rate * .05, "steps a minute"); That(MathF.Abs(now.Steer) < .1f, "walking steers nothing");
                 t.Body.Aside = .4f; That(t.For(.5).Steer > .5f, "a side step steers"); t.Body.Aside = 0; t.For(3); t.Body.Rate = 0; t.For(1.2); That(t.For(.1).Effort < .1f, "standing again");
             }
     }
@@ -91,6 +91,22 @@ public static class MovementTests
         while (!u.Done && t < 200) { t += 1 / 30.0; b.Rate = u.Part is Part.Jog or Part.Aside ? 100 : u.Part == Part.Sprint ? 130 : 0; b.Aside = u.Part == Part.Aside ? .4f : 0; j.See(true, b.Step(t, 1 / 30f), t); u.See(j, Sight.LegsHidden, t); }
         That(u.Done && t < 110 && j.Who.Chat > 0, $"the setup took {t:0} s and is in {u.Part}");
     }
+    public static void WalkingAndJoggingChangeByThemselves()
+    {
+        foreach (var legs in new[] { .8f, .1f })
+        {
+            var t = new Try(5); void As(float rate, float lift, float bounce, float sway) => (t.Body.Rate, t.Body.Lift, t.Body.Bounce, t.Body.Sway) = (rate, lift, bounce, sway); t.Body.Feet = t.Body.Knees = legs;
+            As(155, .3f, .25f, .012f); t.For(12); t.Jogger.Who = new() { Chat = t.Jogger.Working, Rate = 155, Lift = .3f, Ready = true }; t.For(60); That(!t.Jogger.Walks, "a jogger jogs"); Near(t.Mean, .65, .08, "an easy jog");
+            As(100, .22f, .03f, .02f); var from = t.Time; while (!t.Jogger.Walks && t.Time < from + 20) t.For(.1); That(t.Time - from is > 3 and < 9, $"a walk was noticed after {t.Time - from:0.0} s"); t.For(40); t.For(10); Near(t.Mean, .65, .08, "an easy walk is as good"); That(!t.Jogger.Who.Guessed && t.Jogger.Who.Other is { Guessed: false }, "both are known now");
+            // quicker and higher, as a skill may ask, is still a walk
+            As(132, .22f, .02f, .02f); t.For(20); That(t.Jogger.Walks, "quick feet are no jog"); As(92, .6f, .035f, .025f); t.For(20); That(t.Jogger.Walks, "high knees are no jog");
+            var walk = t.Jogger.Who; As(155, .3f, .25f, .012f); from = t.Time; while (t.Jogger.Walks && t.Time < from + 20) t.For(.1); That(t.Time - from is > 3 and < 9, $"a jog was noticed after {t.Time - from:0.0} s"); t.For(5); t.For(10); Near(t.Mean, .65, .08, "the old easy jog"); That(t.Jogger.Who.Other!.Chat == walk.Chat, "the walk is kept");
+            As(0, .3f, .09f, 0); t.For(30); That(!t.Jogger.Walks, "standing changes nothing"); t.Jogger.Swap(); That(t.Jogger.Walks && t.Jogger.Swapped && t.Jogger.Learned, "one press does it too");
+            // nothing changes by itself while something is asked
+            t.Jogger.Free = false; As(155, .3f, .25f, .012f); t.For(20); That(t.Jogger.Walks, "never in the middle of a fight");
+        }
+        float jog = 0, slow = 0; for (var i = 0; i < 600; i++) { jog = RunModel.Step(jog, 1 / 60f, .65f, 0); slow = RunModel.Step(slow, 1 / 60f, .65f, 0, true); } Near(slow / jog, RunModel.Walk, .01, "only the way is shorter");
+    }
     public static void StoppingIsSeenWithinASecond()
     {
         foreach (var rate in new[] { 110f, 150, 180 })
@@ -108,7 +124,7 @@ public static class MovementTests
         // a runner, a walker with sore knees: each at their own chatting pace and their own sprint
         foreach (var (gentle, rate, lift, bounce, fast, high) in new[] { (false, 165f, .45f, .1f, 215f, .75f), (false, 145, .25f, .07f, 190, .4f), (true, 95, .25f, .02f, 130, .45f) })
         {
-            var t = new Try(5, 30, new JogProfile { Gentle = gentle }); (t.Body.Rate, t.Body.Lift, t.Body.Bounce) = (rate, lift, bounce);
+            var t = new Try(5, 30, new JogProfile { Gentle = gentle }); t.Jogger.Follows = false; (t.Body.Rate, t.Body.Lift, t.Body.Bounce) = (rate, lift, bounce);
             t.For(15); t.Jogger.Who = t.Jogger.Who with { Chat = t.Jogger.Working }; t.For(5); Near(t.Mean, .65, .07, "chatting");
             (t.Body.Rate, t.Body.Lift) = (fast, high); t.For(3); if (!gentle) { t.Jogger.Who = t.Jogger.Who with { Sprint = t.Jogger.Working }; } t.For(4); That(t.Mean > 1.4f, $"a sprint reads {t.Mean:0.00} (gentle {gentle})");
             t.Body.Rate = rate * .6f; t.Body.Lift = lift * .7f; t.For(3); t.For(4); That(t.Mean < .45f, $"slowing down reads {t.Mean:0.00}");

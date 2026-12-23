@@ -81,7 +81,7 @@ sealed partial class OldScreen
     }
 
     /// <summary>Esc on a ride: what it came to, and where to go from here. Pressed once more it is the first page.</summary>
-    bool AsksRide() { if (_asksRide) { _asksRide = false; return false; } P.Card = null; return _asksRide = true; }
+    bool AsksRide() { if (Sums()) return true; if (_asksRide) { _asksRide = false; return false; } P.Card = null; return _asksRide = true; }
     void RideCard()
     {
         if (!_asksRide && (P.Card == null || P.Time > P.CardUntil) || G.Fight != null || P.Said != null || Pane != Pane.None && !_asksRide) return;
@@ -94,6 +94,6 @@ sealed partial class OldScreen
         if (learnt.Length + levels.Length > 0) { ly += 6; D.Middle(D.Bold, "Learnt by the way", x, ly, w, 0x000080, false); ly += 18; }
         foreach (var (k, n) in learnt) { D.Text(D.Plain, $"{k}", x + 90, ly, 0, false); D.Right(D.Bold, $"+{n:N0} XP", x + w - 90, ly, 0x5A3A10, false); ly += 16; } foreach (var (k, n) in levels) { D.Middle(D.Bold, $"{k} level {n}!", x, ly, w, 0x7F0000, false); ly += 16; }
         if (!_asksRide) { D.Place(x, y + 30, w, h - 30, new Option("Close", "", Close)); return; }
-        ly = y + h - 38; D.Button(x + 16, ly, 112, 26, "Ride on", false, "Close", "", Close); D.Button(x + 134, ly, 112, 26, "Adventure", false, "Switch", "to the adventure", () => { Close(); P.Change(); P.Card = null; }); D.Button(x + 252, ly, 112, 26, "First page", false, "Leave", "to the first page", () => { Close(); Leaves?.Invoke(); });
+        ly = y + h - 38; D.Button(x + 16, ly, 112, 26, "Ride on", false, "Close", "", Close); D.Button(x + 134, ly, 112, 26, "Adventure", false, "Switch", "to the adventure", () => { Close(); P.Change(); P.Card = null; }); D.Button(x + 252, ly, 112, 26, "First page", false, "Leave", "to the first page", () => { Close(); (Finished ?? Leaves)?.Invoke(); });
     }
 }

@@ -44,6 +44,8 @@ public sealed class Steps
     public float Bounce { get; private set; }
     /// <summary>With the legs out of the picture: how much more, or less, the body moves than it did of late. Somebody who lifts the knees higher bobs and sways more.</summary>
     public float Livelier => usual > 0 && beat.Size > 0 ? Math.Clamp(beat.Size / usual, .7f, 2) : 1;
+    /// <summary>Another way of going has another usual.</summary>
+    public void Anew() => usual = 0;
     public bool TryStep(out Step s) => news.TryDequeue(out s);
 
     /// <summary>Steps a minute, falling by itself as soon as the next step is late.</summary>
@@ -155,7 +157,7 @@ public sealed class Steps
     {
         usual = usual <= 0 ? beat.Size : usual + (beat.Size - usual) * (1 - MathF.Exp(-dt / 25));
         // the beat was there before it was sure: three steps, as with the legs
-        if (!byBeat) { due = double.IsNaN(lastStep) || waiting.Count > 0 ? time - 2 * beat.Period : Math.Max(lastStep, time - 3 * beat.Period) + beat.Period; Forget(); byBeat = true; }
+        if (!byBeat) { due = double.IsNaN(lastStep) || waiting.Count > 0 ? Math.Max(time - 2 * beat.Period, stepped + beat.Period) : Math.Max(lastStep, time - 3 * beat.Period) + beat.Period; Forget(); byBeat = true; }
         due = Math.Max(due, time - 3 * beat.Period);
         for (; due <= time; due += beat.Period)
         {

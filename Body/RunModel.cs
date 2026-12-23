@@ -12,16 +12,18 @@ public static class RunModel
     /// For showing: speed divided by this is the pace of a real run.
     /// </summary>
     public const float Reach = 2.6f;
+    /// <summary>A walk gets this much of the way of a jog that is as hard for its runner: about 5.5 kilometres an hour beside 8.5.</summary>
+    public const float Walk = .65f;
     public const float Fastest = 14;
 
     /// <param name="slope">Rise over run: 0.05 is five percent up.</param>
     /// <returns>Metres a second in the game's world after <paramref name="dt"/> seconds.</returns>
-    public static float Step(float speed, float dt, float effort, float slope)
+    public static float Step(float speed, float dt, float effort, float slope, bool walks = false)
     {
         speed = float.IsFinite(speed) ? Math.Clamp(speed, 0, Fastest) : 0;
         if (!(dt > 0)) return speed;
         dt = Math.Min(dt, 1); effort = float.IsFinite(effort) ? Math.Clamp(effort, 0, 2.5f) : 0;
-        var want = effort < .05f ? 0 : Math.Min(Fastest, effort * HourPace * Reach * Cost(0) / Cost(slope));
+        var want = effort < .05f ? 0 : Math.Min(Fastest, effort * HourPace * Reach * (walks ? Walk : 1) * Cost(0) / Cost(slope));
         // a runner gets going within two seconds and stands within one
         speed += (want - speed) * (1 - MathF.Exp(-dt / (want > speed ? .8f : .45f)));
         return want == 0 && speed < .15f ? 0 : speed;
