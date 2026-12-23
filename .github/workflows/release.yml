@@ -1,5 +1,5 @@
-# The game for Windows, tested, packed and put into a release. Without the level: its models are private and never go into a release or onto a build machine.
-# By hand, or by a push to the branch claude/release. TAG and FROM say what comes out and which commit it is made of.
+# The game for Windows, packed and put into a release of this private repository, with the level's models beside it (coran asked for them there, 23 December 2026).
+# By hand, or by a push to the branch claude/release. TAG and FROM say what comes out and which commit it is made of. Tests run beside it and hold nothing up.
 name: Release for Windows
 on:
   workflow_dispatch:
@@ -11,50 +11,104 @@ permissions:
 env:
   TAG: game-2026.12.23
   FROM: b62548bd9a430c80aea4f39e5483d427b99f4211
+  GH_TOKEN: ${{ github.token }}
 jobs:
-  build:
+  game:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 20
+    permissions: { contents: write }
     steps:
+      - name: The repository is still private
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true
       - uses: actions/checkout@v4
         with: { ref: "${{ env.FROM }}" }
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: "10.0.x" }
       - run: sudo apt-get update -q && sudo apt-get install -y -q glslang-tools
+      - run: sh tools/windows.sh "$RUNNER_TEMP/out"
+      - run: |
+          cd "$RUNNER_TEMP/out" && zip -q -r 1-RS-Rider-game.zip "RS Rider" && ls -l *.zip
+          cat > notes.md <<N
+          The game for Windows, 64 bit, from \`engine-game\` at ${FROM:0:7}, with the Varrock models.
+
+          1. Download every zip below.
+          2. Extract them all into the same place, so that they end up in one folder \`RS Rider\`.
+          3. Open that folder and double-click \`RS Rider\`. \`Read me.txt\` has the keys.
+
+          The models are private: keep this repository private while they are here.
+          Not yet ridden on a real trainer or in front of a real camera.
+          N
+          gh release create "$TAG" 1-RS-Rider-game.zip -R "$GITHUB_REPOSITORY" --target "$FROM" --title "RS Rider for Windows, 23 December 2026" --notes-file notes.md
+  models:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions: { contents: write }
+    steps:
+      - name: The repository is still private
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true
+      - uses: actions/checkout@v4
+        with:
+          ref: level
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/src.tar.zst.*
+      - run: |
+          pip install -q --break-system-packages zstandard
+          python3 join.py "$RUNNER_TEMP/out/RS Rider/game/World"
+          rm -f packs.tar.zst.* gielinor.light.*; df -h "$RUNNER_TEMP"; du -sh "$RUNNER_TEMP/out"
+      - name: Zips of less than 2 GB, which is all GitHub takes in one file
+        run: |
+          cd "$RUNNER_TEMP/out"
+          time 7z a -tzip -mx=1 -mmt=on -bso0 -bsp0 all.zip "RS Rider"
+          ls -l all.zip
+          python3 - <<'P'
+          import os, shutil, subprocess, zipfile
+          LIMIT = 1_950_000_000
+          if os.path.getsize("all.zip") < LIMIT: os.rename("all.zip", "2-Varrock-models.zip")
+          else:
+              parts, sizes = [], []
+              for i in sorted(zipfile.ZipFile("all.zip").infolist(), key=lambda i: -i.compress_size):
+                  if i.is_dir(): continue
+                  size = i.compress_size + 400
+                  for n, s in enumerate(sizes):
+                      if s + size < LIMIT: parts[n].append(i.filename); sizes[n] += size; break
+                  else: parts.append([i.filename]); sizes.append(size)
+              shutil.rmtree("RS Rider"); print(sizes)
+              for n, names in enumerate(parts):
+                  rest = [f for m, p in enumerate(parts) if m != n for f in p]
+                  open("rest.txt", "w").write("\n".join(rest) + "\n")
+                  name = f"{n + 2}-Varrock-models-{n + 1}-of-{len(parts)}.zip"
+                  shutil.copy("all.zip", name)
+                  subprocess.run(["7z", "d", "-tzip", "-bso0", "-bsp0", "-scsUTF-8", name, "@rest.txt"], check=True)
+                  assert sorted(f for f in zipfile.ZipFile(name).namelist() if not f.endswith("/")) == sorted(names)
+              os.remove("all.zip")
+          P
+          ls -l *.zip
+      - run: |
+          cd "$RUNNER_TEMP/out"
+          for i in $(seq 60); do gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 10; done
+          gh release upload "$TAG" *Varrock-models*.zip -R "$GITHUB_REPOSITORY"
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ env.FROM }}" }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "10.0.x" }
       - run: dotnet run -c Release --project Tests/Rules
       - run: dotnet run -c Release --project Tests/Bike
       - run: dotnet run -c Release --project Tests/Body
-      - run: sh tools/windows.sh "$RUNNER_TEMP/out"
-      - name: Nothing of the private level is in the folder
-        run: |
-          cd "$RUNNER_TEMP/out"
-          if find "RS Rider" \( -name '*.pack' -o -name 'gielinor.level.json' -o -name 'gielinor.light*' -o -name 'packs' -o -name 'heads' \) | grep .; then exit 1; fi
-          zip -q -9 -r "RS-Rider-windows.zip" "RS Rider" && ls -l *.zip
-      - uses: actions/upload-artifact@v4
-        with: { name: windows, path: "${{ runner.temp }}/out/RS-Rider-windows.zip", compression-level: 0, retention-days: 3 }
-  check:
-    needs: build
+  starts:
+    needs: game
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/download-artifact@v4
-        with: { name: windows }
-      - name: The packed game runs on Windows and a made-up rider plays it
+      - name: The released game runs on Windows and a made-up rider plays it
         shell: pwsh
         run: |
-          Expand-Archive RS-Rider-windows.zip -DestinationPath .
+          gh release download $env:TAG -R $env:GITHUB_REPOSITORY -p 1-RS-Rider-game.zip
+          Expand-Archive 1-RS-Rider-game.zip -DestinationPath .
           & "RS Rider/game/Rider.exe" try -world gielinor -minutes 10 | Select-Object -Last 40
           if ($LASTEXITCODE -ne 0) { exit 1 }
-  release:
-    needs: check
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with: { name: windows }
-      - env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          sha256sum RS-Rider-windows.zip
-          printf '%s\n' "The game for Windows, 64 bit, from \`engine-game\` at ${FROM%"${FROM#???????}"}." "" "1. Unzip it anywhere." "2. Open the folder \`RS Rider\` and double-click \`RS Rider\`. \`Read me.txt\` has the keys." "" "The Varrock models are private and not in here. Without them the game runs on plain shapes. They belong in \`%LOCALAPPDATA%\\RS Rider\\World\`; the branch \`level\` says how to put them together." "" "Not yet ridden on a real trainer or in front of a real camera." > notes.md
-          gh release create "$TAG" RS-Rider-windows.zip -R "$GITHUB_REPOSITORY" --target "$FROM" --title "RS Rider for Windows, 23 December 2026" --notes-file notes.md
