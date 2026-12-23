@@ -37,6 +37,7 @@ public sealed class Face
 
     public void Draw(Canvas on, ReadOnlySpan<char> s, int x, int y, int colour, bool shadow, int big = 1)
     {
+        if (Canvas.Heard is { } heard) heard(s.ToString(), x, y);
         int ink = colour;
         for (int i = 0; i < s.Length; i++)
         {
@@ -95,6 +96,8 @@ public sealed class Sprites
 /// </summary>
 public sealed class Canvas(int w, int h)
 {
+    /// <summary>Told every text that is painted and where, for whoever plays by script (<see cref="Driven"/>).</summary>
+    public static Action<string, int, int>? Heard;
     public readonly int W = w, H = h; public uint[] Pixels { get; private set; } = new uint[w * h]; uint[] _next = new uint[w * h];
     int _x0, _y0, _x1 = w, _y1 = h;
 
