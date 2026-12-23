@@ -37,6 +37,14 @@ static class FilmStatistics
             else if (what < 0.44) kept.Add(new() { Start = at, Foot = new(600 + r.Next(900), 1600 + r.Next(2500), 20 + r.Next(40), 158, 0), Earned = new() { Points = new() { ["Agility"] = 500 } } });
             else if (what < 0.5) kept.Add(new() { Start = at, Keys = new(900 + r.Next(900), 2600 + r.Next(2500), 20), Earned = new() { Points = new() { ["Cooking"] = 700 }, Coins = 300 } });
         }
+        // what an adventure brings now and then, so that the pages have a story to tell
+        string[] quests = ["Two Bowls", "Bin Day", "After You", "Big Game", "All's Well"], finds = ["Geode", "Bird's nest", "Lost pannier", "Somebody's purse"], skills = ["Strength", "Agility", "Hitpoints", "Mining"]; int nth = 0, strength = 20, other = 9; float best = 800; var story = kept.All.ToArray(); kept.All.Clear(); File.Delete(Path.Combine(dir, "outings.jsonl"));
+        for (int day = 2; day > 0; day--) { var at = today.AddDays(-day).AddHours(17).ToUniversalTime(); if (story.Any(o => o.Day == today.AddDays(-day) && o.Bike != null)) continue; var (leg, power, lines) = Outing.Of(Made(at, 35 + day * 12, 214, 0.74f, r), true, false); story = [.. story.Append(new() { Start = at, Bike = leg, Power = power, Lines = lines, Earned = new() { Points = new() { ["Strength"] = 2100, ["Agility"] = 800 }, Coins = 900 } }).OrderBy(o => o.Start)]; }
+        foreach (var o in story)
+        {
+            nth++; if (o.File != "" && o.Earned.Nothing) continue; float took = 640 + r.Next(170); var e = o.Earned with { Levels = [], Routes = [] }; if (o.Chief != Way.Keys && nth % 3 != 1) e.Levels[skills[nth % 2 == 0 ? 0 : 1 + nth % 3]] = nth % 2 == 0 ? [strength++, strength] : [other++, other];
+            if (o.Bike != null && nth % 4 != 2) { e.Routes.Add(new("walls", "Once round the walls", took, 2, 0, false, true, took < best)); best = Math.Min(best, took); } if (nth % 7 == 3) e.Quests.Add(quests[nth / 7 % 5]); if (nth % 5 == 2) e.Finds.Add(finds[nth / 5 % 4]); kept.Add(o with { Earned = e });
+        }
         File.WriteAllText(Path.Combine(dir, "records.json"), System.Text.Json.JsonSerializer.Serialize(book));
     }
 
@@ -60,11 +68,12 @@ static class FilmStatistics
         void Right(int n) => Press([.. Enumerable.Repeat(Bike.Press.Right, n), Bike.Press.Ok]);      // from the page's own tab so many places on, and pressed
         if (!bare)
         {
-            Page("history", 1, () => { });
+            Page("history", 1, () => { Press([.. Enumerable.Repeat(Bike.Press.Down, 16)]); Wait(20); Picture("history-past"); Press(Bike.Press.Ok); Picture("history-ride"); Press(Bike.Press.Ok); Picture("history-before"); Press(Bike.Press.Back); Picture("history-back"); });
             Page("progress", 2, () => { });
             Page("records", 3, () => { });
             Page("lifetime", 4, () => { });
         }
+        else if (only is null or "history") { screen.AllStatistics(1); Wait(2); Picture("first-history"); }
         Press(Bike.Press.Back); Must(screen.Pane == Old.Pane.None && !play.Reading, "Back didn't shut the statistics"); Must(screen.Sums(), "No summary came"); Picture("summary"); Press(Bike.Press.Right, Bike.Press.Ok); Must(screen.Pane == Old.Pane.None && !finished, "Ride on didn't go on");
         Must(screen.Sums(), "No second summary came"); play.JustRide(); Must(!screen.Sums(), "The summary came twice"); Picture("summary-just"); Wait(2); screen.Escape(); Wait(2); Must(screen.Pane == Old.Pane.Summary, "Leaving a mere ride shows no summary"); Wait(2); Press(Bike.Press.Ok); Must(finished, "Save and finish did nothing"); play.Training.End(); Must(play.Training.Ledger.Outings.All.Count == had + 1, "The ride isn't in the history");
         Directory.Delete(rides, true); foreach (string w in wrong) Console.WriteLine("WRONG: " + w); return wrong.Count == 0 ? 0 : 1;

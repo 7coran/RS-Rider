@@ -151,4 +151,12 @@ public static class StatisticsTests
         var (leg, p, _) = Outing.Of(log, true, true); Check.That(p.Zones is [1, 2, 3, 4, 5, 6, 7], string.Join(' ', p.Zones)); Check.That(p is { Top: 400, Known: true, Estimated: true, Ftp: 200 } && leg is { Seconds: 36, Metres: 180, Cadence: 0, Heart: 0, TopHeart: 0 }, "" + leg); Check.Near(p.Kilojoules, 7.32, 0.001, "work"); // 100 + 280 + 510 + 800 + 1150 + 1680 + 2800 joules
         Check.That(Outing.Of(new RideLog(At(2026, 12, 1), 0) { Samples = { new(1, 100, 0, 0, 5, 5, 0, 0, 0) } }, false, false).Item2.Zones.Sum() == 0, "no zones without a one-hour power");
     }
+
+    public static void FeatsFallAndStand()
+    {
+        Outing Went(int day, float five, double metres = 5000, RouteDone? r = null, bool estimated = false) => Ridden(At(2026, 12, day), metres: metres, power: Watts(five, 100, estimated: estimated)) with { Earned = new() { Routes = r == null ? [] : [r] } };
+        var walls = new RouteDone("walls", "The walls", 600, 1, 0, false, true, true); Outing[] all = [Went(1, 200), Went(2, 210), Went(3, 220, r: walls), Went(4, 230), Went(5, 230.5f), Went(6, 900, 6000, estimated: true), Went(7, 240), Went(8, 235, r: walls with { Seconds = 580 }), Went(9, 100, r: walls with { Best = false, Place = 1 })]; var f = Statistics.Feats(all);
+        Check.That(!f.ContainsKey(all[1].Start), "nobody has records on the second day"); Check.That(f[all[3].Start] is [{ Span: 5, Much: 230, Stands: false }], "a best that fell later"); Check.That(!f.ContainsKey(all[4].Start), "half a watt is none"); Check.That(f[all[5].Start] is [{ Span: -1, Much: 6000, Stands: true }], "guessed watts are none, the metres are");
+        Check.That(f[all[6].Start] is [{ Span: 5, Much: 240, Stands: true }], "still the best"); Check.That(f[all[2].Start] is [{ Span: -2, Stands: false }] && f[all[7].Start] is [{ Span: -2, Much: 580, Stands: true }], "a route's times"); Check.That(f[all[8].Start] is [{ Span: -3, Stands: true }], "a race won stays won"); Check.That(Statistics.Feats([]).Count == 0, "none");
+    }
 }
