@@ -6,7 +6,7 @@ using Way = Sapien.Engine.Way;
 
 namespace Rider.Game;
 
-/// <summary>`Rider people OUT -level DIR [-who rs_man,rs_woman] [-tier 0] [-foes] [-bikes]`: the rider on the bike and on foot, and the foes as they walk and strike, close up on bare ground. For whoever changes how they move.</summary>
+/// <summary>`Rider people OUT -level DIR [-who rs_man,rs_woman] [-tier 0] [-foes] [-bikes] [-guises [-plain]]`: the rider on the bike and on foot, and the foes as they walk and strike, close up on bare ground. For whoever changes how they move.</summary>
 static class Look
 {
     sealed class Flat : Ground { public override float Height(float x, float z) => 0; public override (Vector3 At, float Yaw) Beside(Spot spot) => (spot.At, 0); }
@@ -15,7 +15,7 @@ static class Look
     public static int Heads(string[] args)
     {
         (Renderer.Width, Renderer.Height) = (640, 640); string level = Town.Find(Start.Option(args, "-level"), "gielinor") ?? throw new DirectoryNotFoundException("No finished level here: -level DIR"), to = Start.Option(args, "-own") ?? Path.Combine(level, "heads"); bool own = args.Contains("-own"); Directory.CreateDirectory(to);
-        using var text = JsonDocument.Parse(File.ReadAllText(Path.Combine(level, "gielinor.level.json"))); string[] models = [.. text.RootElement.GetProperty("places").EnumerateArray().Where(p => p.GetProperty("kind").GetString() == "person").Select(p => p.GetProperty("data").GetProperty("model").GetString()!).Append("creatures/rs_man").Distinct()]; if (own) models = ["rider_m", "rider_f"];
+        using var text = JsonDocument.Parse(File.ReadAllText(Path.Combine(level, "gielinor.level.json"))); string[] models = [.. text.RootElement.GetProperty("places").EnumerateArray().Where(p => p.GetProperty("kind").GetString() == "person").Select(p => p.GetProperty("data").GetProperty("model").GetString()!).Append("creatures/rs_man").Distinct()]; if (own) models = [.. Guise.All.Select(k => k.Id)];
         // in one long row, looking at the camera
         using var row = JsonDocument.Parse(JsonSerializer.Serialize((own ? [] : models).Select((m, i) => new { kind = "person", at = new[] { i * 30f, 0, 0 }, yaw = -22f, data = new { who = m, model = m, size = 1f } }))); using var gpu = new Gpu(false, Start.Option(args, "-card"), 0, 0);
         string packs = Path.Combine(level, "packs"); var scene = Scene.Empty(packs); scene.Close(); var folk = new Folk(scene, packs, row.RootElement, new Flat()); var renderer = new Renderer(gpu, scene, 0); var way = new Way { Sun = true, Corners = true, Fill = false }; var got = new byte[2][];
@@ -115,6 +115,21 @@ static class Look
                 {
                     void Alone() => bike.Put(Pose.Yaw(0, default), 1.1f, 0.3f, k, k, k);
                     Take($"bike{k}-right", new(2.1f, 0.75f, 0.3f), new(0, 0.46f, 0.07f), Alone); Take($"bike{k}-front", new(1.0f, 1.05f, 1.75f), new(0, 0.5f, 0.1f), Alone); Take($"bike{k}-back", new(-0.8f, 1.15f, -1.6f), new(0, 0.5f, 0), Alone);
+                }
+                continue;
+            }
+            if (args.Contains("-guises"))
+            {
+                // everybody the player can be, as they came: in the saddle, on foot, in the first and in better gear of each style; then in colours, hair and beards drawn by lot
+                Things.Of(scene)!.Eye = new(2, 1, 2); var by = new Random(7); int nth = 0; if (who != Guise.All[0].Id) continue;
+                foreach (var one in Guise.All)
+                {
+                    folk.Rider = one.Id; var came = new Looks { Beard = one.Bearded }; nth++;
+                    void Saddle(string name, Outfit on, Looks look) => Take($"{nth:00}-{one.Id}-{name}", new(-2.0f, 1.3f, 1.9f), new(0, 0.84f, 0.05f), () => { bike.Put(Pose.Yaw(0, default), 1.57f, 0, 0, 0, 0); folk.Wears(on, look); folk.Rides(Bicycle.Sit(folk.Body, 1.57f, 0.3f, time), default, 0, Quaternion.Identity); });
+                    void Foot(string name, Outfit on, Looks look, float x = 0.9f, float z = 2.6f) => Take($"{nth:00}-{one.Id}-{name}", new(x, 1.3f, z), new(0, 0.85f, 0), () => { bike.Hide(); folk.Wears(on, look); folk.Rides(folk.Body.Still(time), default, 0, Quaternion.Identity); });
+                    Saddle("ride", Outfit.Plain, came); Foot("stand", Outfit.Plain, came); if (args.Contains("-plain")) continue;
+                    for (int s = 0; s < 3; s++) foreach (int t in new[] { 0, 4 }) Saddle($"gear{s}{t}", new((Style)s, t, t, t, -1, Outfit.Carries.Back), came);
+                    for (int k = 0; k < 4; k++) Foot("lot" + k, Outfit.Plain, one.Any(by) with { Hair = k % Math.Max(1, one.Styled) }, k % 2 == 0 ? 0.9f : -1.4f, k % 2 == 0 ? 2.6f : -2.2f);
                 }
                 continue;
             }

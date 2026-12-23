@@ -55,7 +55,7 @@ sealed class Folk
 
     public Folk(Scene scene, string packs, JsonElement places, Ground ground, string rider = "rider_m")
     {
-        if (!Dresser.Has(rider) && rider.StartsWith("rider_")) rider = "rs_man";
+        if (rider.StartsWith("rider_") && Guise.All.All(k => k.Id != rider)) rider = Guise.Of(rider).Id; if (!Dresser.Has(rider) && rider.StartsWith("rider_")) rider = "rs_man";
         (_packs, _ground, _rider) = (packs, ground, rider);
         var there = places.EnumerateArray().Where(p => p.GetProperty("kind").GetString() == "person").ToArray();
         _people = new(scene, new(Clips.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "people.clips")))), Moving + there.Length, Moving, 40);
