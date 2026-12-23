@@ -8,11 +8,12 @@ namespace Rider.Game.Old;
 /// <summary>
 /// Brings a <see cref="Canvas"/> onto the picture, as large as the picture itself: each of its pixels becomes a hard square, and where a square ends within a pixel
 /// of the screen that one is mixed, so letters keep their shape at one and a half times too. The whole lies in the stage as one of its pictures, so other screens
-/// can lie over and under it. Only rows that changed are worked out and sent. Nothing waits for the card.
+/// can lie over and under it. Only rows that changed are worked out and sent. Nothing waits for the card, and the frame doesn't wait
+/// for the working out: a helper does it, and the next frame sends it.
 /// </summary>
 sealed unsafe class Glass
 {
-    readonly Gpu _gpu; readonly Canvas _canvas; readonly Flats _flats; readonly int _page, _w, _h; readonly Memory[] _rooms; readonly uint[] _there; int _n; bool _fresh = true;
+    readonly Gpu _gpu; readonly Canvas _canvas; readonly Flats _flats; readonly int _page, _w, _h; readonly Memory[] _rooms; readonly uint[] _there; int _n; bool _whole = true; Task<(Memory Room, List<BufferImageCopy> Parts)?>? _helps;
     readonly (int From, int Share)[] _across, _down; readonly (int From, int To)[] _rows; readonly Screen _on;
 
     public Glass(Gpu gpu, Stage stage, Flats flats, Canvas canvas, int order, int inFlight)
@@ -45,14 +46,29 @@ sealed unsafe class Glass
     }
 
     /// <summary>Whether this is the one that is looked at: a canvas of another size may have taken over.</summary>
-    public bool Shown { set { _on.Shown = value; if (value) { Array.Fill(_there, 0xDEADBEEF); _fresh = true; } } }
-    /// <summary>The canvas holds something new.</summary>
-    public void Changed() => _fresh = true;
+    public bool Shown { set { _on.Shown = value; if (value) { _helps?.Wait(); _helps = null; Array.Fill(_there, 0xDEADBEEF); _whole = true; } } }
+    /// <summary>The last picture isn't sent yet, so there is no room for another.</summary>
+    public bool Busy => _helps != null;
+    /// <summary>The canvas is painted. It is empty again when this comes back.</summary>
+    public void Changed() { var all = _canvas.Give(); _helps = Task.Run(() => { var work = Work(all); Canvas.Back(all); return work; }); }
 
     void Send(CommandBuffer c, Sapien.Engine.Picture onto)
     {
-        if (!_fresh || !_on.Shown) return;
-        var page = _flats.Page(_page); _fresh = false; int w = _canvas.W, done = 0; var pixels = _canvas.Pixels; List<BufferImageCopy> parts = []; Memory? room = null;
+        // the first picture has to be there at once
+        if (!_on.Shown || _helps == null || !_whole && !_helps.IsCompleted) return;
+        _whole = false; var work = _helps.GetAwaiter().GetResult(); _helps = null; Copy(c, work);
+    }
+
+    void Copy(CommandBuffer c, (Memory Room, List<BufferImageCopy> Parts)? work)
+    {
+        if (work is not var (room, parts)) return;
+        _gpu.Wait(c); fixed (BufferImageCopy* all = CollectionsMarshal.AsSpan(parts)) _gpu.Vk.CmdCopyBufferToImage(c, room.Buffer, _flats.Page(_page).Image, ImageLayout.General, (uint)parts.Count, all); _gpu.Wait(c);
+    }
+
+    /// <summary>The changed rows in the size of the screen, in a room the card has long done with. Nothing when none changed.</summary>
+    (Memory, List<BufferImageCopy>)? Work(uint[] pixels)
+    {
+        int w = _canvas.W, done = 0; List<BufferImageCopy> parts = []; Memory? room = null;
         for (int y = 0; y < _canvas.H; y++)
         {
             var line = pixels.AsSpan(y * w, w); var was = _there.AsSpan(y * w, w); if (line.SequenceEqual(was)) continue; line.CopyTo(was);
@@ -71,7 +87,6 @@ sealed unsafe class Glass
             }
             done = Math.Max(done, _rows[y].To);
         }
-        if (parts.Count == 0) return;
-        _gpu.Wait(c); fixed (BufferImageCopy* all = CollectionsMarshal.AsSpan(parts)) _gpu.Vk.CmdCopyBufferToImage(c, room!.Value.Buffer, page.Image, ImageLayout.General, (uint)parts.Count, all); _gpu.Wait(c);
+        return parts.Count == 0 ? null : (room!.Value, parts);
     }
 }

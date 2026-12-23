@@ -48,7 +48,7 @@ public sealed class Desk
 
     public void Begin(in Hand hand, double time)
     {
-        (Hand, Time) = (hand, time); C.Clear(); _tip = null; _does = null; _over = -1; _drop = null;
+        (Hand, Time) = (hand, time); C.Whole(); _tip = null; _does = null; _over = -1; _drop = null;
         (X, Y) = ((int)(hand.At.X * C.W), (int)(hand.At.Y * C.H));
         if (Walks)
         {
@@ -155,25 +155,24 @@ public sealed class Desk
 
     // ---- stone, paper and what is made of them
 
-    const int Tile = 128; readonly int[] _stone, _dark, _paper;
+    const int Tile = Canvas.Tile; readonly uint[] _stone, _dark, _paper;
     /// <summary>A colour with the uneven grain of old stone, repeating without a seam.</summary>
-    static int[] Mottled(int colour, int much, uint seed)
+    static uint[] Mottled(int colour, int much, uint seed)
     {
-        var tile = new int[Tile * Tile]; float Rough(int x, int y) { uint h = (uint)((x & 127) * 374761393 + (y & 127) * 668265263) ^ seed * 2654435761; h = (h ^ h >> 13) * 1274126177; return ((h ^ h >> 16) & 1023) / 511.5f - 1; }
+        var tile = new uint[Tile * Tile]; float Rough(int x, int y) { uint h = (uint)((x & 127) * 374761393 + (y & 127) * 668265263) ^ seed * 2654435761; h = (h ^ h >> 13) * 1274126177; return ((h ^ h >> 16) & 1023) / 511.5f - 1; }
         float Soft(int x, int y, int step) { int n = Tile / step, i = x / step, j = y / step; float u = x % step / (float)step, v = y % step / (float)step; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); float R(int a, int b) => Rough(a % n * step + step, b % n * step + 7 * step); return (R(i, j) * (1 - u) + R(i + 1, j) * u) * (1 - v) + (R(i, j + 1) * (1 - u) + R(i + 1, j + 1) * u) * v; }
         for (int y = 0; y < Tile; y++) for (int x = 0; x < Tile; x++)
         {
             int d = (int)MathF.Round((Rough(x, y) * 0.45f + Soft(x, y, 4) * 0.7f + Soft(x, y, 16) * 0.8f) * much / 2) * 2 ; int C1(int c) => Math.Clamp(c + d, 0, 255);
-            tile[y * Tile + x] = C1(colour >> 16) << 16 | C1(colour >> 8 & 255) << 8 | C1(colour & 255);
+            tile[y * Tile + x] = Canvas.Ink(C1(colour >> 16) << 16 | C1(colour >> 8 & 255) << 8 | C1(colour & 255));
         }
         return tile;
     }
-    void Grain(int[] tile, int x, int y, int w, int h) { for (int v = 0; v < h; v++) for (int u = 0; u < w; u++) C.Dot(x + u, y + v, tile[(y + v & 127) * Tile + (x + u & 127)]); }
-    public void Stone(int x, int y, int w, int h) => Grain(_stone, x, y, w, h);
-    public void Dark(int x, int y, int w, int h) => Grain(_dark, x, y, w, h);
+    public void Stone(int x, int y, int w, int h) => C.Tiled(_stone, x, y, w, h);
+    public void Dark(int x, int y, int w, int h) => C.Tiled(_dark, x, y, w, h);
     public void PaperGround(int x, int y, int w, int h)
     {
-        Grain(_paper, x, y, w, h);
+        C.Tiled(_paper, x, y, w, h);
         for (int i = 0; i < 6; i++) C.Edge(x + i, y + i, w - 2 * i, h - 2 * i, 0x5E4A2C, 90 - i * 15);
     }
     /// <summary>Raised stone: light above and to the left, dark below.</summary>

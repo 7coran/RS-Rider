@@ -95,14 +95,19 @@ public sealed class Sprites
 /// </summary>
 public sealed class Canvas(int w, int h)
 {
-    public readonly int W = w, H = h; public readonly uint[] Pixels = new uint[w * h];
+    public readonly int W = w, H = h; public uint[] Pixels { get; private set; } = new uint[w * h]; uint[] _next = new uint[w * h];
     int _x0, _y0, _x1 = w, _y1 = h;
 
-    public void Clear() { Array.Clear(Pixels); Whole(); }
+    /// <summary>What was painted is given away, and an empty one takes its place at once. Whoever got it hands it back empty with <see cref="Back"/> before the next is given away.</summary>
+    public uint[] Give() { var all = Pixels; (Pixels, _next) = (_next, all); return all; }
+    /// <summary>The one given away, for painting on again.</summary>
+    public static void Back(uint[] all) => Array.Clear(all);
+    /// <summary>Part of a row, for whoever has a colour for every pixel of it. It must lie on the canvas.</summary>
+    public Span<uint> Row(int x, int y, int w) => Pixels.AsSpan(y * W + x, w);
     public void Clip(int x, int y, int w, int h) => (_x0, _y0, _x1, _y1) = (Math.Max(0, x), Math.Max(0, y), Math.Min(W, x + w), Math.Min(H, y + h));
     public void Whole() => (_x0, _y0, _x1, _y1) = (0, 0, W, H);
 
-    static uint Ink(int c) => 0xFF000000 | (uint)(c & 255) << 16 | (uint)(c & 0xFF00) | (uint)(c >> 16 & 255);
+    public static uint Ink(int c) => 0xFF000000 | (uint)(c & 255) << 16 | (uint)(c & 0xFF00) | (uint)(c >> 16 & 255);
     public void Dot(int x, int y, int colour) { if (x >= _x0 && x < _x1 && y >= _y0 && y < _y1) Pixels[y * W + x] = Ink(colour); }
     static uint Over(uint under, uint ink, int cover)
     {
@@ -117,7 +122,20 @@ public sealed class Canvas(int w, int h)
         for (int v = c; v < d; v++)
         {
             var row = Pixels.AsSpan(v * W + a, b - a);
-            if (cover >= 255) row.Fill(ink); else for (int i = 0; i < row.Length; i++) row[i] = Over(row[i], ink, cover);
+            if (cover >= 255) { row.Fill(ink); continue; }
+            // what lies under it is mostly the same for many pixels in a row
+            uint was = row[0], mixed = Over(was, ink, cover);
+            for (int i = 0; i < row.Length; i++) { if (row[i] != was) mixed = Over(was = row[i], ink, cover); row[i] = mixed; }
+        }
+    }
+    public const int Tile = 128;
+    /// <summary>Filled with a square of <see cref="Tile"/> pixels a side that repeats and lies still, wherever the filled part is.</summary>
+    public void Tiled(uint[] tile, int x, int y, int w, int h)
+    {
+        int a = Math.Max(x, _x0), b = Math.Min(x + w, _x1), c = Math.Max(y, _y0), d = Math.Min(y + h, _y1);
+        for (int v = c; v < d; v++) for (int u = a; u < b;)
+        {
+            int from = u & Tile - 1, many = Math.Min(b - u, Tile - from); tile.AsSpan((v & Tile - 1) * Tile + from, many).CopyTo(Pixels.AsSpan(v * W + u, many)); u += many;
         }
     }
     public void Edge(int x, int y, int w, int h, int colour, int cover = 255) { Fill(x, y, w, 1, colour, cover); Fill(x, y + h - 1, w, 1, colour, cover); Fill(x, y + 1, 1, h - 2, colour, cover); Fill(x + w - 1, y + 1, 1, h - 2, colour, cover); }
@@ -127,15 +145,17 @@ public sealed class Canvas(int w, int h)
     /// <param name="shade">Of 255: darker than it is, for what is shut or missing.</param><param name="cover">Of 255: how much of it shows.</param>
     public void Show(Sprite? s, int x, int y, int cover = 255, int shade = 255)
     {
-        if (s == null) return;
+        if (s == null) return; int a = Math.Max(0, _x0 - x), n = Math.Min(s.W, _x1 - x) - a; if (n <= 0) return;
         for (int v = Math.Max(0, _y0 - y); v < s.H && y + v < _y1; v++)
-            for (int u = Math.Max(0, _x0 - x); u < s.W && x + u < _x1; u++)
+        {
+            var from = s.Pixels.AsSpan((s.Top + v) * s.Wide + s.Left + a, n); var onto = Pixels.AsSpan((y + v) * W + x + a, n);
+            for (int u = 0; u < from.Length; u++)
             {
-                uint p = s[u, v]; if (p >> 24 == 0) continue;
+                uint p = from[u]; if (p >> 24 == 0) continue;
                 if (shade < 255) p = p & 0xFF000000 | (p & 255) * (uint)shade / 255 | (p >> 8 & 255) * (uint)shade / 255 << 8 | (p >> 16 & 255) * (uint)shade / 255 << 16;
-                ref uint to = ref Pixels[(y + v) * W + x + u];
-                to = cover >= 255 && p >> 24 == 255 ? p : Over(to, p, (int)(p >> 24) * cover / 255);
+                onto[u] = cover >= 255 && p >> 24 == 255 ? p : Over(onto[u], p, (int)(p >> 24) * cover / 255);
             }
+        }
     }
     /// <summary>In the middle of a box.</summary>
     public void Mid(Sprite? s, int x, int y, int w, int h, int cover = 255, int shade = 255) { if (s != null) Show(s, x + (w - s.W) / 2, y + (h - s.H) / 2, cover, shade); }
@@ -147,11 +167,13 @@ public sealed class Canvas(int w, int h)
         for (int y = -radius; y <= radius; y++)
         {
             int half = (int)MathF.Sqrt(radius * radius + radius * 0.6f - y * y);
-            for (int x = -half; x <= half; x++)
+            int py = my + y, a = Math.Max(-half, _x0 - mx), b = Math.Min(half, _x1 - 1 - mx); if (py < _y0 || py >= _y1 || b < a) continue;
+            // sixteen bits behind the point: exact enough for the few hundred steps of a row
+            var row = Pixels.AsSpan(py * W + mx + a, b - a + 1); long u = (long)((cu + (a * cos + y * sin) * (double)step) * 65536), v = (long)((cv + (y * cos - a * sin) * (double)step) * 65536), du = (long)(cos * (double)step * 65536), dv = (long)(-sin * (double)step * 65536);
+            for (int i = 0; i < row.Length; i++, u += du, v += dv)
             {
-                int px = mx + x, py = my + y; if (px < _x0 || px >= _x1 || py < _y0 || py >= _y1) continue;
-                int u = (int)MathF.Floor(cu + (x * cos + y * sin) * step), v = (int)MathF.Floor(cv + (y * cos - x * sin) * step);
-                if (u >= 0 && v >= 0 && u < s.W && v < s.H && s[u, v] is var p && p >> 24 > 0) Pixels[py * W + px] = p; else if (outside >= 0) Pixels[py * W + px] = Ink(outside);
+                long s0 = u >> 16, s1 = v >> 16; uint p = (ulong)s0 < (ulong)s.W && (ulong)s1 < (ulong)s.H ? s[(int)s0, (int)s1] : 0;
+                if (p >> 24 > 0) row[i] = p; else if (outside >= 0) row[i] = Ink(outside);
             }
         }
     }

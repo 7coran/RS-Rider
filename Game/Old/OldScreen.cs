@@ -111,7 +111,7 @@ sealed partial class OldScreen
     {
         Resize(); _eye = eye; _clock += dt; _hand = _hand.With(hand); bool first = First is { Open: true }; if (!first) Learn(dt);
         bool now = _hand.Pressed || _hand.Released || _hand.Right || _hand.Wheel != 0 || _hand.Down;
-        if (_painted >= 0 && _clock - _painted < 1 / 50.0 && !now) return;
+        if (_glass.Busy || _painted >= 0 && _clock - _painted < 1 / 50.0 && !now) return;
         _painted = _clock; if (first) FirstPage(First!); else Paint(); _hand = new() { At = _hand.At, Down = _hand.Down }; _glass.Changed();
     }
 

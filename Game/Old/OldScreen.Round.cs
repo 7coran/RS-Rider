@@ -19,6 +19,15 @@ sealed partial class OldScreen
         "job" => s.What switch { "mine" or "mine_essence" => "map_mine", "chop" => "map_wood", "smelt" => "map_furnace", var w when w.StartsWith("cook") => "map_cook", "runes" => "map_rune", "steal" => "map_mask", var w when w.StartsWith("craft") => "map_craft", "fish" => "map_fish", "fire" => "map_furnace", "fletch" => "map_bow", "brew" or "herbpick" => "map_herb", "hunt" => "map_hunt", var w when w.StartsWith("bury") => "map_altar", _ => null }, _ => null,
     };
 
+    /// <summary>The ring of stone round the minimap, which never changes.</summary>
+    static readonly Sprite s_frame = Frame();
+    static Sprite Frame()
+    {
+        var all = new uint[173 * 173];
+        for (int y = -86; y <= 86; y++) for (int x = -86; x <= 86; x++) { float d = MathF.Sqrt(x * x + y * y); if (d < Round1 || d > 83) continue; float light = (-x - y) / (d * 1.42f); int g = ((x * 7 + y * 13) & 3) * 2; float shade = d < Round1 + 1.2f || d > 82 ? 0.15f : d < Round1 + 2.6f ? 0.75f - light * 0.4f : d > 80.4f ? 1 + light * 0.55f : 1 + light * 0.12f; int R(int v) => Math.Clamp((int)((v + g) * shade), 0, 255); all[(y + 86) * 173 + x + 86] = Canvas.Ink(R(0x5C) << 16 | R(0x51) << 8 | R(0x40)); }
+        return new(all, 173, 0, 0, 173, 173);
+    }
+
     void Round()
     {
         int mx = MX, my = MY; var r = P.Riding; float yaw = r.Yaw, c = MathF.Cos(yaw), s = MathF.Sin(yaw); Vector2 me = new(r.At.X, r.At.Z);
@@ -30,7 +39,11 @@ sealed partial class OldScreen
         if (Chart is { } chart)
         {
             C.Disc(mx, my, Round1 + 0.5f, 0); float k = chart.Scale / _zoom;
-            for (int y = -Round1; y <= Round1; y++) { int half = (int)MathF.Sqrt(Round1 * Round1 - y * y); for (int x = -half; x <= half; x++) { float wx = me.X + (x * c - y * s) / _zoom, wz = me.Y + (-x * s - y * c) / _zoom; int u = (int)((wx - chart.X) * chart.Scale), v = (int)((wz - chart.Z) * chart.Scale); if (u >= 0 && v >= 0 && u < chart.Picture.W && v < chart.Picture.H) { uint p = chart.Picture[u, v]; C.Dot(mx + x, my + y, (int)(p & 255) << 16 | (int)(p & 0xFF00) | (int)(p >> 16 & 255)); } } }
+            for (int y = -Round1; y <= Round1; y++)
+            {
+                int half = (int)MathF.Sqrt(Round1 * Round1 - y * y); var row = C.Row(mx - half, my + y, 2 * half + 1); float from = me.X - y * s / _zoom - chart.X, down = me.Y - y * c / _zoom - chart.Z;
+                for (int i = 0; i < row.Length; i++) { float x = (i - half) / _zoom; int u = (int)((from + x * c) * chart.Scale), v = (int)((down - x * s) * chart.Scale); if (u >= 0 && v >= 0 && u < chart.Picture.W && v < chart.Picture.H) row[i] = chart.Picture[u, v] | 0xFF000000; }
+            }
         }
         else
         {
@@ -51,7 +64,7 @@ sealed partial class OldScreen
         }
         C.Fill(mx - 1, my - 1, 3, 3, Tint.White);
         // its frame of dressed stone
-        for (int y = -86; y <= 86; y++) for (int x = -86; x <= 86; x++) { float d = MathF.Sqrt(x * x + y * y); if (d < Round1 || d > 83) continue; float light = (-x - y) / (d * 1.42f); int g = ((x * 7 + y * 13) & 3) * 2; float shade = d < Round1 + 1.2f || d > 82 ? 0.15f : d < Round1 + 2.6f ? 0.75f - light * 0.4f : d > 80.4f ? 1 + light * 0.55f : 1 + light * 0.12f; int R(int v) => Math.Clamp((int)((v + g) * shade), 0, 255); C.Dot(mx + x, my + y, R(0x5C) << 16 | R(0x51) << 8 | R(0x40)); }
+        C.Show(s_frame, mx - 86, my - 86);
         if (on)
         {
             float dx = (D.X - mx) / _zoom, dy = (D.Y - my) / _zoom; var to = new Vector3(me.X + dx * c - dy * s, r.At.Y, me.Y - dx * s - dy * c);
