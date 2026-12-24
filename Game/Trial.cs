@@ -20,7 +20,7 @@ public static class Start
         var link = new BikeLink(new RiderProfile { Kilograms = float.TryParse(Option(args, "-kilograms"), out float kilograms) ? kilograms : person?.Kilograms ?? 75, Ftp = float.TryParse(Option(args, "-ftp"), out float ftp) ? ftp : person?.Ftp ?? 0 },
             person?.Bike ?? new BikeSettings(), radio != null ? [radio] : person != null ? Radios.All(Path.Combine(Path.GetDirectoryName(save!)!, "Bike")) : []) { Pretend = person != null || radio != null ? null : legs };
         if (person != null) link.Felt();
-        var hero = save != null && File.Exists(save) ? Save.Load(save) : new Hero();
+        var hero = (save != null ? Save.Load(save) : null) ?? new Hero();
         return new(roads, hero, QuestText.Folder(Path.Combine(Content, "quests")), link, ulong.TryParse(Option(args, "-seed"), out ulong seed) ? seed : 1, save, new Clues(File.ReadAllText(Path.Combine(Content, "clues", Directory.GetFiles(Path.Combine(Content, "clues"))[0])), roads.Nodes), Diaries.Folder(Path.Combine(Content, "diary"), roads.Nodes), rides ?? (person != null ? Path.Combine(Path.GetDirectoryName(save!)!, "Rides") : null)) { Level = level, Plain = args.Contains("-plain"), Light = Option(args, "-settled"), Rays = Option(args, "-light")?.Split(',').Any(l => !l.StartsWith("plain") && !l.StartsWith("still")) == true };
     }
 }

@@ -65,7 +65,8 @@ sealed partial class OldScreen
     public Func<bool>? Leans; public Action? Lean;
     /// <summary>Back to the first page, and somebody makes a gesture.</summary>
     /// <summary>Writes the report for whoever made the game and says where it lies.</summary>
-    public Func<string?>? Reports; string? _reported; void SaveReport() { _reported = Reports?.Invoke() is { } file ? $"Saved {Report.Where(file)}: {Path.GetFileName(file)}" : "The report couldn't be written."; P.Put(_reported); }
+    /// <summary>The backups, and what starts the game again after another rider was chosen.</summary>
+    public Keepsafe? Safe; public Action? Restarts; public Func<string?>? Reports; string? _reported; void SaveReport() { _reported = Reports?.Invoke() is { } file ? $"Saved {Report.Where(file)}: {Path.GetFileName(file)}" : "The report couldn't be written."; P.Put(_reported); }
     public Action? Leaves; public Action<string>? Emote; public Action? Changed;
 
     readonly Func<int, (Desk, Glass)> _make; readonly Dictionary<int, (Desk Desk, Glass Glass)> _sizes = []; int _lines;
@@ -110,6 +111,7 @@ sealed partial class OldScreen
             case Bike.Press.Ok: D.Take(); break;
             case Bike.Press.Map when Pane == Pane.Options: _all = (_all + 1) % s_all.Length; D.Forget(); break;
             case Bike.Press.Map when Pane == Pane.Try: _tries = (Bench.With)(((int)_tries + 1) % 3); D.Forget(); break;
+            case Bike.Press.Map when SheetOpen("rider"): SafeTab((_safeTab + 1) % s_safes.Length); break;
             case Bike.Press.Map when Pane == Pane.Next: Shut(); break;
             case Bike.Press.Map when Pane == Pane.Statistics: (_stat, _ride, _listAt) = ((_stat + 1) % s_pages.Length, null, 0); _known.Clear(); _stands = true; break;
             case Bike.Press.Map when OverFirst || Pane is Pane.Summary or Pane.Own: break;
