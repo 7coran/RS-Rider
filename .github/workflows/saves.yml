@@ -1,0 +1,17 @@
+# Backups, damaged saves and moving a rider, on a real Windows: files another program holds, killed programs and Windows' own folders behave differently there.
+name: Saves on Windows
+on:
+  workflow_dispatch:
+  push:
+    paths: ["Rules/Keepsafe.cs", "Rules/Save.cs", "Tests/Rules/Keeping.cs", ".github/workflows/saves.yml"]
+permissions:
+  contents: read
+jobs:
+  saves:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "10.0.x" }
+      - run: dotnet run -c Release --project Tests/Rules -- keeping
