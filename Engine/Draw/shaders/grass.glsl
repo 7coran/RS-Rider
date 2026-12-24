@@ -44,7 +44,7 @@ float GrassCover(vec3 at)
 }
 ivec2 GrassPatch(uint piece) { return ivec2(piece & 1023u, piece >> 10 & 1023u) - 512; }
 
-struct Blade { vec3 root, side, lean; float tall; GrassSpot spot; float tone; };
+struct Blade { vec3 root, side, lean; float tall, bent; GrassSpot spot; float tone; };
 // tufts of seven that lean away from their middle. What the distance takes away grows down into the ground instead of vanishing, and what is left gets a little wider
 Blade BladeOf(ivec2 patch_, uint id)
 {
@@ -56,16 +56,18 @@ Blade BladeOf(ivec2 patch_, uint id)
     b.tall = keep * (0.08 + 0.065 * GrassUnit(h, 2) + 0.10 * lumps * lumps) * (0.5 + 0.5 * grows) * (1 + 0.45 * GrassLush(b.spot.grows)) * (1 + 0.012 * far);
     b.tall *= smoothstep(0.5, 0.15, f.white);       // lying snow covers it
     b.root = vec3(p.x, b.spot.height - 0.015, p.y); float across = turn + 1.5707963 + (GrassUnit(h2, 1) - 0.5) * 1.6;
-    b.side = vec3(cos(across), 0, sin(across)) * ((0.013 + 0.008 * GrassUnit(h, 3)) * (1 + 0.075 * far)); b.lean = vec3(out_.x, 0, out_.y) * (0.25 + 0.65 * GrassUnit(h2, 2)); b.tone = GrassUnit(h2, 3) * 0.6 + lumps * 0.4; return b;
+    b.side = vec3(cos(across), 0, sin(across)) * ((0.013 + 0.008 * GrassUnit(h, 3)) * (1 + 0.075 * far)); b.lean = vec3(out_.x, 0, out_.y) * (0.25 + 0.65 * GrassUnit(h2, 2)); b.tone = GrassUnit(h2, 3) * 0.6 + lumps * 0.4;
+    // straight before its patch is drawn with straight ones (Grass.Bent), so that nobody sees the change
+    b.bent = smoothstep(8.8, 6.5, far); return b;
 }
 // a corner of it. 0 and 1 at the ground, 2 and 3 in the middle, 4 the tip; up: how high on the blade
 vec3 BladeCorner(Blade b, uint corner, float time, out float up)
 {
-    if (corner == 4) up = 1; else up = corner > 1 ? 0.55 : 0; float side = corner == 4 ? 0 : (corner & 1u) == 0 ? -1 : 1;
-    vec3 p = b.root + vec3(b.lean.x * b.tall * up * up, b.tall * up, b.lean.z * b.tall * up * up) + b.side * side * (b.tall > 0 ? corner > 1 ? 0.8 : 1 : 0);
+    if (corner == 4) up = 1; else up = corner > 1 ? 0.55 : 0; float side = corner == 4 ? 0 : (corner & 1u) == 0 ? -1 : 1, over = mix(up, up * up, b.bent);
+    vec3 p = b.root + vec3(b.lean.x * b.tall * over, b.tall * up, b.lean.z * b.tall * over) + b.side * side * (b.tall > 0 ? corner > 1 ? mix(0.45, 0.8, b.bent) : 1 : 0);
     // the wind: common.glsl's gusts, quicker
     float gust = f.blow * (0.55 + 0.45 * sin(dot(p.xz, vec2(0.11, 0.06)) - time * 0.8)) * (0.35 + 0.65 * sin(time * 2.3 + dot(p.xz, vec2(1.1, 0.7))) + 0.25 * sin(time * 6.1 + b.tone * 20));
-    return p + vec3(0.9, -0.12, 0.4) * (gust * 0.32 * b.tall * up * up);
+    return p + vec3(0.9, -0.12, 0.4) * (gust * 0.32 * b.tall * over);
 }
 uvec3 BladeTriangle(bool bent, uint t) { return !bent ? uvec3(0, 1, 4) : t == 0 ? uvec3(0, 1, 2) : t == 1 ? uvec3(2, 1, 3) : uvec3(2, 3, 4); }
 
