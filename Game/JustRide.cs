@@ -81,7 +81,7 @@ public sealed partial class Play
     void Rolls(float dt, float metres, float up)
     {
         // on foot good wheels stretch the city, not the legs' own metres; Far takes the rest out
-        float roll = Now.OnFoot && !ByKeys ? 1 / Hero.Roll : 1; _lift = Math.Max(0, _lift + up * roll / (Now.OnFoot && !ByKeys ? Rider.Body.RunModel.Reach : 1)); if (_lift > 0.5f) { _up += _lift; _lift = 0; }
+        float roll = Now.OnFoot && !ByKeys ? 1 / (Hero.Roll * Swift) : 1; _lift = Math.Max(0, _lift + up * roll / (Now.OnFoot && !ByKeys ? Rider.Body.RunModel.Reach : 1)); if (_lift > 0.5f) { _up += _lift; _lift = 0; }
         if (metres > 0.001f) { _seconds += dt; _metres += metres * roll; _joules += Now.Watts * dt; }
         if (JustRiding) Free.Step(Loose ? metres : 0); else if (Shown) Free.Step(metres); else Riding.Drift = null;
     }
