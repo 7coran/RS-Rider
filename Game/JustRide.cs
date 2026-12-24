@@ -38,7 +38,7 @@ public sealed partial class Play
     /// <summary>Into the game with all it has. What was ridden is told, and what waited goes on.</summary>
     public void Adventure()
     {
-        if (!JustRiding) return;
+        if (!JustRiding) return; if (Company != null) Routes.Leave();
         // what it taught and how far it went are both told since this door was opened, not since the first metre
         var (s0, m0, u0, j0) = _through; var sum = Sum() with { Seconds = _seconds - s0, Metres = _metres - m0, Climb = _up - u0, Kilojoules = (_joules - j0) / 1000 }; JustRiding = Game.Quiet = false; Menu.Close(); Riding.Drift = null; Lead((Spot?)null); Fresh(); Doors?.Invoke();
         if (_talk is { } t) { (Said, Choices, _after, _picks) = (t.Said, t.Choices, t.After, t.Picks); foreach (var l in t.Lines) _lines.Enqueue(l); _later.AddRange(t.Later); _saidFor = 3; _chooseFor = 10; } _talk = null;
@@ -91,7 +91,7 @@ public sealed partial class Play
         switch (press)
         {
             case Press.Ok: (Card, Routes.LastUntil) = (null, 0); break;
-            case Press.UTurn or Press.Down: Riding.Around(); break;
+            case Press.UTurn or Press.Down: if (Company == null) Riding.Around(); break;
             case Press.Action1: Change(); break;
             case Press.Back or Press.Action3 or Press.Map: Menu.Open(); break;
         }
@@ -107,6 +107,7 @@ public sealed partial class Play
         var open = Routes.All.Where(r => Routes.Open(r) && r.Of == null).ToArray(); (Route Route, float Minutes)[] roads = [.. open.Where(r => r.Riders == 0).Select(r => (r, Minutes(r)))];
         if (Routes.Book.Waits is { } w && open.FirstOrDefault(r => r.Id == w.Route) is { } left) { float share = 1 - w.Share; Add(left, "Go on", true, share); }
         if (Routes.Today is { } today && !told.Contains(today.Id)) Add(today, today.Riders > 0 ? "Today's race" : "Today's");
+        if (!Now.OnFoot) { told.Add(Tour1); all.Add(new("Automatic ride", $"With {Race.Others} others. You only pedal", "icon_bike", () => Automatic(Group))); }
         // one that fits before the shower and one that doesn't, those ridden least first
         if (roads.Where(r => r.Minutes is > 8 and < 26 && !told.Contains(r.Route.Id)).OrderBy(r => Routes.Finishes(r.Route.Id)).ThenBy(r => Math.Abs(r.Minutes - 18)).Select(r => r.Route).FirstOrDefault() is { } quick) Add(quick, "Short");
         if (open.Where(r => r.Riders > 0 && !told.Contains(r.Id)).OrderBy(r => Routes.Won(r.Id) > 0).ThenBy(Minutes).FirstOrDefault() is { } race) Add(race, $"Race of {race.Riders + 1}");

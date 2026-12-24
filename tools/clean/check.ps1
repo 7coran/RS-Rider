@@ -30,7 +30,7 @@ if ($Drawer) {
   # in the registry, since Vulkan ignores the variables for whoever is an administrator, as everybody is on GitHub's machine
   $driver = (Get-ChildItem $Drawer -Recurse -Filter lvp_icd*.json | Where-Object FullName -match 'x64' | Select-Object -First 1).FullName; New-Item -Force 'HKLM:\SOFTWARE\Khronos\Vulkan\Drivers' | Out-Null; New-ItemProperty 'HKLM:\SOFTWARE\Khronos\Vulkan\Drivers' -Name $driver -Value 0 -PropertyType DWord -Force | Out-Null; Write-Host "drawn by $driver"
   # which of its cleverer ways this driver can't take, if any
-  $way = $null; foreach ($try in @(), @('-no-rays'), @('-no-mesh'), @('-no-rays', '-no-mesh')) {
+  $way = @(); foreach ($try in @(), @('-no-rays'), @('-no-mesh'), @('-no-rays', '-no-mesh')) {
     $q = Start-Process $rider -ArgumentList (@('-silent', '-window', '-drawn', '0.3') + $try) -WorkingDirectory $home_ -RedirectStandardOutput $out -RedirectStandardError "$out.err" -PassThru; $null = $q.Handle
     if ($q.WaitForExit(45000)) { Write-Host "with '$try' it ended with $($q.ExitCode) after $([Math]::Round(($q.ExitTime - $q.StartTime).TotalSeconds)) s"; Get-Content $out, "$out.err" -Tail 12; Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $q.StartTime } -ErrorAction SilentlyContinue | Select-Object -First 3 | ForEach-Object { Write-Host $_.Message } }
     else { See "way$($try -join '')"; $q.Kill(); $way = $try; Write-Host "with '$try' it stays"; break }

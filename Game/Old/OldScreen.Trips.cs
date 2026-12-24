@@ -12,6 +12,7 @@ sealed partial class OldScreen
     /// <summary>The places, on the left under the numbers: the first, and those around the rider with the seconds between.</summary>
     void RaceBoard(int y)
     {
+        if (P.Company is { } with) { Group(with, y); return; }
         var race = P.Routes.Race!; var all = race.Order(); int me = all.FindIndex(r => r.Who == null), near = Math.Clamp(me - 2, 1, Math.Max(1, all.Count - 5)); const int w = 168, line = 14;
         List<int> rows = [0, .. Enumerable.Range(near, Math.Min(5, all.Count - near))]; bool calm = race.Shelter > 0.25f; int h = 24 + rows.Count * line + (near > 1 ? 4 : 0) + 18; Box(4, y, w, h);
         D.Text(D.Bold, $"{Race.Ordinal(me + 1)} of {all.Count}", 11, y + 5, me < 3 ? Tint.Yellow : Tint.Orange); C.Clip(5, y, w - 2, h); int ly = y + 22;
@@ -26,6 +27,7 @@ sealed partial class OldScreen
     /// <summary>Names over those who ride close by.</summary>
     void RaceNames()
     {
+        if (P.Company is { } with) { GroupNames(with); return; }
         if (P.Routes is not { Race: { } race, Track: { } t, Now: RouteRide.Stage.On } routes || G.Fight != null) return; List<(int X, int Y, int W)> taken = [];
         foreach (var r in race.Field.Where(r => r.Done == null && r.Metres > routes.Metres - 2 && r.Metres < routes.Metres + 45).OrderBy(r => r.Metres))
         {
@@ -98,7 +100,7 @@ sealed partial class OldScreen
             // of every kind the nearest place, and all banks
             case 1: foreach (var s in P.Roads.Spots.Where(s => s.Kind is not ("talk" or "foe" or "look" or "place")).GroupBy(s => (s.Kind, s.What)).Select(g => g.MinBy(s => Vector3.DistanceSquared(s.At, P.Riding.At))!).OrderBy(s => s.Kind != "bank").ThenBy(s => s.Kind != "job").ThenBy(Called)) all.Add((Called(s), away(s), Tint.Yellow, Adds(Called(s), s.Id))); break;
             case 2: foreach (var s in P.Roads.Spots.Where(s => s.Kind == "foe").GroupBy(s => s.What).Select(g => g.MinBy(s => Vector3.DistanceSquared(s.At, P.Riding.At))!).OrderBy(s => Foes.Of(s.What).Combat)) { var f = Foes.Of(s.What); all.Add((f.Name + Level(f.Combat), G.MayFight(f) ? away(s) : $"Wants to see {f.Needs} seals", G.MayFight(f) ? Tint.Yellow : Tint.Red, Adds(f.Name, s.Id))); } break;
-            case 3: all.Add(("Quests, as they come", "Whatever is next, for as long as you like", Tint.Yellow, Adds("quests", "goals"))); foreach (var q in G.Journal.Running.Select(r => r.Item1)) all.Add((q.Name, "Begun. To its end", Tint.Yellow, Adds(q.Name, "quest:" + q.Id))); foreach (var q in G.Journal.Offers) all.Add((q.Name, "From " + q.Giver, 0xFF6A40, Adds(q.Name, "quest:" + q.Id))); break;
+            case 3: all.Add(("Quests, as they come", "Whatever is next, for as long as you like", Tint.Yellow, Adds("quests", "goals"))); foreach (var q in G.Journal.Leading.Select(r => r.Item1)) all.Add((q.Name, "Begun. To its end", Tint.Yellow, Adds(q.Name, "quest:" + q.Id))); foreach (var q in G.Journal.Offers) all.Add((q.Name, "From " + q.Giver, 0xFF6A40, Adds(q.Name, "quest:" + q.Id))); break;
             case 4: foreach (var s in P.Roads.Spots.Where(s => s.Kind == "talk").OrderBy(s => !_gives.Contains(s.What)).ThenBy(s => s.What)) all.Add((Cap(s.What), _gives.Contains(s.What) ? "Has something for you" : away(s), _gives.Contains(s.What) ? Tint.Yellow : Tint.White, Adds(s.What, s.Id))); break;
             default: foreach (var r in P.Routes.All.Where(P.Routes.Open)) all.Add((r.Name, $"{P.Routes.Lay(r).Length / 1000:0.0} km{(r.Riders > 0 ? $", a race against {r.Riders}" : "")}", r.Riders > 0 ? 0x80D0FF : Tint.Yellow, Adds(r.Name, "route:" + r.Id))); break;
         }

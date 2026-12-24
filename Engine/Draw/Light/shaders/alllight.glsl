@@ -287,7 +287,12 @@ void main()
             float lr = clamp(y.w + 8.0 / 3 * dot(lean, r) * mix(1.6, 1, rough), y.w * 0.1, y.w * 3);
             vec3 soft = max(FromYcc(vec3(y.w, c)), vec3(0)) * (lr / max(y.w, 1e-6)); if (AHEAD) soft = Ahead(r);
             vec3 mirrored = mix(m.rgb, soft, (g.options & OPT_MIRROR) != 0 ? smoothstep(0.45, 0.58, rough) : 1.0);
-            if (AHEAD && (KINDS & 64) != 0 && kind == K_WATER && !WITHOUT_RIVER && face.y > 0.7) mirrored = OnWater(at, r, p);
+            if (AHEAD && (KINDS & 64) != 0 && kind == K_WATER && !WITHOUT_RIVER && face.y > 0.7)
+            {
+                mirrored = OnWater(at, r, p);
+                // small waves blur a bright cloud: as a mirror each ripple would show it whole or not at all, one white patch with a hard end
+                if (!WITHOUT_SHORE) { vec3 most_ = 1.5 * soft; mirrored = mix(mirrored, min(mirrored, most_), 0.8) * (1 - 0.45 * g.dark); }
+            }
             // rain: puddles mirror like the river, wet stone a little
             else if (AHEAD && g.wet > 0 && face.y > 0.8 && rough < 0.5) mirrored = mix(mirrored, OnWater(at, r, p), smoothstep(0.5, 0.1, rough));
             float shut = clamp(pow(nv + open, exp2(-16 * rough - 1)) - 1 + open, 0, 1);
@@ -324,7 +329,9 @@ void main()
                 if (lit > 0)
                 {
                     vec3 h = normalize(f.sun + v), fr = spec + (1 - spec) * pow(1 - max(dot(h, v), 0), 5);
-                    colour += f.sunColour * Between(at) * (lit * nl) * (diffuse * (1 - fr) + fr * Sheen(own ? max(a2, 0.06) : a2, max(dot(n, h), 0), nv, nl) * PI);
+                    float glint = Sheen(own ? max(a2, 0.06) : a2, max(dot(n, h), 0), nv, nl) * PI;
+                    if ((KINDS & 64) != 0 && !WITHOUT_SHORE && kind == K_WATER) glint = glint / (1 + glint * 0.05);       // a crest is brushed on, not blinding: so glints thin out towards their edges instead of filling one white patch
+                    colour += f.sunColour * Between(at) * (lit * nl) * (diffuse * (1 - fr) + fr * glint);
                 }
             }
             if (leaf) colour += f.sunColour * albedo * (0.45 * -nl * sun);

@@ -48,7 +48,7 @@ public sealed class Robot(Play play, KeyLegs legs)
     /// <summary>Somebody else moves the body, and steers with it.</summary>
     public bool OnFoot; public float Steer { get; private set; }
 
-    public bool Idle => Wishes.Count == 0 && !play.Game.Journal.Running.Any();
+    public bool Idle => Wishes.Count == 0 && !play.Game.Journal.Leading.Any();
 
     public void Step()
     {
@@ -61,7 +61,7 @@ public sealed class Robot(Play play, KeyLegs legs)
         Steer = steer; if (!OnFoot) play.Bike.Steer(steer);
 
         // wishes come when no quest runs
-        bool quest = g.Journal.Running.Any();
+        bool quest = g.Journal.Leading.Any();
         play.Wish = null;
         if (!quest && Wishes.TryPeek(out var wish))
         {

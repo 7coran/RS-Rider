@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace Rider.Rules;
 
-public enum Aim : byte { Talk, Ride, Kill, Bring, Make, Hold, Climb, Chase }
+public enum Aim : byte { Talk, Ride, Kill, Bring, Make, Hold, Climb, Chase, Beat, Solve }
 
 /// <param name="When">Said only if this is so, see <see cref="Hearsay.Is"/>; nothing means always.</param>
 /// <param name="Clip">Who and what the recording of it is filed under, see <see cref="Speech"/>.</param>
@@ -14,7 +14,11 @@ public sealed record Choice(string Says, string Mark, Line[] After);
 /// <param name="What">Somebody, a place, a foe, an item or a skill, by the aim.</param>
 /// <param name="Hands">What the rider is given when the step is done, for the next one.</param>
 /// <param name="Along">A named route to ride for it, or nothing: the way there leads over that route, and the step is a detour off it.</param>
-public sealed record Step(Aim Aim, string What, int Count, string Short, Line[] Lines, Choice[] Choices, (string Item, int Count)[] Hands, string Along = "");
+public sealed record Step(Aim Aim, string What, int Count, string Short, Line[] Lines, Choice[] Choices, (string Item, int Count)[] Hands, string Along = "")
+{
+    /// <summary>Done at the chessboard, which every rider has along: no place leads there, and the ride goes on meanwhile as if nobody had asked.</summary>
+    public bool AtBoard => Aim is Aim.Solve or Aim.Beat;
+}
 /// <param name="Total">Total level needed. Every evening moves it, whatever it was spent on, so this is what spreads quests over the hours between two seals.</param>
 public sealed record Quest(string Id, string Name, string Giver, int Tier, (Skill Skill, int Level)[] Needs, string[] After, int Seals, Step[] Steps, (Skill Skill, int Minutes)[] Teaches, (string Item, int Count)[] Gives, Gear[] Wear, int Points = 1, Sort Sort = Sort.City, int Total = 0);
 
@@ -99,6 +103,8 @@ public static class QuestText
                     if (aim == Aim.Kill && !Foes.Knows(w[1])) throw Bad("no such foe: " + w[1]);
                     if (aim is Aim.Bring or Aim.Make && !Items.All.ContainsKey(w[1])) throw Bad("no such item: " + w[1]);
                     if (aim == Aim.Hold && (!Enum.TryParse(w[1], out Skill skill) || Ways.All.All(x => x.Skill != skill))) throw Bad("no way of riding for: " + w[1]);
+                    if (aim == Aim.Beat && w[1] != "any" && Chess.Players.Of(w[1]) == null) throw Bad("nobody plays chess by that name: " + w[1]);
+                    if (aim == Aim.Solve && w[1] != "any" && !Chess.ChessDeeds.Kinds.Contains(w[1])) throw Bad("no such kind of puzzle: " + w[1]);
                     open = (aim, w[1], counted ? Number(w[2]) : 1, goal);
                     break;
             }
@@ -152,6 +158,9 @@ public sealed class Journal(Hero hero, IReadOnlyDictionary<string, Quest> all)
     {
         get { foreach (var (id, s) in hero.Quests) if (s >= 0 && all.TryGetValue(id, out var q)) yield return (q, q.Steps[s], hero.Counts.GetValueOrDefault(id)); }
     }
+    /// <summary>The ones that lead somewhere, and the ones that wait at the chessboard. Those hold up nothing: whoever never plays rides on past them.</summary>
+    public IEnumerable<(Quest Quest, Step Step, int Count)> Leading => Running.Where(r => !r.Step.AtBoard);
+    public IEnumerable<(Quest Quest, Step Step, int Count)> Board => Running.Where(r => r.Step.AtBoard);
     public void Begin(Quest q) { if (!Open(q)) throw new InvalidOperationException(q.Id + " is not open"); hero.Quests[q.Id] = 0; }
 
     /// <summary>Tells every running quest that something was done. The steps that this ended come back, with their quest.</summary>

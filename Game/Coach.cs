@@ -191,7 +191,7 @@ public sealed class Coach
     /// <summary>The one thing that has been wrong for a while. Whoever rides at the very edge is left in peace, and a new stretch gives legs and trainer time to follow. Who doesn't manage it hears it less and less often: they know, and they are doing what they can.</summary>
     void Fix(in Need n, in BikeNow now, bool foot)
     {
-        if (_t - _since < 2.5 || _due) return; float room = 0.035f + new Pedal(0, 0, OnFoot: foot, Walks: now.Walks).Rough, low = n.Low - _effort, high = n.High >= Need.Open ? -1 : _effort - n.High;
+        if (_t - _since < 2.5 || _due || n.Says != null) return; float room = 0.035f + new Pedal(0, 0, OnFoot: foot, Walks: now.Walks).Rough, low = n.Low - _effort, high = n.High >= Need.Open ? -1 : _effort - n.High;
         int push = low > room ? -1 : high > room ? 1 : 0, turn = n.To == 0 ? 0 : foot ? n.Legs == Legs.Heavy && now.Knees < Ride.HighKnees - 0.04f || n.Legs == Legs.Quick && _turn < Ride.QuickStrides - 3 ? -1 : 0 : _turn < n.From - 3 ? -1 : _turn > n.To + 3 ? 1 : 0;
         // easy stretches ask for little: nobody is chased through a rest
         if (push < 0 && _kind == Word.Easy && _effort > 0.05f) push = 0;
@@ -219,7 +219,7 @@ public sealed class Coach
     }
     void Places(Play p, bool all)
     {
-        if (_piece.Of != 8 || p.Routes.Race is not { } race) { _place = 0; return; }
+        if (_piece.Of != 8 || p.Routes.Race is not { Pack: null } race) { _place = 0; return; }
         int at = race.Place; if (at != _ahead) (_ahead, _placeAt) = (at, _t); if (_place == 0 && _t - _since > 8) _place = at; if (!all || at == _place || _place == 0 || _t - _placeAt < 3 || at > 12) return;
         _place = at; Tell((Word)((int)Word.PlaceFirst + at - 1), Rank.Time);
     }

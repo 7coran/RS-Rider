@@ -150,6 +150,13 @@ def bell_glove():
     for s in (-1, 1):       # sewn on, both sides
         k = Shape(); k.lathe([(0, 0), (.031, 0), (.031, .005), (.024, .012), (.020, .030), (.015, .042), (0, .048)], (0, 0, 0), UP, 20, 'gilt#E8B32E'); k.ball((0, -.002, 0), .008, 'gilt#A87818', n=10); k.ball((0, .049, 0), .006, 'gilt#E8B32E', n=8); q.put(k, np.diag([1, 1, .42]), (0, .084, s * .024))
     g.put(q, turn((0, 0, 1), 8), (0, .004, 0)); return g
+def bell_pawn():
+    """a pawn that never got to the other side, and dings about it"""
+    g = Shape(); clamp(g, 0, .034, 'black'); g.tube((0, .018, 0), (0, .046, 0), .022, 'steel', n=12); y = .040; k = 1.12
+    g.lathe([(r * k, h * k) for r, h in ((0, .012), (.044, .002), (.050, 0), (.052, .008), (.050, .018), (.042, .026), (.028, .044), (.021, .068), (.019, .084), (.0185, .090))], (0, y, 0), UP, 32, 'brass')
+    g.lathe([(r * k, h * k) for r, h in ((.018, .086), (.031, .090), (.034, .095), (.031, .100), (.018, .103))], (0, y, 0), UP, 28, 'gold'); g.ball((0, y + .126 * k, 0), .031 * k, 'brass', n=24)
+    g.ball((0, y - .004, 0), .011, 'black', n=12); return g
+
 ALL = {k: f for k, f in dict(globals()).items() if k.startswith('bell_')}
 def made(name): r = Shape(); r.put(ALL[name](), None, bike.BARS - bike.NECK); return r
 if __name__ == '__main__':

@@ -89,7 +89,7 @@ sealed class Jukebox
     IEnumerable<string> Asks(Vector3 at, bool front)
     {
         if (front) { yield return "menu"; yield break; }
-        if (_play.Game.Fight is { Foe.Boss: true }) yield return "boss"; if (_play.Routes.Race != null && _play.Routes.Now == RouteRide.Stage.On) yield return "race";
+        if (_play.Game.Fight is { Foe.Boss: true }) yield return "boss"; if (_play.Routes.Race is { } race && race.Pack is null or { Level: Bike.Pack.Level.Race } && _play.Routes.Now == RouteRide.Stage.On) yield return "race";
         if (_play.Game.Fight != null) yield return "fight";
         // a folder of the player's own for the whole town or the whole Wilderness goes before the game's places
         string side = _play.Roads.Wild(at) ? "wilderness" : "varrock"; if (_ownAt.ContainsKey(side)) yield return side;

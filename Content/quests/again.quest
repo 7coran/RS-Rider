@@ -1,0 +1,60 @@
+name Quack
+kind job
+giver Aris
+tier 2
+points 3
+after long_term_duck missing_middle
+teaches Magic 6
+teaches Hitpoints 4
+gives coins 900
+
+talk Aris Tell Aris you're ready for the duck
+  Aris: I've had a look at your next move. You sit down opposite the duck.
+  You: Is it bad?
+  Aris: It's the first one I've had to look at twice.
+
+solve mate3 2 Puzzles: end the game in three moves
+  Aris: It sees further than anybody. So go and practise some further.
+  You: How far does it see?
+  Aris: It put your chair out years ago, love. It's even got the height right.
+
+talk Duck Sit down and put something on the table
+  You: It's all here. Charlie's endings. The coin. There's a word in a jar, and it's walking the wrong way.
+  Duck: Quack.
+  You: It wants to know what I'm betting.
+  ? My next move. -> duck_move
+    You: It's nodded. Half a city away, Aris has just said a word I didn't think she knew.
+  ? My sandwich. -> duck_sandwich
+    Duck: BREAD.
+    You: It's sat up. I don't think anybody's ever opened with a sandwich.
+
+beat duck 1 Beat the duck at chess. Any number of tries
+  Aris: Take as many games as you like. The rest of us only ever played it the once.
+  You: Why?
+  Aris: We lost, love. Who'd go BACK?
+
+talk Duck Take back what the city lost
+  You: That's mate. That's MATE! Now, I'd like all of this ba... Why's it pushing it all over to me?
+  Duck: Quack.
+  You: You've been trying to give it BACK? All this time? What did you want, then?
+  Duck: ... Again?
+
+talk Lawrence Take Father Lawrence his last drink
+  Lawrence: That's it. That's the one. I'd know that thumbprint anywhere.
+  You: Are you going to drink it?
+  Lawrence: No. I'm going to know where it is. That's quite different.
+
+talk Romeo Take Romeo his modesty
+  Romeo: I've tried it on. I've looked at it from every side, for most of the day.
+  You: And?
+  Romeo: It's the best modesty I've ever seen on anyone.
+
+talk Aris See how the city is taking it, and ask Aris what she sees
+  Gunthor: BACKWARDS! Ulf! ULF! BACKWARDS!
+  Charlie: It was the OTHER BISHOP! He was in the BOX! Oh, I can eat again!
+  Banker: The coin's back. We're ruined.
+  Aris: And I've got whole lives again, love. I can see yours, right to the end.
+  ? How does it end? -> aris_end
+    Aris: I shut my eyes for that bit. But I saw your next move. ... It's not bad.
+  ? What's my next move? -> aris_move
+    Aris: You go back, and you give that duck another game. ... It's not bad. It's not bad at all.

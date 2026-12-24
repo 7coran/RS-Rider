@@ -34,6 +34,7 @@ return args.FirstOrDefault() switch
     "lanterns" => AfterDark.Find(args),
     "shades" => AfterDark.Shade(args),
     "roofs" => Roofs.Find(args),
+    "shore" => Shore.Find(args),
     "pace" => Views.Pace(args),
     "people" => Look.People(args),
     "saddle" => SaddleTrial.Run(args),

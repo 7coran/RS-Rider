@@ -55,7 +55,7 @@ public sealed partial class Adventure
     void Note(string entry) { if (Log.Knows(entry) && Hero.Got.Add(entry)) Noted(entry); }
     void Noted(string entry)
     {
-        News.Add(new(What.Logged, entry, Hero.Got.Count, Worth: true));
+        News.Add(new(What.Logged, entry, Log.Have(Hero), Worth: true));
         Ranks();
     }
 
@@ -76,7 +76,7 @@ public sealed partial class Adventure
         if (p.Effort > 0.05f && Doing == Doing.Riding) Pets1(Skill.Agility, 1);
         // new kinds of things show in how many kinds there are; the rest is caught by looking anyway now and then
         int kinds = Hero.Bag.Count + Hero.Bank.Count * 1000 + Hero.Owned.Count * 1000_000;
-        if (kinds != _seen || _tick % 600 == 0) { _seen = kinds; foreach (string e in Hero.Sweep()) News.Add(new(What.Logged, e, Hero.Got.Count, Worth: true)); Ranks(); }
+        if (kinds != _seen || _tick % 600 == 0) { _seen = kinds; foreach (string e in Hero.Sweep()) News.Add(new(What.Logged, e, Log.Have(Hero), Worth: true)); Ranks(); }
         if (_tick % 40 == 0 && Diaries != null) Ended(Diaries.Look(Hero, Journal.Points));
     }
     /// <summary>Ranks reached since the last look, each with its lamp.</summary>

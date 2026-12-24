@@ -48,6 +48,10 @@ public sealed record Earned
     [System.Text.Json.Serialization.JsonIgnore] public bool Nothing => Points.Count == 0 && Beaten.Count == 0 && Coins == 0 && Made == 0 && Finds.Count == 0 && Quests.Count == 0 && Routes.Count == 0;
 }
 
+/// <summary>The part of a ride that was ridden in a group, by bike.</summary>
+/// <param name="Sheltered">Seconds of it with at least a fifth of the wind kept off.</param><param name="Saved">Share of the wind that the others kept off, the mean over all of it.</param>
+public sealed record InGroup(int Seconds, int Sheltered, float Saved);
+
 /// <summary>Everything from getting on to getting off, however often the rider changed between bike, feet and keyboard.</summary>
 public sealed record Outing
 {
@@ -57,6 +61,13 @@ public sealed record Outing
     public string File { get; init; } = "";
     /// <summary>What was run or walked has a file of its own: no site takes both in one.</summary>
     public string FootFile { get; init; } = "";
+
+    /// <summary>The rules by which its watts became metres, a number of <see cref="Pack.Physics.History"/>. Outings from before that was kept were ridden by the first.</summary>
+    public int Physics { get; init; } = 1;
+    /// <summary>Null when nobody kept the wind off.</summary>
+    public InGroup? Group { get; init; }
+    /// <summary>Metres are easier in a group, so its distance and speed are held only against others of its kind. A tenth of the ride makes it one.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public bool Grouped => Chief == Way.Bike && Group is { } g && g.Seconds * 10 >= (Bike?.Seconds ?? 0);
 
     public Went? this[Way w] => w switch { Way.Bike => Bike, Way.Foot => Foot, _ => Keys };
     /// <summary>What it mostly was. Riding and running come before the keyboard, however short.</summary>

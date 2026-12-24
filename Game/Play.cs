@@ -102,7 +102,7 @@ public sealed partial class Play
         if (Bike.WantsCalibration && !_reminded) { _reminded = true; Put("Your trainer is warm and wasn't calibrated for a while. Rider tab, Devices, Calibrate: it takes a minute.", Channel.Game, "", 0x0000B0); }
         Bike.Ask(ask with { Speed = Speed });
         var from = Riding.At; float metres = Moves(dt, stands), y = from.Y;
-        bool reads = Answers; Riding.Move(metres * Pace, reads ? 0 : Now.Steer, dt, reads || Game.Fight != null ? Now.Steer : null); Learns();
+        bool reads = Answers; Riding.Seat = Company?.You.Across; Riding.Move(metres * Pace, reads || Riding.Seat != null ? 0 : Now.Steer, dt, Riding.Seat != null ? 0 : reads || Game.Fight != null ? Now.Steer : null); Learns();
         Turns(dt, MathF.Min(Vector3.Distance(from, Riding.At), metres * Pace * 1.5f), stands);
         Menu.Lean(Now.Steer);
         if ((Sheet || Reading) && MathF.Abs(Now.Steer) > 0.6f) { if ((_leant -= dt) <= 0) { _leant = 0.28f; Page?.Invoke(Now.Steer < 0 ? Press.Left : Press.Right); } } else _leant = 0;
@@ -140,6 +140,7 @@ public sealed partial class Play
         while (Bike.TryPress(out var press))
         {
             if (First?.Invoke(press) == true) continue;
+            if (Side?.Press(press) == true) continue;
             // the derailleur is heard, and may choose in windows for whoever wants that; on the road it only changes gear
             if (press is Press.ShiftUp or Press.ShiftDown) { if (!Bike.Settings.LeversChoose || !(Choices.Length > 0 || Sheet || Reading || Menu.Shown)) continue; press = press == Press.ShiftUp ? Press.Right : Press.Left; }
             if (Reading && Page?.Invoke(press) == true) continue;
@@ -316,6 +317,7 @@ public sealed partial class Play
     void Hear(Event e)
     {
         if (!_retold) Training.Ledger.Hear(e);
+        if (Won(e)) return;
         // whoever only rides learns just as much, and hears of it at the end
         if (JustRiding) { if (e.What == What.Level) _levels.Add((e.Skill, e.Count)); else if (e.What is What.Find or What.Sent or What.Pet or What.Logged or What.Rank or What.Errand or What.Page or What.Ripe or What.Enough) _heard.Add(e); return; }
         Heard?.Invoke(e); Tour.Hear(e);
@@ -346,7 +348,7 @@ public sealed partial class Play
                 // people talk when they are met; for everything else they have a word on the way there
                 if (told) Say(e.Step.Lines, e.Step.Choices); else Tell("Done: " + e.Step.Short, 1);
                 if (e.What == What.QuestDone) { Tell("Quest done: " + e.Quest!.Name, 2); (Finished, FinishedUntil) = (e.Quest, Time + 12); Keep(); }
-                else if (e.Quest!.Steps[Hero.Quests[e.Quest.Id]] is { Aim: not (Aim.Talk or Aim.Bring) } next) { if (_after.Length > 0) _later.AddRange(next.Lines); else Say(next.Lines, next.Choices); }
+                else if (Hero.Quests[e.Quest!.Id] is >= 0 and var step && e.Quest.Steps[step] is { Aim: not (Aim.Talk or Aim.Bring) } next) { if (_after.Length > 0) _later.AddRange(next.Lines); else Say(next.Lines, next.Choices); if (next.AtBoard) Boarded(next); }
                 _goalAt = -10;
                 break;
             default: HearMore(e); break;
@@ -373,7 +375,7 @@ public sealed partial class Play
         }
         // a mine that has several kinds gives the one that is missing
         Spot Gathers(string item, Spot from) { _want = item; return from; }
-        foreach (var (q, s, n) in Tour.Quest is { Length: > 0 } first ? Game.Journal.Running.OrderByDescending(r => r.Item1.Id == first) : Game.Journal.Running)
+        foreach (var (q, s, n) in Tour.Quest is { Length: > 0 } first ? Game.Journal.Leading.OrderByDescending(r => r.Item1.Id == first) : Game.Journal.Leading)
         {
             string name = GoalName, text = GoalText;
             GoalName = q.Name;
@@ -394,7 +396,7 @@ public sealed partial class Play
         _full &= Hero.Load > Hero.Room * 0.6f;
         if (_full && Wish == null && Find("bank", "") is { } bank) (GoalName, GoalText, Goal) = ("Bags full", "Put it all in the bank", bank);
         if (Wish != null) (GoalName, GoalText, Goal) = ("Way to", Wish.Say, Wish);
-        string aim = GoalName + Game.Journal.Running.Select(r => r.Item2.Short).FirstOrDefault(); if (Tour.On) (GoalName, GoalText) = Tour.Sign();
+        string aim = GoalName + Game.Journal.Leading.Select(r => r.Item2.Short).FirstOrDefault(); if (Tour.On) (GoalName, GoalText) = Tour.Sign();
         // whoever is wanted again for something new is spoken to at once, not only after riding off and coming back
         if (aim != _aim || Goal != was) { _aim = aim; if (_left == Goal) _left = null; }
         if (Routes.Now != RouteRide.Stage.None) return;      // a route leads by itself
