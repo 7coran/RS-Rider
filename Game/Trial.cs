@@ -75,6 +75,12 @@ public static class Trial
             float Foot(bool walks) { float v = 0; for (int i = 0; i < 600; i++) v = Body.RunModel.Step(v, 1 / 60f, 0.65f, 0, walks); return v; }
             play.ByKeys = true; float walk = Goes(20); Good($"the keys go as fast as a walk ({walk:0.0} m/s, a walk {Foot(true):0.0})", MathF.Abs(walk / Foot(true) - 1) < 0.15f); Good($"and earn {play.Game.Share:P0}", play.Game.Share == Play.Keyed);
             play.Runs = true; float jog = Goes(20); Good($"Shift sprints ({jog:0.0} m/s, a jog {Foot(false):0.0})", MathF.Abs(jog / Foot(false) - 1) < 0.15f); play.Runs = false; float again = Goes(20); Good($"and lets go again ({again:0.0} m/s)", again < jog * 0.8f);
+            // a race that waits a little for the keys keeps everybody's clock, and its riders glide, also to the side
+            {
+                var on = play.Routes.All.First(t => t.Riders > 0); play.Routes.Begin(on); var race = new Race(play.Routes.Track!, play.Roads, new Mover(200, 75, 1, false), on.Riders, 0.9f, 0, 7); race.Go(6); double t = 0; float aside = 0, jerk = 0; var was = race.Field.ToDictionary(o => o, race.Seen); var gone = race.Field.ToDictionary(o => o, _ => 0f);
+                for (; t < 60; t += 1 / 60d) { race.Step(1 / 60f, 0, 0, 5, play.Quick); foreach (var o in race.Field) { var now = race.Seen(o); float far = now.Metres - was[o].Metres; if (t > 1) { aside = MathF.Max(aside, MathF.Abs(now.Across - was[o].Across)); jerk = MathF.Max(jerk, MathF.Abs(far - gone[o])); } (was[o], gone[o]) = (now, far); } }
+                Good($"a race by keyboard has the true time ({race.Clock:0.0} s after {t:0.0})", Math.Abs(race.Clock - t) < 0.3); Good($"and its riders glide: {aside * 100:0.0} cm aside in a frame at most, {jerk * 100:0.0} cm more or less ahead than in the frame before", aside < 0.07f && jerk < 0.12f); play.Routes.Leave();
+            }
             legs.Effort = 0; Goes(6); Good("no key, no way", play.Speed < 0.1f); legs.Effort = 0.7f; play.ByKeys = false; float after = Goes(30); Good($"pedals are as fast as before ({after:0.0} m/s), and paid in full", MathF.Abs(after / bike - 1) < 0.15f && play.Game.Share == 1);
         }
         return good ? 0 : 1;

@@ -27,7 +27,7 @@ public sealed class Rival
     public required Racer Who; public required int Number;
     /// <summary>The effort they can hold for the whole of it, as a share of what the rider can.</summary>
     public float Holds, Phase;
-    public float Metres, Speed, Across, Effort, Shelter, Turned; public double? Done; internal float Lane; internal bool Behind = false; internal double SaidAt = -100;
+    public float Metres, Speed, Across, Effort, Shelter, Turned; public double? Done; internal float Lane; internal (float Metres, float Across) From, To; internal bool Behind = false; internal double SaidAt = -100;
 }
 
 /// <summary>
@@ -37,6 +37,8 @@ public sealed class Rival
 public sealed class Race
 {
     public const float Dt = 0.1f;
+    /// <summary>Metres a second to the side at most, away from a wall.</summary>
+    const float Aside = 4;
     /// <summary>Two who only came along, and then the weakest and the strongest of a field, as shares of the effort that gold asks for over the same time.</summary>
     public const float Weakest = 0.80f, Strongest = 1.038f;
     /// <summary>A win makes the next field this much stronger, a bad day weaker; never more than so many steps.</summary>
@@ -58,6 +60,7 @@ public sealed class Race
             Who = c, Number = i, Phase = dice.NextSingle() * 150, Metres = 1.5f + i / 2 * 1.8f, Across = i % 2 == 0 ? 0.6f : -0.4f, Lane = i % 2 == 0 ? 0.6f : -0.4f, Turned = dice.NextSingle() * 6,
             Holds = hold * (ranks.IndexOf(c) < 2 ? 0.72f + 0.04f * ranks.IndexOf(c) : Weakest + (Strongest - Weakest) * MathF.Pow(ranks.IndexOf(c) / MathF.Max(1, riders - 1), 0.7f)) + hold * ((dice.NextSingle() - 0.5f) * 0.02f + form * Step1),
         })];
+        foreach (var r in Field) r.From = r.To = (r.Metres, r.Across);
         _together = Field.Average(r => r.Holds);
     }
 
@@ -89,8 +92,12 @@ public sealed class Race
         (Metres, Speed, Across, _pace) = (metres, speed, across, pace);
         for (_left += dt * pace; _left >= Dt - 1e-5f; _left -= Dt) Once();
     }
-    /// <summary>Where one of them is just now: the race goes on in tenths of a second, the picture doesn't.</summary>
-    public (float Metres, float Turned) Seen(Rival r) => r.Done == null ? (MathF.Min(r.Metres + r.Speed * _legs.Roll * _left, _track.Length), r.Turned + _left * Spins(r)) : (r.Metres, r.Turned);
+    /// <summary>Where one of them is just now: the race goes on in tenths of a second, the picture glides from where one step sees them next to where the following one does, without a jump and without being late.</summary>
+    public (float Metres, float Turned, float Across) Seen(Rival r)
+    {
+        if (r.Done != null) return (r.Metres, r.Turned, r.Across); float on = Math.Clamp(_left / Dt, 0, 1);
+        return (MathF.Min(float.Lerp(r.From.Metres, r.To.Metres, on), _track.Length), r.Turned + _left * Spins(r), float.Lerp(r.From.Across, r.To.Across, on));
+    }
     /// <summary>Radians a second, of the cranks or of the stride.</summary>
     float Spins(Rival r) => r.Effort > 0.2f ? _legs.OnFoot ? 16.5f : 8.6f + r.Who.Strength : 0;
     /// <summary>All of them set off at the pace of whoever rolls over the line.</summary>
@@ -123,8 +130,10 @@ public sealed class Race
             // where an alley leaves no room beside it, a bike needs its own length behind the next
             if (wheel < 1.7f && rolls > 1) v = MathF.Min(v, rolls - (1.7f - wheel) * 1.2f);
             r.Speed = MathF.Max(v, 0.8f);
-            r.Across = Math.Clamp(r.Across + Math.Clamp(push * 1.1f + (push == 0 ? (r.Lane - r.Across) * 0.3f : 0), -1.4f, 1.4f) * Dt, -MathF.Min(left, 2.4f), MathF.Min(right, 2.4f));
-            r.Metres += r.Speed * Dt * _legs.Roll; r.Turned += Dt * Spins(r);
+            float aside = Math.Clamp(r.Across + Math.Clamp(push * 1.1f + (push == 0 ? (r.Lane - r.Across) * 0.3f : 0), -1.4f, 1.4f) * Dt, -MathF.Min(left, 2.4f), MathF.Min(right, 2.4f));
+            // where the way gets narrow they come in quickly, but nobody is suddenly somewhere else
+            r.Across += Math.Clamp(aside - r.Across, -Aside * Dt, Aside * Dt);
+            r.Metres += r.Speed * Dt * _legs.Roll; (r.From, r.To) = (r.To, (r.Metres + r.Speed * Dt * _legs.Roll, r.Across)); r.Turned += Dt * Spins(r);
             if (r.Metres >= _track.Length) { r.Done = Clock - (r.Metres - _track.Length) / (r.Speed * _legs.Roll); r.Metres = _track.Length; }
             if (Done != null) continue;
             bool behind = r.Metres < Metres - 0.7f || r.Behind && r.Metres < Metres + 0.7f; if (behind == r.Behind) continue; r.Behind = behind;
