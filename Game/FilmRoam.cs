@@ -8,7 +8,7 @@ static class FilmRoam
     {
         string dir = args[1]; Directory.CreateDirectory(dir); string[]? only = Start.Option(args, "-only")?.Split(',');
         using var gpu = new Sapien.Engine.Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0); var legs = new KeyLegs(); var play = Start.Game([.. args, "-ftp", "200"], legs, null); play.Guided = false;
-        var wants = new Old.Wants { Size = int.Parse(Start.Option(args, "-ui") ?? "1"), Met = true }; var begin = new Begin(play.Bike, null, legs, Mode.Bike) { Play = play, Wants = wants, Hero = play.Hero, Grey = play.Level == null }; begin.Show(); begin.Ready = true; play.Hero.Name = "Steve";
+        var wants = new Old.Wants { Size = int.Parse(Start.Option(args, "-ui") ?? "1"), Letters = Old.Asked.Wants(args).Letters, Met = true }; var begin = new Begin(play.Bike, null, legs, Mode.Bike) { Play = play, Wants = wants, Hero = play.Hero, Grey = play.Level == null }; begin.Show(); begin.Ready = true; play.Hero.Name = "Steve";
         var view = new View(gpu, play, 0, null, begin, wants); void Ride(double seconds) { for (double end = play.Time + seconds; play.Time < end;) { (legs.Effort, legs.From, legs.To) = play.Unmoved(); if (legs.Effort == 0) legs.Effort = 0.7f; play.Bike.Pump(play.Time); play.Step(1 / 30f); view.Screen.Frame(default, 1 / 30f, default); } }
         void Take(string name) { if (only != null && !only.Contains(name)) return; for (int i = 0; i < 5; i++) view.Frame(1 / 30f, null); Rides.Save(Path.Combine(dir, name + ".png"), view.Picture()); Console.WriteLine(name); }
         void Into() { for (int i = 0; i < 200 && begin.Open; i++) { begin.Step(1 / 30f); view.Screen.Frame(default, 1 / 30f, default); } }

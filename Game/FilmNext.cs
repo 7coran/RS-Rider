@@ -6,7 +6,7 @@ static class FilmNext
     public static int Run(string[] args)
     {
         string dir = args[1]; Directory.CreateDirectory(dir); bool keys = args.Contains("-keys"); double minutes = double.Parse(Start.Option(args, "-minutes") ?? "10"); int most = int.Parse(Start.Option(args, "-pictures") ?? "30");
-        using var gpu = new Sapien.Engine.Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0); var legs = new KeyLegs(); var play = Start.Game([.. args, "-ftp", "200"], legs, null); play.ByKeys = keys; var view = new View(gpu, play, 0, null, null, new()); var screen = view.Screen; const float dt = 1 / 30f; var wrong = new List<string>(); int n = 0;
+        using var gpu = new Sapien.Engine.Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0); var legs = new KeyLegs(); var play = Start.Game([.. args, "-ftp", "200"], legs, null); play.ByKeys = keys; var view = new View(gpu, play, 0, null, null, Old.Asked.Wants(args)); var screen = view.Screen; const float dt = 1 / 30f; var wrong = new List<string>(); int n = 0;
         void Ride(int frames, bool drawn = false) { for (int i = 0; i < frames; i++) { (legs.Effort, legs.From, legs.To) = play.Unmoved(); if (!keys && legs.Effort == 0 && play.Game.Doing == Rules.Doing.Riding && !play.Sheet) legs.Effort = 0.7f; play.Bike.Steer(0); play.Bike.Pump(play.Time); play.Step(dt); if (drawn) view.Frame(dt, null); } }
         void Picture(string name) { Ride(5, true); Rides.Save(Path.Combine(dir, $"{n++:00}-{name}.png"), view.Picture()); Console.WriteLine($"{(int)play.Time / 60}:{(int)play.Time % 60:00} {name}"); }
         void Press(params Bike.Press[] all) { foreach (var p in all) { play.Bike.Press(p); Ride(4, true); } }

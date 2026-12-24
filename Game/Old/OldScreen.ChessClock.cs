@@ -28,14 +28,14 @@ sealed partial class OldScreen
     /// <summary>One, two, three or five minutes, in rows that can be hit from a bike.</summary>
     void ChessMinutes(int x)
     {
-        int head = 14 * Big2 + 16, foot = 26 * Big2 + 12, rows = ChessClock.Fast.Length, line = Math.Min((Tall - head - foot) / rows, 200), top = head + (Tall - head - foot - rows * line) / 2; D.Middle(D.Bold, "How long for all your moves?", x, 9, ChessW, Tint.Orange, true, Big2);
+        int head = 14 * Big2 + 16, foot = 26 * Big2 + 12, rows = ChessClock.Fast.Length, line = Math.Min((Tall - head - foot) / rows, Big2 == 1 ? 64 : 200), top = Big2 == 1 ? head : head + (Tall - head - foot - rows * line) / 2; D.Middle(D.Bold, "How long for all your moves?", x, 9, ChessW, Tint.Orange, true, Big2);
         for (int i = 0; i < rows; i++)
         {
             int m = ChessClock.Fast[i], y = top + i * line, h = line - 5, big = h >= 110 ? 5 : h >= 70 ? 3 : 2, mid = y + h / 2; bool on = D.Place(x + 10, y, ChessW - 20, h, new Option("Play", m == 1 ? "for one minute each" : $"for {m} minutes each", () => { T.Minutes = m; ChessOpens(ChessPeople); })); if (m == (T.Minutes > 0 ? T.Minutes : 5)) D.Prefer2(x + 10, y, ChessW - 20, h);
             D.Raised(x + 10, y, ChessW - 20, h, on); string n = m.ToString(); D.Text(D.Bold, n, x + 34, mid - 7 * big, on ? Tint.White : Tint.Yellow, true, big); int tx = x + 34 + D.Bold.Wide("5") * big + 24;
             D.Text(D.Bold, m == 1 ? "minute" : "minutes", tx, mid - 14 * Big2, on ? Tint.White : Tint.Orange, true, Big2); D.Text(D.Plain, m switch { 1 => "Hardly time to be wrong.", 2 => "Quick, with a thought or two.", 3 => "Quick, and still chess.", _ => "The best one to begin with." }, tx, mid + 2, 0xE0D4B4, true, Big2);
         }
-        var about = D.Plain.Break(T.Bonus > 0 ? "You get 3 seconds back for every move." : "By voice? Voice time in the options gives you 3 seconds a move.", (ChessW - 28) / Big2); for (int k = 0; k < Math.Min(2, about.Count); k++) D.Middle(D.Plain, about[k], x, Tall - foot + 4 + k * 13 * Big2, ChessW, 0xC8C0B0, true, Big2);
+        var about = D.Plain.Break(T.Bonus > 0 ? "You get 3 seconds back for every move." : "By voice? Voice time in the options gives you 3 seconds a move.", (ChessW - 28) / Big2); for (int k = 0; k < Math.Min(2, about.Count); k++) D.Middle(D.Plain, about[k], x, (Big2 == 1 ? top + rows * line : Tall - foot) + 4 + k * 13 * Big2, ChessW, 0xC8C0B0, true, Big2);
         bool shut = D.Place(W - 31, 9, 21, 21, new Option("Close", "", Shut)); C.Mid(Art[shut ? "close_lit" : "close"], W - 31, 9, 21, 21);
     }
 

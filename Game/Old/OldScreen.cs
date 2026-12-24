@@ -15,7 +15,11 @@ public sealed partial class Wants
     public Difficulty Level { get; set; } = Difficulty.Elite; public bool EatsAlone { get; set; } = true; public bool BanksAlone { get; set; } = true; public bool Sorts { get; set; } = true; /// <summary>The world shows through the chatbox and through the side panel.</summary>
     public bool SeeChat { get; set; } = true; public bool SeePanel { get; set; } = true;
     /// <summary>How large the interface is: 0 small, 1 as meant, 2 large.</summary>
-    public int Size { get; set; } = 1; public bool Numbers { get; set; } = true; public bool Whole { get; set; } = true;
+    public int Size { get; set; } = 1;
+    /// <summary>Pixels of the minimap for a metre, as the wheel left it.</summary>
+    public float MapZoom { get; set; } = 1.4f;
+    /// <summary>When windows are written in letters of twice the size, for whoever reads them from the saddle.</summary>
+    public Letters Letters { get; set; } public bool Numbers { get; set; } = true; public bool Whole { get; set; } = true;
     /// <summary>The most frames a second, 0 for as many as the screen shows. On a screen with 240 a laptop would run hot for the whole ride.</summary>
     public int Frames { get; set; } = 120;
     /// <summary>How much the picture moves with the ride: the eye that falls behind in a sprint, the horizon that leans along, a wider view at speed. 0 none, 1 all of it, which is modest.</summary>
@@ -46,6 +50,8 @@ public sealed partial class Wants
     [System.Text.Json.Serialization.JsonIgnore] public Guise Who => Guise.Of(Body); [System.Text.Json.Serialization.JsonIgnore] public string Rider => Who.Id;
 }
 
+public enum Letters { Riding, Always, Never }
+
 /// <summary>The tabs of the side panel, fourteen in a row; Logout hides behind the cross beside the minimap.</summary>
 public enum Tab { Combat, Skills, Quests, Inventory, Worn, Prayer, Magic, Company, People, Rider, Logout, Settings, Emotes, Workouts, Music }
 public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, Prices, Routes, Bounties, Map, Workout, Times, Trip, Lamp, Trainer, Loot, Options, Next, Statistics, Summary, Try, Own, Test }
@@ -60,7 +66,12 @@ sealed partial class OldScreen
 {
     readonly Play P; readonly Ground _land; Glass _glass; public Desk D; Canvas C; readonly Folk? _folk; readonly Wants _wants;
     Hero H => P.Hero; Adventure G => P.Game; Sprites Art => D.Art;
-    int W => C.W; int Tall => C.H;
+    int W => C.Half ? C.W * 2 : C.W; int Tall => C.Half ? C.H * 2 : C.H;
+    /// <summary>The windows that are laid out for the saddle, and whether somebody sits there: with a trainer or a camera, and not moved by the keys. The rest of the interface has one size.</summary>
+    bool Large2 => _wants.Letters switch { Letters.Always => true, Letters.Never => false, _ => First is { Open: true } b ? b.At == Mode.Foot ? b.HasFoot : b.HasBike : !P.ByKeys };
+    bool _large; Pane _sized;
+    /// <summary>A window never shrinks while it is read; it grows when the pedals turn.</summary>
+    void SizeWindow() { if (Large2 || Pane != _sized) _large = Large2; _sized = Pane; C.Half = !_large && !ChessWanted && Pane is Pane.Trainer or Pane.Options or Pane.Next or Pane.Own or Pane.Try or Pane.Statistics or Pane.Summary; }
     /// <summary>Steering by leaning in front of the camera: whether it is on, and the switch. Null where there is no camera part.</summary>
     public Func<bool>? Leans; public Action? Lean;
     /// <summary>Back to the first page, and somebody makes a gesture.</summary>
