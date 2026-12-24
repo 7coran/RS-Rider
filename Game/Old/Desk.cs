@@ -33,7 +33,7 @@ public sealed class Desk
 
     public Desk(string folder, int w, int h)
     {
-        C = new(w, h); Art = new(folder, "items", "icons"); Face F(string n) => new(Path.Combine(folder, "fonts", n + ".txt"));
+        C = new(w, h); Art = new(folder, "items", "icons", "chess"); Face F(string n) => new(Path.Combine(folder, "fonts", n + ".txt"));
         (Small, Plain, Bold, Quill, Large) = (F("Plain-11"), F("Plain-12"), F("Bold-12"), F("Quill-8"), F("Quill"));
         _stone = Mottled(0x494034, 7, 1); _dark = Mottled(0x3E3529, 5, 2); _paper = Mottled(0xCBB994, 9, 3);
         (_stone1, _dark1, _paper1) = (Mottled(0x2C2822, 3, 1), Mottled(0x120F0C, 2, 2), Mottled(0xFBF2DC, 3, 3));
@@ -52,6 +52,8 @@ public sealed class Desk
     public void Stand(int x, int y) => _walker = new(x, y);
     /// <summary>Whoever starts to walk starts here, at the place painted next.</summary>
     public void Prefer() => _first = _cells.Count; int _first;
+    /// <summary>The same for a place that is there already.</summary>
+    public void Prefer2(int x, int y, int w, int h) => _first = Math.Max(0, _cells.IndexOf((x, y, w, h)));
 
     public void Begin(in Hand hand, double time)
     {

@@ -57,6 +57,8 @@ sealed class Noise : IDisposable
     /// <summary>For files: this hour, whatever the clock says.</summary>
     public Hour? At { set => _world.At = value; }
     /// <summary>A heavy board hits stone and breaks.</summary>
+    /// <summary>A chessman is put down.</summary>
+    public void Knock(bool takes) { Own("DropsWood", takes ? 0.5f : 0.3f, takes ? 1.25f : 1.5f); }
     public void Slam() { Own("LandMud", 1, 0.55f); Own("HitStone", 0.8f, 0.6f); Own("BreakWood", 1, 0.8f); Own("BreakWood", 0.35f, 1.3f, 0.45f); }
 
     // ---- speech

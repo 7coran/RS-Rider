@@ -294,7 +294,7 @@ public sealed partial class Play
             Game.Journal.Begin(fresh); Tell("New quest: " + fresh.Name, 2);
             Game.Tell(Aim.Talk, s.What);
         }
-        if (Game.News.Count == before) Say([new(s.What, "Do you mind? I'm working. Allegedly.")]);
+        if (Game.News.Count == before && !OffersChess(s.What)) Say([new(s.What, "Do you mind? I'm working. Allegedly.")]);
         foreach (var e in Game.News.ToArray()) Hear(e);
         Game.News.Clear();
     }
