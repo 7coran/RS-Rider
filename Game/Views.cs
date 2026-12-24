@@ -40,7 +40,7 @@ static class Views
         var on = play.Roads.All[road]; (r.Road, r.Forward) = (road, on.From == a); float along = MathF.Min(12, on.Length * 0.4f); r.Along = r.Forward ? along : on.Length - along; r.Move(0.01f, 0, 1 / 60f);
     }
 
-    /// <summary>`-only square,gate`, `-light plain,fine+Hour=8`, `-size 960x540`, `-interface`, `-frames N` to let the finer light settle, `-drawn 0.75` as on a finer screen, `-closer 2` the middle alone, twice as large, `-ride 8` metres a second at 120 FPS instead of standing still, `-swell 0.05` degrees a frame that the view widens by, as while speeding up.</summary>
+    /// <summary>`-only square,gate`, `-light plain,fine+Hour=8`, `-size 960x540`, `-interface`, `-frames N` to let the finer light settle, `-drawn 0.75` as on a finer screen, `-closer 2` the middle alone, twice as large, `-ride 8` metres a second at 120 FPS instead of standing still, `-later 40` that many more pictures afterwards, a tenth of a second apart, for what moves by itself, `-swell 0.05` degrees a frame that the view widens by, as while speeding up.</summary>
     public static int Pictures(string[] args)
     {
         string dir = args[1]; Directory.CreateDirectory(dir); var only = Start.Option(args, "-only")?.Split(','); string[] lights = (Start.Option(args, "-light") ?? "fine").Split(',');
@@ -74,6 +74,7 @@ static class Views
             if (view.Try != 0) { var mood = view.Mood; view.Mood = "SunWay=0.1:0.9:0.3"; view.Fresh(); view.Frame(1e-4f, null); view.Mood = mood; } view.Fresh(); int frames = light.StartsWith("plain") ? 3 : light.StartsWith("exact") ? 1 : int.Parse(Start.Option(args, "-frames") ?? "30");
             for (int i = 0; i < frames; i++) { if (ride > 0) { play.Riding.Along += (play.Riding.Forward ? ride : -ride) / 120; play.Riding.Move(1e-4f, 0, 1e-3f); } if (view.Frame(ride > 0 ? 1 / 120f : 1e-4f, null) is { } k && i > 5) { sent += k.Counts.Triangles; timed++; Add(looks, k.Counts); } }
             Rides.Save(Path.Combine(dir, name + ".png"), view.Picture()); Console.WriteLine($"{name}: {frames} frames in {clock.Elapsed.TotalSeconds:0} s, {sent / Math.Max(timed, 1):0} triangles each; pieces of about a hundred: {Pieces(looks, timed)}");
+            for (int i = 1, later = int.Parse(Start.Option(args, "-later") ?? "0"); i <= later; i++) { for (int k = 0; k < 6; k++) { play.Step(1 / 60f); view.Frame(1 / 60f, null); } Rides.Save(Path.Combine(dir, $"{name}-{i:00}.png"), view.Picture()); }
         }
         return 0;
     }

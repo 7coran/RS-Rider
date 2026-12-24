@@ -215,11 +215,11 @@ sealed unsafe class Fine
     }
 
     /// <summary>Single ways of saving work or looking better, which a measured run can switch one by one (`pace -light still,still-calm`), so that one build tells what each costs: the soft edges of shadows,
-    /// the river's mirror and ripples, bones read once a pixel, bikes and carts that know where they were, calm places that ask once for four pixels, steps side by side, the clouds' pictures made seldom and carried by the wind, and the land beyond the level's edges and the wind in leaves and grass (which the game shows and hides).</summary>
-    [Flags] public enum Ways : uint { None = 0, Soft = 1, River = 2, Bones = 4, Rides = 8, Calm = 16, Side = 32, Drift = 64, Beyond = 128, Wind = 256, Season = 4096, Snow = 8192 }
+    /// the river's mirror and ripples, bones read once a pixel, bikes and carts that know where they were, calm places that ask once for four pixels, steps side by side, the clouds' pictures made seldom and carried by the wind, and the land beyond the level's edges and the wind in leaves and grass (which the game shows and hides), and the water's shallows, foam and wet banks.</summary>
+    [Flags] public enum Ways : uint { None = 0, Soft = 1, River = 2, Bones = 4, Rides = 8, Calm = 16, Side = 32, Drift = 64, Beyond = 128, Wind = 256, Shore = 2048, Season = 4096, Snow = 8192 }
     /// <summary>What the game does, by what was measured on an RTX 4060 (12-23): calm places cost a third of the light's time instead of saving any, bones read once a pixel a third of the surfaces', and steps side by side took longer than one after the other.</summary>
-    public const Ways Usual = Ways.Soft | Ways.River | Ways.Rides | Ways.Drift | Ways.Beyond | Ways.Wind | Ways.Season | Ways.Snow;
-    Ways _ways = Usual;
+    public const Ways Usual = Ways.Soft | Ways.River | Ways.Rides | Ways.Drift | Ways.Beyond | Ways.Wind | Ways.Shore | Ways.Season | Ways.Snow;
+    Ways _ways = Usual; bool _shore;
     /// <summary>Whoever changes it waits for the card first; a program made once is kept, so going to and fro costs nothing.</summary>
     public Ways Does { get => _ways; set { if (_ways == value) return; _ways = value; (_cloudShows, _cloudPart, _cloudMakes, _cloudDone) = ((0, 0), 1, 1, 0); Pick("surface"); Pick("light"); } }
     readonly Dictionary<(string Name, string Step, uint Kinds), Pipeline> _made = [];
@@ -227,7 +227,7 @@ sealed unsafe class Fine
     void Load(string name, string step, uint kinds)
     {
         // fine.glsl's WITHOUT_ bits, only for the two that know them
-        if (name is "surface" or "light") kinds |= (~(uint)_ways & 15) << 20;
+        if (name is "surface" or "light") kinds |= (~(uint)_ways & 15) << 20 | (_shore && (_ways & Ways.Shore) != 0 ? 0 : 1u << 24);
         bool each = name == "light" && (_ways & Ways.Calm) == 0; var key = (name, step + (each ? " each" : ""), kinds); lock (_steps) if (_made.TryGetValue(key, out var made)) { _steps[step] = made; return; }
         var entry = new SpecializationMapEntry(0, 0, 4);
         var special = new SpecializationInfo { MapEntryCount = 1, PMapEntries = &entry, DataSize = 4, PData = &kinds };
@@ -329,6 +329,8 @@ sealed unsafe class Fine
     public static Vector2[]? Trees;
     /// <summary>How far the trees have dropped their leaves.</summary>
     public float Bare => (_ways & Ways.Season) != 0 ? Now.Season.Z : 0;
+    /// <summary>Set before as well: where the water ends, for twice as many places each way as the level's light has spots (less one). x: metres to the bank, below 0 on land; y: how high the water stands. And the bed: the root of its colour, and its depth in the last byte, 1.5 m at most.</summary>
+    public static (Vector2[] Bank, uint[] Bed)? Shore;
     /// <summary>Hands over what was worked out for a level, at most four hours of it; from then on <see cref="Ahead"/> among the parts takes it.</summary>
     void UseAhead(Settled of)
     {
@@ -338,6 +340,13 @@ sealed unsafe class Fine
         var ground = new Vector4[s.Ground.Length]; bool trees = Trees != null && Trees.Length == ground.Length;
         for (int i = 0; i < ground.Length; i++) { var over = Over?.Invoke(s.X0 + i % s.X * s.Cell, s.Z0 + i / s.X * s.Cell) ?? new(-100, 8, 8); ground[i] = new(s.Ground[i], Packed(over.X, trees ? Trees![i] : default), over.Y, over.Z); }
         _aheadIn(4, _g.Solid(MemoryMarshal.AsBytes(ground.AsSpan()), (uint)s.X, (uint)s.Z, 1, Format.R32G32B32A32Sfloat).View);
+        uint sx = (uint)s.X * 2 - 1, sz = (uint)s.Z * 2 - 1;
+        if (Shore is { } shore && shore.Bank.Length == sx * sz)
+        {
+            _aheadIn(13, _g.Solid(MemoryMarshal.AsBytes(shore.Bank.Select(b => ((uint)BitConverter.HalfToUInt16Bits((Half)b.Y) << 16) | BitConverter.HalfToUInt16Bits((Half)b.X)).ToArray().AsSpan()), sx, sz, 1, Format.R16G16Sfloat).View);
+            _aheadIn(14, _g.Solid(MemoryMarshal.AsBytes(shore.Bed.AsSpan()), sx, sz, 1, Format.R8G8B8A8Unorm).View); _shore = true; Pick("surface");
+        }
+        Shore = null;
         (_aheadHours, _aheadOf, _aheadTo) = ([.. of.Names.Take(4)], of, new(_g)); _aheadWants = _aheadHours[0]; _aheadRests = 4;
         for (uint i = 0; i < 2; i++) for (uint k = 0; k < 4; k++) { var p = _g.Solid(default, (uint)s.X, (uint)s.Y, (uint)s.Z, k == 0 ? Format.B10G11R11UfloatPack32 : Format.R8G8B8A8SNorm); _aheadRoom[i, k] = p.Image; _aheadIn(5 + i * 4 + k, p.View); }
         Load("light", "light ahead", _kinds | 2048); Load("fog", "fog ahead", _kinds | 2048); _aheadIn = null!;
