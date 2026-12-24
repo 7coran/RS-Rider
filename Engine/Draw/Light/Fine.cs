@@ -323,12 +323,16 @@ sealed unsafe class Fine
     public void Sure() { if (_aheadOf == null) return; for (; ; Thread.Sleep(1)) { Hours(); if (_aheadIs[_f.AheadHour] == _aheadWants) return; } }
     /// <summary>Set before a level's light is handed over: the highest thing over each of its spots, which keeps the rain off (Mood.Wet).</summary>
     public static float[]? Roofs;
+    /// <summary>The same for trees: how near one stands (0 to 1), and which of the autumn's colours it has; null without any.</summary>
+    public static Vector2[]? Trees;
+    /// <summary>How far the trees have dropped their leaves.</summary>
+    public float Bare => (_ways & Ways.Season) != 0 ? Now.Season.Z : 0;
     /// <summary>Hands over what was worked out for a level, at most four hours of it; from then on <see cref="Ahead"/> among the parts takes it.</summary>
     void UseAhead(Settled of)
     {
         var s = of.Box; (_f.AheadBox, _f.AheadSize) = (new(s.X0, s.Z0, s.Cell, s.High), new(s.X, s.Y, s.Z, s.Under));
-        var ground = new Vector2[s.Ground.Length]; for (int i = 0; i < ground.Length; i++) ground[i] = new(s.Ground[i], Roofs != null && Roofs.Length == ground.Length ? Roofs[i] : -100);
-        _aheadIn(4, _g.Solid(MemoryMarshal.AsBytes(ground.AsSpan()), (uint)s.X, (uint)s.Z, 1, Format.R32G32Sfloat).View);
+        var ground = new Vector4[s.Ground.Length]; for (int i = 0; i < ground.Length; i++) { var tree = Trees != null && Trees.Length == ground.Length ? Trees[i] : default; ground[i] = new(s.Ground[i], Roofs != null && Roofs.Length == ground.Length ? Roofs[i] : -100, tree.X, tree.Y); }
+        _aheadIn(4, _g.Solid(MemoryMarshal.AsBytes(ground.AsSpan()), (uint)s.X, (uint)s.Z, 1, Format.R32G32B32A32Sfloat).View);
         (_aheadHours, _aheadOf, _aheadTo) = ([.. of.Names.Take(4)], of, new(_g)); _aheadWants = _aheadHours[0]; _aheadRests = 4;
         for (uint i = 0; i < 2; i++) for (uint k = 0; k < 4; k++) { var p = _g.Solid(default, (uint)s.X, (uint)s.Y, (uint)s.Z, k == 0 ? Format.B10G11R11UfloatPack32 : Format.R8G8B8A8SNorm); _aheadRoom[i, k] = p.Image; _aheadIn(5 + i * 4 + k, p.View); }
         Load("light", "light ahead", _kinds | 2048); Load("fog", "fog ahead", _kinds | 2048); _aheadIn = null!;

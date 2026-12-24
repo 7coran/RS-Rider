@@ -257,7 +257,7 @@ void main()
     if (kind == M_POLISHED) rough = 0.22;
     if (kind == M_WINDOW) rough = 0.12;
     if (kind == M_GLASS) { rough = 0.12; if (dot(normal, place) > 0) normal = -normal; }
-    if (dot(g.season, vec3(1)) > 0) Season(o, kind, world, face, albedo, rough);
+    if (dot(g.season, vec3(1)) > 0) Season(o, kind, m.pad3, bones, world, face, albedo, rough);
     if (g.white > 0) Snow(o, kind, world, face, albedo, normal, rough, metal);
     if (g.wet > 0 && kind != M_GLASS && kind != M_BARE && kind != M_FLAME && kind != M_WINDOW)
     {

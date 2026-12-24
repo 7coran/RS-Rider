@@ -29,6 +29,7 @@ return args.FirstOrDefault() switch
     "views" => Views.Pictures(args),
     "settle" => Settle.Run(args),
     "weather" => Sky.Told(args),
+    "trees" => Growing.Find(args),
     "lanterns" => AfterDark.Find(args),
     "roofs" => Roofs.Find(args),
     "pace" => Views.Pace(args),

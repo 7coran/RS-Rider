@@ -157,6 +157,10 @@ sealed partial class Scene
     const uint Dark = 1024, DarkBrightest = 2048, LeavesBlow = 4096, PlantsBlow = 8192;
     /// <summary>By the name of a colour map: what the wind moves, and whether it is a tree's leaves (true) or something small that grows (false).</summary>
     public readonly Dictionary<string, bool> Blows = [];
+    /// <summary>By the name of a colour map: what the seasons do to it (LEAFY and the others in common.glsl).</summary>
+    public readonly Dictionary<string, uint> Turns = [];
+    /// <summary>For a model by its name: what to write on each cluster of it, by its middle (Fallen in common.glsl); null: nothing.</summary>
+    public Func<string, Func<Vector3, uint>?>? Marks;
 
     internal uint MadeMaterial(MaterialNote m, string packs)
     {
@@ -182,6 +186,7 @@ sealed partial class Scene
         {
             Kind = Made + (uint)Math.Max(Array.IndexOf(MadeKinds, m.Kind), 0), Colour = new(m.Colour[0], m.Colour[1], m.Colour[2], m.Colour[3]), Map = Of(m.ColourMap, true), Facing = Of(m.FacingMap, false),
             Extra = Of(m.PackedMap, false), Smoothness = 1 - m.Rough, Pad0 = m.Kind == "glass" ? 1u : 0, Pad1 = (uint)MathF.Round(m.Metal * 255) | (m.BothSides ? Sheet : 0) | (lit.Glow != default ? Dark : 0) | (lit.Brightest ? DarkBrightest : 0) | (m.ColourMap != null && Blows.TryGetValue(m.ColourMap, out bool leaves) ? leaves ? LeavesBlow : PlantsBlow : 0) | (uint)Math.Clamp(MathF.Round(m.CutOut * 255), 0, 255) << 16 | (uint)Math.Clamp(m.Role, 0, 255) << 24, Pad2 = glow, GlowMap = most > 0 ? Of(m.GlowMap, true) : None,
+            Pad3 = m.ColourMap != null && Turns.TryGetValue(m.ColourMap, out uint turns) ? turns : 0,
         });
         return (uint)Materials.Count - 1;
     }

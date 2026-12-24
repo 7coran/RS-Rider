@@ -58,7 +58,7 @@ layout(set = 1, binding = 3) uniform sampler2D sheet[50];
 layout(set = 1, binding = 4) uniform writeonly image3D cloudOut[4];
 layout(set = 1, binding = 5) uniform sampler3D cloud[21];
 
-const int C_GROUND = 4;             // among the pictures `cloud`: how high the ground lies, and the highest thing over it (UseAhead)
+const int C_GROUND = 4;             // among the pictures `cloud`: how high the ground lies, the highest thing over it, how near a tree stands and its colour (UseAhead)
 // beyond an edge: the place it is a copy of, in metres from that edge inwards; way: whether it is turned over; up: how far it has risen
 float Fold(float out_, inout float way, inout float up)
 {
