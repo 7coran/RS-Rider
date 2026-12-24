@@ -109,9 +109,9 @@ public sealed partial class Spoken : IDisposable
         if (!rides || !On) { if (Ears.Listening) Ears.Stop(); _opened = false; while (Ears.TryHear(out _)) { } Drop(); return; }
         if (!_opened) { if (_files is { Ready: false }) { if (_files.Trouble == null) _files.Get(); return; } _opened = true; _open(Ears); }
         Ears.OnlyAsked = _wants.VoiceByButton; if (_back != null && _clock > _backUntil) _back = null;
-        bool attends = Ears.Attends; if (attends && !_attended) Tone("listens"); _attended = attends;
+        ChessHushes(); bool attends = Ears.Attends; if (attends && !_attended) Tone("listens"); _attended = attends;
         if (_coming is { Still: { } still } && !still()) Drop();
-        if (_coming is { } c && (c.Left -= dt) <= 0) { if (c.Asks) Cancel(); else Now1(); }
+        if (_coming is { } c && !Ears.Deaf && (c.Left -= dt) <= 0) { if (c.Asks) Cancel(); else Now1(); }
         while (Ears.TryHear(out var heard))
         {
             if (heard.Id == "") { Says("Didn't catch that", true); Tone("missed"); continue; }
@@ -143,10 +143,10 @@ public sealed partial class Spoken : IDisposable
             if (others != null) all.AddRange(others); else if (now.Choices > 0) { Numbers(now.Choices); Can("left", "right"); } else if (now.Walks || riding && !now.Paused || now.Doing is Doing.Fighting or Doing.Hunted) Can("left", "right");
             if (now.Offers > 0) Numbers(now.Offers); if (window) Can("close");
             if (others == null && riding && !now.Walks && !now.Paused && now.Choices == 0) Can("straight", "round");
-            if (now.Choices == 0 && (now.Walks || now.Talks || now.Offer) && now.Doing != Doing.Fighting) Can("yes");
+            if (others == null && now.Choices == 0 && (now.Walks || now.Talks || now.Offer) && now.Doing != Doing.Fighting) Can("yes");
             if (now.Undo) Can("undo"); Can(now.Paused ? "on" : "stop"); if (!now.Paused && (now.Held && riding && !now.Route || now.Talks)) Can("on");
             if (now.Special) Can("special"); if (now.Food) Can("eat");
-            if (others != null) Can("louder", "quieter", "say", "finish"); else if (now.Doing is Doing.Riding or Doing.Working or Doing.Hunting) { Can("map", "statistics", "louder", "quieter", "say", "finish", "chess"); if (now.Doing != Doing.Hunting) Can("next"); if (!now.Rides) Can("bank", "ride"); else Can("adventure"); if (riding) Can("routes"); if (now.Doing != Doing.Riding || now.Route) Can("away"); }
+            if (others != null) Can("louder", "quieter", "say", "finish"); else if (now.Doing is Doing.Riding or Doing.Working or Doing.Hunting) { Can("map", "statistics", "louder", "quieter", "say", "finish", "chess"); all.Add(s_roadPuzzles); if (now.Doing != Doing.Hunting) Can("next"); if (!now.Rides) Can("bank", "ride"); else Can("adventure"); if (riding) Can("routes"); if (now.Doing != Doing.Riding || now.Route) Can("away"); }
         }
         // no two commands share a word: whoever comes first has it, and that is the other way to play
         if (others != null) { HashSet<string> had = []; all.RemoveAll(q => { if (q.Says.Any(had.Contains)) return true; had.UnionWith(q.Says); return false; }); }
@@ -203,6 +203,7 @@ public sealed partial class Spoken : IDisposable
                 if (!riding || route || p.Tour.Goes) Soon("Riding to the bank", Go); else Go(); return true;
             case "ride": if (p.JustRiding) return true; if (g.Fight != null) return false; Soon("Only riding from now on", () => { Says("Just ride"); Clear(); p.JustRide(); Undoes(p.Adventure); }); return true;
             case "chess": if (p.Game.Fight != null) return false; Says("Chess"); Clear(); p.Chess.Show(); Undoes(p.Chess.Shut); return true;
+            case "puzzles": if (p.Game.Fight != null) return false; Says("Puzzles"); Clear(); p.Chess.StartPuzzles(); Undoes(p.Chess.Shut); return true;
             case "adventure": if (!p.JustRiding) return true; Soon("Back to the adventure", () => { Says("Adventure"); Clear(); p.Adventure(); Undoes(p.JustRide); }); return true;
             case "away": if (riding && !route || g.Doing is not (Doing.Riding or Doing.Working or Doing.Hunting)) return false; Soon(riding ? $"Leaving {p.Routes.Track!.Route.Name}" : "Leaving this", () => { Says(riding ? "The route is left" : "Left"); p.Away(); }); return true;
             case "louder" or "quieter": float had = _wants.MusicLoud; Loud(MathF.Round(Math.Clamp(had + (id == "louder" ? 0.2f : -0.2f), 0, 1) * 10) / 10); Undoes(() => Loud(had)); return true;
