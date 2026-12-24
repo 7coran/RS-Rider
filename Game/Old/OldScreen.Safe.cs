@@ -37,10 +37,10 @@ sealed partial class OldScreen
     /// <summary>Opens the page, over the first page or from the options.</summary>
     public void YourRider(int tab = 0)
     {
-        if (!SheetOpen("rider")) OpenSheet("rider"); (_chosen, _saved, _asking, _painted) = (null, null, false, -1); SafeTab(tab); LookThrough();
+        if (!SheetOpen("rider")) OpenSheet("rider"); (_chosen, _saved, _asking, _painted) = (null, null, false, -1); SafeTab(tab); SeekRiders();
     }
     void SafeTab(int tab) { (_safeTab, _from, _sure, _says) = (tab, 0, null, null); D.Forget(); }
-    void LookThrough()
+    void SeekRiders()
     {
         if (Safe is not { } safe) return; string[] folders = [.. Folders().Select(f => f.Folder)];
         // one day lies in both folders for backups: the one without the rides is enough, since those are here
@@ -55,8 +55,8 @@ sealed partial class OldScreen
         if (s_handed is { } got) { (s_handed, _asking) = (null, false); if (got == Failed) Tells("That window didn't open. Put the file on your desktop, and it shows up here."); else if (got != "") { _says = null; _opens = Task.Run(() => Keepsafe.Look(got)); } }
         if (_finds is { IsCompleted: true } f) { _finds = null; if (Done(f)) (_near, _old) = f.Result; }
         if (_opens is { IsCompleted: true } o) { _opens = null; if (Done(o)) { _chosen = o.Result; _sure = null; Tells($"This is {o.Result.Name}. Press Bring in, and then once more, to play on with this rider."); } }
-        if (_saves is { IsCompleted: true } s) { _saves = null; if (Done(s, "Your rider couldn't be written to a file. Is the disk full?")) { _saved = s.Result; LookThrough(); } }
-        if (_stages is { IsCompleted: true } t) { _stages = null; if (Done(t)) { Tells($"One moment, {t.Result.Name} is on the way."); _leaving = Restarts != null; if (_leaving) Restarts!(); else Tells($"Start the game again, and {t.Result.Name} is here."); } else LookThrough(); }
+        if (_saves is { IsCompleted: true } s) { _saves = null; if (Done(s, "Your rider couldn't be written to a file. Is the disk full?")) { _saved = s.Result; SeekRiders(); } }
+        if (_stages is { IsCompleted: true } t) { _stages = null; if (Done(t)) { Tells($"One moment, {t.Result.Name} is on the way."); _leaving = Restarts != null; if (_leaving) Restarts!(); else Tells($"Start the game again, and {t.Result.Name} is here."); } else SeekRiders(); }
     }
     /// <summary>Whether it went well. When it didn't, the page says why, in one sentence.</summary>
     bool Done(Task task, string? disk = null)
