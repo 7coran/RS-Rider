@@ -102,10 +102,10 @@ sealed partial class OldScreen
     {
         for (int i = 0; i < 2; i++)
         {
-            var mode = (Mode)i; int bx = x + i * 30; bool bike = mode == Mode.Bike, on = b.At == mode, can = bike ? b.HasBike : b.HasFoot, over = D.Over(bx, y, 30, 26);
-            D.Raised(bx, y, 30, 26, over); if (on) { C.Fill(bx + 2, y + 2, 26, 22, 0x8A1E10, 170); C.Edge(bx, y, 30, 26, Tint.Yellow); } Mover(mode, bx + 5, y + 4, !can ? 0x9A8E78 : on ? Tint.White : 0xE8D8B0); if (!over) continue;
+            var mode = (Mode)i; int bx = x + i * 30; bool bike = mode == Mode.Bike, on = b.At == mode, lit = P.ByKeys ? bike != P.Afoot : on, can = bike ? b.HasBike : b.HasFoot, over = D.Over(bx, y, 30, 26);
+            D.Raised(bx, y, 30, 26, over); if (lit) { C.Fill(bx + 2, y + 2, 26, 22, 0x8A1E10, 170); C.Edge(bx, y, 30, 26, Tint.Yellow); } Mover(mode, bx + 5, y + 4, lit ? Tint.White : !can ? 0x9A8E78 : 0xE8D8B0); if (!over) continue;
             D.Cover(bx, y, 30, 26); if (bike && on && !can) D.Place(bx, y, 30, 26, new Option("Set up", "bike", () => AllOptions(0))); else if (!on && b.HasFoot) D.Place(bx, y, 30, 26, new Option("Go by", bike ? "bike" : "foot", () => b.To(mode)));
-            D.Tip(bike ? can ? "By bike" : "No trainer is awake yet.\nTurn the pedals, or click to set it up" : can ? "On foot, before the camera (J)" : "No camera part here");
+            D.Tip(P.ByKeys && lit ? bike ? "You ride by keyboard" : "You walk by keyboard, Shift runs" : bike ? can ? "By bike" : "No trainer is awake yet.\nTurn the pedals, or click to set it up" : can ? "On foot, before the camera (J)" : "No camera part here");
         }
         if (P.Now.OnFoot && !P.ByKeys && Camera is { } feet)
         {
