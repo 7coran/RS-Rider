@@ -37,14 +37,18 @@ sealed class Follow(Play play, Ground land, bool town, Old.Wants wants)
         if (free) Freely(dt); else Road(dt);
         if (_mix > 0) { _mix = MathF.Max(0, _mix - dt / 0.6f); float k = _mix * _mix * (3 - 2 * _mix); (At, Look) = (Vector3.Lerp(At, had + _mixAt, k), Vector3.Lerp(Look, had + _mixLook, k)); }
     }
+    float _down = -1;
     void Freely(float dt)
     {
         var p = play; _dt = dt; var at = p.Riding.At; if (Vector3.Distance(at, _near2) > 25) _cut = true; Settle(ref _near2.X, ref _nearPace.X, at.X, 0.06f); Settle(ref _near2.Y, ref _nearPace.Y, at.Y, 0.15f); Settle(ref _near2.Z, ref _nearPace.Z, at.Z, 0.06f);
         // a foe is to be seen beside them, not behind them
         if (p.Game.Fight != null) p.EyeYaw += Between(p.EyeYaw, p.Riding.Yaw) * (1 - MathF.Exp(-dt * 3));
-        float yaw = p.EyeYaw, usual = p.Game.Fight != null ? 6.2f : 5.2f, c = MathF.Cos(p.EyeDown), s = MathF.Sin(p.EyeDown), room = Clear(_near2 + Vector3.UnitY * 1.45f, Way(yaw) * -c + Vector3.UnitY * s, new Vector3(MathF.Cos(yaw), 0, -MathF.Sin(yaw)) * 0.3f, usual); Settle(ref _far, ref _farPace, room, room < _far ? 0.08f : 0.45f);
+        float yaw = p.EyeYaw, usual = p.Game.Fight != null ? 6.2f : 5.2f;
+        // under a ceiling it looks less steeply down, before it comes near
+        float down = p.EyeDown, room = 0; for (float d = p.EyeDown; ; d -= 0.2f) { d = MathF.Max(d, MathF.Min(p.EyeDown, 0.05f)); float r = Clear(_near2 + Vector3.UnitY * 1.45f, Way(yaw) * -MathF.Cos(d) + Vector3.UnitY * MathF.Sin(d), new Vector3(MathF.Cos(yaw), 0, -MathF.Sin(yaw)) * 0.3f, usual); if (r > room + 0.3f) (room, down) = (r, d); if (room > 3 || d <= 0.05f) break; }
+        if (_cut || _down < 0) _down = down; else _down += (down - _down) * (1 - MathF.Exp(-dt * 7)); float c = MathF.Cos(_down), s = MathF.Sin(_down); Settle(ref _far, ref _farPace, room, room < _far ? 0.08f : 0.45f);
         var head = _near2 + Vector3.UnitY * 1.45f; var eye = head + (Way(yaw) * -c + Vector3.UnitY * s) * _far; float floor = land.Height(eye.X, eye.Z); if (floor - at.Y < 1.5f) eye.Y = MathF.Max(eye.Y, floor + 0.4f);
-        (At, Look, Up) = (eye, head + Way(yaw) * 0.6f, Vector3.UnitY); Settle(ref _wide, ref _widePace, Usual, 0.7f); (_slow, _begun, _cut) = (p.Speed, false, false);
+        (At, Look, Up) = (eye, head + Way(yaw) * (0.12f * _far), Vector3.UnitY); Settle(ref _wide, ref _widePace, Usual, 0.7f); (_slow, _begun, _cut) = (p.Speed, false, false);
     }
     void Road(float dt)
     {
@@ -98,7 +102,7 @@ sealed class Follow(Play play, Ground land, bool town, Old.Wants wants)
     /// <summary>How far from their head the eye can be along a line of its own, also under a ceiling.</summary>
     float Clear(Vector3 head, Vector3 back, Vector3 side, float far)
     {
-        float free = far; for (int i = -1; i <= 1; i++) { var from = head; var to = head + back * (far + 0.25f) + side * i; float f = land.Free(from, to); if (f < 1) free = MathF.Min(free, f * (far + 0.25f) - 0.25f); } return MathF.Max(0.9f, free);
+        var end = head + back * (far + 0.25f); float free = MathF.Min(land.Free(head, end), MathF.Max(land.Free(head, end - side), land.Free(head, end + side))); return free >= 1 ? far : MathF.Max(0.9f, free * (far + 0.25f) - 0.25f);
     }
 
     /// <summary>How far behind somebody there the eye can be: straight, and on one side of that at least, so that it doesn't just slip through between two things.</summary>

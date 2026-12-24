@@ -29,10 +29,10 @@ public sealed partial class Play
     public bool StartsFree; public Action<bool, bool>? KeysChosen;
     void AskKeys()
     {
-        if (StartsFree && ByKeys) { StartsFree = false; if (KeysFree) Routes.Lets(); Ramble(); }
-        if (!AsksKeys || !ByKeys || JustRiding || Said != null || Choices.Length > 0 || _lines.Count > 0 || Game.Doing != Doing.Riding || Company != null || Routes.Now == RouteRide.Stage.On || Walk1 == null) return; AsksKeys = false; Routes.Lets(); Ramble();
+        if (StartsFree && ByKeys) { StartsFree = false; if (KeysFree) Routes.Leave(); Ramble(); }
+        if (!AsksKeys || !ByKeys || JustRiding || Said != null || Choices.Length > 0 || _lines.Count > 0 || Game.Doing != Doing.Riding || Company != null || Routes.Now == RouteRide.Stage.On || Walk1 == null) return; AsksKeys = false; Ramble();
         (Choices, _chooseFor) = ([new("Walk freely with W, A, S and D", "", []), new("Walk freely, and nobody shows me the way", "", []), new("Follow the roads", "", [])], 30);
-        _picks = i => { (KeysFree, Unguided) = (i < 2, i == 1); KeysChosen?.Invoke(KeysFree, Unguided); if (KeysFree) Ramble(); else { Routes.GoOn(); if (Tour.Held) Tour.GoOn(); } Put(KeysFree ? "W, A, S and D walk, Shift runs, the arrows or the middle mouse button turn the view. A click leads you there. Options, Game changes it." : "W goes, A and D steer, Shift runs. Options, Game changes it.", Channel.Game, "", 0x0000B0); };
+        _picks = i => { (KeysFree, Unguided) = (i < 2, i == 1); KeysChosen?.Invoke(KeysFree, Unguided); if (KeysFree) { Routes.Leave(); Ramble(); } else { if (Tour.Held) Tour.GoOn(); } Put(KeysFree ? "W, A, S and D walk, Shift runs, the arrows or the middle mouse button turn the view. A click leads you there. Options, Game changes it." : "W goes, A and D steer, Shift runs. Options, Game changes it.", Channel.Game, "", 0x0000B0); };
     }
     /// <summary>A question from outside the quests, for trials.</summary>
     public void Asks(Choice[] answers) { Hush(); (Said, Choices, _chooseFor) = (null, answers, 10); }

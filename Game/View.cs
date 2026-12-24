@@ -52,7 +52,7 @@ sealed class View
             // the light the place was made for
             _renderer.PlainSun = Town.Sun;
             _way.Fill = true; uint parts = Fine.Play; string level_ = play.Level!;
-            if (!play.Plain && Settled.Open(play.Light ?? Path.Combine(level_, play.Roads.Name + ".light")) is var ahead && (ahead != null || gpu.Rays)) { if (ahead != null) { parts = Fine.Still; Fine.Over = _town.Over; Fine.Shore = _town.Shore; Fine.Mists = (_town.Mist.Lies, _town.Mist.Wide); Fine.Trees = Growing.Ground(play.Roads.Name, ahead.Box); } _renderer.UseFine(ahead, ahead == null || play.Rays && gpu.Rays); (_way.Fine, _way.HalfCorners, _way.Parts) = (true, true, parts); _renderer.Fine!.Beyond = _town.Beyond; }
+            if (!play.Plain && Settled.Open(play.Light ?? Path.Combine(level_, play.Roads.Name + ".light")) is var ahead && (ahead != null || gpu.Rays)) { if (ahead != null) { parts = Fine.Still; Fine.Over = _town.Over; Fine.Shore = _town.Shore; Fine.Mists = (_town.Mist.Lies, _town.Mist.Wide); Fine.Trees = Growing.Ground(play.Roads.Name, ahead.Box); Fine.Shades = AfterDark.Shades(play.Roads.Name); } _renderer.UseFine(ahead, ahead == null || play.Rays && gpu.Rays); (_way.Fine, _way.HalfCorners, _way.Parts) = (true, true, parts); _renderer.Fine!.Beyond = _town.Beyond; }
         }
         _hours = new(_renderer, _way, play.Roads);
         // loading leaves four times as much behind as the ride needs: handed back now, while nobody rides yet
@@ -110,7 +110,7 @@ sealed class View
             for (int i = 0; i < (Foes.Of(s.What).Boss ? 1 : 3); i++)
             {
                 float a = i * 2.1f + walk * 0.15f; var q = at + new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * (i == 0 ? 0.3f : 2.2f); q.Y = _land.Height(q.X, q.Z);
-                Foe(s.What, _spot * 4 + i, q, a + MathF.PI / 2, walk * 3 + i, i == 0 ? 0 : 0.33f, 0, false);
+                if (Covers(q, Folk.Tall(s.What))) continue; Foe(s.What, _spot * 4 + i, q, a + MathF.PI / 2, walk * 3 + i, i == 0 ? 0 : 0.33f, 0, false);
             }
         }
         }
@@ -129,7 +129,7 @@ sealed class View
         _boxes.End();
 
         _follow.Step(dt); (_at, _look) = (_follow.At, _follow.Look); var up = _follow.Up; _first = false;
-        if (_town != null) { People(dt); _town.Folk.End(_at, _still > 2.5f ? 0 : dt); }
+        if (_town != null) { People(dt); _town.Folk.End(_at, _still > 2.5f ? 0 : dt, covers: Covers); }
         // the first start: they stand, slowly turn from side to side and are looked at, to the right of the page with the choices
         if (_poses)
         {
@@ -156,6 +156,12 @@ sealed class View
     /// <summary>For trials: everything moves, nothing is drawn. And what the last frame showed: the eye, and where the bike was, its heading and lean.</summary>
     public bool Dry; /// <summary>For trials: an eye that goes along with the rider, metres to the right, up and ahead of them.</summary>
     public Vector3? Beside; public Eye Sees => _eye; public (Vector3 At, float Yaw, float Lean) Bike => (_play.Riding.At, _play.Riding.Yaw, _play.Riding.Lean);
+    /// <summary>Somebody this tall, standing there, would hide the rider from the eye. The road leads right past some of them, and whoever rides behind their own back wants to see it: such a one isn't drawn for that moment.</summary>
+    bool Covers(Vector3 at, float tall)
+    {
+        var way = _play.Riding.At + Vector3.UnitY * 1.1f - _at; float flat = way.X * way.X + way.Z * way.Z; if (flat < 1) return false; float t = ((at.X - _at.X) * way.X + (at.Z - _at.Z) * way.Z) / flat, far = MathF.Sqrt(flat), wide = 0.3f + tall * 0.35f; if (t * far < -wide || t * far > far - 1) return false;
+        float x = at.X - _at.X - way.X * t, z = at.Z - _at.Z - way.Z * t; return x * x + z * z < wide * wide && at.Y + tall > _at.Y + way.Y * Math.Clamp(t, 0, 1);
+    }
     /// <summary>A wall stands between their head and the eye.</summary>
     public bool Hidden { get { var head = _play.Riding.At + Vector3.UnitY * 1.5f; float far = Vector3.Distance(head, _at); return _land.Free(head, _at) * far < far - 0.45f; } }
     bool _poses; float _pose, _turns, _near; (Vector3 At, Vector3 Ahead) _stand;

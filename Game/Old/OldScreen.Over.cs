@@ -115,7 +115,7 @@ sealed partial class OldScreen
             Box(4, y, 132, all.Count * 15 + 26); for (int i = 0; i < all.Count; i++) { D.Text(D.Plain, all[i].Item1, 10, y + 5 + i * 15, Tint.White); D.Right(i == 0 ? D.Bold : D.Plain, all[i].Item2, 130, y + 5 + i * 15, i == 0 ? Tint.Yellow : Tint.White); }
             int by = y + all.Count * 15 + 8; float e = now.Effort; int zone = e < 0.55f ? 0x8A8A8A : e < 0.76f ? 0x3E7BD0 : e < 0.91f ? 0x35A045 : e < 1.06f ? 0xE0C020 : e < 1.21f ? 0xE07A20 : 0xD02A20; D.Bar(9, by, 122, 10, e / 1.6f, zone, 0x23201B); C.Fill(9 + (int)(122 / 1.6f), by, 1, 10, Tint.White, 160); y += all.Count * 15 + 30;
         }
-        if (Pane == Pane.None && !P.Menu.Shown) { if (P.Routes is { Race: not null, Now: RouteRide.Stage.On or RouteRide.Stage.Waits }) RaceBoard(y); else Goal(y); }
+        if (Pane == Pane.None && !P.Menu.Shown) { y = BesideBox(4, y, 168); if (P.Routes is { Race: not null, Now: RouteRide.Stage.On or RouteRide.Stage.Waits }) RaceBoard(y); else Goal(y); }
         int top = 6; var f = G.Fight;
         if (f != null) top = FoeBar(mid, f.Foe.Name, f.FoeHealth / f.Foe.Health, $"{MathF.Ceiling(f.FoeHealth * H[Skill.Hitpoints] / f.MaxHealth):0} / {MathF.Ceiling(f.Foe.Health * H[Skill.Hitpoints] / f.MaxHealth):0}", f.Foe.Boss ? f.Foe.Says : f.Foe.Superior ? "A superior foe. Better drops!" : "");
         else if (G.Doing == Doing.Hunted && G.Chase is { } c) top = FoeBar(mid, "Somebody wants your bags", c.Gap / Chase.Away, $"{(int)c.Gap} m behind you", "");
@@ -147,7 +147,7 @@ sealed partial class OldScreen
     void Goal(int y)
     {
         var p = P; string name = p.GoalName, text = p.GoalText, far = G.Doing != Doing.Riding || p.Goal == null || p.Riding.Goal == null ? "" : p.Riding.GoalBehind ? p.ByKeys ? "Behind you: press Down" : "Behind you: turn round" : $"{(int)p.Riding.GoalFar / 10 * 10} m";
-        bool waits = p.Riding.Stray && !p.Routes.Kept && p.Routes.Now is (RouteRide.Stage.ToStart or RouteRide.Stage.Waits); if (waits) (name, text, far) = (p.Routes.Now == RouteRide.Stage.ToStart ? "Whenever you like" : "It waits for you", p.Routes.Track!.Route.Name, "Click to go there"); else if (p.Riding.Stray || p.Unguided) far = G.Doing == Doing.Riding ? p.FarOff : ""; else if (p.Routes.Now is RouteRide.Stage.ToStart or RouteRide.Stage.Waits && p.Routes.Detour == null) (name, text, far) = (p.Routes.Now == RouteRide.Stage.ToStart ? "Way to the start" : "It waits for you", p.Routes.Track!.Route.Name, G.Doing != Doing.Riding ? "" : p.Riding.GoalBehind ? p.ByKeys ? "Behind you: press Down" : "Behind you: turn round" : $"{(int)p.Routes.ToGo / 10 * 10} m");
+        bool waits = p.Riding.Stray && !p.Routes.Kept && p.Routes.Now == RouteRide.Stage.Waits; if (waits) (name, text, far) = ("It waits for you", p.Routes.Track!.Route.Name, "Click to go there"); else if (p.Riding.Stray || p.Unguided) far = G.Doing == Doing.Riding ? p.FarOff : ""; else if (p.Routes.Now is RouteRide.Stage.ToStart or RouteRide.Stage.Waits && p.Routes.Detour == null) (name, text, far) = (p.Routes.Now == RouteRide.Stage.ToStart ? "Way to the start" : "It waits for you", p.Routes.Track!.Route.Name, G.Doing != Doing.Riding ? "" : p.Riding.GoalBehind ? p.ByKeys ? "Behind you: press Down" : "Behind you: turn round" : $"{(int)p.Routes.ToGo / 10 * 10} m");
         else if (p.Routes.Now == RouteRide.Stage.On) far = "";
         // whoever roams has no goal, and only a small word that says so
         if (p.Roaming && name == "" && G.Fight == null)

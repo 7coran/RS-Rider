@@ -103,7 +103,7 @@ public sealed partial class Play
     public int Moved { get; private set; } public void Jumped() => Moved++;
 
     /// <summary>To be led somewhere by hand: a spot, or the junction nearest to a point of the map. Nothing calls it off.</summary>
-    public void Lead(Spot? to) { Tour.Hold(); Wish = to; _reached = null; Fresh(); if (to != null && Game.Doing is Doing.Working or Doing.Hunting) { _left = Here; Game.Leave(); } if (to != null && Routes.Now is RouteRide.Stage.On or RouteRide.Stage.ToStart) Put("The route comes first. Leave it to be led elsewhere."); }
+    public void Lead(Spot? to) { Tour.Hold(); if (to != null && KeysFree && ByKeys && Routes is { Now: RouteRide.Stage.Waits, Kept: false }) Routes.Leave(); Wish = to; _reached = null; Fresh(); if (to != null && Game.Doing is Doing.Working or Doing.Hunting) { _left = Here; Game.Leave(); } if (to != null && Routes.Now is RouteRide.Stage.On or RouteRide.Stage.ToStart) Put("The route comes first. Leave it to be led elsewhere."); }
     public void Lead(Vector3 to) { int node = Roads.Nearest(to); Lead(new Spot("flag", "place", "", Roads.At[node], 0, Roads.Signs[node])); }
     /// <summary>The offer, a line or a level: whatever a click or Enter on it means.</summary>
     public void Go() { if (Offer != null) Use(); }

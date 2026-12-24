@@ -91,7 +91,7 @@ public sealed partial class RouteRide
         Hero.Add(h.Counts, "route " + r.Id, 1); Hero.Add(h.Counts, "outings", 1); Hero.Add(h.Bank, "coins", coins); if (first && r.Prize is { } p) { Hero.Add(h.Bank, p.Item, p.Count); _play.Note($"First time: {p.Count} {Items.Of(p.Item).Name}", 2); }
         int up = h.Learn(Skill.Agility, lesson); _play.Training.Ledger.Rode(new(r.Id, r.Name, (float)Clock, 0, 0, _foot, false, false)); Book.Halves.Remove(r.Id); if (Book.Chosen == r.Id) Book.Chosen = null;
         Now = Stage.None; Asking = -1; Race = null; _new = null; _play.Riding.Planned = null; _play.Riding.Goal = null; if (up > 0) _play.Note($"Agility {h[Skill.Agility]}", 2); Book.Write();
-        var last = new Result(t, Clock, false, 0, 0, 0, false, met, asked, coins, lesson, up, first, false, Found); _play.Rode(r.Id); if (with) _play.Onward(); Last = last; LastUntil = _play.Time + 40;
+        var last = new Result(t, Clock, false, 0, 0, 0, false, met, asked, coins, lesson, up, first, false, Found) { Moved = _play.Progress ? _play.Meanwhile.Moved() : [] }; _play.Meanwhile.Anew(); _play.Rode(r.Id); if (with) _play.Onward(); Last = last; LastUntil = _play.Time + 40;
     }
 
     /// <summary>The outing that stands ready: the one chosen last, then the one that was left most recently, then the one ridden least.</summary>

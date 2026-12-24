@@ -226,6 +226,6 @@ sealed class Hours(Renderer renderer, Sapien.Engine.Way way, Roads roads)
         if (renderer.Fine is { } shines) shines.Dark = _now.Lamps;
         renderer.Lamps.Clear(); way.Lamps = _now.Lamps > 0.02f; if (!way.Lamps) return;
         renderer.Lamps.Add(new() { At = rider + ahead * 4.5f + Vector3.UnitY * 1.3f, Range = 13, Colour = new Vector3(1, 0.80f, 0.52f) * 3 * _now.Lamps, Closest = 1.8f });
-        foreach (var p in _posts) if (Vector3.DistanceSquared(p, rider) < 90 * 90) renderer.Lamps.Add(new() { At = p, Range = 14, Colour = new Vector3(1, 0.60f, 0.26f) * 7 * _now.Lamps, Closest = 0.7f });
+        for (int i = 0; i < _posts.Length; i++) if (Vector3.DistanceSquared(_posts[i], rider) < 90 * 90) renderer.Lamps.Add(new() { At = _posts[i], Range = AfterDark.Reach, Colour = new Vector3(1, 0.60f, 0.26f) * 7 * _now.Lamps, Closest = LampShades.Mark(i) });
     }
 }
