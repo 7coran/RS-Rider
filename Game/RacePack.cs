@@ -10,7 +10,7 @@ namespace Rider.Game;
 public sealed partial class Race
 {
     /// <summary>Null in an ordinary race.</summary>
-    public Bunch? Pack { get; private set; } readonly Lane? _lane; readonly Racer[] _cast = []; readonly float _ftp, _kilograms; readonly ulong _seed; float _watts, _stood; bool _waiting; Air2[] _air = [];
+    public Bunch? Pack { get; private set; } readonly Lane? _lane; readonly Racer[] _cast = []; readonly float _ftp, _kilograms; readonly ulong _seed; float _watts, _stood; bool _waiting; double _copied = -1; Air2[] _air = [];
     /// <summary>The rider among them.</summary>
     public Member You => Pack!.Guest!;
     /// <summary>Metres after which nobody would find back by themselves.</summary>
@@ -51,7 +51,8 @@ public sealed partial class Race
     }
     void Copy()
     {
-        foreach (var m in Pack!.All) if (m != You) { var r = Field[m.Number]; (r.Metres, r.Speed, r.Across, r.Effort, r.Shelter, r.Turned, r.Done) = ((float)Math.Clamp(m.Metres, 0, _track.Length), _waiting ? 0 : m.Speed, m.Across, m.Effort, 1 - m.Share, (float)m.Turned, m.Done); }
+        bool on = Pack!.Clock != _copied; _copied = Pack.Clock; // the picture glides from where the last step saw them next to where this one does
+        foreach (var m in Pack.All) if (m != You) { var r = Field[m.Number]; (r.Metres, r.Speed, r.Across, r.Effort, r.Shelter, r.Turned, r.Done) = ((float)Math.Clamp(m.Metres, 0, _track.Length), _waiting ? 0 : m.Speed, m.Across, m.Effort, 1 - m.Share, (float)m.Turned, m.Done); if (!on && !_waiting) continue; var next = (r.Metres + r.Speed * Bunch.Dt, r.Across); r.From = _waiting || MathF.Abs(r.To.Metres - r.Metres) > 1.5f ? next : r.To; r.To = next; }
     }
     /// <summary>They stand around the rider, who has stopped.</summary>
     public bool Waits => _waiting;

@@ -55,7 +55,7 @@ sealed partial class OldScreen
         foreach (var o in with.Field.Where(o => o.Done == null && o.Metres > me.Metres - (MathF.Abs(o.Across - me.Across) > .7f ? 1.5 : -.5) && o.Metres < me.Metres + 16).OrderBy(o => me.Behind?.Number != o.Number).ThenBy(o => Math.Abs(o.Metres - me.Metres)))
         {
             // over the head, which is well ahead of the saddle
-            if (!On(t.At(with.Seen(o).Metres + .7f, o.Across).At + Vector3.UnitY * 2.05f, out int x, out int y, out _)) continue; int w = D.Plain.Wide(o.Who.Name); y -= 12;
+            var seen = with.Seen(o); if (!On(t.At(seen.Metres + .7f, seen.Across).At + Vector3.UnitY * 2.05f, out int x, out int y, out _)) continue; int w = D.Plain.Wide(o.Who.Name); y -= 12;
             if (y < _low + 2 && Math.Abs(x - Math.Max(Mid, W / 2)) < PushW / 2 + w / 2 + 20 || x - w / 2 < 200 && y < 480 || x + w / 2 > W - 176 && y < 330 || y > Tall - 40 || taken.Any(a => Math.Abs(a.X - x) < (a.W + w) / 2 + 6 && Math.Abs(a.Y - y) < 14)) continue;
             taken.Add((x, y, w)); D.Middle(D.Plain, o.Who.Name, x - 90, y, 180, me.Behind?.Number == o.Number ? NearG : Tint.White); if (taken.Count == 4) return;
         }
