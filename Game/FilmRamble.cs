@@ -21,7 +21,7 @@ static class FilmRamble
             if (film != null) { var one = view.Picture(); film.StandardInput.BaseStream.Write(one, 0, one.Length); }
         }
         void Go(double s, bool draws = false) { for (double end = p.Time + s; p.Time < end;) Step(draws); }
-        void Take(string name) { Go(1, true); Rides.Save(Path.Combine(dir, name + ".png"), view.Picture()); var at = p.Riding.At; Console.WriteLine($"{name}: {at.X:0.0},{at.Z:0.0} {(p.Rambles ? "free" : "on the road")}, room {walk.Room(at.X, at.Z):0.0}, {p.Game.Doing}"); }
+        void Take(string name) { Go(1, true); Rides.Save(Path.Combine(dir, name + ".png"), view.Picture()); var at = p.Riding.At; Console.WriteLine($"{name}: {at.X:0.0},{at.Z:0.0} {(p.Rambles ? "free" : "on the road")}, room {walk.Room(at.X, at.Z):0.0}, {p.Game.Doing}, stands at {at.Y:0.0}, the eye {view.Sees.At.X:0.0},{view.Sees.At.Y:0.0},{view.Sees.At.Z:0.0}{(view.Hidden ? ", hidden" : "")}"); }
         void To(Vector3 to, float near, double s)
         {
             float aside = 0; double stuck = 0; var from = p.Riding.At; for (double end = p.Time + s; p.Time < end && Vector3.Distance(p.Riding.At with { Y = 0 }, to with { Y = 0 }) > near;) { var way = to - p.Riding.At; p.EyeYaw = MathF.Atan2(way.X, way.Z) + aside; keys = new(0, 1); Step(); if ((stuck += dt) > 1) { if (Vector3.Distance(from, p.Riding.At) < 2) aside = (float)(dice.NextDouble() * 5 - 2.5); else if (dice.Next(3) == 0) aside = 0; from = p.Riding.At; stuck = 0; } }

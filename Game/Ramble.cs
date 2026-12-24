@@ -26,6 +26,8 @@ public sealed partial class Play
     const float Broad = 0.3f, Quickly = 0.1f; Vector2 _keys; double _turnedAt = -10; Vector3 _free1; float _heading; bool _faces; List<Vector2>? _back1; int _backAt; float _backFor; RouteRide.Stage _knew; Track? _knewIt; Walk? _walk; bool _looked;
     Walk? Walk1 { get { if (!_looked) (_looked, _walk) = (true, Walk.Of(Path.GetFileName(Roads.RouteFile)[..^".routes".Length])); return _walk; } }
 
+    internal Walk? Walks1 => Walk1;
+
     bool MayRamble => KeysFree && ByKeys && Company == null && !JustRiding && !Menu.Shown && Routes.Now != RouteRide.Stage.On && !(Routes.Now != RouteRide.Stage.None && Routes.Kept) && Game.Doing is not (Doing.Hunting or Doing.Hunted) && Walk1 != null;
     /// <summary>The held keys: x to the right, y ahead, and how the eye turns and tips.</summary>
     /// <returns>They walk, so they are nothing else.</returns>

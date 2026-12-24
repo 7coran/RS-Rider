@@ -34,6 +34,11 @@ sealed class Walk
     /// <summary>The middle of a body may be here. How wide the body is, <see cref="Room"/> knows.</summary>
     public bool Free(float x, float z) => At(x, z) is >= 0 and var i && _high[i] != Shut;
 
+    /// <summary>For each cell the air over the floor in steps of 5 cm; 0 where there is only sky, or more than 12 m.</summary>
+    byte[] _air = [];
+    /// <summary>How high the ceiling is over a free place, or null under the sky and where nobody can stand.</summary>
+    public float? Roof(float x, float z) => _air.Length > 0 && At(x, z) is >= 0 and var i && _high[i] != Shut && _air[i] > 0 ? _high[i] * 0.01f + _air[i] * 0.05f : null;
+
     /// <summary>The floor: smooth between free cells, and from the nearest free one where there is none.</summary>
     public float Height(float x, float z)
     {
@@ -95,9 +100,9 @@ sealed class Walk
     static Walk Load(string file)
     {
         using var r = new BinaryReader(File.OpenRead(file)); if (r.ReadInt32() != Magic) throw new InvalidDataException($"{file}: made by another version of `Rider walk`");
-        int nx = r.ReadInt32(), nz = r.ReadInt32(); float x0 = r.ReadSingle(), z0 = r.ReadSingle(); var low = new byte[nx * nz]; var top = new byte[nx * nz]; var high = new short[nx * nz];
-        using (var from = new BrotliStream(r.BaseStream, CompressionMode.Decompress)) { from.ReadExactly(top); from.ReadExactly(low); }
-        Guess(nx, high, (i, guess) => { int d = top[i] << 8 | low[i]; return d == 0 ? Shut : (short)(guess + (d - 1 >> 1 ^ -(d - 1 & 1))); }); return new(nx, nz, x0, z0, high);
+        int nx = r.ReadInt32(), nz = r.ReadInt32(); float x0 = r.ReadSingle(), z0 = r.ReadSingle(); var low = new byte[nx * nz]; var top = new byte[nx * nz]; var high = new short[nx * nz]; var air = new byte[nx * nz];
+        using (var from = new BrotliStream(r.BaseStream, CompressionMode.Decompress)) { from.ReadExactly(top); from.ReadExactly(low); if (from.ReadAtLeast(air, air.Length, false) < air.Length) air = []; }
+        Guess(nx, high, (i, guess) => { int d = top[i] << 8 | low[i]; return d == 0 ? Shut : (short)(guess + (d - 1 >> 1 ^ -(d - 1 & 1))); }); return new(nx, nz, x0, z0, high) { _air = air };
     }
 
     void Save(string file)
@@ -105,7 +110,7 @@ sealed class Walk
         var low = new byte[_nx * _nz]; var top = new byte[_nx * _nz]; var high = new short[_nx * _nz];
         Guess(_nx, high, (i, guess) => { if (_high[i] == Shut) return Shut; int d = _high[i] - guess; d = (d << 1 ^ d >> 31) + 1; (top[i], low[i]) = ((byte)(d >> 8), (byte)d); return _high[i]; });
         using var w = new BinaryWriter(File.Create(file)); w.Write(Magic); w.Write(_nx); w.Write(_nz); w.Write(_x0); w.Write(_z0); w.Flush();
-        using var to = new BrotliStream(w.BaseStream, CompressionLevel.SmallestSize); to.Write(top); to.Write(low);
+        using var to = new BrotliStream(w.BaseStream, CompressionLevel.SmallestSize); to.Write(top); to.Write(low); to.Write(_air);
     }
 
     /// <summary>Fills the heights one after another; each is told what its neighbours before it let one expect, and only what differs is kept.</summary>
@@ -258,7 +263,7 @@ sealed class Walk
         Array.Clear(fits); foreach (int i in road) { fits[i] = true; next.Enqueue(i); } while (next.TryDequeue(out int i)) foreach (int o in Beside(i, nx, nz)) if (!fits[o] && state[o] != 0) { fits[o] = true; next.Enqueue(o); }
         for (int i = 0; i < state.Length; i++) if (!fits[i]) state[i] = 0;
         Console.WriteLine($"{road.Count} cells of road, {forced} of them through something solid, {rough} made lower; shut: {steep} at edges, {tight} too narrow");
-        return new(nx, nz, x0, z0, [.. on.Select((s, i) => state[i] == 0 ? Shut : (short)MathF.Round(s.Floor * 100))]);
+        return new(nx, nz, x0, z0, [.. on.Select((s, i) => state[i] == 0 ? Shut : (short)MathF.Round(s.Floor * 100))]) { _air = [.. on.Select((s, i) => state[i] == 0 || s.Roof - s.Floor > 12.7f ? (byte)0 : (byte)MathF.Max(1, (s.Roof - s.Floor) / 0.05f))] };
 
         void Flood()
         {

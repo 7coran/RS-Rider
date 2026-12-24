@@ -102,7 +102,10 @@ sealed class Follow(Play play, Ground land, bool town, Old.Wants wants)
     /// <summary>How far from their head the eye can be along a line of its own, also under a ceiling.</summary>
     float Clear(Vector3 head, Vector3 back, Vector3 side, float far)
     {
-        var end = head + back * (far + 0.25f); float free = MathF.Min(land.Free(head, end), MathF.Max(land.Free(head, end - side), land.Free(head, end + side))); return free >= 1 ? far : MathF.Max(0.9f, free * (far + 0.25f) - 0.25f);
+        var end = head + back * (far + 0.25f); float free = MathF.Min(land.Free(head, end), MathF.Max(land.Free(head, end - side), land.Free(head, end + side))); free = free >= 1 ? far : free * (far + 0.25f) - 0.25f;
+        // the walls know no ceilings, the map of where one walks does; over a table it is as high as beside it
+        if (play.Walks1 is { } walk) { float roof = float.MaxValue; for (float a = 0; a < free; a += 0.2f) { var p = head + back * a; if (walk.Free(p.X, p.Z)) roof = walk.Roof(p.X, p.Z) ?? float.MaxValue; if (p.Y > roof - 0.25f) { free = a - 0.2f; break; } } }
+        return MathF.Max(0.9f, free);
     }
 
     /// <summary>How far behind somebody there the eye can be: straight, and on one side of that at least, so that it doesn't just slip through between two things.</summary>
