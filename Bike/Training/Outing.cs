@@ -69,6 +69,8 @@ public sealed record Outing
     {
         // the zones are those of its line as it is drawn, so that a list and the picture never say different things
         var s = log.Sum(); var lines = Lines.Of(log); var zones = lines == null ? new int[7] : Statistics.Settled(Statistics.Zoned(lines, log.Ftp).Zone, lines.Every).Seconds;
+        // the line's last piece may reach beyond the end
+        if (zones.Sum() - s.Seconds is > 0 and var over) { int most = Array.IndexOf(zones, zones.Max()); zones[most] = Math.Max(0, zones[most] - over); }
         return (new(s.Seconds, s.Metres, s.Climbed, s.Cadence, s.Heart, s.TopHeart), new(s.Watts, s.Weighted, s.TopWatts, s.Kilojoules, s.Load, log.Ftp, known, estimated, log.Bests(), zones), lines);
     }
     /// <summary>A ride from before outings were kept: what its note says, and no more.</summary>

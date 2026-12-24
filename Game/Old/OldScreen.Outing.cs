@@ -29,8 +29,11 @@ sealed partial class OldScreen
         else if (Every.Count > 0) { var last = Known("last", () => P.Training.Ledger.Outings.Whole(Every[^1])); Sheet(last, "Last time: " + Day(Outings.Here(last.Start)), x, y, wide, high, null, After.Next); }
         else
         {
-            D.Sunk(x, y, wide, high); Giant(Art["icon_bike"], x + wide / 2, y + high / 2 - 90, 4); const string big = "Your first ride starts here"; int size = D.Large.Wide(big) * 2 < wide - 40 ? 2 : 1; D.Middle(D.Large, big, x, y + high / 2 - 20, wide, Tint.Yellow, true, size);
-            Words("Pedal, jog or press W. From the first metre on you see here how far you came, what you learnt and what you found.", x + 60, y + high / 2 + 44, wide - 120, Tint.White);
+            int whole = high; high -= 170; D.Sunk(x, y, wide, whole); Giant(Art["icon_bike"], x + wide / 2, y + high / 2 - 74, whole < 500 ? 3 : 4); const string big = "Your first ride starts here"; int size = D.Large.Wide(big) * 2 < wide - 40 ? 2 : 1; D.Middle(D.Large, big, x, y + high / 2 - 20, wide, Tint.Yellow, true, size);
+            Words("Pedal, jog or press W. From the first metre on you see here how far you came, what you learnt and what you found.", x + 60, y + high / 2 + 40, wide - 120, Tint.White);
+            // what a first day can bring: a level, a quest and the first kilometres
+            int rw = Math.Min(wide - 80, 620), rx = x + (wide - rw) / 2, ry = y + whole - 162; double have = H.Points[(int)Skill.Agility]; int level = Levels.Of(have); Nearly(new("skill_agility", $"Agility {level + 1}", $"{Math.Ceiling(Levels.Total(level + 1) - have):N0} XP", 0), rx, ry, rw);
+            if (G.Journal.Next() is { } quest) { Nearly(new("tab_quests", quest.Name, "First quest", 0), rx, ry + 50, rw); ry += 50; } Nearly(new("map_flag", "10 km", "10.0 km left", 0), rx, ry + 50, rw);
         }
     }
 
@@ -72,7 +75,7 @@ sealed partial class OldScreen
         // on a low screen the line of the ride is worth more than these
         if (all.Count > 0 && !(low && drawn)) { for (int i = 0; i < all.Count; i++) { int a = x + i * (w + 6) / all.Count, b = x + (i + 1) * (w + 6) / all.Count - 6; D.Sunk(a, y, b - a, 58); D.Middle(D.Plain, all[i].Name, a, y + 2, b - a, Tint.Orange, true, 2); D.Middle(D.Bold, all[i].Value, a, y + 28, b - a, Tint.White, true, 2); } y += 64; }
         if (!drawn) { Row1(o, x, y, w, end - y); return; }
-        var (zone, seconds) = Known("zoned" + o.Start.Ticks + o.Lines!.Watts.Length, () => Statistics.Settled(Statistics.Zoned(o.Lines, p!.Ftp).Zone, o.Lines.Every)); if (seconds.Sum() > 0) end = ZoneBar(seconds, x, end, w) - 6;
+        var (zone, seconds) = Known("zoned" + o.Start.Ticks + o.Lines!.Watts.Length, () => Statistics.Settled(Statistics.Zoned(o.Lines, p!.Ftp).Zone, o.Lines.Every)); if (p!.Zones.Sum() > 0) seconds = p.Zones; if (seconds.Sum() > 0) end = ZoneBar(seconds, x, end, w) - 6;
         WattsLine(o, p!, zone, x, y, w, end - y);
     }
 

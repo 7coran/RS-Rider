@@ -53,8 +53,8 @@ public sealed class Desk
     public void Prefer() => _first = _cells.Count; int _first;
 
     public void Begin(in Hand hand, double time)
-    { TipSize = 1;
-        (Hand, Time) = (hand, time); C.Whole(); _tip = null; _does = null; _over = -1; _drop = null;
+    {
+        TipSize = 1; (Hand, Time) = (hand, time); C.Whole(); _tip = null; _does = null; _over = -1; _drop = null;
         (X, Y) = ((int)(hand.At.X * C.W), (int)(hand.At.Y * C.H));
         if (Walks)
         {

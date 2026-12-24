@@ -92,7 +92,7 @@ static class FilmStatistics
         void Press(params Press[] all) { foreach (var p in all) { play.Bike.Press(p); Wait(3); } }
         void Must(bool so, string what) { if (!so) wrong.Add(what); }
 
-        void Cases(string name) { foreach (var (n, what) in new[] { (3, "power"), (4, "rides"), (5, "routes"), (6, "adventure") }) { screen.AllStatistics(3); Wait(2); Press([.. Enumerable.Repeat(Bike.Press.Right, n), Bike.Press.Ok]); Picture($"{name}-{what}"); } }
+        void Cases(string name) { foreach (var (n, what) in new[] { (3, "adventure"), (4, "power"), (5, "rides"), (6, "routes") }) { screen.AllStatistics(3); Wait(2); Press([.. Enumerable.Repeat(Bike.Press.Right, n), Bike.Press.Ok]); Picture($"{name}-{what}"); } }
         if (bare) { screen.AllStatistics(0); foreach (string page in new[] { "now", "history", "progress", "records", "lifetime" }) { Picture("new-" + page); Press(Bike.Press.Map); } if (Start.Option(args, "-only") is null or "records") Cases("new-records"); screen.ToggleStatistics(); }
         Go(20); Must(!screen.Sums(), "A summary came after twenty seconds"); Go(double.Parse(Start.Option(args, "-seconds") ?? "700")); Must(play.Training.Now is { Bike: not null, Power.Known: true }, "Nothing was counted");
         screen.ToggleStatistics(); Picture("now"); Must(play.Reading, "The window doesn't have the bars");
@@ -108,7 +108,7 @@ static class FilmStatistics
             }
             Page("history", 1, () => { Press([.. Enumerable.Repeat(Bike.Press.Down, 16)]); Wait(20); Picture("history-past"); Press(Bike.Press.Ok); Picture("history-ride"); Press(Bike.Press.Ok); Picture("history-before"); Press(Bike.Press.Back); Picture("history-back"); });
             Page("progress", 2, () => { Right(9); Picture("progress-strength"); Right(1); Picture("progress-xp"); Right(1); Picture("progress-xp-months"); Press(Bike.Press.Left, Bike.Press.Left, Bike.Press.Left, Bike.Press.Left, Bike.Press.Ok); Picture("progress-months"); Right(5); Picture("progress-foot"); Press(Bike.Press.Right, Bike.Press.Right, Bike.Press.Right); Picture("progress-bar"); });
-            Page("records", 3, () => { Cases("records"); screen.AllStatistics(3); Wait(2); Right(5); Press(Bike.Press.Right, Bike.Press.Right, Bike.Press.Right, Bike.Press.Ok); Picture("records-route"); });
+            Page("records", 3, () => { Cases("records"); screen.AllStatistics(3); Wait(2); Right(6); Press(Bike.Press.Right, Bike.Press.Right, Bike.Press.Right, Bike.Press.Ok); Picture("records-route"); });
             // the hero of this film is new: after everything that checks what a ride earned
             if (only is null or "lifetime") Lived(play); Page("lifetime", 4, () => { });
         }

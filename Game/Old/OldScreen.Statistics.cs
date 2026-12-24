@@ -115,7 +115,7 @@ sealed partial class OldScreen
         foreach (var s in skills) { double p = H.Points[(int)s]; int l = Levels.Of(p); double from = Levels.Total(l), to = Levels.Total(l + 1); all.Add(new("skill_" + Low(s.ToString()), $"{s} {l + 1}", $"{Math.Ceiling(to - p):N0} XP", (float)((p - from) / (to - from)))); }
         all = [.. all.OrderByDescending(n => n.Share).Take(2)];
         var way = P.Training.Now?.Chief == Way.Foot ? Way.Foot : Way.Bike; var (done, goal) = Week(way); if (goal > 0 && done < goal) all.Add(new(WayIcon(way), "This week's goal", Hours(goal - done) + " left", done / (float)goal));
-        if (Statistics.Milestone(Total.Of(Every, Way.Bike).Metres + Total.Of(Every, Way.Foot).Metres) is var (last, next, have) && have > 0) all.Add(new("map_flag", $"{next / 1000:N0} km in all", Km(next - have) + " left", (float)((have - last) / (next - last))));
+        if (Statistics.Milestone(Total.Of(Every, Way.Bike).Metres + Total.Of(Every, Way.Foot).Metres) is var (last, next, have) && have > 0) all.Add(new("map_flag", $"{next / 1000:N0} km", Km(next - have) + " left", (float)((have - last) / (next - last))));
         return all.OrderByDescending(n => n.Share).ToArray();
     }).Take(most)];
     /// <summary>Seconds moved this week, and how many the rider wants: what they set, or what is usual for them.</summary>
