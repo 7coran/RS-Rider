@@ -36,7 +36,9 @@ static class WeatherLook
         // blue and violet above, a bright band where the sky meets the land
         if (s.Storm > 0) m = m with { SkyTint = m.SkyTint * Mix(Vector3.One, new(0.42f, 0.42f, 0.62f), s.Storm), Saturation = m.Saturation * (1 + 0.08f * s.Storm * (1 - low)), SunPower = m.SunPower * (1 - 0.60f * s.Storm), Exposure = m.Exposure * (1 - 0.20f * s.Storm), Contrast = m.Contrast * (1 + 0.08f * s.Storm), ShadowTint = m.ShadowTint * Mix(Vector3.One, new(0.99f, 0.99f, 1.02f), s.Storm),
             FogThick = m.FogThick + 0.0019f * s.Storm, FogHeight = Mix(m.FogHeight, 6, s.Storm), FogColour = m.FogColour * Mix(Vector3.One, new(1.10f, 1.13f, 1.17f), s.Storm) };
-        return m with { Wet = s.Wet, White = s.White, Season = s.Turn, Wind = m.Wind * Mix(0.7f, 3f, s.Wind) };
+        // rain washes mist out of the air, wind blows it away, and under a closed sky no beam stands in it
+        float stays = (1 - 0.6f * falls) * (1 - 0.7f * s.Snow) * (1 - 0.9f * Up(s.Wind, 0.35f, 0.8f));
+        return m with { Mist = m.Mist * stays, Beams = m.Beams * (1 - shut) * (1 - 0.5f * s.Fog), Wet = s.Wet, White = s.White, Season = s.Turn, Wind = m.Wind * Mix(0.7f, 3f, s.Wind) };
     }
 
     /// <summary>A lightning in that mood, written into the other: only what every frame is told anew anyway. The eye opens a little and the air shines, so no sky has to be worked out, and nothing gets near to white.</summary>

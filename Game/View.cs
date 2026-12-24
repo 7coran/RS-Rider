@@ -52,7 +52,7 @@ sealed class View
             // the light the place was made for
             _renderer.PlainSun = Town.Sun;
             _way.Fill = true; uint parts = Fine.Play; string level_ = play.Level!;
-            if (!play.Plain && Settled.Open(play.Light ?? Path.Combine(level_, play.Roads.Name + ".light")) is var ahead && (ahead != null || gpu.Rays)) { if (ahead != null) { parts = Fine.Still; Fine.Over = _town.Over; Fine.Shore = _town.Shore; Fine.Trees = Growing.Ground(play.Roads.Name, ahead.Box); } _renderer.UseFine(ahead, ahead == null || play.Rays && gpu.Rays); (_way.Fine, _way.HalfCorners, _way.Parts) = (true, true, parts); _renderer.Fine!.Beyond = _town.Beyond; }
+            if (!play.Plain && Settled.Open(play.Light ?? Path.Combine(level_, play.Roads.Name + ".light")) is var ahead && (ahead != null || gpu.Rays)) { if (ahead != null) { parts = Fine.Still; Fine.Over = _town.Over; Fine.Shore = _town.Shore; Fine.Mists = (_town.Mist.Lies, _town.Mist.Wide); Fine.Trees = Growing.Ground(play.Roads.Name, ahead.Box); } _renderer.UseFine(ahead, ahead == null || play.Rays && gpu.Rays); (_way.Fine, _way.HalfCorners, _way.Parts) = (true, true, parts); _renderer.Fine!.Beyond = _town.Beyond; }
         }
         _hours = new(_renderer, _way, play.Roads);
         // loading leaves four times as much behind as the ride needs: handed back now, while nobody rides yet
@@ -143,6 +143,7 @@ sealed class View
         if (_things != null) _things.Eye = _at; _placed?.Frame(); var camera = _eye = Renderer.Camera(_at, _look - _at, wide + (_swollen = (_swollen + Swells) % 8), 0.15f, (float)p.Time, up); camera.Fx *= Closer; camera.Fy *= Closer; _eye = camera;
         _hours.Sky = p.Sky; _hours.Frame(At ?? Daytime.Now(p), r.At, ahead, dt, _cut); _cut = false;
         _way.Effects = _town != null && _falling.Fall(_renderer.Sparks, p.Sky, _at, _look - _at, p.Time, _hours.Gleam, _top ??= _town.Top);
+        if (_town != null && _hours.Fireflies > 0.02f && _renderer.Fine is { } l && _way.Fine && l.Does.HasFlag(Fine.Ways.Mist)) { _way.Effects = true; Fireflies.Fly(_renderer, _at, _look - _at, (float)p.Time, _hours.Fireflies, _town); }
         if (Try is { } parts) { bool fine = parts > 0 && _renderer.Fine != null; (_way.Fine, _way.Interface) = (fine, !Bare); if (fine) { _way.Parts = parts; if (Mood != null) _renderer.Fine!.Mood = _renderer.Fine.Mood.With(Mood); } }
         _renderer.MustSee = _town != null ? ((_poses ? _stand.At : r.At) + Vector3.UnitY * 1.2f, 1f) : default;
         _screen.Foe = g.Fight is { } now ? (_foeAt, Folk.Tall(now.Foe.Id)) : null; if (_moved != p.Moved) { _moved = p.Moved; Cut(); }
