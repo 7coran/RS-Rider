@@ -779,7 +779,7 @@ sealed unsafe class Stream : IDisposable
                 at = data;
                 if (!Scatter(p, t.Sizes[section] = [.. sizes])) return null;
             }
-            int next = 0;
+            int next = 0; var mark = _scene.Marks?.Invoke(t.Model.About.Name);
             uint v = one.Vertex, c = one.Cluster, k = one.Corner, tr = one.Triangle, sumV = 0, sumC = 0, sumK = 0, sumT = 0;
             for (int i = 0; i < shapes; i++)
             {
@@ -792,7 +792,7 @@ sealed unsafe class Stream : IDisposable
                 foreach (ref var x in corners) { lo = Vector3.Min(lo, x.At); hi = Vector3.Max(hi, x.At); }
                 float r = 0; var middle = (lo + hi) / 2;
                 foreach (ref var x in corners) r = MathF.Max(r, (x.At - middle).LengthSquared());
-                foreach (ref var x in cuts) { x.Corners += k0; x.Triangles += t0; x.Bones = 0; }
+                foreach (ref var x in cuts) { x.Corners += k0; x.Triangles += t0; x.Bones = mark?.Invoke(x.Centre) ?? 0; }
                 foreach (ref uint x in own) x += v0;
                 foreach (ref uint x in triangles) x += v0;
                 Send(_toVertices, v0 * (ulong)sizeof(Vertex), MemoryMarshal.AsBytes(corners));

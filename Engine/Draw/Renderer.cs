@@ -46,7 +46,7 @@ unsafe struct Frame
     public uint Even;        // addresses sit at multiples of eight on the card
     public ulong BonesBefore, MovingBefore; public uint FirstBody, FirstBodyGroup, BodyObjects, PlainBodies;
     public ulong Casts, Layers, Fx, Order; public uint CastFirst, CastCount, CastNow; public float FxBudget; public ulong Colours, Building; public ulong Shade; public uint ShadeOn; public float ShadeSoft; public ulong LampCells; public Vector3 LampLo; public uint Arena, SeenEvery; public float LampsEnd;
-    public ulong Seen, FarLamps; public float FarPower; public float Blow; public Vector3 Kept; public float Keep;
+    public ulong Seen, FarLamps; public float FarPower; public float Blow; public Vector3 Kept; public float Keep, Bare; public uint Even2;
     public ulong ObjectsBefore;
     public ulong What; public StyleLook Look;        // Trials/Style only
 }
@@ -979,6 +979,9 @@ sealed unsafe class Renderer
         if (_scene.Stream != null) _f.ObjectCount = Math.Max((uint)_scene.Objects.Count, _scene.Stream.ObjectTop);
         if (_scene.Stream is { } came) { foreach (var (lo, hi, by) in came.Switches) SunChanged(lo, hi, by); came.Switches.Clear(); }       // the kept shadows of what came or went in the last frame
         if (_nothing) _f.ObjectCount = 0;
+        // leaves fall in small steps, and the kept shadows follow over the next frames; only a jump has them all drawn at once
+        float bare = finer ? MathF.Ceiling(Fine!.Bare * 64) / 64 : 0;
+        if (bare != _f.Bare) { if (MathF.Abs(bare - _f.Bare) > 0.03f) SunChanged(); else SunChanged(new(-5000), new(5000)); _f.Bare = bare; }
         _f.LampCount = 0;
         if (way.Lamps)
         {

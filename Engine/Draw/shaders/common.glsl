@@ -24,6 +24,7 @@ struct Object { vec4 x, y, z; uint clusters, clusterCount, triangles, triangleCo
 struct Group { vec3 centre; float size; float cuts[8]; uint inSun[2]; };        // inSun: the one level to use in each sun map, or NONE
 struct Material { vec4 colour; uint kind, map, facing, extra; float smoothness; uint pad0, pad1, pad2, glowMap, pad3, pad4, pad5; };     // extra: baked light, or masks
 const uint MADE_FOLIAGE = 25;       // Material.kind of leaves (made.glsl)
+const uint LEAFY = 1, PLANT = 2, EVERGREEN = 3, IVY = 4;       // Material.pad3: what grows, for the seasons (Scene.Turns)
 const uint SHEET = 512;             // of a material's pad1: seen from both sides; bits 16 to 23: the least solid a pixel of its colour map may be, 0 when all count
 struct Skin { u8vec4 bones, weights; };
 struct Bone { vec4 x, y, z; };
@@ -109,7 +110,7 @@ layout(buffer_reference, scalar) readonly buffer Frame
     Uints farLamps;              // LevelLamps.Far: the light of all lamps on a map, for what lies beyond lampsEnd, metres; 0 there is none
     float farPower, blow;       // blow: how hard the wind moves what grows, 0 to 1
     
-    vec3 kept; float keep;       // somebody who must be seen: leaves and twigs between them and the eye are left out, this many metres round the line; 0: nobody
+    vec3 kept; float keep, bare; uint even2;       // somebody who must be seen: leaves and twigs between them and the eye are left out, this many metres round the line; 0: nobody. bare: how far the trees have dropped their leaves, 0 to 1 (Fallen)
     Objects objectsBefore;       // from f.still on: what moves without being a body, as it stood a frame ago
     uvec2 what; Look look;       // Trials/Style only: four bytes a vertex, and light, sky, fog
 };
@@ -171,6 +172,15 @@ vec3 Blown(Object o, vec3 p, float time)
     float far = ((o.flags & SWAYS) != 0 ? 0.075 : 0.022) * f.blow * (0.55 + 0.45 * sin(dot(p.xz, vec2(0.11, 0.06)) - time * 0.8));
     float sway = 0.3 + sin(time * 1.7 + dot(p, vec3(0.5, 0.3, 0.4))), flutter = sin(time * 5.1 + dot(p, vec3(3.1, 2.3, 2.7)));
     return p + far * (vec3(0.9, 0, 0.4) * sway + vec3(-0.12, 0.2, 0.28) * flutter);
+}
+
+// Winter: whether this piece of a tree lies on the ground by now. Every tree has its own time and loses its leaves bit by bit; a few keep some brown ones. Low plants only stand thinner.
+// mark: what Growing.Marks wrote on the cluster: 8 bits when the tree turns, 8 bits which colour, 16 bits the piece itself
+bool Fallen(uint grows, uint mark)
+{
+    float tree = float(mark & 255u) / 255, piece = float(mark >> 16) / 65535;
+    if (grows == LEAFY) return f.bare > 0.08 + 0.52 * tree + 0.34 * piece + (tree > 0.86 && piece > 0.8 ? 1 : 0);
+    return grows == PLANT && f.bare * 0.45 > piece;
 }
 
 vec3 ToView(View v, vec3 world) { vec3 d = world - v.eye; return vec3(dot(d, v.right), dot(d, v.up), dot(d, v.ahead)); }
