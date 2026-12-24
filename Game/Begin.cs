@@ -59,6 +59,8 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, KeyLegs legs, Mode mode)
     public Play? Play; Action? _go; float _pedals; Quick[]? _rides, _todo;
     /// <summary>What is offered under each door. Looked up once for as long as the page is open, since nothing changes behind it.</summary>
     public Quick[] Rides => Ready ? _rides ??= Play?.QuickRides() ?? [] : []; public Quick[] Deeds => Ready ? _todo ??= Play?.Presets() ?? [] : [];
+    /// <summary>Another one of its kind in that place.</summary>
+    public void Other(Quick of) { of.Other?.Invoke(); _rides = _todo = null; }
     /// <summary>The page leads on to an adventure, and was not only opened to change something.</summary>
     public bool Asks => _go != null; 
     /// <summary>The door that was taken, now or the last time.</summary>

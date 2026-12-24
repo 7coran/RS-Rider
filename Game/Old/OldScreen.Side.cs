@@ -184,10 +184,10 @@ sealed partial class OldScreen
     {
         var r = P.Routes; List<(string, int, Option[], string?)> all = [];
         all.Add(("What next?", Tint.Orange, [new("Open", "What next?", Next)], "N")); all.Add(("Plan a trip", Tint.Orange, [new("Open", "Trip", () => Pane = Pane.Trip)], P.Tour.On ? "on" : null)); all.Add(("Your best times", Tint.Orange, [new("Open", "Best times", () => Pane = Pane.Times)], null));
-        foreach (var route in r.All.Where(a => a.Of == null || r.Finishes(a.Of) > 0))
+        foreach (var route in r.Outings.Concat(r.All.Where(a => a.Of == null || r.Finishes(a.Of) > 0)))
         {
-            int medal = r.Medal(route.Id); bool open = r.Open(route), now = r.Now != RouteRide.Stage.None && r.Track!.Route == route;
-            all.Add((route.Name, now ? Tint.White : !open ? Tint.Red : medal >= 3 ? Tint.Done : r.Finishes(route.Id) > 0 ? Tint.Yellow : 0xFF6A40, [new("View", route.Name, () => { P.Menu.Open(); while (P.Menu.List[P.Menu.At] != route) P.Menu.Press(Bike.Press.Right); }), new("Ride", route.Name, () => { if (open) r.Begin(route); else P.Put(r.Shut(route) + "."); })], $"{r.Lay(route).Length / 1000:0.0}"));
+            int medal = r.Medal(route.Id); bool open = r.Open(route), now = r.Now != RouteRide.Stage.None && route.Is(r.Track!.Route);
+            all.Add((route.Name, now ? Tint.White : !open ? Tint.Red : medal >= 3 ? Tint.Done : r.Finishes(route.Id) > 0 ? Tint.Yellow : 0xFF6A40, [new("View", route.Name, () => { P.Menu.Open(); while (P.Menu.List[P.Menu.At] != route) P.Menu.Press(Bike.Press.Right); }), new("Ride", route.Name, () => { if (open && route.Minutes > 0) P.SetOut(route); else if (open) r.Begin(route); else P.Put(r.Shut(route) + "."); })], $"{r.Lay(route).Length / 1000:0.0}"));
         }
         Names(3, x, y, 190, all); if (r.Now == RouteRide.Stage.None) D.Button(x + 2, y + 193, 186, 20, "Choose a route (R)", false, "Open", "Routes", P.Menu.Open); else D.Button(x + 2, y + 193, 186, 20, "Leave this route", false, "Leave", r.Track!.Route.Name, r.Leave);
     }

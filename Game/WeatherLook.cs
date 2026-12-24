@@ -24,7 +24,7 @@ static class WeatherLook
         // so what is grey about a closed sky comes from the missing sun, and its cool, clean colours from the film's two tints
         float falls = Math.Clamp(s.Rain / 0.8f, 0, 1), dry = s.Cloud * (1 - falls) * (1 - s.Snow), night = Up(-m.SunWay.Y, 0, 0.15f), low = Up(0.42f - m.SunWay.Y, 0, 0.18f) * (1 - night), day = (1 - low) * (1 - night);
         // the air of each hour: pearl, rose or amber, deep blue
-        var air = new Vector3(0.94f, 1.07f, 1.30f) * day + (m.SunWay.X > 0 ? new Vector3(1.04f, 1.04f, 1.26f) : new Vector3(0.98f, 0.94f, 1.24f)) * low + new Vector3(0.55f, 0.72f, 1.15f) * night;
+        var air = new Vector3(0.94f, 1.07f, 1.30f) * day + (m.SunWay.X > 0 ? new Vector3(0.97f, 1.06f, 1.18f) : new Vector3(0.98f, 0.94f, 1.24f)) * low + new Vector3(0.55f, 0.72f, 1.15f) * night;
         if (dry > 0) m = m with { SunPower = m.SunPower * (1 - 0.58f * dry), Exposure = m.Exposure * (1 + 0.05f * dry), Saturation = m.Saturation * (1 + 0.05f * dry), ShadowTint = m.ShadowTint * Mix(Vector3.One, new(0.98f, 1, 1.03f), dry) };
         // a closed sky is lit by the sky above it alone, so its blue is all there is to see: less of it, and gaps in the storm
         float shut = MathF.Max(s.Cloud, falls); m = m with { Stars = m.Stars * (1 - shut), Clouds = MathF.Max(m.Clouds, Mix(m.Clouds, Mix(0.90f, 0.80f, s.Storm), shut)), SkyTint = m.SkyTint * Mix(Vector3.One, new(1, 0.90f, 0.74f), shut * (1 - night)) };
@@ -36,7 +36,9 @@ static class WeatherLook
         // blue and violet above, a bright band where the sky meets the land
         if (s.Storm > 0) m = m with { SkyTint = m.SkyTint * Mix(Vector3.One, new(0.42f, 0.42f, 0.62f), s.Storm), Saturation = m.Saturation * (1 + 0.08f * s.Storm * (1 - low)), SunPower = m.SunPower * (1 - 0.60f * s.Storm), Exposure = m.Exposure * (1 - 0.20f * s.Storm), Contrast = m.Contrast * (1 + 0.08f * s.Storm), ShadowTint = m.ShadowTint * Mix(Vector3.One, new(0.99f, 0.99f, 1.02f), s.Storm),
             FogThick = m.FogThick + 0.0019f * s.Storm, FogHeight = Mix(m.FogHeight, 6, s.Storm), FogColour = m.FogColour * Mix(Vector3.One, new(1.10f, 1.13f, 1.17f), s.Storm) };
-        return m with { Wet = s.Wet, White = s.White, Season = s.Turn, Wind = m.Wind * Mix(0.7f, 3f, s.Wind) };
+        // rain washes mist out of the air, wind blows it away, and under a closed sky no beam stands in it
+        float stays = (1 - 0.6f * falls) * (1 - 0.7f * s.Snow) * (1 - 0.9f * Up(s.Wind, 0.35f, 0.8f));
+        return m with { Mist = m.Mist * stays, Beams = m.Beams * (1 - shut) * (1 - 0.5f * s.Fog), Wet = s.Wet, White = s.White, Season = s.Turn, Wind = m.Wind * Mix(0.7f, 3f, s.Wind) };
     }
 
     /// <summary>A lightning in that mood, written into the other: only what every frame is told anew anyway. The eye opens a little and the air shines, so no sky has to be worked out, and nothing gets near to white.</summary>

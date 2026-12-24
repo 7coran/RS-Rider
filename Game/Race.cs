@@ -43,7 +43,7 @@ public sealed partial class Race
     public const float Weakest = 0.80f, Strongest = 1.038f;
     /// <summary>A win makes the next field this much stronger, a bad day weaker; never more than so many steps.</summary>
     public const float Step1 = 0.008f; public const int MostUp = 6, MostDown = 8;
-    readonly Track _track; readonly Roads _roads; readonly Mover _legs; float _left, _pace = 1; readonly float _together;
+    Track _track; readonly Roads _roads; readonly Mover _legs; float _left, _pace = 1; readonly float _together;
     public readonly Rival[] Field; public double Clock { get; private set; }
     /// <summary>Those who are not made up: the rider.</summary>
     public float Metres { get; private set; } public float Speed { get; private set; } public float Across { get; private set; } public double? Done { get; private set; }
