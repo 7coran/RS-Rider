@@ -81,7 +81,7 @@ The adventure goes on by itself in this ride too: see "The adventure goes on by 
 1. 22 December 2026: weight, slope, rolling and air. Behind one wheel a third of the wind is saved, in a group a little more.
 2. 24 December 2026: alone the same as before. In company the wind depends on who is ahead, how close and how many. Side wind moves the shelter over. Bends have a speed limit.
 
-Every outing keeps the number it was ridden under (`Outing.Physics`; without one it is 1), and its page says, for example, "With a group: 31% less wind. Riding rules 2". An outing without a group stays under 1: riding alone gives the same speeds under both.
+Every outing keeps the number it was ridden under (`Outing.Physics`; without one it is 1), and its page says, for example, "With a group: 31% less wind". An outing without a group stays under 1: riding alone gives the same speeds under both.
 
 To change them: change the number in `Physics`, `Air`, `Lane` or `Bunch`, add a line to `History` that says in plain words what is different, and run `Tests/Bike`. A test that holds the rules to a published number is only changed for a better source. Old rides are never worked out again.
 

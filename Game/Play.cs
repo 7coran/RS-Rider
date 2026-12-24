@@ -92,7 +92,7 @@ public sealed partial class Play
         Time += dt; Sky.Step(dt, _played + Time, Daytime.Rains(this));
         Now = Bike.Now; Leads1(); Game.Held = Bike.Settings.Holds && !ByKeys && !Now.OnFoot;
         Presses();
-        if (!JustRiding || Goes || Said != null || Choices.Length > 0) Talk(dt);
+        if (!JustRiding || Goes || Said != null || Choices.Length > 0 || _lines.Count > 0 || _after.Length > 0) Talk(dt);
         if (!JustRiding) { if (_voices.Step(this, dt) is { } heard) Passing(heard); Reads(dt); }
 
         bool stands = Game.Doing == Doing.Working || Sheet && Game.Doing == Doing.Riding && !Now.Pedalling;
@@ -141,6 +141,7 @@ public sealed partial class Play
         while (Bike.TryPress(out var press))
         {
             if (First?.Invoke(press) == true) continue;
+            if (Jump.Press(press)) continue;
             if (Side?.Press(press) == true) continue;
             // the derailleur is heard, and may choose in windows for whoever wants that; on the road it only changes gear
             if (press is Press.ShiftUp or Press.ShiftDown) { if (!Bike.Settings.LeversChoose || !(Choices.Length > 0 || Sheet || Reading || Menu.Shown)) continue; press = press == Press.ShiftUp ? Press.Right : Press.Left; }

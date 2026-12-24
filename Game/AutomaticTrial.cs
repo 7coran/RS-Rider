@@ -53,7 +53,7 @@ static class AutomaticTrial
         good($"{name}: metres of the ride and of the road agree to {Math.Abs(rode - route):0.0} m", Math.Abs(rode - route) < 3); good($"{name}: no jump in speed (+{jump:0.0} -{hardest:0.0} m/s²), {side:0.0} m/s aside, never {corner:0.0} m/s too fast into a bend", jump < 3.5f && hardest < 5 && side < 2.2f && corner < .6f);
         // half the effort is less than the group ever rides: it waits after every hill, and for that long there is a gap
         if (who.Does != "stops") good($"{name}: somebody near {close / c:P0} of the time", close / c > (who.Group == Pace1.Race ? .6 : who.Does is "pushes" ? .5 : who.Does is "half" ? .85 : .93)); else good($"{name}: they waited, and all were together again ({close / c:P0})", close / c > .85 && longest < 60 * 60);
-        good($"{name}: nobody wanted anything, and riding taught", p.Game.Doing == Doing.Riding && p.Said == null && p.Offer == null && p.Hero.Points.Sum() > before); if (who.Group != Pace1.Race && who.Does != "changes") good($"{name}: {offers} games offered", offers >= 2);
+        good($"{name}: nobody had to do anything (people talk beside the ride), and riding taught", p.Game.Doing == Doing.Riding && p.Offer == null && p.Hero.Points.Sum() > before); if (who.Group != Pace1.Race && who.Does != "changes") good($"{name}: {offers} games offered", offers >= 2);
         p.Adventure(); for (int i = 0; i < 60; i++) Step(.6f); good($"{name}: into the adventure without a stop", p.Company == null && !p.JustRiding && p.Speed > 1);
     }
 }

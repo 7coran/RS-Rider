@@ -19,7 +19,7 @@ public sealed partial class Adventure
 
     /// <summary>The effort the rules are told, and what it is worth. A groove that nobody watches stays shallower, and so jumping in pays a little more.</summary>
     /// <summary>What nobody lent a hand to teaches this much of what it teaches the hands.</summary>
-    public const float Alone = 0.8f; float _alone = 1;
+    public const float Alone = 0.85f; float _alone = 1;
     const float Usual = 0.72f, Deepest = 0.6f; double _due; int _blow = -1; bool _meets;
 
     /// <summary>What goes on by itself now, or null.</summary>

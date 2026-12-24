@@ -25,7 +25,7 @@ On an outing, and in the automatic ride, the game moves forward while somebody o
 
 - **What happens.** Quests are taken, followed and finished, people talk on the way, foes are fought, ore, wood, fish and herbs come in and are made into something, bags are emptied into the bank, better gear is put on. It follows the same goal that stands on the sign for everybody else. A small box on the left, "Meanwhile", says what goes on.
 - **By your effort.** Everything runs at the pace of the legs: harder pedalling fights and works faster, somebody who stops gets nothing. Fights can be lost. Whoever has won twice is left alone for a while and other quests come first.
-- **Taking over.** OK takes what goes on into your own hands. That pays full; what goes on by itself pays 80%. Over two hours that comes close to playing by hand, because the way to things costs no time (`Rider meanwhile` measures it).
+- **Taking over.** OK takes what goes on into your own hands. That pays full; what goes on by itself pays 85%. Over two hours that comes close to playing by hand, because the way to things costs no time (`Rider meanwhile` measures it).
 - **Questions.** In the adventure a question stays open for a few seconds and then gets the first answer. The journal shows what was said at each step, with a button that changes it.
 - **Nothing is lost by it.** Nobody is robbed in the Wilderness and no hunters come after somebody who only rides.
 - **At the end** the card says what moved forward: quests, levels, foes, work, gear, coins.

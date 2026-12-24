@@ -74,7 +74,7 @@ sealed partial class OldScreen
         if (p is { Kilojoules: >= 1 }) all.Add(("Calories", $"{p.Kilojoules:N0}")); if (p is { Top: > 0 }) all.Add(("Highest", $"{p.Top} W"));
         // on a low screen the line of the ride is worth more than these
         if (all.Count > 0 && !(low && drawn)) { for (int i = 0; i < all.Count; i++) { int a = x + i * (w + 6) / all.Count, b = x + (i + 1) * (w + 6) / all.Count - 6; D.Sunk(a, y, b - a, 58); D.Middle(D.Plain, all[i].Name, a, y + 2, b - a, Tint.Orange, true, 2); D.Middle(D.Bold, all[i].Value, a, y + 28, b - a, Tint.White, true, 2); } y += 64; }
-        if (o.Group is { } g) { string part = g.Seconds < (o.Bike?.Seconds ?? 0) * 9 / 10 ? $" for {Hours(g.Seconds)}" : ""; Short(D.Plain, $"With a group{part}: {g.Saved * 100:0}% less wind. Riding rules {o.Physics}", x + 4, y - 2, w - 8, Tint.White); y += 30; }
+        if (o.Group is { } g) { string part = g.Seconds < (o.Bike?.Seconds ?? 0) * 9 / 10 ? $" for {Hours(g.Seconds)}" : ""; Short(D.Plain, $"With a group{part}: {g.Saved * 100:0}% less wind", x + 4, y - 2, w - 8, Tint.White); y += 30; }
         if (!drawn) { Row1(o, x, y, w, end - y); return; }
         var (zone, seconds) = Known("zoned" + o.Start.Ticks + o.Lines!.Watts.Length, () => Statistics.Settled(Statistics.Zoned(o.Lines, p!.Ftp).Zone, o.Lines.Every)); if (p!.Zones.Sum() > 0) seconds = p.Zones; if (seconds.Sum() > 0) end = ZoneBar(seconds, x, end, w) - 6;
         WattsLine(o, p!, zone, x, y, w, end - y);

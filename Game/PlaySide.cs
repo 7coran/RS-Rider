@@ -11,7 +11,7 @@ public sealed partial class Play
     /// <summary>In which rides games are offered at all; as built while somebody only rides.</summary>
     public Func<bool>? SideRides;
     /// <summary>Nothing of the ride wants an answer or lies over it. A game that is being played stands still otherwise.</summary>
-    public bool SideFree => (SideRides?.Invoke() ?? (JustRiding || Routes.Outing != null)) && !Testing && !Sheet && !Reading && !Menu.Shown && Choices.Length == 0 && Said == null && Game.Doing == Doing.Riding && !(Card != null && Time < CardUntil);
+    public bool SideFree => (Jump.Plays || (SideRides?.Invoke() ?? JustRiding || Routes.Outing != null)) && !Jump.Shown && !Testing && !Sheet && !Reading && !Menu.Shown && Choices.Length == 0 && Said == null && Game.Doing == Doing.Riding && !(Card != null && Time < CardUntil);
     /// <summary>And a good moment to ask: somebody rides, no race and no workout wants the legs, and no hand is steering.</summary>
     public bool SideCalm => SideFree && Speed > 0.5f && (Company is { } with ? with.Pack!.Level != Rider.Bike.Pack.Level.Race && !with.Waits && Training.Run is not { Done: false } : !Need.Must && Routes.Race == null) && (Company != null || MathF.Abs(Now.Steer) < 0.2f);
 
@@ -25,7 +25,7 @@ public sealed partial class Play
     public void SideKeys(Func<SDL_Scancode, bool> hit, Func<SDL_Scancode, bool> down, ref float left, ref float right)
     {
         const SDL_Scancode L1 = SDL_Scancode.SDL_SCANCODE_LEFT, L2 = SDL_Scancode.SDL_SCANCODE_PAGEUP, R1 = SDL_Scancode.SDL_SCANCODE_RIGHT, R2 = SDL_Scancode.SDL_SCANCODE_PAGEDOWN;
-        if (Side?.Listens == true) { if (hit(L1) || hit(L2)) _sideHeld |= Side.Press(Press.Left); if (hit(R1) || hit(R2)) _sideHeld |= Side.Press(Press.Right); }
+        if (Jump.Keyed(hit)) _sideHeld = true; else if (Side?.Listens == true) { if (hit(L1) || hit(L2)) _sideHeld |= Side.Press(Press.Left); if (hit(R1) || hit(R2)) _sideHeld |= Side.Press(Press.Right); }
         // the press that shut a game steers nowhere until it is let go
         if (!down(L1) && !down(L2) && !down(R1) && !down(R2)) _sideHeld = false; if (!_sideHeld) return;
         left = down(SDL_Scancode.SDL_SCANCODE_A) ? 1 : 0; right = down(SDL_Scancode.SDL_SCANCODE_D) ? 1 : 0;
