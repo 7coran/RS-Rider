@@ -13,7 +13,7 @@ public sealed partial class Play
     /// <summary>Nothing of the ride wants an answer or lies over it. A game that is being played stands still otherwise.</summary>
     public bool SideFree => (SideRides?.Invoke() ?? JustRiding) && !Testing && !Sheet && !Reading && !Menu.Shown && Choices.Length == 0 && Said == null && Game.Doing == Doing.Riding && !(Card != null && Time < CardUntil);
     /// <summary>And a good moment to ask: somebody rides, no race and no workout wants the legs, and no hand is steering.</summary>
-    public bool SideCalm => SideFree && Speed > 0.5f && (Company is { } with ? with.Pack!.Level != Rider.Bike.Pack.Level.Race && !with.Waits : !Need.Must && Routes.Race == null) && (Company != null || MathF.Abs(Now.Steer) < 0.2f);
+    public bool SideCalm => SideFree && Speed > 0.5f && (Company is { } with ? with.Pack!.Level != Rider.Bike.Pack.Level.Race && !with.Waits && Training.Run is not { Done: false } : !Need.Must && Routes.Race == null) && (Company != null || MathF.Abs(Now.Steer) < 0.2f);
 
     /// <summary>A frame of the games.</summary>
     /// <param name="free">Nothing else lies on the screen that the play doesn't know of.</param>

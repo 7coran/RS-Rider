@@ -66,7 +66,7 @@ public sealed partial class Race
         string word = _waiting ? "" : _watts < low ? last ? "Push, they wait" : "A bit more" : _watts <= high ? me.Seat == Seat.Front ? "You lead them" : "You sit in well" : me.Wants ? "You come past" : "More than you need";
         return new()
         {
-            Low = low / _ftp, High = MathF.Max(low + 10, high) / _ftp, Must = true, Done = -1, Says = word,
+            Low = _waiting ? 0 : low / _ftp, High = MathF.Max(low + 10, high) / _ftp, Must = true, Done = -1, Says = word,
             Call = _waiting ? "They wait for you" : last ? "Back to the group" : me.Seat switch { Seat.Front => "In front", Seat.Tail => "Last wheel", Seat.Alone => "On your own", _ => "In the group" },
             For = who == "" ? "Nobody ahead of you" : $"Behind {who}, {saved * 100:0}% less wind",
         };

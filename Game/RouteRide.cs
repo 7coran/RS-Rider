@@ -80,6 +80,7 @@ public sealed class RouteRide
     {
         if (!Open(r)) return false;
         if (Now != Stage.None) Leave();
+        if (company != null) _tracks.Remove(r.Id); // another way every time
         Track = Lay(r); _legs = Legs; _foot = _play.Now.OnFoot; _walks = _play.Now.Walks; _finishes = Finishes(r.Id); _today = r == Today && TodayPays;
         // nobody takes the time of a ride in company
         var (usual, silver, gold) = company != null ? (Forecast.None, Forecast.None, Forecast.None) : Times(Track, _legs);
@@ -104,7 +105,7 @@ public sealed class RouteRide
             (Metres, Clock, Clean, Met, Found, Now) = (w.Share * Track.Length, w.Clock, false, w.Met, w.Found, Stage.Waits);
             _leg = Track.LegAt(Metres); _lap = Track.LapAt(Metres); Skip();
         }
-        else Book.Waits = null;
+        else if (company == null) Book.Waits = null;
         // whoever only wants to ride is not sent across the town to begin
         if (_play.JustRiding) { _play.Lead((Spot?)null); var leg = Track.Legs[_leg]; float from = Now == Stage.ToStart ? 0 : Metres - leg.Start; _play.Riding.Put(leg.Road, leg.Forward, from * Play.Pace); _play.Jumped(); }
         return true;
@@ -167,7 +168,7 @@ public sealed class RouteRide
     public void Feel(float dt)
     {
         var r = _play.Riding; float on = _play.Speed * _play.Hero.Roll * _play.Quick * Comes, most = Rider.Game.Track.Most; var to = BikeAsk.Road(_play.Loose ? _play.Free.Level(on) : Math.Clamp(r.Rise(on * Play.Pace, Road.Few), -most, most));
-        if (Now == Stage.On) { float at = MathF.Min(Metres + on, Track!.Length - 0.1f); to = Track.Feels(at, Track.Level(at), r.Ahead, Surface.Paved, _play.Speed, _legs.Mass, 0); if (Race?.Pack != null) to = to with { ExtraSlope = Race.Eases }; }
+        if (Now == Stage.On) { float at = MathF.Min(Metres + on, Track!.Length - 0.1f); to = Track.Feels(at, Track.Level(at), r.Ahead, Surface.Paved, _play.Speed, _legs.Mass, 0); if (Race?.Pack != null) to = to with { ExtraSlope = MathF.Min(Race.Eases, MathF.Max(0, most * Track.Share - to.Slope)) }; }
         if (!_felt) (_felt, _slope, _extra) = (true, to.Slope, to.ExtraSlope);
         Course.Settle(ref _slope, ref _slopes, to.Slope, Comes, dt); Course.Settle(ref _extra, ref _extras, to.ExtraSlope, Comes, dt);
     }
@@ -218,7 +219,7 @@ public sealed class RouteRide
     void Resume(float local)
     {
         bool start = Now == Stage.ToStart; Now = Stage.On; Metres = Track!.Legs[_leg].Start + local; _before = -1; _hill = -1;
-        if (start && Race != null) { _going = true; Race.Go(_play.Speed); Hero.Add(_play.Hero.Counts, "starts " + Track.Route.Id, 1); }
+        if (start && Race != null) { _going = true; Race.Go(_play.Speed); if (Race.Pack == null) Hero.Add(_play.Hero.Counts, "starts " + Track.Route.Id, 1); }
         if (start) { _play.Loud(Track.Route.Name, 3); if (Track.Route.Parts.Any(p => p.What == Lies.Hill)) Say(_foot ? "The land is flat. The hills are in your legs" : "The land is flat. The hills are in your pedals", 7); }
         else { Skip(); Say($"Back on {Track.Route.Name}", 3); }
     }

@@ -66,10 +66,7 @@ public static class BunchTests
     const float Radius = 8, Half = 3, Bend0 = 700;
     /// <summary>Down at a tenth for seven hundred metres into a half circle of eight metres' radius on a road six metres wide.</summary>
     static Lane Hairpin(float wet, Surface s = Surface.Paved) => new(1400, m => new(m < Bend0 + 30 ? -.10f : -.02f, m >= Bend0 && m <= Bend0 + MathF.PI * Radius ? 1 / Radius : 0, Half, Half, s, 0), _ => new(0, 0, wet));
-    /// <summary>
-    /// FAILS under rules 2 as of 2026-12-24, and rightly so: braking begins too late on a descent, for two reasons. The last line of the constructor of <see cref="Lane"/> plans with the brakes
-    /// alone, though the slope takes part of them; and Bunch.Rolls brakes against the watts, those it gives back included. With both mended it passes at 23.6 km/h dry and 19.3 wet.
-    /// </summary>
+    /// <summary>Braking has to begin early enough: the slope takes part of the brakes, and nobody pushes while they brake.</summary>
     public static void Nobody_goes_round_a_hairpin_faster_than_the_grip_allows()
     {
         const float Turn = MathF.PI * Radius; List<string> bad = []; float dry = 0;

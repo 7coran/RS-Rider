@@ -28,9 +28,12 @@ public sealed class Lane
             float m = MathF.Min(i * Every, length); var p = _at[i] = look(m); var a = air?.Invoke(m) ?? default; float off = a.From - p.Turn;
             _under[i] = new(p.Slope, Physics.Rolling(p.Surface, a.Wet), a.Wind * MathF.Cos(off), -a.Wind * MathF.Sin(off)); float grip = Physics.Grip(p.Surface, a.Wet); _most[i] = Physics.Corners * grip; _brakes[i] = Physics.Brakes * grip;
         }
+        // a narrow place is seen coming: the room closes and opens over some metres, so nobody has to jump aside where two roads meet
+        const float Closes = .12f * Every; for (int i = 1; i < n; i++) Narrows(i, i - 1); for (int i = n - 2; i >= 0; i--) Narrows(i, i + 1);
+        void Narrows(int i, int by) => _at[i] = _at[i] with { Left = MathF.Min(_at[i].Left, _at[by].Left + Closes), Right = MathF.Min(_at[i].Right, _at[by].Right + Closes) };
         Draw(n);
         for (int i = 0; i < n; i++) { float bend = MathF.Abs(Eased(i)) / wider; _most[i] = bend < 1e-4f ? RideModel.Fastest : MathF.Min(RideModel.Fastest, MathF.Sqrt(_most[i] / bend) / shown); }
-        for (int i = n - 2; i >= 0; i--) _most[i] = MathF.Min(_most[i], MathF.Sqrt(_most[i + 1] * _most[i + 1] + 2 * _brakes[i] * Every));
+        for (int i = n - 2; i >= 0; i--) _most[i] = MathF.Min(_most[i], MathF.Sqrt(_most[i + 1] * _most[i + 1] + 2 * MathF.Max(.3f, _brakes[i] + RideModel.Gravity * MathF.Min(0, _under[i].Slope)) * Every));
     }
     /// <summary>The line of least bending within the road's width: from the outside to the inside of a bend and out again, and right through where two bends undo each other.</summary>
     void Draw(int n)

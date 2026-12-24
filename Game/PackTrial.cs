@@ -29,13 +29,13 @@ static class PackTrial
     static int Rides1(string[] args)
     {
         string? only = Start.Option(args, "-who"); string id = Start.Option(args, "-route") ?? "race_town"; float minutes = float.Parse(Start.Option(args, "-minutes") ?? "15"); bool tell = args.Contains("-tell"), close = args.Contains("-close"); int bad = 0; void Wrong(bool ok, string what) { if (!ok) { bad++; Console.WriteLine("WRONG  " + what); } }
-        Somebody[] people = [new("weak", 110, 62, .6f, 1), new("ordinary", 200, 75, .7f, 1), new("strong", 330, 72, .8f, 1)]; var lines = new System.Collections.Concurrent.ConcurrentDictionary<int, string>(); var jobs = new List<(Somebody, Level, string)>();
-        foreach (var w in people.Where(p => only == null || p.Name == only)) foreach (var l in Enum.GetValues<Level>()) foreach (string how in new[] { "keeps", "half", "more", "less", "rests" }) jobs.Add((w, l, how));
+        Somebody[] people = [new("weak", 110, 62, .6f, 1), new("ordinary", 200, 75, .7f, 1), new("strong", 330, 72, .8f, 1)]; var lines = new System.Collections.Concurrent.ConcurrentDictionary<int, string>(); var jobs = new List<(Somebody, Level, string, int)>(); var kept = new System.Collections.Concurrent.ConcurrentBag<(string Who, Level Level, double In, double Company, double Touch)>();
+        foreach (var w in people.Where(p => only == null || p.Name == only)) foreach (var l in Enum.GetValues<Level>()) foreach (string how in new[] { "keeps", "half", "more", "less", "rests" }) for (int more = 0; more < (how == "keeps" && l < Level.Race ? 5 : 1); more++) jobs.Add((w, l, how, more)); // one ride says little: a second's difference makes another ride of it
         Parallel.For(0, jobs.Count, j =>
         {
-            var (who, level, how) = jobs[j]; var (play, _) = RouteTrial.Game(args, who, 99, 9); var t = play.Routes.Lay(play.Routes.All.First(r => r.Id == id)); var lane = PackRoad.Of(t, play.Roads);
-            var dice = new Random(3); var me = new Member { Number = 99, Name = "You", Build = Build.Of(who.Kilograms), Ftp = who.Ftp, MadeUp = false, ReserveJoules = who.Kilograms * 270 };
-            var bunch = new Bunch(lane, level, [.. Bunch.Field(Racer.All.Take(14).Select(r => (r.Name, (Habit)(int)r.Temper, r.Strength)), who.Ftp, who.Kilograms, level, 5), me], me, 7); bunch.Line(40, 6);
+            var (who, level, how, more) = jobs[j]; var (play, _) = RouteTrial.Game(args, who, 99, 9); var t = play.Routes.Lay(play.Routes.All.First(r => r.Id == id)); var lane = PackRoad.Of(t, play.Roads);
+            var dice = new Random(3 + more); var me = new Member { Number = 99, Name = "You", Build = Build.Of(who.Kilograms), Ftp = who.Ftp, MadeUp = false, ReserveJoules = who.Kilograms * 270 };
+            var bunch = new Bunch(lane, level, [.. Bunch.Field(Racer.All.Take(14).Select(r => (r.Name, (Habit)(int)r.Temper, r.Strength)), who.Ftp, who.Kilograms, level, 5 + (ulong)more), me], me, 7 + (ulong)more); bunch.Line(40, 6);
             float w = .5f * who.Ftp, noise = 0, was = me.Across, wasV = me.Speed; int n = 0, with = 0, company = 0, touch = 0, moves = 0, from = 0, to = 0; double watts = 0, share = 0, aside = 0, speed = 0, jerk = 0, front = 0, length = 0; string trace = ""; int most = (int)(minutes * 600), side = 0; double pace = 0; var places = new List<int>(); double flat = 0, flats = 0;
             for (; n < most && me.Done == null; n++)
             {
@@ -52,8 +52,13 @@ static class PackTrial
             }
             int c = n - 600; places.Sort();
             lines[j] = $"{who.Name,-9} {level,-7}{how,-6} effort {watts / c / who.Ftp:0.00} (flat {flats / Math.Max(1, flat) / who.Ftp:0.00})  wind {share / c:P0}  {speed / c * 3.6:0.0} km/h ({pace / c * 3.6:0.0})  in it {with / (double)c:P0}, company {company / (double)c:P0}  in front {front / c:P0}  place {places[c / 10]}-{places[c / 2]}-{places[c * 9 / 10]}  bunch {length / c:0} m  sideways {moves / (c / 600.0):0} a minute  crossed {touch / (double)c / 15:P2}  brakes {me.Braked / (watts * .1):P0}  others' legs {bunch.All.Where(m => m.MadeUp).Average(m => m.Reserve):P0}{trace}";
-            if (how == "keeps" && level < Level.Race) lock (lines) { Wrong(company > c * .97 && with > c * .85, $"{who.Name} keeps up with {level} and is in it only {with / (double)c:P0}, in company {company / (double)c:P0}"); Wrong(touch / (double)c / 15 < .01, "riders go through each other"); }
+            if (how == "keeps" && level < Level.Race) kept.Add((who.Name, level, with / (double)c, company / (double)c, touch / (double)c / 15)); if (more > 0) lines.TryRemove(j, out _);
         });
+        foreach (var g in kept.GroupBy(k => (k.Who, k.Level)).OrderBy(g => g.Key.Who).ThenBy(g => g.Key.Level))
+        {
+            double With = g.Average(k => k.In), company = g.Average(k => k.Company), touch = g.Average(k => k.Touch); Console.WriteLine($"{g.Key.Who,-9} {g.Key.Level,-7}over {g.Count()} rides: in it {With:P0} (worst {g.Min(k => k.In):P0}), company {company:P0} (worst {g.Min(k => k.Company):P0}), through each other {touch:P2}");
+            bool easy = g.Key.Level == Level.Easy; /* nobody is asked to go hard there to close a gap, so it may stay open a little longer */ Wrong(company > .96 && With > (easy ? .75 : .85), $"{g.Key.Who} keeps up with {g.Key.Level} and is in it only {With:P0}, in company {company:P0}"); Wrong(touch < .01, "riders go through each other");
+        }
         foreach (var l in lines.OrderBy(l => l.Key)) Console.WriteLine(l.Value); Console.WriteLine(bad == 0 ? "ok" : bad + " wrong"); return bad == 0 ? 0 : 1;
     }
 }

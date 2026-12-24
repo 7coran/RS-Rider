@@ -59,12 +59,12 @@ public sealed class Bunch
     /// <summary>The speed those at the front mean to ride just now.</summary>
     public float Pace { get; private set; } = 6;
     /// <summary>The one whose legs the pace was made for, and who is waited for. Null in a group of made-up riders only.</summary>
-    public readonly Member? Guest; readonly Build _build; readonly float _ftp; float _waits, _sits, _mean; Member? _pulls, _fetch;
+    public readonly Member? Guest; readonly Build _build; readonly float _ftp; float _waits, _sits, _ease, _mean; Member? _pulls, _fetch;
 
     /// <param name="guest">The rider, or null.</param>
     public Bunch(Lane lane, Level level, IEnumerable<Member> riders, Member? guest, ulong seed)
     {
-        (Lane, Level, Guest) = (lane, level, guest); _all = [.. riders]; _at = new Wheel[_all.Length]; _went = new float[(int)(lane.Length / 2) + 2]; _dice = new((int)(seed ^ seed >> 32)); var o = guest ?? _all[0]; (_build, _ftp) = (o.Build, o.Ftp);
+        (Lane, Level, Guest) = (lane, level, guest); _all = [.. riders]; _at = new Wheel[_all.Length]; _went = new float[(int)(lane.Length / 2) + 2]; _evens = new float[_went.Length]; _dice = new((int)(seed ^ seed >> 32)); var o = guest ?? _all[0]; (_build, _ftp) = (o.Build, o.Ftp);
         foreach (var m in _all) { m.Mood = _dice.NextSingle() * 40; m.Shy = _dice.NextSingle(); m.Aim = m.Across; m.Turn = _dice.NextSingle() * 6; }
         Sort(); Look();
     }
@@ -96,7 +96,7 @@ public sealed class Bunch
     public void Goes(Bunch old)
     {
         foreach (var m in _all) if (Array.Find(old._all, o => o.Number == m.Number) is { } o) (m.Metres, m.Speed, m.Across, m.Aim, m.Watts, m.Turned, m.Turn, m.Mood, m.Shy, m.Drift, m.Hold, m.Kept, m.Reserve) = (o.Metres, o.Speed, o.Across, o.Aim, o.Watts, o.Turned, o.Turn, o.Mood, o.Shy, o.Drift, o.Hold, o.Kept, o.Reserve);
-        old._went.CopyTo(_went, 0); (_step, _left, Clock, Ahead, Pace, Even, _mean) = (old._step, old._left, old.Clock, old.Ahead, old.Pace, old.Even, old._mean); Sort(); Look();
+        old._went.CopyTo(_went, 0); old._evens.CopyTo(_evens, 0); (_step, _left, Clock, Ahead, Pace, Even, _mean) = (old._step, old._left, old.Clock, old.Ahead, old.Pace, old.Even, old._mean); Sort(); Look();
     }
     /// <summary>All but the guest somewhere else at once, two by two: standing around somebody who has stopped, or coming up from behind to somebody who was left alone.</summary>
     /// <param name="first">Where their first wheel is. They ride on from there.</param>
@@ -106,7 +106,7 @@ public sealed class Bunch
         {
             m.Metres = Math.Max(0, first - i / 2 * 2.3); var (l, r) = Lane.Room(m.Metres); m.Across = m.Aim = Math.Clamp(i % 2 == 0 ? .5f : -.5f, -l, r); (m.Speed, m.Watts, m.Wanted, m.Kept, m.Pulls) = (speed, 0, 0, 0, false); i++;
         }
-        for (int k = Math.Max(0, (int)(first / 2)); k < _went.Length; k++) _went[k] = 0; (Ahead, Pace, _pulls, _fetch, _waits, _sits) = (first, MathF.Max(speed, 1.2f), null, null, 0, 0); Sort(); Look();
+        for (int k = Math.Max(0, (int)(first / 2)); k < _went.Length; k++) _went[k] = _evens[k] = 0; (Ahead, Pace, _pulls, _fetch, _waits, _sits) = (first, MathF.Max(speed, 1.2f), null, null, 0, 0); _ease = 0; Sort(); Look();
     }
 
     // ---- the clock
@@ -120,16 +120,26 @@ public sealed class Bunch
     /// <returns>Metres ridden.</returns>
     public float Moves(Member m, ref float speed, float watts, float dt)
     {
-        float before = speed; speed = Rolls(m, speed, watts, dt, m.Metres); return (before + speed) / 2 * dt;
+        m.Corner = Lane.Most(m.Metres + speed * .05); float before = speed; speed = Rolls(m, speed, watts, dt, m.Metres);
+        // whoever turns the pedals gets up any hill, if only at a walk: the same as for a rider alone
+        if (watts > 15 && speed < Crawl) speed = MathF.Max(speed, MathF.Min(MathF.Min(m.Cap, Crawl), before + 2 * dt));
+        float gone = (before + speed) / 2 * dt; m.Metres += gone; return gone;
     }
+    /// <summary>Metres a second squared up to which kept watts help.</summary>
+    const float Getaway = 2;
+    /// <summary>Metres a second below which nobody falls who pedals.</summary>
+    const float Crawl = 1.4f;
     /// <summary>Seconds of one-hour power that can be kept from the brakes.</summary>
     public const float Keeps = 12;
     float Rolls(Member m, float speed, float watts, float dt, double metres)
     {
         // On the road a rider stops pedalling where the software brakes, and pushes a little more afterwards. On a trainer nobody can know that in time, so what was pedalled into the
         // brakes is kept for some seconds and given back as soon as there is room for it. Nothing is added: over a quarter of a minute the work is exactly what the legs did.
-        float back = MathF.Min(m.Kept / dt, m.Kept / 2.5f); var u = Lane.Under(metres); float free = Physics.Step(speed, dt, watts + back, m.Build, u, m.Share), most = MathF.Min(m.Cap, m.Corner), slow = free;
-        if (free > most) slow = MathF.Max(most, free - Lane.Brakes(metres) * dt);
+        var u = Lane.Under(metres); float back = MathF.Min(m.Kept / dt, m.Kept / 2.5f);
+        // at a walk the same watts are a kick: so what is given back never pulls harder than a rider getting going
+        back = MathF.Min(back, MathF.Max(0, (Getaway * m.Build.Mass + Physics.Against(speed, m.Build, u, m.Share)) * MathF.Max(speed, 1.2f) - watts));
+         float free = Physics.Step(speed, dt, watts + back, m.Build, u, m.Share), most = MathF.Min(m.Cap, m.Corner), slow = free;
+        if (free > most) slow = MathF.Min(free, MathF.Max(most, Physics.Step(speed, dt, 0, m.Build, u, m.Share) - Lane.Brakes(metres) * dt)); // whoever brakes doesn't push
         float lost = (free - slow) * m.Build.Mass * (free + slow) / 2, mine = MathF.Min(lost, (watts + back) * dt); m.Kept = MathF.Min(m.Kept - back * dt + mine, Keeps * m.Ftp);
         m.Brake = (free - slow) / dt; m.Braked += lost - mine; return slow;
     }
@@ -187,8 +197,9 @@ public sealed class Bunch
     float Asks(Member m, int i)
     {
         var u = Lane.Under(m.Metres); float v = MathF.Max(m.Speed, 3), front = Math.Clamp((float)(Ahead - m.Metres) / 6, 0, 1); // whoever is in front slips back into shelter with what the others push
-        float want = 1.05f * Even + front * MathF.Max(0, Physics.Hold(v, m.Build, u, m.Share) - Physics.Hold(v, _build, u, Inside));
-        float lost = (float)(Tail - m.Metres) - 2.8f; if (lost > 0) want += MathF.Min(.3f + lost / 25, 1) * .22f * m.Ftp;
+        float want = 1.1f * Pushed(m.Metres) + front * MathF.Max(0, Physics.Hold(v, m.Build, u, m.Share) - Physics.Hold(v, _build, u, Inside));
+        float lost = (float)(Tail - m.Metres) - 2.8f; if (lost > 0 && Tail < double.MaxValue) want += MathF.Min(lost / 25, 1) * .35f * m.Ftp;
+        if (Level != Level.Race) want = MathF.Min(want, (Efforts.Hill + .06f) * m.Ftp); // an easy ride stays easy, whatever was lost: the others do the rest of it
         return MathF.Max(0, want);
     }
     /// <summary>From here on they slip back, and from there on they are brought past.</summary>
@@ -197,7 +208,7 @@ public sealed class Bunch
     void Decide(int i)
     {
         var m = _all[i]; if (m.Done != null) return; var (left, right) = Lane.Room(m.Metres); m.Cap = RideModel.Fastest;
-        m.Hold += (Asks(m, i) - m.Hold) * Dt / (m.Hold == 0 ? Dt : 4); float hold = m.Hold, push = (m.Watts - hold) / MathF.Max(hold, .35f * m.Ftp); m.Push += (push - m.Push) * Dt / 1.5f;
+        m.Hold += (Asks(m, i) - m.Hold) * Dt / (m.Hold == 0 ? Dt : 3); float hold = m.Hold, push = (m.Watts - hold) / MathF.Max(hold, .35f * m.Ftp); m.Push += (push - m.Push) * Dt / 1.5f;
         bool front = m.Behind == null; if (m.MadeUp) m.Wants = m.Pulls || m.Wanted > 0; else { m.Wanted = m.Push > Band ? MathF.Min(Decides + 1.5f, m.Wanted + Dt) : MathF.Max(0, m.Wanted - 2 * Dt); m.Wants = m.Wanted > Decides || m.Wants && m.Wanted > .3f; }
 
         // ---- along the road: nobody rides into the wheel ahead
@@ -209,7 +220,7 @@ public sealed class Bunch
         }
 
         // and nobody rides off the front by accident: that takes a real push
-        if (!m.MadeUp && !m.Wants && m.Metres > Ahead - 6 && m.Metres < Ahead + 15) m.Cap = MathF.Min(m.Cap, MathF.Max(1, Pace + (float)(Ahead - 3 - m.Metres) * .3f));
+        if (!m.MadeUp && !m.Wants && Tail < double.MaxValue && m.Metres > Ahead - 6 && m.Metres < Ahead + 15) m.Cap = MathF.Min(m.Cap, MathF.Max(1, Pace + (float)(Ahead - 3 - m.Metres) * .3f));
 
         // ---- across it
         if ((_step + m.Number * 3) % 4 != 0 && !(m.Asked != 0)) { m.Aim = Math.Clamp(m.Aim, -left, right); return; }
@@ -275,10 +286,12 @@ public sealed class Bunch
     /// <summary>What it takes to sit in the bunch, of one-hour power: on the flat and on a real hill. Those in front need up to half more on the flat and nearly the same uphill.</summary>
     (float Flat, float Hill) Efforts => Level switch { Level.Easy => (.60f, .68f), Level.Steady => (.74f, .84f), Level.Hard => (.86f, .96f), _ => (.88f, 1.02f) };
     /// <summary>Where the front of it means to be, metres; how fast it went by every two metres behind that;</summary>
-    public double Ahead { get; private set; } readonly float[] _went; /// <summary>Where the last of the others is who hasn't been dropped.</summary>
+    public double Ahead { get; private set; } readonly float[] _went, _evens; /// <summary>Where the last of the others is who hasn't been dropped.</summary>
     public double Tail { get; private set; }
     /// <summary>The bunch's speed at a place. Everybody rides a bend and a rise as the first did, so nobody at the back has to brake twice and jump twice.</summary>
     float Went(double metres) { int k = (int)(metres / 2); return metres >= Ahead || k < 0 || k >= _went.Length || _went[k] == 0 ? Pace : _went[k]; }
+    /// <summary>The even watts with which the first rode this place: a hill is asked for on the hill, not when the front is on it.</summary>
+    float Pushed(double metres) { int k = (int)(metres / 2); return metres >= Ahead || k < 0 || k >= _evens.Length || _evens[k] == 0 ? Even : _evens[k]; }
     /// <summary>Watts that somebody of the guest's build pushes evenly to ride along inside.</summary>
     public float Even { get; private set; }
 
@@ -297,17 +310,19 @@ public sealed class Bunch
             double Near(Member f) { int i = Array.IndexOf(_all, f); return i > 0 ? _all[i - 1].Metres - f.Metres : 99; }
         }
         // nobody is left behind who only lost the wheel, and nobody rides away by themselves: a group that isn't racing finds the pace of its guest
-        if (Guest is { Done: null } g && Level != Level.Race)
+        if (Guest is { Done: null } g && Level != Level.Race && Tail < double.MaxValue)
         {
             // by what they have pushed over the last minute, not by how far back they are: so a group never crawls because somebody stopped to drink, and never waits for one who only sits in well
             double lost = Tail - g.Metres - 4, off = g.Metres - Ahead; _mean += (g.Watts - _mean) * Dt / (Clock < 20 ? 10 : 45); float less = 1 - _mean / (effort * _ftp);
-            _waits += Dt * Math.Clamp(lost > 0 ? Math.Clamp(less + .05f, 0, .55f) - _waits : off > 3 ? Math.Clamp(less, -.3f, 0) - _waits : -_waits, lost > 0 ? -.002f : -.004f, lost > 0 ? .02f : .004f); _sits = lost > 8 ? Math.Clamp((float)(lost - 8) / 60, 0, .4f) : 0;
+            _waits += Dt * Math.Clamp(lost > 0 ? Math.Clamp(less + .1f, 0, .65f) - _waits : off > -2 ? Math.Clamp(less - .1f, -.8f, 0) - _waits : -_waits, lost > 0 ? -.002f : off > -2 ? -.02f : -.004f, lost > 0 ? .02f : .004f); _sits = lost > 8 ? Math.Clamp((float)(lost - 8) / 60, 0, .4f) : 0;
+            // a gap that opens is closed from both sides: all of them ride a little slower at once, so nobody has to chase
+            _ease += (Math.Clamp((float)(Tail - g.Metres - 3.5) * .04f, 0, MathF.Min(.5f, .1f * Pace)) - _ease) * Dt;
         }
         if (Clock < 60 && Level != Level.Easy) effort *= .9f;
         float to = effort * _ftp * (1 - _waits) * (1 - _sits); Even += (to - Even) * Dt / (Even == 0 ? Dt : 4);
         float was = Pace, most = Lane.Most(Ahead), rolls = Physics.Step(was, Dt, Even, _build, Lane.Under(Ahead), Inside); if (first.Metres < Ahead - 5) rolls = MathF.Min(rolls, was - .5f * Dt);
-        Pace = MathF.Max(1.2f, rolls <= most ? rolls : MathF.Max(most, rolls - Lane.Brakes(Ahead) * Dt)); double before = Ahead; Ahead += (was + Pace) / 2 * Dt;
-        for (int k = (int)(before / 2) + 1; k <= (int)(Ahead / 2) && k < _went.Length; k++) _went[k] = Pace;
+        Pace = MathF.Max(1.2f, rolls <= most ? rolls : MathF.Max(most, rolls - Lane.Brakes(Ahead) * Dt)); double before = Ahead; Ahead += ((was + Pace) / 2 - _ease) * Dt;
+        for (int k = (int)(before / 2) + 1; k <= (int)(Ahead / 2) && k < _went.Length; k++) (_went[k], _evens[k]) = (Pace, Even);
         bool done = _pulls is not { } p || p.Done != null || Clock > p.Turn || p.Tired > 0 || p.Metres < first.Metres - 14; if (!done) return;
         Member? next = null; float best = float.MinValue;
         for (int i = Main.From; i <= Main.To; i++)
@@ -326,16 +341,16 @@ public sealed class Bunch
         else if (m == _fetch)
         {
             // the last of them drops back to somebody who lost the wheel, and brings them home
-            float far = (float)(m.Metres - Guest!.Metres) - 2.4f - .05f * m.Speed; want = MathF.Min(To(Guest.Speed + Math.Clamp(-far * .3f, -1.8f, 1.2f) + (far < 2 ? .25f : 0), m.Share), 1.3f * m.Ftp); m.Aim = m.Metres - Guest.Metres > 2.2 ? Guest.Across : m.Aim;
+            float far = (float)(m.Metres - Guest!.Metres) - 2.4f - .05f * m.Speed; want = MathF.Min(To(Guest.Speed + Math.Clamp(-far * .3f, -1.8f, 1.2f) + (far < 2 ? .25f + 1.2f * MathF.Min(1, Guest.Kept / (3 * Guest.Ftp)) : 0), m.Share), 1.3f * m.Ftp); m.Aim = m.Metres - Guest.Metres > 2.2 ? Guest.Across : m.Aim;
         }
-        else if (m.Pulls) want = MathF.Min(To(Pace + Math.Clamp((float)(Ahead - m.Metres) * .15f, -.6f, .8f), m.Share), 1.55f * m.Ftp);
+        else if (m.Pulls) want = MathF.Min(To(Pace - _ease + Math.Clamp((float)(Ahead - m.Metres) * .15f, -.6f, .8f), m.Share), 1.55f * m.Ftp);
         else
         {
             // the wheel to sit on: right ahead, or the nearest a little to the side. One who has ridden off alone isn't followed
             Member? on = m.Behind; float far = on != null ? (float)(on.Metres - m.Metres) - Air.Bike : 0, keep = .5f + .055f * m.Speed;
             if (on == null || on.Metres > Ahead + 4) { on = null; for (int k = i - 1; k >= 0; k--) if (_all[k].Done == null && _all[k].Metres - m.Metres > .9 && _all[k].Metres < Ahead + 4) { on = _all[k]; far = (float)(on.Metres - m.Metres) - Air.Bike; keep = MathF.Abs(on.Across - m.Across) < 1.3f ? .1f : keep; break; } }
             if (on == null) { on = null; far = (float)(Ahead - m.Metres); keep = .5f; }
-            want = To(Went(m.Metres) + Math.Clamp((far - keep) * .22f, -.7f, 1.3f), m.Share); if (far > 9) want = Math.Clamp(want, .7f * m.Ftp, 1.15f * m.Ftp);
+            want = To(Went(m.Metres) - _ease + Math.Clamp((far - keep) * .22f, -.7f, 1.3f), m.Share); if (far > 9) want = Math.Clamp(want, .7f * m.Ftp, 1.15f * m.Ftp);
             if (on != null && m.Behind == on && far < 2.5f && on.Speed < Went(on.Metres) - .8f) { m.Wanted = 1; want = MathF.Max(want, To(Went(m.Metres) + .5f, m.Share)); }
             // off the front without being asked: sit up until the others are there
             if (m.Metres > Ahead + 2) want = MathF.Min(want, .5f * m.Ftp);

@@ -354,8 +354,8 @@ public sealed class Riding
         var (left, right) = road.Room(Along); if (!Forward) (left, right) = (right, left);
         // a key is all or nothing, a bike isn't: it comes over softly and stops softly
         _sway += (steer * 3.4f * Swing * MathF.Min(1, metres / MathF.Max(dt, 1e-3f) / 2) - _sway) * (1 - MathF.Exp(-dt * 8));
-        Across = Math.Clamp(Across + _sway * dt, -left, right);
-        if (Seat is { } seat) Across += (Math.Clamp(seat, -left, right) - Across) * (1 - MathF.Exp(-dt * 8)); else if (MathF.Abs(steer) < 0.1f) Across += (MathF.Min(Mine, right) - Across) * dt * 0.25f;
+        float was = Across; Across = Math.Clamp(Across + _sway * dt, -left, right);
+        if (Seat is { } seat) Across = was + Math.Clamp((seat - was) * (1 - MathF.Exp(-dt * 8)), -1.8f * dt, 1.8f * dt); else if (MathF.Abs(steer) < 0.1f) Across += (MathF.Min(Mine, right) - Across) * dt * 0.25f;
         if (_first || metres == 0 && dt > 0.04f) _line.Forget();
         _line.Step(new(Road, Forward), new(Next.Road, Next.Forward), Forward ? Along : road.Length - Along, Across, steer, metres, dt);
         // it follows a little late, so it looks as much ahead

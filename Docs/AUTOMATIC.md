@@ -48,11 +48,11 @@ Nobody on a trainer can brake, so the software does. A careful rider's limits ar
 
 What you pedal into the brakes is kept for some seconds and given back: up to twelve seconds of your hour power, let out as soon as there is room, most of it within a few seconds. The speed that the brakes take away otherwise is gone, as on the road. The tests add it up minute by minute: work, height, air, rolling, speed and brakes agree to 1%.
 
-**Known fault (rules 2 as of 24 December 2026).** On a steep descent the braking begins too late. The plan forgets that the slope pushes on and that kept watts are pushed into the brakes. Out of 700 m at 10% into a drawn half circle of 8 m radius a rider alone came round at 38 km/h where 25 is the most that any line allows, and in the wet at 45 where 20 is. `Bunch.Nobody_goes_round_a_hairpin...` in `Tests/Bike` fails until that is mended.
+Braking begins as early as the slope asks for. Out of 700 m at 10% into a drawn half circle of 8 m radius a rider comes round at no more than any line there allows: about 24 km/h dry, 19 wet, 18 on gravel, after 70 to 80 km/h on the way down (`Bunch.Nobody_goes_round_a_hairpin...`).
 
 ## How the group waits
 
-Not in a race. Once you are more than 4 m behind the last of them, the group eases by what you have pushed over the last minute or so, down to 45% of its effort; from 8 m on it eases further. The last rider also drops back to fetch you. Stop for more than six seconds and they stand around you until you go on. If more than 220 m lie between you and the group, it comes up from behind you again. These last two hold in a race as well.
+Not in a race. As soon as a gap opens behind the last of them they all ride up to 2 km/h slower. Once you are more than 4 m behind, the group also eases by what you have pushed over the last minute or so, down to 35% of its effort; from 8 m on it eases further, and the last rider drops back to fetch you. If you push away in front, they follow at your effort, up to 80% harder than they meant to. You are never asked for more than the level's hill effort and 6% of your hour power, so an easy ride stays easy. Stop for more than six seconds and they stand around you until you go on. If more than 220 m lie between you and the group, it comes up from behind you again. These last two hold in a race as well.
 
 ## The same for everybody
 

@@ -14,8 +14,6 @@ public sealed partial class Play
     public Race? Company => Routes is { Now: RouteRide.Stage.On, Race: { Pack: not null } race } ? race : null;
     /// <summary>How hard the group rides, as chosen last.</summary>
     public Pace1 Group = Pace1.Steady; public Action? Grouped;
-    /// <summary>Some of this ride was ridden in company: then its numbers follow the newer rules.</summary>
-    public bool Accompanied { get; private set; }
     public static readonly (string Name, string Says)[] Groups = [("Easy", "Room to talk. It waits for you."), ("Steady", "A pace for an hour or two. It waits for you."), ("Hard", "Work, but not a race. It waits for you."), ("Race", "They attack, and nobody waits.")];
     const string Tour1 = "automatic";
 
@@ -61,7 +59,8 @@ public sealed partial class Play
     float Along(Race with, float dt)
     {
         if (Now.OnFoot) { Routes.Leave(); Put("On foot now: the group rides on without you.", Channel.Game, "", 0x0000B0); return 0; }
-        Accompanied = true; float metres = with.Rides(ref Speed, Now.Watts, Now.Brake, dt * Quick); (_earned, _gains, _slows) = (Speed, 0, false); return metres;
+        // without a signal nobody knows what the legs do: the bike rolls out, and the others wait
+        float metres = with.Rides(ref Speed, Now.Connected ? Now.Watts : 0, Now.Connected ? Now.Brake : .3f, dt * Quick); (_earned, _gains, _slows) = (Speed, 0, false); return metres;
     }
 }
 

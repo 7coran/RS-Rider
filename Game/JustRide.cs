@@ -107,7 +107,7 @@ public sealed partial class Play
         var open = Routes.All.Where(r => Routes.Open(r) && r.Of == null).ToArray(); (Route Route, float Minutes)[] roads = [.. open.Where(r => r.Riders == 0).Select(r => (r, Minutes(r)))];
         if (Routes.Book.Waits is { } w && open.FirstOrDefault(r => r.Id == w.Route) is { } left) { float share = 1 - w.Share; Add(left, "Go on", true, share); }
         if (Routes.Today is { } today && !told.Contains(today.Id)) Add(today, today.Riders > 0 ? "Today's race" : "Today's");
-        if (!Now.OnFoot) { told.Add(Tour1); all.Insert(0, new("Automatic ride", $"With {Race.Others} others. You only pedal", "icon_bike", () => Automatic(Group))); }
+        if (!Now.OnFoot) { told.Add(Tour1); all.Add(new("Automatic ride", $"With {Race.Others} others. You only pedal", "icon_bike", () => Automatic(Group))); }
         // one that fits before the shower and one that doesn't, those ridden least first
         if (roads.Where(r => r.Minutes is > 8 and < 26 && !told.Contains(r.Route.Id)).OrderBy(r => Routes.Finishes(r.Route.Id)).ThenBy(r => Math.Abs(r.Minutes - 18)).Select(r => r.Route).FirstOrDefault() is { } quick) Add(quick, "Short");
         if (open.Where(r => r.Riders > 0 && !told.Contains(r.Id)).OrderBy(r => Routes.Won(r.Id) > 0).ThenBy(Minutes).FirstOrDefault() is { } race) Add(race, $"Race of {race.Riders + 1}");

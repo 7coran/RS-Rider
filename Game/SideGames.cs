@@ -82,7 +82,7 @@ public sealed class SideGames
                 if (!Offers || _clock < _next || _calm < 4) return;
                 var from = Enum.GetValues<Pastime>().Where(g => !_had.TakeLast(2).Contains(g)).ToArray(); Offered++; Go(from[Roll(from.Length)], PastimeStage.Offer, OfferFor); break;
             case PastimeStage.Offer: if (!may || !Offers) Rest(); else if ((Left -= dt) <= 0) { _passed++; Rest(); } break;
-            case PastimeStage.Result: if ((Left -= dt) <= 0) Rest(); break;
+            case PastimeStage.Result: if (!may || (Left -= dt) <= 0) Rest(); break;
             default:
                 // whoever is asked something by the ride answers that first; a game that waits for a minute isn't missed any more
                 if (Waits = !may) { if ((_waited += dt) > 60) Rest(); return; }
