@@ -24,7 +24,7 @@ public sealed partial class Play
         List<Quick?> all = [];
         // whatever was begun and set aside goes on first
         if (Tour.Held) { var (_, text) = Tour.Sign(); all.Add(new("Go on where you were", Fits(Tour.Names(Tour.Stops[Tour.At])), "map_route", () => { Adventure(); Tour.GoOn(); }) { More = text, Worth = 100, Why = "You were in the middle of it" }); }
-        all.Add(Story()); all.Add(Contract()); all.Add(Waits()); all.Add(Grows()); all.Add(Fights()); all.Add(Hero.Contract == null ? Hired() : null); all.Add(Surprise());
+        all.Add(Story()); all.Add(Contract()); all.Add(Waits()); all.Add(Grows()); all.Add(Fights()); all.Add(Hero.Contract == null ? Hired() : null); all.Add(Board()); all.Add(Surprise());
         var good = all.OfType<Quick>().OrderByDescending(q => q.Worth).ToList();
         // six at most: the surprise stays, it is the one that is never the same
         while (good.Count > 6) good.RemoveAt(good.Count - 2);
@@ -36,7 +36,7 @@ public sealed partial class Play
     /// <summary>The quest on the sign, or the first that somebody has.</summary>
     Quick? Story()
     {
-        var running = Game.Journal.Running.ToArray();
+        var running = Game.Journal.Leading.ToArray();
         if (running.Length > 0)
         {
             var (q, s, _) = running.FirstOrDefault(r => r.Item1.Name == GoalName, running[0]); string mins = Mine(Lasts(q, Hero.Quests[q.Id]));
@@ -122,7 +122,7 @@ public sealed partial class Play
         foreach (var r in Routes.All.Where(r => r.Riders > 0 && Routes.Open(r) && Routes.Lay(r).Length < 6000).Take(3)) all.Add([new("route:" + r.Id)]);
         foreach (var at in Roads.Spots.Where(s => s.Kind == "job" && Pickable(s.What) is { In.Length: 0 }).GroupBy(s => s.What).Select(g => (At: Nearest("job", g.Key)!, Of: Pickable(g.Key)!.Skill)).OrderBy(s => Hero.Points[(int)s.Of]).Take(3)) all.Add([new(at.At.Id, Enough.Minutes, 6)]);
         if (Equal(f => f.Id != Hero.Contract && f.Level < Hero.Best * 0.8f) is { } old) all.Add([new(Nearest("foe", old.Id)!.Id, Enough.Pieces, 5)]);
-        foreach (var q in Game.Journal.Offers.Skip(1).Where(q => Lasts(q, 0) < 15 && Nearest("talk", q.Giver) != null).Take(2)) all.Add([new("quest:" + q.Id)]);
+        foreach (var q in Game.Journal.Offers.Skip(1).Where(q => !q.Steps.Any(s => s.AtBoard) && Lasts(q, 0) < 15 && Nearest("talk", q.Giver) != null).Take(2)) all.Add([new("quest:" + q.Id)]);
         if (all.Count == 0) all.Add([new("goals", Enough.Minutes, 10)]); return all;
     }
 
@@ -136,8 +136,8 @@ public sealed partial class Play
     /// <summary>Minutes to get somewhere, at an easy pace.</summary>
     float Way(Spot to) => Far(to)[Riding.Node] / Pace / 7 / 60;
     static float Takes(Foe f) => (f.Seconds + 12) / 60;
-    /// <summary>Minutes a quest still takes, roughly: what each step asks, and a little road between two of them.</summary>
-    float Lasts(Quest q, int from) => 0.7f * q.Steps.Skip(Math.Max(0, from)).Sum(s => 1 + s.Aim switch
+    /// <summary>Minutes a quest still takes, roughly: what each step asks, and a little road between two of them. What is played at the board takes none of the ride.</summary>
+    float Lasts(Quest q, int from) => 0.7f * q.Steps.Skip(Math.Max(0, from)).TakeWhile(s => !s.AtBoard).Sum(s => 1 + s.Aim switch
     {
         Aim.Kill => s.Count * (Foes.List.FirstOrDefault(f => f.Id == s.What) is { } f ? Takes(f) : 1), Aim.Hold or Aim.Chase => s.Count / 60f, Aim.Climb => s.Count / 15f, Aim.Make => s.Count * Jobs.List.First(j => j.Out.Item == s.What).Each / 60, Aim.Bring => Math.Max(0, s.Count - Hero.Has(s.What)) * 0.4f,
         Aim.Ride => Routes.All.FirstOrDefault(r => r.Id == s.What) is { } r ? Routes.Lay(r).Length / 420 : 1, _ => 0.3f,

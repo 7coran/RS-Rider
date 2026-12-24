@@ -1,0 +1,28 @@
+name The Missing Middle
+kind job
+giver Reldo
+tier 2
+after the_next_one
+teaches Magic 4
+gives coins 340
+
+talk Reldo Ask Reldo how a game of chess goes on
+  Reldo: I know four hundred ways to begin one. And then somebody's dead.
+  You: And in between?
+  Reldo: I bet the middle. Of everything. It's the butler with the soup, and then it's the butler in prison.
+  You: You should meet Charlie. He's lost the endings.
+  Reldo: We've met. It began so well.
+
+solve discovered 2 Puzzles: step aside, unmask an attack
+  Reldo: Your man steps aside, and the danger was behind him all along.
+  Reldo: That's how we lost the last librarian. It was the ladder.
+
+solve endgame 3 Puzzles: win with hardly anybody left
+  Reldo: And this is the end. Everyone's gone home, and two old kings walk round an empty room.
+  Reldo: It's my favourite part. Nobody's touching the books.
+
+talk Reldo Tell Reldo what's in the middle
+  You: I've looked. In the middle everybody makes mistakes, and hopes the other one hasn't noticed.
+  Reldo: That's ALL it is?
+  You: That's most of it.
+  Reldo: I was married once. I remember the cake, and I remember the lawyer.

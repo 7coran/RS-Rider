@@ -268,10 +268,23 @@ public sealed partial class Adventure
     /// <summary>For talking, arriving and choosing; everything else tells the quests by itself.</summary>
     public void Tell(Aim aim, string what, int count = 1)
     {
-        if (Quiet) return;
-        foreach (var (q, s, whole) in Journal.Did(aim, what, count)) News.Add(new(whole ? What.QuestDone : What.QuestStep, q.Id, 0, Told.Nothing, q, s));
+        // the board is played by hand, so it counts for whoever only wants to ride, too
+        bool board = aim is Aim.Solve or Aim.Beat; if (Quiet && !board) return;
+        foreach (var (q, s, whole) in Journal.Did(aim, what, count))
+        {
+            // a move is made between two steps, and the next one would clear away what it brought before anybody heard
+            (board ? _late : News).Add(new(whole ? What.QuestDone : What.QuestStep, q.Id, 0, Told.Nothing, q, s));
+            if (!whole) Beaten(q);
+        }
         if (Hero.Scroll != null) Follow(aim, what, count);
         if (Deeds(aim) is { } deed) Did(deed, what, count);
+    }
+    /// <summary>What the chessboard brought since the last step.</summary>
+    readonly List<Event> _late = [];
+    /// <summary>Somebody who was beaten before the quest asked for it doesn't have to be beaten again.</summary>
+    void Beaten(Quest q)
+    {
+        if (q.Steps[Hero.Quests[q.Id]] is { Aim: Aim.Beat, Count: 1, What: not "any" } next && Hero.Counts.GetValueOrDefault("chess beat " + next.What) > 0) Tell(Aim.Beat, next.What);
     }
     void Learn(Skill s, double points)
     {
@@ -288,7 +301,7 @@ public sealed partial class Adventure
     public void Step(in Pedal legs, float metres = 0, float climbed = 0)
     {
         foreach (var e in News) if (Fresh(e)) { Hero.Counts.Remove(Dull); break; }
-        News.Clear();
+        News.Clear(); News.AddRange(_late); _late.Clear();
         Session.Step(legs); var p = legs with { Effort = legs.Effort / Grade.Asks };
         Hero.Seconds += Ride.Dt; Hero.Metres += metres; Hero.Climbed += climbed;
         if (Hero.Warm > 0) Hero.Warm -= Ride.Dt;

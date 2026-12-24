@@ -163,8 +163,8 @@ sealed partial class OldScreen
             all.Add((name, Tint.Orange, [], null));
             foreach (var q in j.All.Values.Where(q => q.Sort == sort).OrderBy(q => q.Tier).ThenBy(q => q.Name))
             {
-                int c = j.Finished(q.Id) ? Tint.Done : H.Quests.ContainsKey(q.Id) ? Tint.Yellow : j.Open(q) ? 0xFF6A40 : Tint.Red; string id = q.Id;
-                all.Add(("  " + q.Name, c, [new("Read journal:", q.Name, () => { (_quest, Pane, _scroll) = (id, Pane.Journal, 0); }), .. P.Roads.Spots.FirstOrDefault(s => s.Kind == "talk" && s.What == q.Giver) is { } who && c != Tint.Done ? [new Option("Lead me to", q.Giver, () => P.Lead(who), Tint.Person), new Option("Add to trip", q.Name, () => P.Tour.Add("quest:" + id))] : Array.Empty<Option>()], null));
+                int c = j.Finished(q.Id) ? Tint.Done : H.Quests.ContainsKey(q.Id) ? Tint.Yellow : j.Open(q) ? 0xFF6A40 : Tint.Red; string id = q.Id; var board = j.Board.Where(r => r.Quest == q).Select(r => r.Step).FirstOrDefault();
+                all.Add(("  " + q.Name, c, [new("Read journal:", q.Name, () => { (_quest, Pane, _scroll) = (id, Pane.Journal, 0); }), .. board != null ? [new Option("Open", "the chessboard", () => P.ToBoard(board))] : P.Roads.Spots.FirstOrDefault(s => s.Kind == "talk" && s.What == q.Giver) is { } who && c != Tint.Done ? [new Option("Lead me to", q.Giver, () => P.Lead(who), Tint.Person), new Option("Add to trip", q.Name, () => P.Tour.Add("quest:" + id))] : Array.Empty<Option>()], null));
             }
         }
         Part("The story", Sort.Story); Part("Quests of the city", Sort.City); Part("Jobs", Sort.Job); Names(1, x, y + 14, 200, all);
@@ -334,7 +334,7 @@ sealed partial class OldScreen
     }
     void People(int x, int y)
     {
-        Title("People", x, y); var at = P.Riding.At; HashSet<string> asks = [.. G.Journal.Offers.Select(q => q.Giver), .. G.Journal.Running.Select(r => r.Item2.What)];
+        Title("People", x, y); var at = P.Riding.At; HashSet<string> asks = [.. G.Journal.Offers.Select(q => q.Giver), .. G.Journal.Leading.Select(r => r.Item2.What)];
         Names(5, x, y + 26, 208, [.. P.Roads.Spots.Where(s => s.Kind is "talk" or "contract").GroupBy(s => s.What).Select(g => g.MinBy(s => Vector3.DistanceSquared(s.At, at))!).OrderByDescending(s => asks.Contains(s.What)).ThenBy(s => Vector3.DistanceSquared(s.At, at))
             .Select(s => (Cap(s.What), asks.Contains(s.What) ? Tint.Yellow : Tint.White, new Option[] { new("Lead me to", Cap(s.What), () => P.Lead(s), Tint.Person) }, (string?)$"{Vector3.Distance(s.At, at):0} m"))]);
         D.Middle(D.Small, P.Wish != null ? "Riding to: " + Cap(P.Wish.What == "" ? P.Wish.Say : P.Wish.What) : "Yellow: has something for you", x, y + 238, 190, Tint.Orange); if (P.Wish != null) D.Place(x, y + 236, 190, 18, new Option("Forget", "the way", () => P.Lead((Spot?)null)));

@@ -14,7 +14,11 @@ public sealed record Choice(string Says, string Mark, Line[] After);
 /// <param name="What">Somebody, a place, a foe, an item or a skill, by the aim.</param>
 /// <param name="Hands">What the rider is given when the step is done, for the next one.</param>
 /// <param name="Along">A named route to ride for it, or nothing: the way there leads over that route, and the step is a detour off it.</param>
-public sealed record Step(Aim Aim, string What, int Count, string Short, Line[] Lines, Choice[] Choices, (string Item, int Count)[] Hands, string Along = "");
+public sealed record Step(Aim Aim, string What, int Count, string Short, Line[] Lines, Choice[] Choices, (string Item, int Count)[] Hands, string Along = "")
+{
+    /// <summary>Done at the chessboard, which every rider has along: no place leads there, and the ride goes on meanwhile as if nobody had asked.</summary>
+    public bool AtBoard => Aim is Aim.Solve or Aim.Beat;
+}
 /// <param name="Total">Total level needed. Every evening moves it, whatever it was spent on, so this is what spreads quests over the hours between two seals.</param>
 public sealed record Quest(string Id, string Name, string Giver, int Tier, (Skill Skill, int Level)[] Needs, string[] After, int Seals, Step[] Steps, (Skill Skill, int Minutes)[] Teaches, (string Item, int Count)[] Gives, Gear[] Wear, int Points = 1, Sort Sort = Sort.City, int Total = 0);
 
@@ -154,6 +158,9 @@ public sealed class Journal(Hero hero, IReadOnlyDictionary<string, Quest> all)
     {
         get { foreach (var (id, s) in hero.Quests) if (s >= 0 && all.TryGetValue(id, out var q)) yield return (q, q.Steps[s], hero.Counts.GetValueOrDefault(id)); }
     }
+    /// <summary>The ones that lead somewhere, and the ones that wait at the chessboard. Those hold up nothing: whoever never plays rides on past them.</summary>
+    public IEnumerable<(Quest Quest, Step Step, int Count)> Leading => Running.Where(r => !r.Step.AtBoard);
+    public IEnumerable<(Quest Quest, Step Step, int Count)> Board => Running.Where(r => r.Step.AtBoard);
     public void Begin(Quest q) { if (!Open(q)) throw new InvalidOperationException(q.Id + " is not open"); hero.Quests[q.Id] = 0; }
 
     /// <summary>Tells every running quest that something was done. The steps that this ended come back, with their quest.</summary>

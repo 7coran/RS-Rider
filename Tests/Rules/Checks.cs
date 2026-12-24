@@ -102,7 +102,7 @@ static class Checks
             Console.WriteLine($"{b.Name,-28} level {f.Level,2}  equal: {string.Join("  ", rows.Select(r => $"{r.Won,4:P0} in {r.Seconds,3:0} s"))}"); Is(rows.All(r => r.Won >= 0.5f), $"{b.Name} is too much"); Is(b.Name != f.Name && Drops.Better(f).All(d => Items.All.ContainsKey(d.Item)), $"{f.Id} has no superior kind");
         }
         foreach (var b in Enum.GetValues<Blow>()) foreach (bool foot in new[] { false, true }) Is(Fight.Call(b, foot).Split(' ').Length <= 3 && (!foot || !Bikish(Fight.Call(b, true))), $"{b} is called badly");
-        Feet(); Tired(); Fighting(quests); Trade(); Said(quests, passers); Riddles(clues, riddles, quests); Leaves();
+        Feet(); Tired(); Fighting(quests); Trade(); Said(quests, passers); Riddles(clues, riddles, quests); Leaves(); ChessQuestChecks.Run(Is, quests);
         More.Run(Is, quests, diaries, folder, old); Charms.Run(Is); Keeping.Run(Is, old); ChessChecks.Run(Is);
 
         var hero = Equal(99, 7, Style.Melee); hero.Seals = 3;

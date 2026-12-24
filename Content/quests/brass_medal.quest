@@ -1,0 +1,30 @@
+name Small Brass Medal
+kind job
+giver Aris
+tier 0
+after one_move_ahead
+teaches Hitpoints 3
+gives coins 80
+
+talk Aris Ask Aris who has ever beaten the duck
+  Aris: Nobody. One of us got a draw. She's down by the gate, with a medal on.
+  You: That's a chicken.
+  Aris: That's the chicken who DREW. Go and find out how.
+
+beat chicken 1 Beat the chicken at chess
+  Aris: She hasn't got a plan. Don't go looking for it. That's how she gets you.
+
+talk Chicken Ask the chicken how she got a draw
+  You: So the duck had you beaten. What did you do?
+  Chicken: Bok.
+  You: She's just eaten my king. ... No king, no checkmate. That's BRILLIANT.
+  ? Can I have him back? -> king_back
+    You: She's laid an egg. It's wearing a small crown.
+  ? Keep him. -> king_keep
+    You: She's gone back for the queen. She doesn't want him to be lonely.
+
+talk Aris Tell Aris the secret of the draw
+  You: She ate the king. That's all of it. That's the whole system.
+  Aris: Could you eat a king?
+  You: I've had energy bars that were worse.
+  Aris: Too late, love. The duck's brought its own set since. They're lead.
