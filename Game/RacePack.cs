@@ -10,7 +10,7 @@ namespace Rider.Game;
 public sealed partial class Race
 {
     /// <summary>Null in an ordinary race.</summary>
-    public Bunch? Pack { get; private set; } readonly Lane? _lane; readonly Racer[] _cast = []; readonly float _ftp, _kilograms; readonly ulong _seed; float _watts, _stood; bool _waiting; double _copied = -1; Air2[] _air = [];
+    public Bunch? Pack { get; private set; } Lane? _lane; readonly Racer[] _cast = []; readonly float _ftp, _kilograms; readonly ulong _seed; float _watts, _stood; bool _waiting; double _copied = -1; Air2[] _air = [];
     /// <summary>The rider among them.</summary>
     public Member You => Pack!.Guest!;
     /// <summary>Metres after which nobody would find back by themselves.</summary>
@@ -29,6 +29,8 @@ public sealed partial class Race
         var pack = new Bunch(_lane!, level, [.. Bunch.Field(_cast.Select(c => (c.Name, (Habit)(int)c.Temper, c.Strength)), _ftp, _kilograms, level, _seed), me], me, _seed);
         if (Pack is { } old) pack.Goes(old); Pack = pack; Copy();
     }
+    /// <summary>The way ahead is longer or shorter from now on. The slow part of it is done here, the rest by what is returned, between two steps.</summary>
+    public Action Onto(Track track) { var lane = PackRoad.Of(track, _roads); return () => { (_track, _lane) = (track, lane); Pack!.Onto(lane); }; }
     /// <summary>Two by two around whoever rolls over the line.</summary>
     void Sets(float speed) { Pack!.Line(Metres + 6.9, MathF.Max(speed, 3)); Copy(); }
 

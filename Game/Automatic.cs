@@ -18,14 +18,15 @@ public sealed partial class Play
     const string Tour1 = "automatic";
 
     /// <summary>Off with a group, at once. While it is on, only the group's pace changes.</summary>
-    public bool Automatic(Pace1 level)
+    /// <param name="outing">The outing to ride; left out it is the one that stands ready, which lasts two hours.</param>
+    public bool Automatic(Pace1 level, Route? outing = null)
     {
         if (Group != level) { Group = level; Grouped?.Invoke(); }
         if (Now.OnFoot) { Put("The automatic ride is for the bike. On foot nobody keeps the wind off you.", Channel.Game, "", 0x0000B0); return false; }
-        if (Company is { } with) { with.Among(level); return true; }
-        JustRide(); if (!Sets(level)) return false; JustRide(); return true;
+        if (Company is { } with && (outing == null || outing.Is(Routes.Outing))) { with.Among(level); return true; }
+        JustRide(); if (!Sets(level, outing ?? Routes.Ready)) return false; JustRide(); return true;
     }
-    bool Sets(Pace1 level) => Routes.Begin(Around1(), false, t => new Race(t, Roads, Routes.Legs, level, Bike.Rider, (ulong)Routes.Day * 7919 + (ulong)(Hero.Metres / 100) + (ulong)level));
+    bool Sets(Pace1 level, Route? outing = null) => Routes.Begin(outing ?? Around1(), outing != null, t => new Race(t, Roads, Routes.Legs, level, Bike.Rider, (ulong)Routes.Day * 7919 + (ulong)(Hero.Metres / 100) + (ulong)level));
     /// <summary>The way is ridden to its end, which is hours away: another one begins there, with the same people.</summary>
     internal void Onward() { float speed = Speed; Routes.Leave(); if (Sets(Group)) Speed = _earned = speed; }
 
