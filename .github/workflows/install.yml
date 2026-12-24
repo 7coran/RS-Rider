@@ -67,6 +67,8 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           Rename-Item "$env:ProgramFiles\dotnet" dotnet-away
-          gh release download -R pal1000/mesa-dist-win -p '*release-msvc.7z' -O mesa.7z; 7z x mesa.7z -omesa | Select-Object -Last 3
+          # the newest of all falls over in code it made itself as soon as the city is drawn (24 December 2026)
+          $tag = gh release list -R pal1000/mesa-dist-win -L 100 --json tagName -q '.[].tagName' | Where-Object { $_ -like '25.1.*' } | Select-Object -First 1; Write-Host "Mesa $tag"
+          gh release download $tag -R pal1000/mesa-dist-win -p '*release-msvc.7z' -O mesa.7z; 7z x mesa.7z -omesa | Select-Object -Last 3
       - run: tools/clean/check.ps1 "$pwd\package\first" "$pwd\package\second" "$pwd\mesa"
         shell: powershell
