@@ -73,7 +73,7 @@ static class Program
         using var source = Source.Of(s_from); using var stop = new CancellationTokenSource(); var fetcher = new Fetcher(home, source); Directory.CreateDirectory(home); int hands = Math.Clamp(Environment.ProcessorCount - 1, 1, 8);
         // each hand holds up to 150 MB
         hands = (int)Math.Clamp(Math.Min(hands, GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 2 / (300 << 20)), 1, 8); string stage = "Looking at what is there";
-        var work = Task.Run(async () => { var missing = fetcher.Missing(list, doubt); stage = "Fetching RS Rider"; await fetcher.Fetch(list, missing, hands, stop.Token); while (fetcher.Busy) { stage = "Please close RS Rider"; await Task.Delay(500, stop.Token); } stage = "Putting it in place"; if (!fetcher.Swap()) throw new IOException("Some files went missing meanwhile. Please start this again."); });
+        var work = Task.Run(async () => { var missing = fetcher.Missing(list, doubt); stage = "Fetching RS Rider"; await fetcher.Fetch(list, missing, hands, stop.Token); while (fetcher.Busy) { stage = "Please close RS Rider"; await Task.Delay(500, stop.Token); } stage = "Putting it in place"; Shell.Whole(); if (!fetcher.Swap()) throw new IOException("Some files went missing meanwhile. Please start this again."); });
         var clock = Stopwatch.StartNew(); double pace = 0, was = 0, share = 0; long before = 0;
         bool seen = Dialog.Watch(() =>
         {
@@ -99,6 +99,8 @@ static class Program
         using var only = new Mutex(false, "RS Rider starter " + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(s_here.ToLowerInvariant())))[..8]); bool first; try { first = only.WaitOne(0); } catch (AbandonedMutexException) { first = true; }
         if (!first) { Launch(s_here, args); return 0; }
         using var source = Source.Of(s_from); var fetcher = new Fetcher(s_here, source); fetcher.Tidy(); Settle(fetcher, ref has);
+        // the starter of 2026.12.24 couldn't tell Windows any more once it had replaced itself
+        if (Shell.Listed(s_here) is { } listed && listed != has.Version) try { Shell.Register(s_here, has, false); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Say("Windows wasn't told: " + e.Message); }
         // a virus scanner or a tidy hand took something away
         if (fetcher.Missing(has) is { Length: > 0 } lost) { Log.Say($"{lost.Length} files are missing, {lost[0].Path} the first"); if (Dialog.Ask("Some files are missing", "A virus scanner may have taken them. They can be fetched again.", Dialog.Sign.Warning, "Fetch them") < 0 || !Bring(s_here, has, false)) return 1; }
         fetcher.Tell("Looking for a newer version."); var began = Stopwatch.StartNew(); using var game = Launch(s_here, args);
@@ -129,7 +131,7 @@ static class Program
     static bool Settle(Fetcher fetcher, ref Listing has)
     {
         if (fetcher.Waiting is not { } next || fetcher.Busy) return false;
-        try { if (!fetcher.Swap()) return false; has = next; Shell.Register(fetcher.Home, next, false); fetcher.Tell("This is the newest version."); Log.Say("Now " + next.Version); return true; }
+        try { Shell.Whole(); if (!fetcher.Swap()) return false; has = next; Shell.Register(fetcher.Home, next, false); fetcher.Tell("This is the newest version."); Log.Say("Now " + next.Version); return true; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Say("Not yet in place: " + e); return false; }        // it goes on at the next start
     }
 
