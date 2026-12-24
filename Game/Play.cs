@@ -94,7 +94,7 @@ public sealed partial class Play
         // the one-minute check has the trainer to itself, until something in the world wants the legs
         if (Check is { Done: false } check) { if (Game.Doing != Doing.Riding || ByKeys) Check = null; else { check.Step(dt, Now); if (!check.Done) ask = check.Ask; } }
         if (Bike.WantsCalibration && !_reminded) { _reminded = true; Put("Your trainer is warm and wasn't calibrated for a while. Rider tab, Devices, Calibrate: it takes a minute.", Channel.Game, "", 0x0000B0); }
-        Bike.Ask(ask);
+        Bike.Ask(ask with { Speed = Speed });
         var from = Riding.At; float metres = Moves(dt, stands), y = from.Y;
         bool reads = Choices.Length > 0 || Menu.Shown || Sheet || Reading; Riding.Move(metres * Pace, reads ? 0 : Now.Steer, dt, reads || Game.Fight != null ? Now.Steer : null); Learns();
         Turns(dt, MathF.Min(Vector3.Distance(from, Riding.At), metres * Pace * 1.5f), stands);
