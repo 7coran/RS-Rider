@@ -18,6 +18,7 @@ link.Body = jogger;                                        // link.Body = null a
 | `Gait/Work.cs` | work, effort, what is kept of a player, getting fitter |
 | `Leaner.cs`, `LeanTry.cs`, `Gait/BikeLean.cs` | steering by leaning while the bike gives the watts, see below |
 | `Eyes/Gaze.cs` | the camera's own thread, for both |
+| `Gait/Tread.cs`, `tread.bin` | steps from the legs, by a small trained net; `Steps` measures how high they came |
 | `Gait/Lean.cs`, `Gait/Hands.cs` | steering by a side step or leaning; one hand up is Ok, both are Back |
 | `Setup.cs` | the one screen before the first run, and `Care`: easy start, water, breaks |
 | `RunModel.cs` | speed on foot |
@@ -49,6 +50,20 @@ Border between the two, from recorded people: a quiet walk 71 to 128 steps with 
 Made-up people do every skill and see only their bar (`Tests/Body play`), beside a cyclist with the same reactions. Share of the time that counts, all skills together, before and after: cyclist 84 % both times, joggers 79 to 81, marcher 54 to 68, walker of 100 steps 38 to 73, very slow walker 42 to 55. High knees alone: joggers 56 to 72, marcher 34 to 45, walker 5 to 56. Quick feet: joggers 78 to 82, marcher 6 to 74, walker 3 to 58. Weak still: quick feet for whoever hardly lifts them. These people are guesses: compare before with after, not with real legs.
 
 **Dark rooms.** A dark piece of the picture is lifted by a curve and each spot is the mean of nine before the nets look; costs 3 ms a picture and only when it is dark. Nineteen clips of real workouts darkened by hand, 565 steps when light: dim 471 found before, 522 now; very dark 352 before, 477 now. No more false steps in 26 clips of other exercises. Tried and worse: a plain factor, the curve without the mean.
+
+**Steps by the legs** (`Tread`, 24 December). A net of 18,020 numbers sees knees and ankles against each other, how body and hips move, and which of them show; it says whether steps are taken, how quickly, and where in the step the legs are, so no step counts twice. About 9 millionths of a second a picture for all of `Steps`. Recorded people it was never shown, drawn as joints with a tracker's trembling, before and now:
+
+| | steps found | too many a minute | sure after |
+|---|---|---|---|
+| walk on the spot | 85, 99 % | 23, 0 | 1.4, 0.3 s |
+| ordinary low walk | 64, 91 % | 4, 1 | 1.7, 0.4 s |
+| jog on the spot | 86, 94 % | 3, 2 | 0.8, 0.3 s |
+| the same three, feet out of the picture | 92, 75, 82 to 98, 94, 92 % | 1, 10, 7 to 0, 2, 1 | 1.3 to 1.6, 0.3 s |
+
+233 people who stand and gesture: 2 steps, and with the feet out of the picture 188 before, 3 now. 181 who squat, bow, jump or kick: 54, 29; feet out of the picture 553, 137. Films of real people running on the spot: 565 of 620 both times, 62 of the missing are one clip of quick feet that hardly leave the floor; other exercises 110, 70. With the legs hidden, `Tall` stops the count when head and shoulders go up or down by 35 cm within a second: squats, bows and stretches 27, 14 false steps when cut at the waist, for 6 of 484 true ones lost at the chest.
+Tried and dropped: the repeating pattern of the legs, an oscillator that follows them (soonest, but 630 to 890 false steps while standing), their turning points, and believing head and shoulders as soon as the legs stir.
+
+**Turning on foot** (`Lean`, 24 December). Two things steer: moving away quickly from where the player was a second ago, and moving further than four times their own sway of late. The least is 11 cm or 7 degrees. Recorded walkers with side steps and leans added: turned by mistake 5.7 times a minute before, 0.2 now (8 and 1 % of the time); side steps from 15 cm and leans from 10 degrees seen 9 times in 10 or more, after 0.2 to 0.3 s. Smaller ones are mostly left alone now, slow ones (about a second) are seen later. On films of people running on the spot, who never meant to turn, 19 a minute became 6. Tried and dropped: the mean over a whole stride (half a stride late), a trained net (as quiet, sees less), twisting the shoulders (three in four seen, but five false turns a minute on films).
 
 **Legs out of the picture.** Feet that show are believed, also when they stand still. Otherwise knees count as long as they keep up, and `Beat` listens to head and shoulders: they rise with every step and sway over and back with every second one. It needs about two seconds to be sure, and forgets within one. Measured on: 21 clips of real people running on the spot, cut off by hand (565 steps in the whole picture), and recorded motion of real people drawn as joints with a tracker's trembling (31 quiet walks on the spot, 519 steps; 491 clips of people who stand and gesture, about an hour in all).
 Steps found before and now, clips cut off at the shins 529, 554; thighs 327, 437; hips 452, 428; waist 132, 432; chest 7, 374 (much of the rest is the two seconds at the start of each ten second clip). Quiet walks: knees shown 447, 506; hips 322, 461; chest 4, 470. Taken for walking by mistake: 3 % of the time that people gesture, mostly dancing, flapping and swaying; jumping jacks and rope skipping count with the legs hidden, and that is meant to be.

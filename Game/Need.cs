@@ -138,7 +138,7 @@ public sealed partial class Play
     BikeAsk Ask()
     {
         if (Game.Doing == Doing.Down) return BikeAsk.Road(-0.01f);
-        if (Game.Work == null && Game.Fight == null && Game.Hunt == null && Game.Doing != Doing.Hunted) return Routes.Feels(Roads.Wild(Riding.At) ? Surface.Dirt : Surface.Paved, 0, Hero.Felt / Bike.Rider.Mass * MathF.Max(0, Routes.Slope));
+        if (Game.Work == null && Game.Fight == null && Game.Hunt == null && Game.Doing != Doing.Hunted) return Routes.Feels(Roads.Wild(Riding.At) ? Surface.Dirt : Surface.Paved, 0, Hero.Felt / Bike.Rider.Mass);
         // a trainer takes a good second to get heavier, and tells what legs do a little late
         var n = Asked(1.2f + MathF.Min(1, Now.Delay));
         if (n.High <= 0.45f) return BikeAsk.Exactly(-0.01f);

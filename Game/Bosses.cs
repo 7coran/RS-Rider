@@ -122,7 +122,7 @@ sealed class Bosses
             var stands = X(-slope) * Z(o.Tilt + 1.42f * drop); var facing = Y(heading) * stands; Vector3 A(Vector3 v) => Vector3.Transform(v, facing) * o.Size; bike.Put(new(A(Vector3.UnitX), A(Vector3.UnitY), A(Vector3.UnitZ), at + Vector3.UnitY * 0.05f * drop), o.Turn, o.Wheel, o.Tier, o.Tier, o.Tier);
             for (int i = 0; i < o.Bodies.Length; i++)
             {
-                var who = o.Bodies[i]; var p = Bicycle.Sit(who, o.Turn, 0.1f, time + i, false); p.Back -= 0.10f; p.Bow -= 0.12f; p.Nod *= 0.75f; if (speed <= 0.3f) p.Roll = 0;
+                var who = o.Bodies[i]; var p = Bicycle.Sit(who, o.Turn, 0.1f, time + i); p.Back -= 0.10f; p.Bow -= 0.12f; p.Nod *= 0.75f; if (speed <= 0.3f) p.Roll = 0;
                 // of three brothers only the last can reach; the others wave what they have
                 var k = i == 0 ? key : key with { Hand = new(0.10f, 0.20f + 0.05f * MathF.Sin(time * 9 + i * 2), 0.06f), Aim = Vector3.Normalize(new Vector3(0.3f, 1, 0.3f * MathF.Sin(time * 9 + i * 2))) }; float all = i == 0 ? MathF.Max(busy, 0.0f) : busy * 0.95f;
                 if (fallen < 0) p = Arms(who, p, k, all, 1, true, i == 0); if (all < 0.4f) p.AimL = new(0.45f, 0.9f, 0.1f);

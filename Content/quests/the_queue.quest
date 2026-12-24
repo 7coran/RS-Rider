@@ -3,7 +3,7 @@ kind job
 giver Tea
 tier 7
 seals 6
-needs Smithing 71
+total 1280
 after nice_sit_down
 teaches Thieving 20
 teaches Strength 16

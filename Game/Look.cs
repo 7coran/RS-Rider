@@ -6,7 +6,7 @@ using Way = Sapien.Engine.Way;
 
 namespace Rider.Game;
 
-/// <summary>`Rider people OUT -level DIR [-who rs_man,rs_woman] [-tier 0] [-named PARTS,OF,NAMES] [-foes] [-bikes] [-guises [-plain | -looks] [-only rider_m,rider_f]]`: the rider on the bike and on foot, and the foes as they walk and strike, close up on bare ground. For whoever changes how they move.</summary>
+/// <summary>`Rider people OUT -level DIR [-who rs_man,rs_woman] [-tier 0] [-named PARTS,OF,NAMES] [-foes] [-bikes] [-saddle] [-guises [-plain | -looks] [-only rider_m,rider_f]]`: the rider on the bike and on foot, and the foes as they walk and strike, close up on bare ground. For whoever changes how they move.</summary>
 static class Look
 {
     sealed class Flat : Ground { public override float Height(float x, float z) => 0; public override (Vector3 At, float Yaw) Beside(Spot spot) => (spot.At, 0); }
@@ -126,6 +126,22 @@ static class Look
                 }
                 continue;
             }
+            if (args.Contains("-saddle"))
+            {
+                // the ways to be on a bike, from the side and from behind: easy, at work, sprinting on the pedals, climbing, coasting through a bend, waiting with a foot down
+                foreach (string one in who == Guise.All[0].Id ? [who, Guise.All.First(g => g.Woman).Id] : new[] { who }) foreach (var (name, seat, lean) in new (string, Bicycle.Seat, float)[]
+                {
+                    ("easy", new() { Turn = 1.6f, Low = 0.1f, Drive = 0.25f, Hold = -1 }, 0), ("work", new() { Turn = 0.2f, Low = 0.5f, Drive = 0.5f }, 0), ("fast", new() { Turn = 3.4f, Low = 0.95f, Drive = 0.5f, Hold = 1 }, 0),
+                    ("sprint", new() { Turn = 1.8f, Low = 0.8f, Drive = 1, Stand = 1, Hold = 1, Over = -0.14f }, 0), ("climb", new() { Turn = 4.7f, Low = 0.1f, Drive = 0.6f, Stand = 1, Over = 0.07f }, 0),
+                    ("bend", new() { Turn = 0, Low = 0.45f, Rest = 1, Over = 0.07f, Level = 0.28f, Look = 0.45f, Knee = 1, Steer = 0.1f }, 0.4f), ("waits", new() { Turn = 1.57f, Rest = 1, Down = 1, Foot = 1, Over = -0.12f, Ground = -0.12f }, 0),
+                })
+                {
+                    if (Start.Option(args, "-only")?.Split(',').Contains(name) == false) continue;
+                    void On() { folk.Rider = one; var tilt = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -(lean + seat.Over)); bike.Put(Pose.Turned(tilt, default), seat.Turn, 0, tier, tier, tier, null, seat.Steer); folk.Wears(Outfit.Plain); folk.Rides(Bicycle.Sit(folk.Body, seat), default, 0, tilt); }
+                    Take($"{one}-{name}-side", new(2.7f, 1.05f, 0.1f), new(0.2f, 0.82f, 0.05f), On); Take($"{one}-{name}-back", new(-0.9f, 1.5f, -2.5f), new(0.1f, 0.82f, 0.05f), On); Take($"{one}-{name}-front", new(-1.0f, 1.2f, 2.5f), new(0.1f, 0.82f, 0.05f), On);
+                }
+                continue;
+            }
             if (args.Contains("-guises"))
             {
                 // everybody the player can be, as they came: in the saddle, on foot, in the first and in better gear of each style; then in colours, hair and beards drawn by lot
@@ -165,7 +181,7 @@ static class Look
                 float a = 0.4f + k * MathF.PI / 2, t = 0.12f + k * 0.22f; void Show(string name, Func<Puppet.Pose> pose) => Take(name + k, new(2.2f, 1.2f, 2.2f), new(0, 0.8f, 0.05f), () => { bike.Hide(); folk.Rides(pose(), default, 0, Quaternion.Identity); });
                 Show("knees", () => folk.Body.Walk(a, 1, time)); Show("aside", () => folk.Body.Aside(a, 1, time)); Show("stumble", () => folk.Body.Stumble(folk.Body.Walk(a, 0.8f, time), t));
             }
-            if (folk.Body.Named) foreach (float speed in new[] { 1.4f, 3.2f, 6f }) Take($"runs{speed:0}", new(2.6f, 1.2f, 1.6f), new(0, 0.85f, 0.05f), () => { bike.Hide(); folk.Runs(default, 0, speed); });
+            float went = 0; if (folk.Body.Named) foreach (float speed in new[] { 1.4f, 3.2f, 6f }) Take($"runs{speed:0}", new(2.6f, 1.2f, 1.6f), new(0, 0.85f, 0.05f), () => { bike.Hide(); for (int i = 0; i < 20; i++) { went += speed / 60; folk.Strides.Step(folk.Body.Model.Body(default), new(new(0, 0, went), 0, speed, went * 2.6f, speed < 2 ? 56 : 82, 0.4f, 0.6f, 0, 0, 0), null, 1 / 60f); } folk.Walks(new() { Speed = speed }, default, 0, 0); });
             Take("still", new(1.2f, 1.2f, 2.9f), new(0, 0.85f, 0.05f), () => { bike.Hide(); folk.Rides(folk.Body.Still(time), default, 0, Quaternion.Identity); });
         }
         return 0;

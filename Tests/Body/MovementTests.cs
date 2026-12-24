@@ -202,7 +202,7 @@ public static class MovementTests
         (float Step, float Lean) Turns(Feel f, float aside = .35f, float over = .35f) { var t = With(f); t.Body.Rate = 150; t.For(8); t.Body.Aside = aside; var step = t.For(1).Steer; t.Body.Aside = 0; t.For(4); t.Body.Over = over; t.For(2); return (step, t.For(1).Steer); }
         var both = Turns(new()); That(both.Step > .3f && both.Lean > .3f, $"both steer, a lean as long as it is held: {both}"); var steps = Turns(new() { Steers = 1 }); That(steps.Step > .3f && MathF.Abs(steps.Lean) < .15f, $"steps alone: {steps}");
         var lean = Turns(new() { Steers = 2 }); That(MathF.Abs(lean.Step) < .15f && lean.Lean > .3f, $"leaning alone: {lean}"); That(Turns(new() { Steers = 3 }) == (0, 0), "neither");
-        That(Turns(new() { Middle = 0 }, .07f).Step > .02f && Turns(new() { Middle = 2 }, .11f).Step == 0 && Turns(new(), .11f).Step > .02f, "soon, normal and late");
+        That(Turns(new() { Middle = 0 }, .1f).Step > .02f && Turns(new(), .1f).Step == 0 && Turns(new() { Middle = 2 }, .15f).Step == 0 && Turns(new(), .15f).Step > .02f, "soon, normal and late");
         foreach (var on in new[] { true, false })
         {
             var t = With(new() { Follows = on, Hands = on }, true); (t.Body.Rate, t.Body.Bounce) = (160, .25f); t.For(12); That(t.Jogger.Walks != on, "a change by doing it"); t.Body.Rate = 0; t.For(3); t.Body.Hands = MadeUp.Arms.OneUp; t.For(1); That(t.Presses.Count == (on ? 1 : 0), "a raised hand");

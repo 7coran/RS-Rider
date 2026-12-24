@@ -188,8 +188,9 @@ sealed unsafe class Fine
         (_glass, _glassNew) = ([sheets[23]!.Value, sheets[24]!.Value], [sheets[43]!.Value, sheets[44]!.Value]);
         var clouds = new[] { gpu.Cloud(FogX, FogY, FogZ, Half), gpu.Cloud(FogX, FogY, FogZ, Half), gpu.Cloud(FogX, FogY, FogZ, Half), gpu.Cloud(Lumps, Lumps, Lumps, Half) };
         (_layout, _set) = Describe(first, sheets, clouds, sunMap);
-        if (!rays) foreach (string s in new[] { "surface", "raybodies", "underbody", "smoke", "steady", "glow", "finish", "sky", "clouds" }) Load(s, s, _kinds);
-        else foreach (string s in new[] { "surface", "raybodies", "glassmap", "probetrace", "probeblend", "gather", "remember", "soften", "underbody", "fog", "light", "smoke", "steady", "glow", "finish", "truth", "sky", "clouds" }) Load(s);
+        // all at once: one after the other they are most of a first start; the exact picture ("truth") is made when somebody asks for it
+        Parallel.ForEach(!rays ? ["surface", "raybodies", "underbody", "smoke", "steady", "glow", "finish", "sky", "clouds"] : new[] { "surface", "light", "gather", "probetrace", "raybodies", "fog", "finish", "glassmap", "probeblend", "remember", "soften", "underbody", "smoke", "steady", "glow", "sky", "clouds" },
+            s => { if (rays) Load(s); else Load(s, s, _kinds); });
         if (ahead != null) UseAhead(ahead); else if (!rays) throw new ArgumentException("Without rays the light has to be worked out ahead");
         gpu.Once(c =>
         {
@@ -227,13 +228,13 @@ sealed unsafe class Fine
     {
         // fine.glsl's WITHOUT_ bits, only for the two that know them
         if (name is "surface" or "light") kinds |= (~(uint)_ways & 15) << 20;
-        bool each = name == "light" && (_ways & Ways.Calm) == 0; var key = (name, step + (each ? " each" : ""), kinds); if (_made.TryGetValue(key, out var made)) { _steps[step] = made; return; }
+        bool each = name == "light" && (_ways & Ways.Calm) == 0; var key = (name, step + (each ? " each" : ""), kinds); lock (_steps) if (_made.TryGetValue(key, out var made)) { _steps[step] = made; return; }
         var entry = new SpecializationMapEntry(0, 0, 4);
         var special = new SpecializationInfo { MapEntryCount = 1, PMapEntries = &entry, DataSize = 4, PData = &kinds };
         var stage = new PipelineShaderStageCreateInfo { SType = StructureType.PipelineShaderStageCreateInfo, PSpecializationInfo = &special, Stage = ShaderStageFlags.ComputeBit, Module = _g.Shader((each ? "lighteach" : name) + (_sendsRays ? ".comp" : ".still.comp")), PName = (byte*)SilkMarshal.StringToPtr("main") };
         var info = new ComputePipelineCreateInfo { SType = StructureType.ComputePipelineCreateInfo, Layout = _layout, Stage = stage };
-        Gpu.Check(_vk.CreateComputePipelines(_g.Device, default, 1, &info, null, out var p));
-        _steps[step] = _made[key] = p;
+        Gpu.Check(_vk.CreateComputePipelines(_g.Device, _g.Programs.Cache, 1, &info, null, out var p));
+        lock (_steps) _steps[step] = _made[key] = p;
     }
 
     (PipelineLayout, DescriptorSet) Describe(DescriptorSetLayout first, Picture?[] sheets, (Image image, ImageView view)[] clouds, ImageView sunMap)
@@ -446,7 +447,7 @@ sealed unsafe class Fine
     [StructLayout(LayoutKind.Sequential)] struct Push { public ulong Frame; public uint A, B; }
 
     /// <summary>Everything from the triangle numbers to the finished picture; between, whatever glows by itself is drawn into the light.</summary>
-    public void Draw(CommandBuffer c, DescriptorSet shared, in Picture light, in Picture depth, ulong frame, uint options, bool fresh, Action sparks, Buffer many = default, ulong at = 0)
+    public void Draw(CommandBuffer c, DescriptorSet shared, in Picture light, in Picture depth, ulong frame, uint options, bool fresh, Action<CommandBuffer>? sparks, Buffer many = default, ulong at = 0)
     {
         var pool = _times[_n % (uint)_times.Length];
         if (_asked[_n % (uint)_times.Length]) Read(pool);
@@ -508,7 +509,7 @@ sealed unsafe class Fine
             if (_glassMap >= 0) Run("glassmap", (uint)_glassMap, GlassSize / 8, GlassSize / 8 / GlassBands, _glassBand++ * (GlassSize / GlassBands));
         }
         Stamp();
-        if ((options & Truth) != 0) { for (int i = 0; i < 5; i++) Stamp(); Run("truth", TruthStep, (W8 + TruthStep - 1) / TruthStep, (H8 + TruthStep - 1) / TruthStep); sparks(); _vk.CmdBindDescriptorSets(c, PipelineBindPoint.Compute, _layout, 1, 1, &set, 0, null); Stamp(); End(); return; }
+        if ((options & Truth) != 0) { if (!Has("truth")) Load("truth"); for (int i = 0; i < 5; i++) Stamp(); Run("truth", TruthStep, (W8 + TruthStep - 1) / TruthStep, (H8 + TruthStep - 1) / TruthStep); sparks?.Invoke(c); _vk.CmdBindDescriptorSets(c, PipelineBindPoint.Compute, _layout, 1, 1, &set, 0, null); Stamp(); End(); return; }
         bool ahead = (options & Ahead) != 0 && HasAhead; uint near = (options & Bodies) != 0 ? Rays.Bodies?.Count ?? 0 : 0;
         if (ahead) Stamp();
         else
@@ -537,7 +538,7 @@ sealed unsafe class Fine
             _vk.CmdDispatchIndirect(c, many, at);
             _g.Wait(c);
         }
-        sparks();
+        sparks?.Invoke(c);
         _vk.CmdBindDescriptorSets(c, PipelineBindPoint.Compute, _layout, 1, 1, &set, 0, null);
         Stamp();
         if (Nvidia.Dlss || Nvidia.Frames) Nvidia.Tell(c, _f.Now, _f.Before, _f.Shift, fresh, depth, _sheets[3]!.Value);

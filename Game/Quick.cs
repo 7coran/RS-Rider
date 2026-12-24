@@ -13,6 +13,8 @@ public sealed record Quick(string Name, string Line, string Icon, Action Go)
     public string Why { get; init; } = "";
     /// <summary>How much it brings the rider on just now, against the others: the list is in this order.</summary>
     public int Worth { get; init; }
+    /// <summary>Minutes it takes, roughly, or 0 when nobody knows.</summary>
+    public float Minutes { get; init; }
     /// <summary>The stops it rides to, or none when they are chosen as it begins.</summary>
     public Stop[] Stops { get; init; } = [];
 }

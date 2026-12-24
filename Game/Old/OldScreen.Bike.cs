@@ -10,7 +10,7 @@ sealed partial class OldScreen
     {
         var b = P.Bike; var set = b.Settings; var it = b.Devices.OrderByDescending(d => d.Stage == DeviceStage.Ready).ThenByDescending(d => (d.Can & Parts.Slope) != 0).FirstOrDefault(d => (d.Can & (Parts.Slope | Parts.Power)) != 0 || d.Stage != DeviceStage.Ready); bool there = it.Name != null && it.Stage == DeviceStage.Ready; int more = b.Devices.Count(d => d.Address != it.Address);
         Go(x, "Your trainer", "What it says right now, and the one-minute check whether it does what the game asks.", P.Now.OnFoot ? "on foot" : it.Name == null ? "none yet" : there ? it.Name : it.Words, there ? Tint.Green : Tint.Yellow, "Open", () => ToTrainer(false));
-        Go(x, "Other devices", "Heart straps, power meters, clickers and controllers: add them or forget them.", more == 0 ? "none" : $"{more} more", more == 0 ? Tint.Grey : Tint.Green, "Open", () => ToTrainer(true));
+        Go(x, "Other devices", "Heart straps, power meters, fans, steering, clickers and shifters: add or forget them.", more == 0 ? "none" : $"{more} more", more == 0 ? Tint.Grey : Tint.Green, "Open", () => ToTrainer(true));
         Go(x, "Calibrate", "After ten minutes of riding, then every two weeks: pedal up, stop, and let it roll out.", set.Calibrated is { } on ? (DateTime.Now - on).Days switch { 0 => "today", 1 => "yesterday", var n => $"{n} days ago" } : "never", Tint.Grey, b.Calibration.Running ? "Running" : "Start", () => { ToTrainer(false); Calibrate(it.Name); }, there && Rides && !b.Calibration.Running);
         // two things that measure the watts seldom agree, and only the rider knows which one they trust
         var meters = b.Devices.Where(d => d.Stage == DeviceStage.Ready && (d.Can & Parts.Power) != 0).ToArray();

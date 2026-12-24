@@ -33,7 +33,7 @@ public sealed partial class Play
             (Goal, GoalName, GoalText) = (null, "", ""); JustRiding = Game.Quiet = true; _levels.Clear(); _points = [.. Hero.Points]; RidesSince = Time; Doors?.Invoke();
         }
         // a push to start with: nobody should have to look for the pedals to see that it goes
-        if (Game.Doing == Doing.Riding) Speed = MathF.Max(Speed, Now.OnFoot ? 1.5f : 4);
+        if (Game.Doing == Doing.Riding) Speed = _earned = MathF.Max(Speed, Now.OnFoot ? 1.5f : 4);
     }
     /// <summary>Into the game with all it has. What was ridden is told, and what waited goes on.</summary>
     public void Adventure()
@@ -79,7 +79,7 @@ public sealed partial class Play
     void Rolls(float dt, float metres, float up)
     {
         if (metres > 0.001f) { _seconds += dt; _metres += metres; _up += up; _joules += Now.Watts * dt; }
-        if (JustRiding) Free.Step(Loose ? metres : 0);
+        if (JustRiding) Free.Step(Loose ? metres : 0); else if (Shown) Free.Step(metres); else Riding.Drift = null;
     }
     /// <summary>What the bars and buttons do for somebody who only rides.</summary>
     void Pressed(Press press)

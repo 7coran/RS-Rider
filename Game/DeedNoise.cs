@@ -137,7 +137,7 @@ sealed class DeedNoise(Play play, SoundEngine sound)
             case What.Ran_Out or What.Full: Own("Refused", 0.6f); break;
             case What.Drank: Own("DrinkDown", 0.8f); break;
             case What.Drained: Own("PrayerGone", 0.7f); break;
-            case What.Find: Own("FindTurnsUp", 0.85f); break;
+            case What.Find: case What.Sent: Own("FindTurnsUp", 0.85f); break;
             case What.Pet: Own("PetFound", 0.95f); break;
             case What.Scroll: Own("ScrollOpens", 0.85f); break;
             case What.Riddle: Own("RiddleSolved", 0.85f); break;

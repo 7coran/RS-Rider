@@ -48,7 +48,9 @@ public sealed class Session
         if (p.Effort >= 0.95f) Hard += Ride.Dt;
         Work += p.Effort * Ride.Dt;
     }
-    public float Worth(float effort) => Ride.Worth(Hard > Ride.HardMinutes * 60 ? MathF.Min(effort, 0.9f) : effort);
+    /// <summary>The hard minutes that count in full are used up.</summary>
+    public bool Tired => Hard > Ride.HardMinutes * 60;
+    public float Worth(float effort) => Ride.Worth(Tired ? MathF.Min(effort, 0.9f) : effort);
     /// <summary>Time to say that enough is enough; the game says it once and then stays quiet.</summary>
-    public bool Enough => Hard > Ride.HardMinutes * 60 || Moving > 100 * 60;
+    public bool Enough => Tired || Moving > 100 * 60;
 }

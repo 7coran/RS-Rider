@@ -3,6 +3,7 @@ kind job
 giver Apothecary
 tier 4
 seals 3
+total 650
 after left_on_read
 teaches Herblore 20
 gives potion4 5

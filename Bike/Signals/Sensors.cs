@@ -46,10 +46,11 @@ public sealed class Sensors
         if ((has & 16) != 0) r.Skip(3);
         if ((has & 32) != 0) r.Skip(2);
         if ((has & 64) != 0) s.Watts = r.S16();
+        var enough = r.Good && (has & 64) != 0; // gym bikes promise averages, energy and pulse in the first two bytes and then leave them off the end
         if ((has & 128) != 0) r.Skip(2);
         if ((has & 256) != 0) r.Skip(5);
         if ((has & 512) != 0) { var h = r.U8(); if (h > 0) s.Heart = h; }
-        return r.Good;
+        return r.Good || enough;
     }
 
     public bool PowerData(ReadOnlySpan<byte> data, double now, out Said s)

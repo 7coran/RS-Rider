@@ -152,6 +152,8 @@ public sealed class Wander
     public float Hill { get { Lay(Metres + 4000); return HillAt(Metres) * Share; } }
     /// <summary>What the legs feel here.</summary>
     public float Slope { get { Lay(Metres + 4000); return Mixed(HillAt(Metres), _play.Riding.Slope, Share); } }
+    /// <summary>The same so many metres on, for legs that take a moment.</summary>
+    public float Level(float on) { Lay(Metres + 4000); return Mixed(HillAt(Metres + on), _play.Riding.Rise(on * Play.Pace, Road.Few), Share); }
     /// <summary>What they will feel, every so many metres ridden from here on; along the way that is known.</summary>
     public void Ahead(Span<float> slopes, float step)
     {

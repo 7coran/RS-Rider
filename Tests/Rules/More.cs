@@ -12,7 +12,28 @@ static class More
     public static void Run(Action<bool, string> check, IReadOnlyDictionary<string, Quest> quests, Diaries diaries, string folder, string old)
     {
         Is = check;
-        Levels_(); Perks_(); Patches(); Prey(); House(); Luck(); Clerk(); Books(quests, diaries, folder); Saves(old); Bags();
+        Levels_(); Perks_(); Patches(); Prey(); House(); Luck(); Clerk(); Books(quests, diaries, folder); Saves(old); Bags(); Road_(); Long(quests);
+    }
+
+    /// <summary>What only shows after many evenings: a full purse, the last levels, a long while without news, and quests that wait for the total level.</summary>
+    static void Long(IReadOnlyDictionary<string, Quest> quests)
+    {
+        var rich = new Hero(); Hero.Add(rich.Bank, "coins", Hero.Pile); Hero.Add(rich.Bank, "coins", 2_000_000_000); Is(rich.Has("coins") == Hero.Pile && rich.Take("coins", 5), "a purse that is too full bursts");
+        foreach (var style in Enum.GetValues<Style>())
+        {
+            var h = new Hero { Style = style }; foreach (var s in new[] { Skill.Attack, Skill.Strength, Skill.Ranged, Skill.Magic }) h.Points[(int)s] = Levels.Total(99);
+            h.Points[(int)Skill.Defence] = Levels.Total(98); Is(h.Learns(style) == Stance.Defensive, $"{style} at 99 never learns the last of Defence");
+        }
+        // whoever only rides on gets a parcel within the hour, also over several short evenings
+        var dull = new Hero(); foreach (var s in Enum.GetValues<Skill>()) dull.Points[(int)s] = Levels.Total(99);
+        int parcels = 0; for (int ride = 0; ride < 9; ride++) { var a = With(dull, null, (ulong)ride); a.Session.Seconds = 0; for (int i = 0; i < 20 * 60 * Ride.Ticks; i++) { a.Step(new(0.6f, 85)); parcels += a.News.Count(e => e.What == What.Sent); } }
+        Is(parcels is 3 or 4, $"three dull hours brought {parcels} parcels");
+        var late = quests.Values.Where(q => q.Total > 0).OrderBy(q => q.Total).ToArray();
+        Is(late.Length > 30 && late.Zip(late.Skip(1)).All(x => x.Second.Total - x.First.Total >= 5), "two quests wait for the same total level");
+        Is(Enumerable.Range(3, 5).All(s => late.Where(q => q.Seals == s).All(q => late.All(o => o.Seals <= s || o.Total > q.Total))), "a quest of a later seal opens at a lower total");
+        var one = late[0]; var can = new Hero { Seals = 8 }; foreach (string q in quests.Keys) if (q != one.Id) can.Quests[q] = -1; foreach (var s in Enum.GetValues<Skill>()) can.Points[(int)s] = Levels.Total(one.Total / Levels.Count - 1);
+        var j = new Journal(can, quests); Is(!j.Open(one) && j.Later == one, "a quest opens too early, or nobody says what it waits for");
+        foreach (var s in Enum.GetValues<Skill>()) can.Points[(int)s] = Levels.Total(60); Is(j.Open(one) && j.Later == null, "a quest stays shut");
     }
 
     /// <summary>Every perk is told in few words, does what it says, and the later one of a kind is never the smaller.</summary>
@@ -254,6 +275,39 @@ static class More
         var a = With(h); for (int i = 0; i < 25; i++) a.Step(new(0.7f, 85)); Is(h.Title == Log.Ranks[0].Title || h.Got.Count < 10, "an old rider has no title");
         var k = Checks.Equal(50, 4, Style.Melee); k.Patches["hill"] = new(4, 12.25, 5); k.Home["shed"] = 3; k.Laid["hearth"] = 1; k.Diary["x y"] = 4; k.Diary["x z"] = -1; k.Lamps[2] = 3; k.Called = "Me"; k.Got.Add("pet_mining"); Hero.Add(k.Bag, "load2", 3); k.Sweep();
         var r = Save.Read(Save.Text(k)); Is(Save.Text(r) == Save.Text(k) && r.Patches["hill"] == new Plot(4, 12.25, 5) && r.Grade("shed") == 3 && r.Laid["hearth"] == 1 && r.Diary["x z"] == -1 && r.Lamps[2] == 3 && r.Title == "Me" && r.Got.Contains("pet_mining"), "a save forgets something new");
+    }
+
+    /// <summary>What an hour of nothing but riding teaches, by how it is ridden, and that it stays well behind a job.</summary>
+    static void Road_()
+    {
+        Skill[] extra = [Skill.Strength, Skill.Hitpoints, Skill.Defence, Skill.Attack];
+        // effort and slope by the second; the minutes are what a job would have needed for the same points
+        (Hero Hero, double[] Minutes) Ride1(string? name, Func<int, (float Effort, float Slope)> rides, int seconds = 3600, bool quiet = true, float share = 1, Difficulty level = Difficulty.Elite, bool feet = false)
+        {
+            var h = new Hero(); var a = With(h); (a.Quiet, a.Share, a.Grade, a.Session.Seconds) = (quiet, share, Grade.Of(level), 0); double[] minutes = new double[Levels.Count], was = [.. h.Points];
+            for (int i = 0; i < seconds * Ride.Ticks; i++)
+            {
+                var (e, slope) = rides(i / Ride.Ticks); float speed = 7.5f * MathF.Cbrt(MathF.Max(e, 0.05f) / 0.75f) / (1 + 12 * slope); a.Step(new(e, 85, OnFoot: feet), speed * Ride.Dt, speed * slope * Ride.Dt);
+                foreach (var s in extra) { minutes[(int)s] += (h.Points[(int)s] - was[(int)s]) / Levels.Rate(h[s]); was[(int)s] = h.Points[(int)s]; }
+            }
+            if (name != null) Console.WriteLine($"{name}: {h.Climbed:0} m up, {string.Join(", ", extra.Prepend(Skill.Agility).Select(s => $"{s} {h[s]}"))}; {minutes.Sum() / (seconds / 60.0):P0} of a job beside Agility");
+            return (h, minutes);
+        }
+        int Up(Hero h, Skill s) => h[s] - new Hero()[s]; float Hill(int t) => t % 600 < 210 ? 0.045f : 0;
+        var easy = Ride1("An easy hour", t => (0.52f, Hill(t))); Is(Up(easy.Hero, Skill.Hitpoints) >= 2 && Up(easy.Hero, Skill.Strength) >= 1 && Up(easy.Hero, Skill.Attack) + Up(easy.Hero, Skill.Defence) == 0, "an easy hour teaches the wrong things");
+        // up the hills with a push, a sprint of 15 s every seven minutes, and twice ten minutes that are held
+        (float, float) Mixed(int t) => (t % 400 is >= 380 and < 395 ? 1.3f : t is >= 900 and < 1500 or >= 2400 and < 3000 ? 0.85f : Hill(t) > 0 ? 0.8f : 0.66f, Hill(t));
+        var usual = Ride1("An ordinary, varied hour", Mixed); Is(extra.Count(s => Up(usual.Hero, s) >= 2) >= 3 && extra.All(s => Up(usual.Hero, s) >= 1), "an ordinary hour teaches too little"); Is(usual.Minutes.Sum() is > 60 * 0.3 and < 60 * 0.48, $"an ordinary hour is {usual.Minutes.Sum():0} minutes of a job");
+        var hard = Ride1("A hard hour in the hills", t => (t % 600 < 300 ? 0.98f : t % 120 < 20 ? 1.3f : 0.7f, t % 600 < 300 ? 0.06f : 0)); Is(hard.Hero[Skill.Strength] > usual.Hero[Skill.Strength] && hard.Minutes.Sum() is > 60 * 0.3 and < 60 * 0.65, $"a hard hour is {hard.Minutes.Sum():0} minutes of a job");
+        // each by its own way of riding
+        double Of(Skill s, float effort, int seconds = 600, bool feet = false) => Ride1(null, _ => (effort, 0), seconds, feet: feet).Minutes[(int)s];
+        Is(Of(Skill.Strength, 0.9f) == 0 && Ride1(null, _ => (0.7f, 0.05f), 600).Minutes[(int)Skill.Strength] > 0.5, "Strength doesn't come from hills alone"); Is(Of(Skill.Defence, 0.7f) == 0 && Of(Skill.Defence, 0.85f, 50) == 0 && Of(Skill.Defence, 0.85f) > 1 && Of(Skill.Defence, 0.74f, 600, true) > 1, "Defence doesn't come from holding a tempo"); Is(Of(Skill.Attack, 1.05f) == 0 && Of(Skill.Attack, 1.3f, 20) > 0.3, "Attack doesn't come from sprints");
+        Is(Math.Abs(Of(Skill.Attack, 1.3f, 60) - Of(Skill.Attack, 1.3f, 40)) < 0.01, "a sprint goes on teaching for ever"); Is(Ride1(null, _ => (0, 0.05f), 600).Minutes.Sum() == 0 && Of(Skill.Hitpoints, 0.3f) == 0, "legs that hang learn");
+        // nobody gets further by going at it like mad: sprints with every breath, or an hour and a half at the limit
+        var mad = Ride1(null, t => (t % 40 < 20 ? 1.5f : 0.5f, 0.08f), 3600); Is(mad.Minutes.Sum() < 60 * 0.85 && mad.Minutes.Max() < 30, $"a mad hour is {mad.Minutes.Sum():0} minutes of a job"); var late = Ride1(null, t => (t < 1800 ? 1 : t % 200 < 20 ? 1.4f : 0.6f, 0), 3600); Is(late.Minutes[(int)Skill.Attack] == 0, "sprints still pay after the hard minutes are used up");
+        // the adventure pays its share, auto-travel and difficulty as with everything
+        double all = usual.Minutes.Sum(); Is(Math.Abs(Ride1(null, Mixed, quiet: false).Minutes.Sum() / all - Road.Afield) < 0.05, "the road in the adventure doesn't pay its share"); Is(Math.Abs(Ride1(null, Mixed, share: 0.9f).Minutes.Sum() / all - 0.9) < 0.03, "auto-travel costs the road nothing"); Is(Ride1(null, t => (0.5f, 0), level: Difficulty.Easy).Minutes[(int)Skill.Hitpoints] is > 5 and < 12, "an easy game doesn't pay by its own measure");
+        var again = Ride1(null, Mixed); Is(again.Hero.Points.SequenceEqual(usual.Hero.Points), "the same riding teaches something else");
     }
 
     static void Bags()
