@@ -28,11 +28,9 @@ jobs:
             if ($name -eq 'debugger') { $q = Start-Process $cdb -ArgumentList (@('-lines', '-G', '-cf', "`"$pwd\look.txt`"", "`"$home_\game\Rider.exe`"") + $with) -WorkingDirectory $home_ -RedirectStandardOutput o.txt -RedirectStandardError e.txt -PassThru }
             else { $q = Start-Process "$home_\game\Rider.exe" -ArgumentList $with -WorkingDirectory $home_ -RedirectStandardOutput o.txt -RedirectStandardError e.txt -PassThru }
             $null = $q.Handle; if ($q.WaitForExit($seconds * 1000)) { "ended with $('{0:x}' -f $q.ExitCode) after $([Math]::Round(($q.ExitTime - $q.StartTime).TotalSeconds)) s" } else { "STAYS"; $q.Kill($true) }
-            Get-Content o.txt | Where-Object { $_ -notmatch '^ModLoad' } | Select-Object -Last $(if ($name -eq 'debugger') { 260 } else { 6 }); Get-Content e.txt | Select-Object -Last 5
+            Get-Content o.txt | Where-Object { $_ -notmatch '^ModLoad|bluetooth' } | Select-Object -Last $(if ($name -eq 'debugger') { 260 } else { 6 }); Get-Content e.txt | Select-Object -Last 5
             foreach ($e in $set.Keys) { Remove-Item "env:$e" }
           }
           $usual = '-silent', '-window', '-drawn', '0.3'
-          Go 'little memory' ($usual + '-memory' + '3') @{} 60
-          Go 'less memory' ($usual + '-memory' + '1.5') @{} 60
-          Go 'no rays, less memory' ($usual + '-memory' + '1.5' + '-no-rays') @{} 60
+          Go 'debugger' $usual @{} 280
           exit 0
