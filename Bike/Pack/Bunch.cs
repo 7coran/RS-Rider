@@ -102,9 +102,11 @@ public sealed class Bunch
     /// <param name="first">Where their first wheel is. They ride on from there.</param>
     public void Bring(double first, float speed)
     {
-        int i = 0; foreach (var m in _all.Where(m => m != Guest && m.Done == null).OrderByDescending(m => m.Ftp / m.Build.Mass).ToArray())
+        int i = 0; double back = 0; foreach (var m in _all.Where(m => m != Guest && m.Done == null).OrderByDescending(m => m.Ftp / m.Build.Mass).ToArray())
         {
-            m.Metres = Math.Max(0, first - i / 2 * 2.3); var (l, r) = Lane.Room(m.Metres); m.Across = m.Aim = Math.Clamp(i % 2 == 0 ? .5f : -.5f, -l, r); (m.Speed, m.Watts, m.Wanted, m.Kept, m.Pulls) = (speed, 0, 0, 0, false); i++;
+            // where the guest is there is room for the guest
+            double at = first - i / 2 * 2.3; if (Guest != null && back == 0 && at < Guest.Metres + 2.1 && at > Guest.Metres - 2.1) back = at - Guest.Metres + 2.2;
+            m.Metres = Math.Max(0, at - back); var (l, r) = Lane.Room(m.Metres); m.Across = m.Aim = Math.Clamp(i % 2 == 0 ? .5f : -.5f, -l, r); (m.Speed, m.Watts, m.Wanted, m.Kept, m.Pulls) = (speed, 0, 0, 0, false); i++;
         }
         for (int k = Math.Max(0, (int)(first / 2)); k < _went.Length; k++) _went[k] = _evens[k] = 0; (Ahead, Pace, _pulls, _fetch, _waits, _sits) = (first, MathF.Max(speed, 1.2f), null, null, 0, 0); _ease = 0; Sort(); Look();
     }

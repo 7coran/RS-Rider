@@ -14,6 +14,10 @@ public readonly record struct SideCard(string Icon, string Name, string After = 
 /// <param name="Middle">A picture that belongs to neither side: what is to be sorted.</param><param name="After">What is told once it is answered.</param>
 public sealed record SideAsk(string Text, SideCard A, SideCard B, Press Right, string Middle = "", string After = "");
 
+/// <summary>A game that somebody else keeps, a window of its own: here it is only offered.</summary>
+/// <param name="Icon">Its picture in the sheets.</param><param name="Open">Begins it.</param><param name="Going">It is open: until it is shut nothing else is offered, and no button is taken from it.</param>
+public sealed record SideGuest(string Name, string How, string Icon, Action Open, Func<bool> Going);
+
 /// <summary>
 /// Short games for somebody who only pedals, played with two buttons and joined with one. Legs and leaning never count, nothing here touches the ride, and whoever does nothing is left alone:
 /// an offer goes by itself after twelve seconds, a game after fifteen without a press. No drawing and no window; real seconds; the same seed and the same presses give the same games.
@@ -54,7 +58,9 @@ public sealed class SideGames
     public int Row { get; private set; } public bool Doubles => Row >= Hot;
     public int Best => _best(Name); public bool NewBest { get; private set; } /// <summary>A line about how it went.</summary>
     public string Verdict { get; private set; } = "";
-    public string Name => About[(int)Game].Name;
+    /// <summary>Games of others that are offered as well, and the one that is offered just now.</summary>
+    public readonly List<SideGuest> Guests = []; public SideGuest? Guest { get; private set; } SideGuest? _guest;
+    public string Name => Guest?.Name ?? About[(int)Game].Name; public string Icon => Guest?.Icon ?? About[(int)Game].Icon;
     /// <summary>How many were offered, and how many joined.</summary>
     public int Offered { get; private set; } public int Joined { get; private set; }
 
@@ -76,11 +82,13 @@ public sealed class SideGames
     public void Step(float dt, bool may)
     {
         if (!(dt > 0)) return; _clock += dt; _since += dt; _calm = may ? _calm + dt : 0; Waits = false;
+        if (_guest is { } open) { if (open.Going()) { _next = _clock + Between; return; } _guest = null; }
+        if (Guests.Exists(g => g.Going())) may = false;
         switch (Stage)
         {
             case PastimeStage.Quiet:
                 if (!Offers || _clock < _next || _calm < 4) return;
-                var from = Enum.GetValues<Pastime>().Where(g => !_had.TakeLast(2).Contains(g)).ToArray(); Offered++; Go(from[Roll(from.Length)], PastimeStage.Offer, OfferFor); break;
+                var from = Enum.GetValues<Pastime>().Where(g => !_had.TakeLast(2).Contains(g)).ToArray(); Offered++; int which = Roll(from.Length + Guests.Count(g => g != _last)); Go(from[Math.Min(which, from.Length - 1)], PastimeStage.Offer, OfferFor); _last = Guest = which < from.Length ? null : Guests.Where(g => g != _last).ElementAt(which - from.Length); break;
             case PastimeStage.Offer: if (!may || !Offers) Rest(); else if ((Left -= dt) <= 0) { _passed++; Rest(); } break;
             case PastimeStage.Result: if (!may || (Left -= dt) <= 0) Rest(); break;
             default:
@@ -108,7 +116,7 @@ public sealed class SideGames
         switch (Stage)
         {
             // a press that was on its way to something else doesn't join, and the last one of a game doesn't shut what it came to
-            case PastimeStage.Offer: if (_since < 0.7f) break; if (press == Bike.Press.Right) { _passed = 0; Begin(Game); } else { _passed++; Rest(); } break;
+            case PastimeStage.Offer: if (_since < 0.7f) break; if (press == Bike.Press.Right) { _passed = 0; if (Guest is { } other) { Joined++; Rest(); (_guest = other).Open(); } else Begin(Game); } else { _passed++; Rest(); } break;
             case PastimeStage.Result: if (_since > 1.2f) Rest(); break;
             case PastimeStage.Playing: _idle = 0; _pressed = true; if (_hold <= 0) Answers(press); break;
         }
@@ -119,8 +127,8 @@ public sealed class SideGames
     /// <summary>This game now, without being asked.</summary>
     public void Begin(Pastime game) { Joined++; Go(game, PastimeStage.Ready, ReadyFor); }
 
-    void Go(Pastime game, PastimeStage stage, float seconds) { (Game, Stage, Left, Whole, _since, _waited, Waits) = (game, stage, seconds, seconds, 0, 0, false); if (stage != PastimeStage.Result) (Score, Row, NewBest, Ask, Answer, Notice) = (0, 0, false, null, Bike.Press.None, ""); }
-    void Rest() { if (_had.Count == 0 || _had[^1] != Game || Stage == PastimeStage.Offer) _had.Add(Game); if (_had.Count > 8) _had.RemoveAt(0); Stage = PastimeStage.Quiet; Waits = false; _next = _clock + (_passed >= 3 ? Seldom : Between) + Roll(60); }
+    void Go(Pastime game, PastimeStage stage, float seconds) { Guest = null; (Game, Stage, Left, Whole, _since, _waited, Waits) = (game, stage, seconds, seconds, 0, 0, false); if (stage != PastimeStage.Result) (Score, Row, NewBest, Ask, Answer, Notice) = (0, 0, false, null, Bike.Press.None, ""); }
+    void Rest() { Guest = null; if (_had.Count == 0 || _had[^1] != Game || Stage == PastimeStage.Offer) _had.Add(Game); if (_had.Count > 8) _had.RemoveAt(0); Stage = PastimeStage.Quiet; Waits = false; _next = _clock + (_passed >= 3 ? Seldom : Between) + Roll(60); }
     void Play()
     {
         Go(Game, PastimeStage.Playing, About[(int)Game].Seconds); (_idle, _hold, _pressed, _asked, _part) = (0, 0, false, 0, 0);
@@ -237,6 +245,7 @@ public sealed class SideGames
 
     // ---- dice of its own, so that nothing else's change it
     ulong Next() { ulong z = _dice += 0x9E3779B97F4A7C15; z = (z ^ z >> 30) * 0xBF58476D1CE4E5B9; z = (z ^ z >> 27) * 0x94D049BB133111EB; return z ^ z >> 31; }
-    int Roll(int n) => (int)(Next() % (ulong)n); float Unit() => (Next() >> 40) / (float)(1 << 24);
+    int Roll(int n) => (int)(Next() % (ulong)n); SideGuest? _last;
+    float Unit() => (Next() >> 40) / (float)(1 << 24);
     int[] Mixed(int n) { int[] all = [.. Enumerable.Range(0, n)]; for (int i = n - 1; i > 0; i--) { int k = Roll(i + 1); (all[i], all[k]) = (all[k], all[i]); } return all; }
 }

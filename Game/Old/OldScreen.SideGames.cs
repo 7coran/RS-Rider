@@ -36,7 +36,7 @@ sealed partial class OldScreen
 
         if (offer)
         {
-            Enlarged(Art[SideGames.About[(int)g.Game].Icon], x + in_, y + U(16), U(72), U(64), B(2)); int tx = x + in_ + U(76), tw = iw - U(76); D.Middle(D.Bold, "A quick game?", tx, y + U(16), tw, Tint.White, true, B(2)); D.Middle(D.Bold, g.Name, tx, y + U(46), tw, Tint.Yellow, true, B(2));
+            Enlarged(Art[g.Icon], x + in_, y + U(16), U(72), U(64), B(2)); int tx = x + in_ + U(76), tw = iw - U(76); D.Middle(D.Bold, "A quick game?", tx, y + U(16), tw, Tint.White, true, B(2)); D.Middle(D.Bold, g.Name, tx, y + U(46), tw, Tint.Yellow, true, B(2));
             Time(y + U(92), Tint.Orange); Half(Bike.Press.Left, "No thanks", 0x4A4238, "Skip"); Half(Bike.Press.Right, "Play", Good1, "Play"); return;
         }
         // the head: the name, or what is running, and the score

@@ -44,7 +44,7 @@ public sealed partial class Race
     {
         Clock += dt; bool stands = Speed < .4f && _watts < 15; _stood = stands ? _stood + dt : 0;
         // six seconds on one foot, and they stand around the rider until it goes on. Only a race waits for nobody, but it has more than one group
-        if (_stood > 6) { if (!_waiting && Metres > 40) Pack!.Bring(Metres - 2, 0); _waiting = true; Copy(); return; } _waiting = false;
+        if (_stood > 6) { if (!_waiting && Metres > 40) Pack!.Bring(Metres + 9.2, 0); _waiting = true; Copy(); return; } _waiting = false;
         Pack!.Step(dt, () => Pack.Told(You, Metres, Speed, _watts));
         if (Metres > 120 && (Pack.Tail - Metres > Lost || Metres - Pack.Ahead > Lost)) Pack.Bring(Metres - 30, Speed + 1.2f);
         _left = Pack.Since; Copy();

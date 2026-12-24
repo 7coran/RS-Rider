@@ -52,7 +52,7 @@ Braking begins as early as the slope asks for. Out of 700 m at 10% into a drawn 
 
 ## How the group waits
 
-Not in a race. As soon as a gap opens behind the last of them they all ride up to 2 km/h slower. Once you are more than 4 m behind, the group also eases by what you have pushed over the last minute or so, down to 35% of its effort; from 8 m on it eases further, and the last rider drops back to fetch you. If you push away in front, they follow at your effort, up to 80% harder than they meant to. You are never asked for more than the level's hill effort and 6% of your hour power, so an easy ride stays easy. Stop for more than six seconds and they stand around you until you go on. If more than 220 m lie between you and the group, it comes up from behind you again. These last two hold in a race as well.
+Not in a race. As soon as a gap opens behind the last of them they all ride up to 2 km/h slower. Once you are more than 4 m behind, the group also eases by what you have pushed over the last minute or so, down to 35% of its effort; from 8 m on it eases further, and the last rider drops back to fetch you. If you push away in front, they follow at your effort, up to 80% harder than they meant to. You are never asked for more than the level's hill effort and 6% of your hour power, so an easy ride stays easy. Stop for more than six seconds and they stand around you, in front and behind, until you go on. If more than 220 m lie between you and the group, it comes up from behind you again. These last two hold in a race as well.
 
 ## The same for everybody
 
