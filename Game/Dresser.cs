@@ -82,7 +82,7 @@ sealed class Dresser(People people, Scene scene)
     {
         _read.Clear(); if (_bodies.Count == 0) return; int parts = 0;
         // the body, and of each kind of piece the one with the most parts: that is never too little
-        foreach (string body in _bodies.Keys) parts = Math.Max(parts, _pieces.Where(p => p.Value != null && p.Key.StartsWith(body + "|")).GroupBy(p => p.Key.Split('|')[1].Split('_')[0].TrimEnd('1', '2', '3') switch { "plate" or "hide" or "robe" => "body", "helm" or "hood" or "hat" or "hair" => "head", "sword" or "bow" or "staff" => "weapon", var own => own }).Sum(g => g.Max(p => p.Value!.Length)));
+        foreach (string body in _bodies.Keys) parts = Math.Max(parts, _pieces.Where(p => p.Value != null && p.Key.StartsWith(body + "|")).GroupBy(p => p.Key.Split('|')[1].Split('_')[0].TrimEnd([.. "0123456789"]) switch { "plate" or "hide" or "robe" => "body", "helm" or "hood" or "hat" or "hair" => "head", "sword" or "bow" or "staff" => "weapon", var own => own }).Sum(g => g.Max(p => p.Value!.Length)));
         parts++;        // the hair under a hood
         var most = new PersonModel { Made = _bodies.Values.First().Made }; for (int i = 0; i < parts; i++) most.Parts.Add(default); people.Models.Add(most);
     }

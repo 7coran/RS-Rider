@@ -6,6 +6,9 @@ static class Checks
     static int s_bad;
     static void Is(bool good, string what) { if (good) return; s_bad++; Console.WriteLine("WRONG  " + what); }
 
+    /// <summary>Only the chess.</summary>
+    public static int Chess() { ChessChecks.Run(Is); Console.WriteLine(s_bad == 0 ? "Chess holds." : $"{s_bad} wrong"); return s_bad; }
+
     /// <summary>Somebody of these levels and gear against a foe; how often they win.</summary>
     public static int Prayers;
     public static (float Won, double Seconds, float Left) Try(Foe f, int level, int tier, Style style, Person who, int times = 40, int lost = 0, bool all = false, Grade? grade = null, bool superior = false)
@@ -100,7 +103,7 @@ static class Checks
         }
         foreach (var b in Enum.GetValues<Blow>()) foreach (bool foot in new[] { false, true }) Is(Fight.Call(b, foot).Split(' ').Length <= 3 && (!foot || !Bikish(Fight.Call(b, true))), $"{b} is called badly");
         Feet(); Tired(); Fighting(quests); Trade(); Said(quests, passers); Riddles(clues, riddles, quests); Leaves();
-        More.Run(Is, quests, diaries, folder, old); Charms.Run(Is);
+        More.Run(Is, quests, diaries, folder, old); Charms.Run(Is); Keeping.Run(Is, old); ChessChecks.Run(Is);
 
         var hero = Equal(99, 7, Style.Melee); hero.Seals = 3;
         Is(!new Adventure(hero, quests, 1).Begin(Foes.Of("gate8")), "the last boss opens without its seals");

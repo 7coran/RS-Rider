@@ -28,3 +28,4 @@ If something goes wrong: "Save a report", at the lower right of the first page o
   After a crash the file is there by itself.
 
 Your rider is kept in %LOCALAPPDATA%\RS Rider.
+  Backups are made by themselves, and a second copy lies in Saved Games. To take your rider to another computer: "Your rider" on the first page, Save, and open that file there.
