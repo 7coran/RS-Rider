@@ -18,6 +18,14 @@ float Mist(vec3 at)
     float lump = textureLod(cloud[C_NOISE], vec3(at.x * 0.017 + g.now.time * 0.004, at.y * 0.03 - g.now.time * 0.002, at.z * 0.017 + g.now.time * 0.002), 0).b, high = g.mist.y * (0.35 + 1.3 * lump), h = max(q.y - m.r, 0) / high;
     return g.mist.x * m.g * smoothstep(5, 28, distance(at, g.now.eye)) * (0.3 + 1.4 * lump) * exp(-h * h);
 }
+// Shafts show where the sun squeezes through: in lit air with shade close beside or over it, between trees, in a gateway, at the edge of a roof. Lit air far from any shade adds nothing: over an open field it would only be
+// one even glow that drowns the shafts, which is all there was before. Never looks downwards, for the ground is always in shade there. Three looks at the sun's maps, only in lit air and only while there are beams
+float Shaft(vec3 at, float far, float toSun)
+{
+    const float WIDE = 1.7; vec3 side = normalize(vec3(f.sun.z, 1e-5, -f.sun.x)) * WIDE, over = cross(f.sun, side); over *= sign(over.y);
+    float close = 3 - min(SunTap(at + side * 0.94 + over * 0.34, vec3(0), 1), 1) - min(SunTap(at - side * 0.94 + over * 0.34, vec3(0), 1), 1) - min(SunTap(at + over, vec3(0), 1), 1);
+    return g.mist.z * smoothstep(0.3, 2.4, close) * smoothstep(4, 16, far) * (1 - 0.7 * smoothstep(40, 95, far)) * exp(-max(at.y - 1, 0) / g.fogHeight) * Lobe(toSun, 0.35);
+}
 void main()
 {
     ivec2 p = ivec2(gl_GlobalInvocationID.xy);
@@ -47,8 +55,9 @@ void main()
         bool known_ = g.fresh == 0 && z > 0.3 && all(greaterThan(was, vec3(0))) && all(lessThan(was, vec3(1)));
         vec4 old = known_ ? textureLod(cloud[C_FOG + 1 - odd], was, 0) : vec4(0);
         if (known_ && g.frame > 8 && ((uint(p.x + p.y + k) + g.frame) & 1) != 0) { imageStore(cloudOut[C_FOG + odd], ivec3(p, k), old); continue; }
-        uint seed = Hash(uint(p.x) + Hash(uint(p.y) + Hash(uint(k) + Hash(g.frame))));
-        vec3 off = vec3(Unit(seed), Unit(seed), Unit(seed));
+        uint seed = Hash(uint(p.x) + Hash(uint(p.y) + Hash(uint(k))));
+        // each box begins somewhere else and then goes evenly through itself (Roberts' R3): over the frames kept that is far calmer than chance, and shafts would show every flicker
+        vec3 off = fract(vec3(Unit(seed), Unit(seed), Unit(seed)) + float(g.frame >> 1 & 1023) * vec3(0.8191725, 0.6710436, 0.5497005));
         vec3 spot = (vec3(p, k) + off) / BOXES;
         vec3 ray = RayOf(g.now, spot.xy); vec3 at = g.now.eye + ray * Deep(spot.z), v = normalize(ray);
         float thick = g.fogThick * exp(-max(at.y - 1, 0) / g.fogHeight);
@@ -56,7 +65,13 @@ void main()
         if (g.mist.x > 0) thick += Mist(at);
         float lit = SunTap(at, vec3(0), 1);
         if (lit > 1.5) lit = !AHEAD && Blocked(at, f.sun, 200, SOLID) ? 0 : 1;
-        vec3 light = lit > 0 ? f.sunColour * Between(at) * (lit * PI * mix(Lobe(dot(v, f.sun), 0.55), Lobe(dot(v, f.sun), -0.2), 0.35) * (1 + g.mist.z)) : vec3(0);
+        vec3 light = vec3(0), sun = vec3(0); float toSun = dot(v, f.sun);
+        if (lit > 0)
+        {
+            // where there are beams, the air's own colour is that of the shade, and the sun keeps its warmth
+            sun = f.sunColour * Between(at) * (lit * PI); vec3 beam = g.mist.z > 0 ? mix(vec3(Lum(sun)), sun, 0.88) * Shaft(at, distance(at, g.now.eye), toSun) : vec3(0);
+            sun = sun * mix(g.fogColour, vec3(1), min(g.mist.z * 10, 1)) * (thick * mix(Lobe(toSun, 0.55), Lobe(toSun, -0.2), 0.35)) + beam;
+        }
         uint near = LampsNear(at);
         for (uint w = 0; w * 32 < f.lampCount; w++) for (uint bits = f.lampCells.v[near + w]; bits != 0; bits &= bits - 1)
         {
@@ -67,7 +82,7 @@ void main()
         }
         if (AHEAD) { AheadAt(at, vec3(0)); light += Ahead(-v); } else light += Probes(at, -v, vec3(0));
         if (Styled()) light += TownHaze(v);
-        vec4 now = vec4(light * g.fogColour * thick, thick);
+        vec4 now = vec4(light * g.fogColour * thick + sun, thick);
         if (known_) now = mix(old, now, max(0.09 * float(b) * 0.001, 1 / float(min(g.frame, 64u) + 1)));
         imageStore(cloudOut[C_FOG + odd], ivec3(p, k), now);
     }
