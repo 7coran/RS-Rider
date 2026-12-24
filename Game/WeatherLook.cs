@@ -34,8 +34,8 @@ static class WeatherLook
         // bright air that swallows what is far, while what is near keeps its colours
         if (s.Fog > 0) m = m with { FogThick = m.FogThick + 0.016f * s.Fog, FogHeight = Mix(m.FogHeight, 20, s.Fog), Tint = m.Tint * Mix(Vector3.One, new(0.99f, 1.01f, 1.07f), s.Fog * low), SunPower = m.SunPower * (1 - 0.35f * s.Fog), Saturation = m.Saturation * (1 + 0.14f * s.Fog), Contrast = m.Contrast * (1 + 0.10f * s.Fog), Exposure = m.Exposure * (1 + (0.20f + 0.10f * low) * s.Fog), FogColour = Mix(m.FogColour, air * new Vector3(1.65f, 1.75f, 1.90f), s.Fog) };
         // blue and violet above, a bright band where the sky meets the land
-        if (s.Storm > 0) m = m with { SkyTint = m.SkyTint * Mix(Vector3.One, new(0.38f, 0.32f, 0.70f), s.Storm), Saturation = m.Saturation * (1 + 0.08f * s.Storm * (1 - low)), SunPower = m.SunPower * (1 - 0.60f * s.Storm), Exposure = m.Exposure * (1 - 0.20f * s.Storm), Contrast = m.Contrast * (1 + 0.08f * s.Storm), ShadowTint = m.ShadowTint * Mix(Vector3.One, new(0.985f, 0.955f, 1.05f), s.Storm),
-            FogThick = m.FogThick + 0.0019f * s.Storm, FogHeight = Mix(m.FogHeight, 6, s.Storm), FogColour = m.FogColour * Mix(Vector3.One, new(1.16f, 1.12f, 1.28f), s.Storm) };
+        if (s.Storm > 0) m = m with { SkyTint = m.SkyTint * Mix(Vector3.One, new(0.42f, 0.42f, 0.62f), s.Storm), Saturation = m.Saturation * (1 + 0.08f * s.Storm * (1 - low)), SunPower = m.SunPower * (1 - 0.60f * s.Storm), Exposure = m.Exposure * (1 - 0.20f * s.Storm), Contrast = m.Contrast * (1 + 0.08f * s.Storm), ShadowTint = m.ShadowTint * Mix(Vector3.One, new(0.99f, 0.99f, 1.02f), s.Storm),
+            FogThick = m.FogThick + 0.0019f * s.Storm, FogHeight = Mix(m.FogHeight, 6, s.Storm), FogColour = m.FogColour * Mix(Vector3.One, new(1.10f, 1.13f, 1.17f), s.Storm) };
         return m with { Wet = s.Wet, White = s.White, Season = s.Turn, Wind = m.Wind * Mix(0.7f, 3f, s.Wind) };
     }
 
