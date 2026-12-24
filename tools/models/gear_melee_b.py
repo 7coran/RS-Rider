@@ -109,6 +109,10 @@ class Kit:
         c = b.cut(y - (k.hip - .20), J[3][1] - .02 - y, .45 - arms); c.relax(10, .5); q = c.at; d = np.abs(q[:, 0]); back = (q[:, 2] < J[0][2] - .02) & (q[:, 1] < k.hip + .10)
         for i in np.nonzero(back & (d < .045))[0]: near = back & (np.abs(q[:, 1] - q[i, 1]) < .012) & (d > .035) & (d < .060); q[i, 2] = min(q[i, 2], q[near, 2].min() + .10 * max(0, .045 - d[i])) if near.any() and q[i, 1] > k.hip - .11 else q[i, 2]
         c.relax(25, .5); outside(b, c, .002, 2); k.core = Round(c, mid, look)
+        # what is laid over the seat: one smooth curve from side to side, that stays with the hips when the thighs come up
+        e = Piece(c.at.copy(), c.quads, c.uv, c.W.copy()); e.tag = np.zeros(len(e.at)); q = e.at; behind = q[:, 2] < J[0][2]
+        for i in np.nonzero(behind & (np.abs(q[:, 0]) < .075) & (q[:, 1] < k.hip + .10))[0]: near = behind & (np.abs(c.at[:, 1] - q[i, 1]) < .014) & (np.abs(c.at[:, 0]) < .095); q[i, 2] = min(q[i, 2], c.at[near, 2].min() - .004)
+        e.relax(20, .5); f = smooth(75, 115, np.degrees(np.abs(np.arctan2(q[:, 0], q[:, 2] - J[0][2]))))[:, None]; e.W = e.W * (1 - f) + on('Hips') * f; k.seat = Round(e, mid, look)
         if seat: s = Piece(c.at.copy(), c.quads[(c.at[c.quads][:, :, 1] < k.y(.085)).all(1) & (c.at[c.quads][:, :, 1] > k.hip - .155).all(1)], c.uv[(c.at[c.quads][:, :, 1] < k.y(.085)).all(1) & (c.at[c.quads][:, :, 1] > k.hip - .155).all(1)], c.W); s.tag = np.zeros(len(c.at)); s.push(.0055); g.fit(s, seat)
         k.limbs = {}
         for s, sx in (('L', -1), ('R', 1)):
@@ -159,7 +163,7 @@ def plate14(b):
     # skirt of slabs, higher ahead; over the seat they lie close
     lame(k, C, .004, .060, .018, flare=.012, front=.026, n=(4, 37), size=(.013, .010))
     for i, a in enumerate((-150, -110, -70, 70, 110, 150)): P, N, w = C.pt([a], [.030]); g.hang(w[0]); g.rivet(P[0] + N[0] * .026, N[0], .0065, 'tier_trim', 6)
-    for sx in (-1, 1): a = lambda x, sx=sx: 180 - sx * x; panel(g, C, (a(4), a(94)), (-.075, .014), lambda u, v: .012 + .008 * u, 'tier', 'tier_trim', 'blr', (5, 9), .006, (.012, .009), rivets=[(.2, .12), (.2, .5), (.2, .88)], r=.006)
+    for i in (1, 0): panel(g, k.seat, (88, 272), (-.082 + .046 * i, -.026 + .046 * i), lambda u, v, i=i: .012 + .006 * i + .012 * (1 - u), 'tier', 'tier_trim', 'blr', (4, 21), .006, (.012, .009), rivets=[(.35, v) for v in (.06, .28, .5, .72, .94)], r=.006)
     lap(k, -.062, size=(.012, .009))
     foot = feet(k)
     for s, sx, ua, la, ul, ll in k.each():
@@ -251,7 +255,7 @@ def plate15(b):
     pts = lambda n, L: (lambda a: -L * (1 - wave(a + 180 / n, n, .8)))
     lap(k, -.070, dent=lambda a: .050 * abs(a / 84) ** 1.5); lame(k, C, .014, .070, .016, flare=.012, front=.022, dent=pts(8, .022), n=(4, 65), size=(.008, .008))
     for sx in (-1, 1):
-        a = lambda x, sx=sx: 180 - sx * x; panel(g, C, (a(3), a(92)), (lambda v: -.055 - .038 * math.sin(math.pi * v) ** .8, .016), lambda u, v: .011 + .006 * u + .004 * math.sin(math.pi * v), 'tier', 'tier_trim', 'blr', (6, 11), .005, (.009, .008)); line(g, C, [(a(46), .010), (a(46), -.080)], .020, (.007, .006), 'tier_trim', steps=5)
+        a = lambda x, sx=sx: 180 - sx * x; panel(g, k.seat, (88, 272), (lambda v: -.050 - .040 * math.sin(math.pi * v) ** .8 - .012 * keel((v - .5) * 184, 30), .016), lambda u, v: .012 + .012 * (1 - u) + .006 * keel((v - .5) * 184, 26), 'tier', 'tier_trim', 'blr', (6, 25), .005, (.009, .008)) if sx > 0 else None; line(g, k.seat, [(a(34), .012), (a(30), -.052)], .024, (.007, .006), 'tier_trim', steps=5)
     foot = feet(k)
     for s, sx, ua, la, ul, ll in k.each():
         # thigh: a leaf of a tasset with a keel, a fluted plate below it
@@ -318,7 +322,7 @@ def plate16(b):
     scales(g, k.yoke, [24, 34, 44, 54, 64], 20, 15, .004, red, lift=.006, seed=11, keep=lambda a, e: abs(a - 180) > 80); scales(g, k.yoke, [28, 40, 52], 20, 16, .0008, red, lift=.003, seed=12, around=(100, 260)); line(g, T, [(-52, .418), (-34, .388), (0, .366), (34, .388), (52, .418)], .015, (.008, .008), 'dark_leather', steps=4)
     for a, y, L in ((-44, .404, .026), (-30, .384, .032), (-15, .370, .040), (0, .365, .050), (15, .370, .040), (30, .384, .032), (44, .404, .026)): P, N, w = T.pt([a], [y]); g.hang(w[0]); q, n_ = P[0] + N[0] * .017, N[0]; t = unit(np.cross(n_, np.cross(-UP, n_))); g.sweep([q - t * .006, q + t * L * .5 + n_ * .003, q + t * L - n_ * .004], ROUND(7), [.016, .013, .001], 'bone', side=None); g.lathe([(.009, -.004), (.0095, .003), (.007, .005)], q, t, 8, 'tier_trim')
     # hips: the hide goes on over the seat, long plates on the thighs
-    scales(g, C, [-.100, -.070, -.040, -.010, .020, .050], 20, .054, .008, red, keep=lambda a, v: abs((a + 180) % 360 - 180) > (62 if v < .0 else 40), lift=.008, seed=2)
+    scales(g, C, [-.100, -.070, -.040, -.010, .020, .050], 20, .054, .008, red, keep=lambda a, v: abs((a + 180) % 360 - 180) > (62 if v < .0 else 40), lift=.008, seed=2); panel(g, k.seat, (90, 270), (lambda v: -.058 - .040 * math.sin(math.pi * v) ** .8, .030), lambda u, v: .013 + .012 * (1 - u), 'scales#8E1F17', 'tier_trim', 'blr', (6, 25), .005, (.008, .007)); scales(g, k.seat, [-.052, -.022, .008, .038], 21, .052, .020, red, lift=.007, seed=12, around=(98, 262))
     panel(g, C, (0, 360), (.054, .084), .018, 'dark_leather', 'tier_trim', 'tb', (2, 33), .005, (.006, .006)); P, N, w = C.pt([0], [.070]); g.hang(w[0]); eye_of(g, P[0] + N[0] * .022, basis(N[0]), .036)
     lap(k, -.066, .009, trim=None, mat='scales#8E1F17'); scales(g, C, [-.022, .008, .038], 21, .052, .011, red, around=(-84, 84), lift=.006, seed=9); lame(k, C, .016, .058, .018, flare=.008, front=.012, part=(-62, 62), dent=lambda a: -.018 * wave(a, 9), n=(3, 28), mat=belly, trim='tier_trim', size=(.007, .007))
     foot = feet(k)
@@ -402,7 +406,7 @@ def plate17(b):
     A = np.linspace(0, 360, 60); P, N, w = C.pt(A, .068 - .006 * np.cos(np.radians(A))); P = P + N * .034; dress(g, P, w, lambda: chain(g, P, 'black#6B6467', (.040, .024), .0068)); P0, N0, w0 = C.pt([0], [.070]); g.hang(w0[0]); skull(g, P0[0] + N0[0] * .036, basis(N0[0]), .030)
     lap(k, -.060, dent=lambda a: -.020 * (1 - wave(a + 84, 7))); lame(k, C, .008, .062, .018, flare=.012, front=.022, dent=jag(12, .026, 5), n=(4, 49), size=(.007, .008))
     for sx in (-1, 1):
-        a = lambda x, sx=sx: 180 - sx * x; panel(g, C, (a(4), a(94)), (lambda v: -.066 - .026 * (1 - wave(v * 360, 3)), .018), lambda u, v: .013 + .006 * u, t, o_, 'blr', (6, 13), .006, (.008, .008)); crack(g, C, a(20), .000, sx * -30, -.050, .0195, seed=20 + sx, wide=.008)
+        a = lambda x, sx=sx: 180 - sx * x; panel(g, k.seat, (88, 272), (lambda v: -.062 - .034 * (1 - wave(v * 360, 7)), .018), lambda u, v: .013 + .012 * (1 - u), t, o_, 'blr', (6, 29), .006, (.008, .008)) if sx > 0 else None; crack(g, k.seat, a(20), .000, sx * -30, -.050, .0225, seed=20 + sx, wide=.008)
         A = np.linspace(28, 150, 30); y = .060 - .075 * np.sin(np.radians((A - 28) / 122 * 180)); P, N, w = C.pt(sx * A, y); P = P + N * .034; dress(g, P, w, lambda: chain(g, P, 'black#6B6467', (.040, .024), .0068))       # hangs from the belt round the hip
     foot = feet(k)
     for s, sx, ua, la, ul, ll in k.each():
