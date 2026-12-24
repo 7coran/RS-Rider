@@ -43,7 +43,7 @@ public sealed partial class Adventure
     /// <summary>The rider goes by a patch: what is ripe comes along, and what is empty may be sown.</summary>
     public void PassPatch(string patch)
     {
-        if (Doing != Doing.Riding || Hero.Perk(Does.Reaps) == 0 || !Mine(patch)) return;
+        if (Doing != Doing.Riding || _patch != null || Hero.Perk(Does.Reaps) == 0 || !Mine(patch)) return;
         if (Hero.Patches.TryGetValue(patch, out var p) && Patch(patch).State == Growth.Ready)
         {
             string n = p.Tier.ToString(); Hero.Patches.Remove(patch);

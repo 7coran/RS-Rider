@@ -4,7 +4,6 @@ namespace Rider.Rules;
 public sealed partial class Adventure
 {
     public readonly Diaries? Diaries;
-    public Hunt? Hunt { get; private set; }
     /// <summary>The patch that is being dug or picked, and the room that is being built.</summary>
     string? _patch, _site;
     public string? Site => _site;
@@ -201,10 +200,10 @@ public sealed partial class Adventure
     public bool Harvest(string patch) => Patch(patch) is { State: Growth.Ready } p && Dig("reap" + p.Tier, patch);
     bool Dig(string job, string patch) { if (Doing != Doing.Riding) return false; Leave(); _patch = patch; if (Begin2(Jobs.Of(job))) return true; _patch = null; return false; }
     /// <summary>Begins work that belongs to somewhere, and remembers where.</summary>
-    bool Begin2(Job j) { var (patch, site) = (_patch, _site); if (Hero[j.Skill] < j.Level) return false; Leave(); (_patch, _site) = (patch, site); Work = Set(j); Doing = Doing.Working; return true; }
+    bool Begin2(Job j) { var (patch, site) = (_patch, _site); if (Hero[j.Skill] < j.Level) return false; Leave(); (_patch, _site) = (patch, site); Aside = ByItself; _work = Set(j); _on = Doing.Working; return true; }
     /// <summary>What was worked at last.</summary>
     public Job? Last { get; private set; }
-    Work Set(Job j) => new(Last = j, Ways.Of(j), Hero[j.Skill]) { Most = Held ? 0.75f : 1, Groove = Hero.Perk(Does.Start, j.Skill), Wider = Hero.Perk(Does.Wide, j.Skill) };
+    Work Set(Job j) => new(Last = j, Ways.Of(j), Hero[j.Skill]) { Most = Aside ? Deepest : Held ? 0.75f : 1, Groove = Hero.Perk(Does.Start, j.Skill), Wider = Hero.Perk(Does.Wide, j.Skill) };
 
     void Dug(Job job)
     {
@@ -234,12 +233,12 @@ public sealed partial class Adventure
 
     bool Stalks(Job prey)
     {
-        Leave(); Hunt = new(Last = prey, Hero[Skill.Hunter], Hero.Gift(Skill.Hunter, Gift.Stalk)) { Wider = Hero.Perk(Does.Wide, Skill.Hunter) }; Doing = Doing.Hunting;
+        Leave(); Aside = ByItself; _hunt = new(Last = prey, Hero[Skill.Hunter], Hero.Gift(Skill.Hunter, Gift.Stalk)) { Wider = Hero.Perk(Does.Wide, Skill.Hunter) }; _on = Doing.Hunting;
         return true;
     }
     void Stalking(in Pedal p, float worth)
     {
-        var h = Hunt!; double before = h.Points; string n = h.Prey.Id[^1..];
+        var h = _hunt!; double before = h.Points; string n = h.Prey.Id[^1..];
         h.Step(p, worth);
         Learn(Skill.Hunter, h.Points - before);
         if (h.In && _tick % Ride.Ticks == 0) Tell(Aim.Hold, "Hunter");

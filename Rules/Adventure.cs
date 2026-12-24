@@ -38,10 +38,13 @@ public sealed partial class Adventure
 {
     public readonly Hero Hero; public readonly Journal Journal;
     public readonly Session Session = new();
-    public Doing Doing { get; private set; }
-    public Work? Work { get; private set; }
-    public Fight? Fight { get; private set; }
-    public Chase? Chase { get; private set; }
+    // what goes on by itself beside the ride (Aside.cs) is kept here as well, and the outside sees somebody who rides
+    Doing _on; Work? _work; Fight? _fight; Chase? _chase; Hunt? _hunt;
+    public Doing Doing => Aside ? Doing.Riding : _on;
+    public Work? Work => Aside ? null : _work;
+    public Fight? Fight => Aside ? null : _fight;
+    public Chase? Chase => Aside ? null : _chase;
+    public Hunt? Hunt => Aside ? null : _hunt;
     /// <summary>Wilderness depth, 0 outside of it to 56 at the far end.</summary>
     public int Depth;
     /// <summary>How hard it all is, as chosen by the rider. What a step is given is measured against it at once, so nothing behind it needs to know.</summary>
@@ -77,23 +80,23 @@ public sealed partial class Adventure
     public bool Begin(Foe f)
     {
         if (!MayFight(f) || Doing is Doing.Down or Doing.Fighting) return false;
-        Leave();
+        Leave(); Aside = ByItself;
         Take(f);
         return true;
     }
     bool _wild;
     void Take(Foe f)
     {
-        float grudge = Grudge(f); _wild = Depth > 0;
+        float grudge = Grudge(f); _wild = Depth > 0 && !Aside;
         // now and then it isn't the usual one who turns round
         if (!f.Boss && Hero.Best >= f.Level && Roll() < Grade.Superior) { f = Foes.Better(f); News.Add(new(What.Superior, f.Id)); }
         // whoever eats by themselves also drinks by themselves, before what matters
         if (EatsAlone && (f.Boss || grudge > 0)) Drink();
         int food = 0; foreach (string m in Items.Meals) food += Hero.Bag.GetValueOrDefault(m);
         _drawn = Hero.Worn[(int)Hero.Style, (int)Slot.Weapon]?.Tier ?? 0; _ammo = Quiver();
-        Fight = new(f, Hero.Style, Hero.Attack, Guard, Hero[Skill.Hitpoints], food, Bite(), (_dice = _dice * 6364136223846793005 + 1) >> 8, grudge, Hero.Warmth, Hero[Skill.Prayer], Edge(f), Grade);
+        _fight = new(f, Hero.Style, Hero.Attack, Guard, Hero[Skill.Hitpoints], food, Bite(), (_dice = _dice * 6364136223846793005 + 1) >> 8, grudge, Hero.Warmth, Hero[Skill.Prayer], Edge(f), Grade);
         Load();
-        Doing = Doing.Fighting;
+        _on = Doing.Fighting;
     }
     float Guard => Hero.Defence + Hero[Skill.Prayer] * Hero.Prayed;
     string? _ammo; int _drawn;
@@ -108,9 +111,9 @@ public sealed partial class Adventure
     }
     void Load()
     {
-        if (_ammo == null) { Fight!.Ammo = 0; return; }
-        Fight!.Ammo = Hero.Has(_ammo) - (Hero.Style == Style.Magic ? 120 : 0);
-        Fight.Sharp = MathF.Max(0.02f, Hero.Gift(Hero.Of(Hero.Style), Gift.Sharp) - 0.02f * (_drawn - (_ammo[^1] - '0')));
+        if (_ammo == null) { _fight!.Ammo = 0; return; }
+        _fight!.Ammo = Hero.Has(_ammo) - (Hero.Style == Style.Magic ? 120 : 0);
+        _fight.Sharp = MathF.Max(0.02f, Hero.Gift(Hero.Of(Hero.Style), Gift.Sharp) - 0.02f * (_drawn - (_ammo[^1] - '0')));
     }
 
     /// <summary>Drinks the best potion there is: ten minutes of a little more strength, and in a fight some health at once. Nothing happens while one still works.</summary>
@@ -118,13 +121,13 @@ public sealed partial class Adventure
     {
         if (Hero.BoostLeft > 0 || Hero.Potion is not { } p || !Hero.Drink(Chance(Does.Dose))) return false;
         News.Add(new(What.Drank, p));
-        Fight?.Sip(Hero.Attack, Guard);
+        _fight?.Sip(Hero.Attack, Guard);
         return true;
     }
 
     /// <summary>Begins or ends a prayer, also in the middle of a fight.</summary>
     public bool Pray(string id) { if (!Prayers.Switch(Hero, id)) return false; Prayed(); return true; }
-    void Prayed() { if (Fight is { Over: false } f) { f.Change(Hero.Attack, Guard, Edge(f.Foe)); f.Heal = Bite(); } }
+    void Prayed() { if (_fight is { Over: false } f) { f.Change(Hero.Attack, Guard, Edge(f.Foe)); f.Heal = Bite(); } }
 
     /// <summary>A spell cast by hand. Null when it can't be.</summary>
     public (string Item, int Count)? Cast(Spell s, string on = "")
@@ -157,9 +160,9 @@ public sealed partial class Adventure
         if (j.Skill == Skill.Hunter) return Stalks(j);
         // seeds and harvests belong to a patch: Plant and Harvest
         if (j.Skill == Skill.Farming && _patch == null) return false;
-        Leave();
-        Work = Set(j);
-        Doing = Doing.Working;
+        Leave(); Aside = ByItself;
+        _work = Set(j);
+        _on = Doing.Working;
         return true;
     }
 
@@ -167,8 +170,8 @@ public sealed partial class Adventure
     /// <summary>Somebody only wants to ride: nobody comes after them, and quests, contracts and clues wait. What is learnt is learnt all the same.</summary>
     public bool Quiet;
     /// <summary>Lets go of everything that is going on, whoever began it.</summary>
-    public void Calm() { Leave(); (Chase, Down) = (null, 0); Doing = Doing.Riding; _calm = 60; }
-    public void Leave() { Settle(); if (Work is { Made: > 0 } w) Freshen(w.Job.Skill); (Work, Fight, Hunt, _patch, _site) = (null, null, null, null, null); if (Doing is Doing.Working or Doing.Fighting or Doing.Hunting) Doing = Doing.Riding; }
+    public void Calm() { Leave(); (_chase, Down) = (null, 0); _on = Doing.Riding; _calm = 60; Aside = false; }
+    public void Leave() { Settle(); if (_work is { Made: > 0 } w) Freshen(w.Job.Skill); (_work, _fight, _hunt, _patch, _site) = (null, null, null, null, null); if (_on is Doing.Working or Doing.Fighting or Doing.Hunting) _on = Doing.Riding; }
 
     /// <summary>What a rider carries to eat; a bag full of other people's lunch would leave no room for ore.</summary>
     public const int Bites = 12;
@@ -291,7 +294,7 @@ public sealed partial class Adventure
     void Learn(Skill s, double points)
     {
         if (points <= 0) return;
-        points *= Grade.Pays * Share; points *= 1 + (Rested ? Home.Rested : 0) + Hero.Perk(Does.Learns);
+        points *= Grade.Pays * Share * _alone; points *= 1 + (Rested ? Home.Rested : 0) + Hero.Perk(Does.Learns);
         Gain(s, points);
     }
     void Gain(Skill s, double points)
@@ -319,18 +322,19 @@ public sealed partial class Adventure
         _fromClimb += climbed;
         if (_fromClimb >= 1) { int m = (int)_fromClimb; _fromClimb -= m; Tell(Aim.Climb, "any", m); }
         Second(p, metres);
-        switch (Doing)
+        if (Aside) { Beside(worth); return; }
+        switch (_on)
         {
             case Doing.Hunting: Stalking(p, worth); break;
-            case Doing.Riding when Depth > 0 && !Quiet: Prowl(); break;
+            case Doing.Riding when Depth > 0 && !Quiet && !Along: Prowl(); break;
             case Doing.Working: Toil(p, worth); break;
             case Doing.Fighting: Battle(p, worth); break;
             case Doing.Hunted:
-                Chase!.Step(p, worth);
-                if (Chase.Won == true) { Doing = Doing.Riding; _calm = 90; News.Add(new(What.Escaped)); Learn(Skill.Agility, Levels.Rate(Hero[Skill.Agility]) * 2); Tell(Aim.Chase, "hunter"); }
-                else if (Chase.Won == false) { News.Add(new(What.Caught)); Take(Hunter()); }
+                _chase!.Step(p, worth);
+                if (_chase.Won == true) { _on = Doing.Riding; _calm = 90; News.Add(new(What.Escaped)); Learn(Skill.Agility, Levels.Rate(Hero[Skill.Agility]) * 2); Tell(Aim.Chase, "hunter"); }
+                else if (_chase.Won == false) { News.Add(new(What.Caught)); Take(Hunter()); }
                 break;
-            case Doing.Down: Down -= Ride.Dt; if (Down <= 0) { Doing = Doing.Riding; _calm = 60; } break;
+            case Doing.Down: Down -= Ride.Dt; if (Down <= 0) { _on = Doing.Riding; _calm = 60; } break;
         }
     }
 
@@ -341,15 +345,15 @@ public sealed partial class Adventure
         if (_calm > 0) return;
         float a_minute = 0.12f + Depth * 0.006f + MathF.Min(0.4f, Hero.Load / Hero.Room * 0.4f);
         if (Roll() > a_minute * (1 - Hero.Perk(Does.Calm)) / 60 * Ride.Dt) return;
-        Chase = new(0.82f + Depth * 0.004f, MathF.Min(1, Hero.Load / Hero.Room), true, Hero.Gift(Skill.Agility, Gift.Lead) + Hero.Has(Boon.Lead));
-        Doing = Doing.Hunted;
+        _chase = new(0.82f + Depth * 0.004f, MathF.Min(1, Hero.Load / Hero.Room), true, Hero.Gift(Skill.Agility, Gift.Lead) + Hero.Has(Boon.Lead));
+        _on = Doing.Hunted;
         News.Add(new(What.Hunted, Hunter().Id));
     }
     Foe Hunter() { int level = Depth + 10; return Foes.List.Where(f => !f.Boss && f.Level <= level).MaxBy(f => f.Level)!; }
 
     void Toil(in Pedal p, float worth)
     {
-        var w = Work!; var job = w.Job;
+        var w = _work!; var job = w.Job;
         bool supplied = true;
         foreach (var (i, n) in job.In) supplied &= Hero.Has(i) >= n;
         // what goes into it leaves the bags: whoever carries nothing but ore can still smelt
@@ -370,8 +374,8 @@ public sealed partial class Adventure
     const double Paid = 2.4;
     void Battle(in Pedal p, float worth)
     {
-        var f = Fight!; float had = f.Dealt; if (Prayers.Drain(Hero, Ride.Dt)) { Prayed(); News.Add(new(What.Drained)); } int food = f.Food, shot = f.Ammo;
-        var told = f.Step(p with { Eat = p.Eat || EatsAlone && f.Health < f.MaxHealth * 0.45f }, worth);
+        var f = _fight!; float had = f.Dealt; if (Prayers.Drain(Hero, Ride.Dt)) { Prayed(); News.Add(new(What.Drained)); } int food = f.Food, shot = f.Ammo;
+        var told = f.Step(p with { Eat = p.Eat || (EatsAlone || Aside) && f.Health < f.MaxHealth * 0.45f }, worth);
         if (f.Food < food) { if (Meal() is { } m) Hero.Add(Hero.Bag, m, -1); f.Heal = Bite(); }
         if (f.Ammo < shot) { Hero.Take(_ammo!, 1); if (f.Ammo == 0) { _ammo = Quiver(); Load(); } }
         // points for what was dealt: a foe met as an equal pays its own level's rate for the time it stands. A sword arm has three skills to
@@ -385,13 +389,13 @@ public sealed partial class Adventure
         if (Hero.Contract == f.Foe.Id) Teach(Skill.Slayer, 0.5);
         if (told != Told.Nothing) News.Add(new(What.Blow, f.Foe.Id, 0, told));
         if (!f.Over) return;
-        Settle(); Fight = null;
-        if (f.Won) { Doing = Doing.Riding; _calm = 45; Spoils(f); if (Hero.Load > Hero.Room) News.Add(new(What.Full, f.Foe.Id)); Freshen(Skill.Agility); return; }
+        Settle(); _fight = null;
+        if (f.Won) { _on = Doing.Riding; _calm = 45; Spoils(f); if (Hero.Load > Hero.Room) News.Add(new(What.Full, f.Foe.Id)); Freshen(Skill.Agility); return; }
         News.Add(new(What.Lost, f.Foe.Id));
         Hero.Add(Hero.Counts, "grudge " + f.Foe.Id, 1);
         // gear stays, points stay, and outside the Wilderness everything does. What counts is where it began: a fight rolls on over any line
         if (_wild) { int gone = Hero.Fall(); if (gone > 0) News.Add(new(What.Fell, f.Foe.Id, gone)); }
-        Doing = Doing.Down; Down = Hero.Gift(Skill.Hitpoints, Gift.Down);       // twenty seconds of easy legs, less for the tough
+        _on = Doing.Down; Down = Hero.Gift(Skill.Hitpoints, Gift.Down);       // twenty seconds of easy legs, less for the tough
     }
 
     void Spoils(Fight f)
