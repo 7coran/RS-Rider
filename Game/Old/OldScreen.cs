@@ -155,7 +155,7 @@ sealed partial class OldScreen
         D.Aside = false;
         if (rides && _away) { } else if (Pane == Pane.None || !D.Walks) Side(); else { D.Aside = true; Side(); D.Aside = false; }
         if (Pane != Pane.None) Panes();
-        D.Aside = true; Done(); RideCard(); D.Aside = false;
+        D.Aside = true; Done(); RideCard(); EndCard(); D.Aside = false;
         if (Camera is { } eyes) { if (eyes.Now != OnFoot.Page.None) CameraPage(eyes); else CameraSign(eyes); }
         if (_spell != null) { D.C.Show(Art["spell_" + _spell.Id], D.X - 12, D.Y - 12); }
         D.End();

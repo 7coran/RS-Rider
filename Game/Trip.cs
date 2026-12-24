@@ -27,7 +27,9 @@ public sealed partial class Play
     public sealed class Trip
     {
         enum Doing1 : byte { Rides, Busy, Banks }
-        sealed record File1(List<Stop> Stops, int At, int Did, float Time, bool On, bool Round, bool Quick = false, File1? Aside = null);
+        sealed record File1(List<Stop> Stops, int At, int Did, float Time, bool On, bool Round, bool Quick = false, File1? Aside = null, string Title = "", Began? From = null, List<string>? Past = null);
+        /// <summary>How the rider stood when a preset adventure began.</summary>
+        public sealed record Began(double Seconds, double Metres, long Coins, double[] Points, int Quests);
 
         readonly Play _p; readonly string? _file; Doing1 _now; string _why = ""; int _tries, _lost; bool _under; float _calm; double _next; Result? _last; Spot? _to;
         public readonly List<Stop> Stops = [];
@@ -41,6 +43,8 @@ public sealed partial class Play
         public const string Contract = "contract"; Spot? _prey;
         /// <summary>One quick thing and not a trip that somebody put together: that one lies aside meanwhile, and comes back.</summary>
         public bool Quick { get; private set; } File1? _aside;
+        /// <summary>The name of a preset adventure, "" for everything else, and what was done of it already.</summary>
+        public string Title { get; private set; } = ""; Began? _from; readonly List<string> _past = [];
         /// <summary>Seconds of quiet riding after which a trip that waits goes on by itself.</summary>
         public const float Calm = 45;
         /// <summary>Whether the legs have somewhere to go.</summary>
@@ -51,18 +55,19 @@ public sealed partial class Play
         public Trip(Play p, string? file)
         {
             (_p, _file) = (p, file); if (file == null || !File.Exists(file)) return;
-            try { var f = JsonSerializer.Deserialize<File1>(File.ReadAllText(file))!; (Quick, _aside) = (f.Quick, f.Aside); Take(f); if (Quick && !On) Return(); }
+            try { var f = JsonSerializer.Deserialize<File1>(File.ReadAllText(file))!; Take(f); if (Quick && !On) Return(); }
             catch (Exception e) when (e is JsonException or NullReferenceException) { File.Move(file, file + ".damaged", true); }
         }
-        public void Write() { if (_file == null) return; Save.Put(_file, JsonSerializer.Serialize(Now with { Quick = Quick, Aside = _aside })); }
-        File1 Now => new([.. Stops], At, Did, Time, On, Round);
-        void Take(File1 f) { Stops.Clear(); Stops.AddRange(f.Stops.Where(Known)); Round = f.Round; (On, Held, At, Did, Time) = f.On && Stops.Count == f.Stops.Count && f.At < Stops.Count ? (true, true, f.At, f.Did, f.Time) : (false, false, 0, 0, 0); }
+        public void Write() { if (_file == null) return; Save.Put(_file, JsonSerializer.Serialize(Now)); }
+        File1 Now => new([.. Stops], At, Did, Time, On, Round, Quick, _aside, Title, _from, [.. _past]);
+        void Take(File1 f) { (Quick, _aside, Title, _from) = (f.Quick, f.Aside, f.Title ?? "", f.From); _past.Clear(); _past.AddRange(f.Past ?? []); Stops.Clear(); Stops.AddRange(f.Stops.Where(Known)); Round = f.Round; (On, Held, At, Did, Time) = f.On && Stops.Count == f.Stops.Count && f.At < Stops.Count ? (true, true, f.At, f.Did, f.Time) : (false, false, 0, 0, 0); }
         /// <summary>The quick thing is over: whatever was set aside for it lies there again, and waits if it was being ridden.</summary>
-        void Return() { if (!Quick) return; Quick = false; Stops.Clear(); (On, Held, At, Did, Time, _calm) = (false, false, 0, 0, 0, 0); if (_aside is { } was) Take(was); _aside = null; if (Held) _p.Put("Your own trip is next. OK goes on with it, or some quiet riding."); Write(); }
+        void Return() { if (!Quick) return; (Quick, Title, _from) = (false, "", null); _past.Clear(); Stops.Clear(); (On, Held, At, Did, Time, _calm) = (false, false, 0, 0, 0, 0); if (_aside is { } was) { _aside = null; Take(was); } if (Held) _p.Put($"{(Title == "" ? "Your own trip" : Title)} is next. OK goes on with it, or some quiet riding."); Write(); }
         /// <summary>Off at once to one thing, whatever else was going on.</summary>
-        public void Errand(IEnumerable<Stop> stops)
+        public void Errand(IEnumerable<Stop> stops, string title = "")
         {
-            var aside = Quick ? _aside : Stops.Count > 0 ? Now : null; if (Goes) Leave(); (On, Held, Quick, _aside, Round) = (false, false, true, aside, false); Free(); Stops.Clear(); Stops.AddRange(stops); Go();
+            // one quick thing takes the place of another, and so does one preset adventure; but a quick thing in the middle of an adventure only comes before it
+            var aside = Quick && (Title == "" || title != "") ? _aside : Stops.Count > 0 ? Now : null; if (Goes) Leave(); (On, Held, Quick, _aside, Round) = (false, false, true, aside, false); Free(); Stops.Clear(); Stops.AddRange(stops); (Title, _from) = (title, title == "" ? null : new(_p.Hero.Seconds, _p.Hero.Metres, _p.Hero.Has("coins"), [.. _p.Hero.Points], _p.Hero.Quests.Count(q => q.Value < 0))); _past.Clear(); Go();
         }
 
         bool Known(Stop s) => s.At == Contract || (s.Led ? s.Goals || _p.Game.Journal.All.ContainsKey(s.Quest) : s.Route != "" ? _p.Routes.All.Any(r => r.Id == s.Route) : Where(s) != null);
@@ -154,7 +159,7 @@ public sealed partial class Play
         void Leave() { if (_p.Game.Doing is Doing.Working or Doing.Hunting) { _p._left = _p.Here; _p.Game.Leave(); } }
         void Next(string why = "")
         {
-            if (why != "") _p.Put(why); Leave(); if (++At >= Stops.Count) { At = 0; if (!Round) { On = false; Free(); if (Quick) { _p.Shout("Done. What next?", 4); _p.Put("Done. N, or Back on the bike, shows what else there is."); Return(); _p.Keep(); return; } _p.Shout("The trip is done", 4); _p.Tell("Your trip is done", 2); _p.Keep(); return; } }
+            if (why != "") _p.Put(why); else if (Title != "" && Where(Stops[At])?.Kind != "bank") _past.Add(Names(Stops[At])); Leave(); if (++At >= Stops.Count) { At = 0; if (!Round) { On = false; Free(); if (Title != "") { _p.Over(Title, _from, [.. _past]); Return(); _p.Keep(); return; } if (Quick) { _p.Shout("Done. What next?", 4); _p.Put("Done. N, or Back on the bike, shows what else there is."); Return(); _p.Keep(); return; } _p.Shout("The trip is done", 4); _p.Tell("Your trip is done", 2); _p.Keep(); return; } }
             (Did, Time) = (0, 0); Fresh(); _next = _p.Time + 1; _p.Tell($"Next stop: {Names(Stops[At])}, {Long(Stops[At])}", 1); Write();
         }
         bool Done(Stop s) => s.At == Contract ? _p.Hero.Contract == null : s.Until switch { Enough.Level => _p.Hero[Learns(s)] >= s.Many, Enough.Pieces => Did >= s.Many, Enough.Minutes => Time >= s.Many * 60, Enough.Once => Did >= 1, _ => false };

@@ -91,7 +91,7 @@ sealed partial class OldScreen
             {
                 var it = all[row]; bool best = deeds && row == 0; int tall = best ? 50 : deeds ? 36 : 42; on = D.Place(bx + 6, by, w - 12, tall, new Option("Start", it.Name, () => b.Go(deeds, it)));
                 D.Raised(bx + 6, by, w - 12, tall, on); if (best) C.Edge(bx + 7, by + 1, w - 14, tall - 2, 0xC8A030); C.Mid(Art[it.Icon], bx + 10, by, 36, tall); int tx = bx + 52, up = best ? 3 : deeds ? 4 : 7;
-                D.Text(D.Bold, it.Name, tx, by + up, on ? Tint.White : Tint.Orange); if (best) D.Right(D.Bold, "Best next", bx + w - 14, by + up, 0xF0C850);
+                D.Text(D.Bold, it.Name, tx, by + up, on ? Tint.White : Tint.Orange); if (deeds) D.Right(D.Bold, (best ? "Best next" : "") + (it.Minutes > 0 ? (best ? ", " : "") + Play.Mins(it.Minutes) : ""), bx + w - 14, by + up, 0xF0C850);
                 if (deeds) D.Text(D.Plain, it.Line, tx, by + up + 15, 0xD8D0B0); else Short(D.Plain, it.Line.Replace(" minutes", " min"), tx, by + up + 16, w - 64, 0xD8D0B0, 1); if (best) Short(D.Plain, it.Why.Length > 0 ? it.Why : it.More, tx, by + up + 30, w - 64, 0xA8C890, 1);
                 by += tall + 3;
             }

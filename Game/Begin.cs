@@ -56,7 +56,7 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, KeyLegs legs, Mode mode)
     // ---------- the two doors ----------
     public Play? Play; Action? _go; float _pedals; Quick[]? _rides, _todo;
     /// <summary>What is offered under each door. Looked up once for as long as the page is open, since nothing changes behind it.</summary>
-    public Quick[] Rides => Ready ? _rides ??= Play?.QuickRides() ?? [] : []; public Quick[] Deeds => Ready ? _todo ??= Play?.QuickDeeds() ?? [] : [];
+    public Quick[] Rides => Ready ? _rides ??= Play?.QuickRides() ?? [] : []; public Quick[] Deeds => Ready ? _todo ??= Play?.Presets() ?? [] : [];
     /// <summary>The page leads on to an adventure, and was not only opened to change something.</summary>
     public bool Asks => _go != null; 
     /// <summary>The door that was taken, now or the last time.</summary>
@@ -67,7 +67,7 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, KeyLegs legs, Mode mode)
     /// <param name="roams">Which kind of adventure, free-roam or one that leads; left out it is the kind of last time.</param>
     public void Go(bool adventure, Quick? to = null, bool? roams = null)
     {
-        if (Waiting || Play is not { } play) return; (Wants.Adventures, Wants.Roams) = (adventure, roams ?? Wants.Roams); _pedals = 0; bool free = Wants.Roams;
+        if (Waiting || Play is not { } play) return; (Wants.Adventures, Wants.Roams) = (adventure, roams ?? Wants.Roams); _pedals = 0; bool free = Wants.Roams; if (adventure && !free) to ??= Deeds.FirstOrDefault();       // the door itself, and pedalling, begin the best of them
         _go = () => { if (adventure) { play.Adventure(); if (free || play.Roams) play.Roam(free, false); } else play.JustRide(); to?.Go(); };
         if (At == Mode.Bike && !HasBike && Around.Length == 1 && !bike.Settings.Asks && Offered is { } only) bike.Pair(only);        // the only trainer far and wide needs no question
         if (adventure && (New || _nobody || Hero.Name == Nameless) && !Wants.Met) { (Page, Writing, Row) = (Page.Who, true, 0); if (Hero.Name == Nameless) _nobody = true; return; }

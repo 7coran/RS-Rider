@@ -23,8 +23,8 @@ namespace Rider.Game
             bool had = free && !JustRiding && (Tour.On || !Roams); Roams = free;
             if (free)
             {
-                // what a quick thing had set aside comes back when it is stopped, so it is stopped too
-                if (Tour.On) { if (Routes.Now != RouteRide.Stage.None) Routes.Leave(); Tour.Stop(); Tour.Stop(); }
+                // what a quick thing had set aside comes back when it is stopped, so everything is stopped
+                if (Tour.On) { if (Routes.Now != RouteRide.Stage.None) Routes.Leave(); while (Tour.On) Tour.Stop(); }
                 if (Wish != null) Lead((Spot?)null); (_beaten, _aim) = (0, "");
             }
             else Riding.Drift = null;

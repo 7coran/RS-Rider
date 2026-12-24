@@ -14,6 +14,8 @@ static class FilmRoam
         void Into() { for (int i = 0; i < 200 && begin.Open; i++) { begin.Step(1 / 30f); view.Screen.Frame(default, 1 / 30f, default); } }
 
         Take("home"); wants.Roams = true; Take("home-free"); begin.Go(true); Into(); if (!play.Roaming) { Console.WriteLine("WRONG  no free-roam"); return 1; } Ride(20); Take("free"); view.Screen.Next(); Take("free-next"); view.Screen.Next();
-        play.Roam(false); Ride(2); Take("goal"); view.Screen.Next(); Take("goal-next"); view.Screen.Next(); return 0;
+        play.Roam(false); Ride(2); Take("goal"); view.Screen.Next(); Take("goal-next"); view.Screen.Next();
+        play.Presets()[1].Go(); Ride(20); Take("preset"); bool feet = false; for (int i = 0; i < 9000 && play.Ended == null; i++) { feet = play.Tour.Held; if (feet) play.Tour.GoOn(); Guide(); Ride(1); } Ride(1); Take("ended"); return play.Ended == null ? 1 : 0;
+        void Guide() => play.Guided = true;
     }
 }
