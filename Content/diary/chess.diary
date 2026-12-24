@@ -1,7 +1,7 @@
 # The board. One errand a line: id deed what [count] what the rider reads (16 words at most). Never change an id, saves keep them.
-# Everything here can be done on any road. Its boons are small and its lamps too: chess is for its own sake.
+# Everything here can be done on any road. Its boons are small and it gives no lamps: nobody levels at a table.
 name Chess
-lamps small
+lamps none
 
 easy Knows Which End Is Up
 gives Room 0.3

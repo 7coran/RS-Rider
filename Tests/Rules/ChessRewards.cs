@@ -36,9 +36,9 @@ static class ChessRewards
         void Everything() { foreach (string k in ChessDeeds.Kinds) Solve(a, k, 100); foreach (var p in Players.All) a.ChessBeat(p.Id, 1); a.ChessBeat("duck", 3); }
         h.Counts["chess rating"] = 2100; Everything(); for (int i = 0; i < 40; i++) { day++; Solve(a, "fork", 3); } for (int i = 0; i < 45; i++) Step(a);
         Is(ChessDeeds.Feats.All(f => h.Got.Contains(f.Id)) && ChessDeeds.Next(h) == null && Log.Done(h, Log.Chess) is var (got, of) && got == of && h.Titles().Contains(ChessDeeds.All), "not everything can be had: " + string.Join(", ", ChessDeeds.Feats.Where(f => !h.Got.Contains(f.Id)).Select(f => f.Id)));
-        Is(diaries.All.Where(c => c.Area == "chess").All(c => Diaries.Done(h, c)), "the chess diary has no end"); Is(h.Lamps.Sum() == h.Lamps[0], "chess gives more than small lamps");
-        // all lessons of chess together, in minutes of riding: three quarters of an hour at most, once, beside a hundred hours to the last boss
-        double lessons = h.Lamps.Select((n, k) => n * (double)Lamps.Minutes(k)).Sum() + ChessDeeds.Feats.Count(f => f.Taught != null); Console.WriteLine($"All that chess ever teaches is worth {lessons:0} minutes of riding"); Is(lessons <= 45, "chess levels");
+        Is(diaries.All.Where(c => c.Area == "chess").All(c => Diaries.Done(h, c)), "the chess diary has no end"); Is(h.Lamps.Sum() == 0, "chess gives lamps");
+        // all lessons of chess together, in minutes of riding: ten at most, once, beside a hundred hours to the last boss
+        double lessons = ChessDeeds.Feats.Count(f => f.Taught != null); Console.WriteLine($"All that chess ever teaches is worth {lessons:0} minutes of riding"); Is(lessons <= 10, "chess levels");
         int lamps = h.Lamps.Sum(); double points = h.Points.Sum(); coins = Coins(h); h.Counts["chess day"] = day; h.Counts["chess today"] = 3; Everything(); Is(h.Lamps.Sum() == lamps && h.Points.Sum() == points && Coins(h) == coins && ChessDeeds.Feats.All(f => !Items.All.ContainsKey(f.Id) || h.Has(f.Id) == 1), "chess can be farmed");
 
         // the log stands as it stood: chess counts for no rank, no total and no luck, and what it gives is asked for nowhere else

@@ -254,10 +254,10 @@ static class More
         foreach (var c in diaries.All)
         {
             var x = Checks.Equal(99, 7, Style.Melee); x.Seals = 8; foreach (var q in quests.Values) x.Quests[q.Id] = -1; foreach (var r in Home.Rooms) x.Home[r.Id] = r.Grades; foreach (string id in ids) x.Got.Add(id); x.Counts["log rank"] = 99; x.Counts["chess best"] = 2000; x.Counts["chess longest"] = 20;
-            var b = new Adventure(x, quests, 1, null, diaries); int lamps = x.Lamps[c.Lamp]; float was = x.Has(c.Boon);
+            var b = new Adventure(x, quests, 1, null, diaries); int lamps = x.Lamps[c.Kind]; float was = x.Has(c.Boon);
             foreach (var e in c.Errands) { Is(Diaries.State(x, c, e, 99).Of == e.Count, "state"); if (Told(e.Deed) is { } aim) b.Tell(aim, e.What, e.Count); else if (e.Deed < Deed.Level) foreach (var (y, z) in diaries.Did(x, e.Deed, e.What, e.Count) ?? []) diaries.Close(x, y); }
             for (int i = 0; i < 80; i++) b.Step(new(0.7f, 85));
-            Is(Diaries.Done(x, c) && x.Lamps[c.Lamp] > lamps && x.Has(c.Boon) >= was + c.By - 0.001f, $"{c.Id} can't be finished: {string.Join(", ", c.Errands.Where(e => !Diaries.State(x, c, e, 99).Done).Select(e => e.Id))}");
+            Is(Diaries.Done(x, c) && x.Lamps[c.Kind] == lamps + (c.Dark ? 0 : 1) && x.Has(c.Boon) >= was + c.By - 0.001f, $"{c.Id} can't be finished: {string.Join(", ", c.Errands.Where(e => !Diaries.State(x, c, e, 99).Done).Select(e => e.Id))}");
         }
         static Aim? Told(Deed d) => d switch { Deed.Kill => Aim.Kill, Deed.Make => Aim.Make, Deed.Hold => Aim.Hold, Deed.Ride => Aim.Ride, Deed.Climb => Aim.Climb, Deed.Chase => Aim.Chase, _ => null };
         // a better metal does as well, a world without a place does without the errand

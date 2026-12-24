@@ -9,12 +9,11 @@ public enum Boon : byte { Room, Bites, Coins, Rest, Lead, Relics, Keeps, Luck, S
 
 public sealed record Errand(string Id, Deed Deed, string What, int Count, string Says);
 /// <param name="Kind">0 to 3, easy to elite: also the lamp it gives.</param>
-/// <param name="Small">Every page of it gives the small lamp: for what is not ridden for.</param>
-public sealed record Chapter(string Area, string Name, int Kind, string Title, Boon Boon, float By, Errand[] Errands, bool Small = false)
+/// <param name="Dark">No page of it gives a lamp: for what is not ridden for.</param>
+public sealed record Chapter(string Area, string Name, int Kind, string Title, Boon Boon, float By, Errand[] Errands, bool Dark = false)
 {
     public static readonly string[] Kinds = ["easy", "medium", "hard", "elite"];
     public string Id => $"{Area} {Kind}";
-    public int Lamp => Small ? 0 : Kind;
     /// <summary>What it gives for good, made from the number itself.</summary>
     public string Does => FormattableString.Invariant(Boon switch
     {
@@ -44,19 +43,19 @@ public sealed class Diaries
     public static Diaries Folder(string path, IEnumerable<string> places) => new(Directory.GetFiles(path, "*.diary").Order(StringComparer.Ordinal).Select(f => (Path.GetFileNameWithoutExtension(f), File.ReadAllText(f))), places);
 
     /// <summary>
-    /// "name Varrock", "lamps small" where no page shall give a larger one, then for each kind "easy Title", "gives Boon number" and its errands: "id deed what [count] what the rider reads".
+    /// "name Varrock", "lamps none" where no page shall give one, then for each kind "easy Title", "gives Boon number" and its errands: "id deed what [count] what the rider reads".
     /// </summary>
     public static List<Chapter> Read(string area, string text)
     {
-        List<Chapter> all = []; List<Errand> own = []; string name = area; bool small = false; (int Kind, string Title, Boon Boon, float By)? open = null; int at = 0;
+        List<Chapter> all = []; List<Errand> own = []; string name = area; bool dark = false; (int Kind, string Title, Boon Boon, float By)? open = null; int at = 0;
         Exception Bad(string why) => new InvalidDataException($"{area}.diary, line {at}: {why}");
-        void End() { if (open is not { } o) return; if (o.By <= 0 || own.Count == 0) throw Bad(Chapter.Kinds[o.Kind] + " gives or asks nothing"); all.Add(new(area, name, o.Kind, o.Title, o.Boon, o.By, [.. own], small)); own.Clear(); open = null; }
+        void End() { if (open is not { } o) return; if (o.By <= 0 || own.Count == 0) throw Bad(Chapter.Kinds[o.Kind] + " gives or asks nothing"); all.Add(new(area, name, o.Kind, o.Title, o.Boon, o.By, [.. own], dark)); own.Clear(); open = null; }
         foreach (string raw in text.Split('\n'))
         {
             at++; string s = raw.Trim(); if (s.Length == 0 || s[0] == '#') continue;
             string[] w = s.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             if (w[0] == "name") { name = s[5..].Trim(); continue; }
-            if (s == "lamps small") { small = true; continue; }
+            if (s == "lamps none") { dark = true; continue; }
             if (Array.IndexOf(Chapter.Kinds, w[0]) is >= 0 and var kind) { End(); if (w.Length < 2 || all.Any(c => c.Kind == kind)) throw Bad("a title, and each kind once"); open = (kind, string.Join(' ', w[1..]), default, 0); continue; }
             if (open is not { } p) throw Bad("easy, medium, hard or elite first");
             if (w[0] == "gives")
@@ -124,7 +123,7 @@ public sealed class Diaries
     public bool Close(Hero h, Chapter c)
     {
         if (Done(h, c) || c.Errands.Any(e => h.Diary.GetValueOrDefault(Key(c, e)) >= 0)) return false;
-        h.Marks.Add("diary " + c.Id); h.Lamps[c.Lamp]++; Give(h);
+        h.Marks.Add("diary " + c.Id); if (!c.Dark) h.Lamps[c.Kind]++; Give(h);
         return true;
     }
     /// <summary>What all finished pages give together.</summary>
