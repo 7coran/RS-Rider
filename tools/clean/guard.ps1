@@ -12,7 +12,8 @@ Write-Host '---- Smart App Control, by Microsoft''s own example of its rules'
 $example = "$env:windir\schemas\CodeIntegrity\ExamplePolicies\SmartAppControl.xml"; if (!(Test-Path $example)) { Write-Host 'this Windows has no example'; exit 0 }
 $xml = "$env:TEMP\sac.xml"; Copy-Item $example $xml; Set-RuleOption -FilePath $xml -Option 3 -Delete; [xml]$x = Get-Content $xml; $x.SiPolicy.Rules.Rule | ForEach-Object { Write-Host "  $($_.Option)" }
 $x.SiPolicy.Rules.Rule | Where-Object { $_.Option -match 'Conditional Windows Lockdown' } | ForEach-Object { $null = $x.SiPolicy.Rules.RemoveChild($_) }; $x.Save($xml)
-$id = ([string]$x.SiPolicy.PolicyID); ConvertFrom-CIPolicy -XmlFilePath $xml -BinaryFilePath "$env:TEMP\$id.cip"; & CiTool.exe --update-policy "$env:TEMP\$id.cip" -json; Start-Sleep 5; Write-Host 'the rules hold'
-foreach ($f in $file, $Setup) { try { $p = Start-Process $f -ArgumentList '-quiet', '-no-start', '-from', 'C:\nothing' -PassThru -ErrorAction Stop; Start-Sleep 3; Write-Host "started: $f $($p.HasExited)" } catch { Write-Host "stopped: $f $($_.Exception.Message)" } }
+# the example carries the number of Windows' own rules, which nobody may replace
+$null = Set-CIPolicyIdInfo -FilePath $xml -ResetPolicyID; [xml]$x = Get-Content $xml; $id = ([string]$x.SiPolicy.PolicyID); ConvertFrom-CIPolicy -XmlFilePath $xml -BinaryFilePath "$env:TEMP\$id.cip"; & CiTool.exe --update-policy "$env:TEMP\$id.cip" -json; Start-Sleep 5; Write-Host 'the rules hold'
+Unblock-File $file; foreach ($f in $file, $Setup) { try { $p = Start-Process $f -ArgumentList '-quiet', '-no-start', '-from', 'C:\nothing' -PassThru -ErrorAction Stop; Start-Sleep 3; Write-Host "started: $f $($p.HasExited)" } catch { Write-Host "stopped: $f $($_.Exception.Message)" } }
 Start-Process explorer.exe "`"$file`""; Start-Sleep 8; See 'smart-app-control'
 & CiTool.exe --remove-policy $id -json; Get-WinEvent -LogName 'Microsoft-Windows-CodeIntegrity/Operational' -MaxEvents 12 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "$($_.Id) $($_.Message.Split("`n")[0])" }; exit 0
