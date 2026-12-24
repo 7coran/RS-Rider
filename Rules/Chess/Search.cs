@@ -82,7 +82,7 @@ sealed class Search
             if (Math.Abs(s) < Sure)
             {
                 mark += (int)((Mind.Chance(ref seed) + Mind.Chance(ref seed) - 1) * m.Luck * Math.Min(1, (men - 2) / 14f));
-                if (_blind > 0 && Hidden(list[i], 0.4f, last)) mark -= 120;      // didn't come to mind
+                if (_blind > 0 && !(_greedy && _p.Takes(list[i])) && Hidden(list[i], 0.4f, last)) mark -= 120;      // didn't come to mind
                 int back = (list[i].From / 8 - list[i].To / 8) * (_me == 0 ? 1 : -1); if (back > 0 && (_p.At[list[i].From] & 7) != 6) mark -= m.Retreat * back;
                 if (m.Greed > 0 && _p.Takes(list[i])) mark += (int)(m.Greed * Math.Max(100, Judge.Worth[_p.At[list[i].To] & 7]));
             }
@@ -129,10 +129,11 @@ sealed class Search
     bool Hidden(Move m, float share, int last)
     {
         float p = _blind * share; int man = _p.At[m.From] & 7, way = Math.Max(Math.Abs((m.From & 7) - (m.To & 7)), Math.Abs(m.From / 8 - m.To / 8)), taken = _p.At[m.To] & 7;
-        if (way > 3) p *= 1.5f; if (man == 2) p *= 1.3f; if (man == 1) p *= 0.7f; if (taken == 5) p *= 0.5f; if (m.To == last && !_greedy) p *= 0.2f;
+        if (way > 3) p *= 1.5f; if (man == 2) p *= 1.3f; if (man == 1) p *= 0.7f; if (taken == 5) p *= 0.5f; if (m.To == last) { if (_greedy) return Lot(m, man) < (taken == 5 ? 0.25f : 0.7f); p *= 0.2f; }
         if ((m.To / 8 - m.From / 8) * (_p.Side == 0 ? 1 : -1) < 0) p *= 1.4f;
-        ulong h = _seed ^ (ulong)(m.From * 64 + m.To + 4096 * (man + 1)); return (Position.Next(ref h) >> 40) / (float)(1 << 24) < p;
+return Lot(m, man) < p;
     }
+    float Lot(Move m, int man) { ulong h = _seed ^ (ulong)(m.From * 64 + m.To + 4096 * (man + 1)); return (Position.Next(ref h) >> 40) / (float)(1 << 24); }
 
     /// <summary>Whether this position was there before, or nothing has happened for fifty moves (then mate must be asked for), or nobody can win.</summary>
     bool Drawn()
@@ -177,7 +178,7 @@ sealed class Search
         for (int i = 0; i < n; i++)
         {
             Pick(list, marks, i, n); var m = list[i]; bool loud = _p.At[m.To] != 0 || m.Promotes != Man.None;
-            if (_blind > 0 && Hidden(m, 1, last == default ? -1 : last.To)) continue;
+            if ((_blind > 0 || _greedy) && Hidden(m, 1, last == default ? -1 : last.To)) continue;
             Step(m, out var undo); bool gives = _p.Check; tried++;
             if (dull && tried > 1 && !loud && !gives) { Unstep(m, undo); if (top == -Mate) top = still; continue; }
             int got;
@@ -221,7 +222,7 @@ sealed class Search
         for (int i = 0; i < n; i++)
         {
             Pick(list, marks, i, n); var m = list[i];
-            if (_blind > 0 && Hidden(m, 1, last == default ? -1 : last.To)) continue;
+            if ((_blind > 0 || _greedy) && Hidden(m, 1, last == default ? -1 : last.To)) continue;
             if (!all && (marks[i] < 0 || still + Judge.Worth[_p.At[m.To] & 7] + (m.Promotes != Man.None ? 900 : 0) + 180 <= alpha)) continue;
             Step(m, out var undo); tried++; int got = -Loud(-beta, -alpha, ply + 1, _p.Check, m, deep + 1); Unstep(m, undo); if (_halt) return 0;
             if (got > top) { top = got; if (got > alpha) { alpha = got; if (got >= beta) break; } }

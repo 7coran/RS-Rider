@@ -112,7 +112,7 @@ sealed class Judge
         if (_queen != 0)
         {
             ulong queen = p.Men[us + 5]; if (queen == 0) return; int q = BitOperations.TrailingZeroCount(queen), r = side == 0 ? q / 8 : 7 - q / 8; ulong sees = Position.Slanted(q, p.All) | Position.Straight(q, p.All);
-            int love = 420 + (r > 0 ? 70 + 12 * Math.Min(r, 5) : 0) + BitOperations.PopCount(sees & ~p.Men[us]) * 5; e += (int)(_queen * love); l += (int)(_queen * love);
+            int love = 700 + (r > 0 ? 70 + 12 * Math.Min(r, 5) : 0) + BitOperations.PopCount(sees & ~p.Men[us]) * 5; e += (int)(_queen * love); l += (int)(_queen * love);
             // the others don't get out of bed for her
             for (int m = 2; m < 4; m++) for (ulong some = p.Men[us + m]; some != 0; some &= some - 1) { int s = BitOperations.TrailingZeroCount(some); e -= (int)(_queen * (s_placeEarly[(us + m) * 64 + s] - s_early[m] + 20)); }
         }

@@ -251,9 +251,9 @@ static class Ladder
     }
 
     /// <summary>How each one plays: 40 games against their neighbours, every move looked at by a strong head.</summary>
-    public static int Manners()
+    public static int Manners(string[] args)
     {
-        var rows = new string[8]; var games = new List<(int Who, int Game)>(); for (int i = 0; i < 8; i++) for (int g = 0; g < 40; g++) games.Add((i, g)); var sum = new double[8, 24]; object door = new(); var judge = new Manner(40, 12000) { Mates = false };
+        var rows = new string[8]; var games = new List<(int Who, int Game)>(); for (int i = 0; i < 8; i++) for (int g = 0; g < 40; g++) games.Add((i, g)); int only = args.Length > 2 ? int.Parse(args[2]) - 1 : -1; if (only >= 0) games.RemoveAll(g => g.Who != only); var sum = new double[8, 24]; object door = new(); var judge = new Manner(40, 12000) { Mates = false };
         Parallel.ForEach(games, new ParallelOptions { MaxDegreeOfParallelism = 3 }, x =>
         {
             var (who, game) = x; int other = who == 0 ? 1 : who == 7 ? 6 : who + (game / 2 % 2 == 0 ? 1 : -1); bool white = game % 2 == 0; var me = Players.All[who].Manner; var them = Players.All[other].Manner; var m = new Match(); var n = new double[24]; int left = 0;
@@ -265,7 +265,7 @@ static class Ladder
                 int back = (move.From / 8 - move.To / 8) * (white ? 1 : -1); if (man != Man.King && man != Man.Pawn) { n[1]++; if (back > 0) n[2]++; }
                 if (man != Man.King && Math.Max(Math.Abs((move.To & 7) - (king & 7)), Math.Abs(move.To / 8 - king / 8)) <= 3) n[3]++;
                 if (m.Legal().Exists(now.Takes)) { n[4]++; if (now.Takes(move)) n[5]++; }
-                var even = m.Legal().FindAll(l => now[l.To].Man == now[l.From].Man && now.Takes(l) && now[l.From].Man > Man.Pawn); if (even.Count > 0) { n[6]++; if (even.Contains(move)) n[7]++; }
+                var even = m.Legal().FindAll(l => now[l.To].Man == now[l.From].Man && now.Takes(l) && now[l.From].Man > Man.Pawn); if (even.Count > 0) { n[6]++; if (even.Contains(move)) n[7]++; if (Worth(now, us) - Worth(now, us ^ 1) >= 200) { n[20]++; if (even.Contains(move)) n[22]++; } }
                 if (even.Exists(l => now[l.From].Man == Man.Queen)) { n[8]++; if (even.Contains(move) && man == Man.Queen) n[9]++; }
                 // what the move costs: the best there is against this one
                 if (m.Legal().Count > 1) { int best = Mind.Think(m, judge, 1).Score; var next = m.Copy(); next.Play(move); int got = next.Outcome == Outcome.Open ? -Mind.Think(next, judge, 1).Score : next.Outcome == Outcome.Draw ? 0 : 30000; int k = turn <= 20 ? 10 : 13; n[k]++; if (Math.Abs(best) < 1200) { n[k + 1]++; if (best - got >= 170) n[k + 2]++; } }
@@ -274,9 +274,10 @@ static class Ladder
             if (left > 0) { n[16] = 1; n[17] = left; if (left <= 5) n[18] = 1; } n[19] = 1; if (m.Moves.Where((_, i) => i % 2 == (white ? 0 : 1)).Any(y => y.San.StartsWith("O-O"))) n[21] = 1;
             lock (door) for (int i = 0; i < 24; i++) sum[who, i] += n[i];
         });
+        static int Worth(Position p, int side) { int all = 0; for (int i = 1; i < 6; i++) all += Judge.Worth[i] * System.Numerics.BitOperations.PopCount(p.Men[side * 7 + i]); return all; }
         double S(int w, int i, int of) => sum[w, i] / Math.Max(1, sum[w, of]);
-        Console.WriteLine($"{"",-20} queen's first move | out by move 5 | castles | moves back | near the king | takes when it can | even exchange taken | queens exchanged | bad moves to 20 | after 20");
-        for (int w = 0; w < 8; w++) Console.WriteLine($"{Players.All[w].Name,-20} {S(w, 17, 16),18:0.0} | {S(w, 18, 19),13:P0} | {S(w, 21, 19),7:P0} | {S(w, 2, 1),10:P0} | {S(w, 3, 0),13:P0} | {S(w, 5, 4),17:P0} | {S(w, 7, 6),19:P0} | {S(w, 9, 8),16:P0} | {S(w, 12, 11),15:P1} | {S(w, 15, 14),8:P1}");
+        Console.WriteLine($"{"",-20} queen's first move | out by move 5 | castles | moves back | near the king | takes when it can | even exchange taken | when ahead | queens exchanged | bad moves to 20 | after 20");
+        for (int w = 0; w < 8; w++) Console.WriteLine($"{Players.All[w].Name,-20} {S(w, 17, 16),18:0.0} | {S(w, 18, 19),13:P0} | {S(w, 21, 19),7:P0} | {S(w, 2, 1),10:P0} | {S(w, 3, 0),13:P0} | {S(w, 5, 4),17:P0} | {S(w, 7, 6),19:P0} | {S(w, 22, 20),10:P0} | {S(w, 9, 8),16:P0} | {S(w, 12, 11),15:P1} | {S(w, 15, 14),8:P1}");
         return 0;
     }
 }
