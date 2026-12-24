@@ -159,12 +159,16 @@ sealed partial class OldScreen
         for (int i = 0; i < all.Count; i++) { int kx = x + 12 + i / rows * half, ky = _ay + 6 + i % rows * 32; D.Text(D.Plain, all[i].Key, kx, ky, Tint.Yellow, true, 2); D.Text(D.Plain, all[i].Does, kx + 122, ky, Tint.White, true, 2); }
         _ay += rows * 32 + 16;
     }
-    [Section("Help", 10, "Riding")]
-    void Help(int x)
+    [Section("Help", 5, "Trouble")]
+    void Trouble(int x)
     {
         // what somebody in trouble looks for comes first: the keys fill the rest of the page
         Go(x, "Test your trainer", "Four minutes on the bike, told step by step. It shows what works, and saves a file for whoever gave you the game.", "", Tint.White, "Open", () => { _fromAll = true; TestTrainer(); });
         if (Reports != null) Go(x, "Something went wrong?", _reported ?? "Puts one file on your desktop: what the game and the trainer did, never your name. Send it to whoever gave you the game.", "", Tint.White, "Report", SaveReport); if (_reported != null) _why = _reported;
+    }
+    [Section("Help", 10, "Riding")]
+    void Help(int x)
+    {
         KeyList(x, s_allKeys);
     }
     [Section("Help", 20, "More keys")]
