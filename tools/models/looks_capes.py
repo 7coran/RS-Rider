@@ -262,7 +262,11 @@ def cape_towel(b):
     c = tied(g, cream, [(.050, .026), (.046, .028), (.036, .026), (.026, .022)], knot=False); g.ball(c + V(0, 0, .008), (.026, .024, .020), cream, n=12)
     for s in (-1, 1): L = .115 - .018 * s; e = throat(g, s * .05, .050 + L)[2] + .024; g.hang('Chest'); q = [c + V(s * .010, -.006, .006), V(s * .034, c[1] - L * .5, max(c[2] + .004, e + .004)), V(s * .054, c[1] - L, e)]; g.sweep(curve(q, 4), SQUARE(.4), [(.026, .020), (.052, .016), (.064, .012)], cream, side=(1, 0, 0)); d = q[2] - q[1]; g.sweep([q[1] + d * .52, q[1] + d * .74], SQUARE(.4), [(.0615, .0195), (.0655, .0175)], blue, side=(1, 0, 0)); [g.sweep([q[2] + V(k * .010, .003, 0), q[2] + V(k * .012, -.026, 0)], ROUND(5), .009, cream, side=(1, 0, 0)) for k in (-2, -1, 0, 1, 2)]
     return g
-WORN = dict(cape_book=cape_book, cape_carpet=cape_carpet, cape_complaints=cape_complaints, cape_curtain=cape_curtain, cape_dots=cape_dots, cape_ermine=cape_ermine, cape_fur=cape_fur, cape_parcel=cape_parcel, cape_season=cape_season, cape_towel=cape_towel, cape_yellow=cape_yellow)
+def cape_board(b):
+    """sixty-four fields, or as many of them as fit on a back; the men stayed at home"""
+    g = Suit(b); pale, dark, k = 'cloth#E6CF9E', 'cloth#5E3A22', 'cloth#C89A30'; h = Hang(b, .66, lerp(.132, .285, .82), fold=(.011, 3), flare=.088); R, w = h.rows(17, 27); n, m = R.shape[:2]; last = n - 2
+    sheet(g, R, w, lambda i, j: k if j in (0, m - 2) or i >= last else (pale, dark)[((j - 1) * 8 // (m - 3) + i // 2) % 2], h=h); round_neck(g, k); tied(g, k, .016); return g
+WORN = dict(cape_board=cape_board, cape_book=cape_book, cape_carpet=cape_carpet, cape_complaints=cape_complaints, cape_curtain=cape_curtain, cape_dots=cape_dots, cape_ermine=cape_ermine, cape_fur=cape_fur, cape_parcel=cape_parcel, cape_season=cape_season, cape_towel=cape_towel, cape_yellow=cape_yellow)
 if __name__ == '__main__':
     to = sys.argv[1]; only = sys.argv[2].split(',') if len(sys.argv) > 2 else [*WORN]
     for m in ('metal', 'leather', 'rope', 'cloth', 'plain', 'bark'): paint.pictures(m)

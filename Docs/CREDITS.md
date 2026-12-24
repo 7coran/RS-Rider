@@ -27,6 +27,11 @@ It is not made or endorsed by Jagex, Wahoo, Zwift or anyone else named here, and
 - Some signs: drawings from [game-icons.net](https://game-icons.net) by Lorc, Delapouite and others, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), cut and coloured.
 - Letters in the manner of RuneScape: [RuneStar](https://github.com/RuneStar/fonts), CC0. Grenze, Sofia Sans, Inter, Barlow, Marcellus and Source Sans: SIL Open Font License 1.1, whose terms are in the font files.
 
+## Chess
+
+- Puzzles: the [Lichess](https://lichess.org) puzzle database, CC0. Pieces, rules and players are our own.
+- The voice that says the moves: made with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), Apache 2.0.
+
 ## Programs
 
 Everything the game is built with, and its licences: `Licences.txt` beside the game.

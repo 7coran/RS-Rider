@@ -1,0 +1,67 @@
+# What Aris says while the rider does chess puzzles. She tells fortunes in a tent and sees every next move, usually a bad one.
+# The same form as chess.txt: "[aris]", then "when: text", and lines with the same "when" are alternatives. At most 66 letters a line, or it is written small:
+# it is read while pedalling.
+#
+# hello       puzzles of every kind begin             kind_KIND    puzzles of that kind begin: what it is, in plain words
+# ask         a new puzzle, now and then              right        a right move, and the puzzle goes on
+# wrong       a wrong move, which goes back           skip         another one instead
+# help        the man is marked                       help_more    where it goes is marked, too
+# solved      at the first try, without help          solved_late  after wrong moves or help
+# shown       she plays the answer
+#
+# A line has to be true on any board, and never blames: a wrong move is the board's fault, the stars' or the wind's.
+
+[aris]
+hello: Sit down, dear. I've seen your future. It has little horses in it.
+hello: One good move is hidden here. I hid it. Then I forgot where.
+hello: Welcome to my tent. The crystal ball is out, so we're using this.
+kind_mate1: Attack the king so that he can't run, hide or hit back.
+kind_hanging: Somebody left a man lying about. Find one nobody guards.
+kind_fork: One man attacks two. They can only save one. Knights love it.
+kind_pin: He can't step aside: somebody dearer stands behind him.
+kind_skewer: Attack the big one. When it runs, take what stood behind it.
+kind_discovered: One steps aside, the one behind attacks. I'm never surprised.
+kind_sacrifice: Give something, get more back. If it hurts, it's a good one.
+kind_mate2: Look for the check with only one answer. Then finish it.
+kind_promotion: Pawns who reach the far side become queens. I foresaw that.
+kind_endgame: Nearly everybody's gone home. The king may come out now.
+kind_mate3: Check, check, goodbye. Look at the checks first, dear.
+ask: I know the answer. I'm not smug. It's just my face.
+ask: Checks first. Then what you can take. Then the ceiling, like me.
+ask: Take your time. The future isn't going anywhere.
+ask: The tea leaves say it's a good one. The tea says it's cold.
+ask: I see a tall, dark stranger. No, that's the bishop.
+ask: What would they hate most? Do that.
+right: Yes. And they'll answer. They always answer.
+right: Good. It isn't over. I'd have mentioned it.
+right: That's the one. Now the other half of it.
+right: Just as I foresaw. A moment ago.
+wrong: Close, dear. In another future it was brilliant. Look again.
+wrong: Not that one. I've put it back, and nobody saw.
+wrong: The stars moved just as you did. Try again.
+wrong: Hm. A fine move, for a different board. Another go?
+wrong: That one has an answer. Look for the one that hasn't.
+wrong: I saw that coming. I should've said. My fault, really.
+wrong: Back it goes. The good one's still in there.
+skip: Quite right. I never liked that one either.
+skip: Gone. I'll tell it you were busy.
+skip: Another one, then. The deck is thick.
+help: It's this one. He's been waving at you all the time.
+help: This one, dear. I didn't say anything. The ball did.
+help: Look at the blue one. He's got plans.
+help_more: And there it goes. Everybody needs a little fate now and then.
+help_more: Follow the arrow. That's most of my job, too.
+solved: First try! I saw it coming. I see it all coming. It's tiring.
+solved: Just like that. I'll have to charge you as a colleague.
+solved: There it is! The crystal ball would clap, if it could.
+solved: Lovely. You've got the gift. Or good eyes. Those are cheaper.
+solved: Yes! And all that on the move. I spill my tea sitting down.
+solved: Solved. Somewhere a grandmaster has just shivered.
+solved: Right. I had a longer speech ready, for if it took longer.
+solved_late: Got it! The scenic route has better views.
+solved_late: There! I knew you'd find it. I just didn't say when.
+solved_late: Solved. Nobody asks a treasure how long you dug.
+solved_late: That's it. Next time it'll wave to you from far away.
+shown: Watch, dear. Next time you'll know this one when you meet it.
+shown: I'll do it. Pretend it was the wind.
+shown: Like so. Even I peeked, and I made the peeking up.

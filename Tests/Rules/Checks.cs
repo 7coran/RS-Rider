@@ -7,7 +7,7 @@ static class Checks
     static void Is(bool good, string what) { if (good) return; s_bad++; Console.WriteLine("WRONG  " + what); }
 
     /// <summary>Only the chess.</summary>
-    public static int Chess() { ChessChecks.Run(Is); Console.WriteLine(s_bad == 0 ? "Chess holds." : $"{s_bad} wrong"); return s_bad; }
+    public static int Chess() { ChessChecks.Run(Is); PuzzleChecks.Run(Is); Console.WriteLine(s_bad == 0 ? "Chess holds." : $"{s_bad} wrong"); return s_bad; }
 
     /// <summary>Somebody of these levels and gear against a foe; how often they win.</summary>
     public static int Prayers;
@@ -102,8 +102,8 @@ static class Checks
             Console.WriteLine($"{b.Name,-28} level {f.Level,2}  equal: {string.Join("  ", rows.Select(r => $"{r.Won,4:P0} in {r.Seconds,3:0} s"))}"); Is(rows.All(r => r.Won >= 0.5f), $"{b.Name} is too much"); Is(b.Name != f.Name && Drops.Better(f).All(d => Items.All.ContainsKey(d.Item)), $"{f.Id} has no superior kind");
         }
         foreach (var b in Enum.GetValues<Blow>()) foreach (bool foot in new[] { false, true }) Is(Fight.Call(b, foot).Split(' ').Length <= 3 && (!foot || !Bikish(Fight.Call(b, true))), $"{b} is called badly");
-        Feet(); Tired(); Fighting(quests); Trade(); Said(quests, passers); Riddles(clues, riddles, quests); Leaves();
-        More.Run(Is, quests, diaries, folder, old); Charms.Run(Is); Keeping.Run(Is, old); ChessChecks.Run(Is);
+        Feet(); Tired(); Fighting(quests); Trade(); Said(quests, passers); Riddles(clues, riddles, quests); Leaves(); ChessQuestChecks.Run(Is, quests);
+        More.Run(Is, quests, diaries, folder, old); Charms.Run(Is); Keeping.Run(Is, old); ChessChecks.Run(Is); PuzzleChecks.Run(Is);
 
         var hero = Equal(99, 7, Style.Melee); hero.Seals = 3;
         Is(!new Adventure(hero, quests, 1).Begin(Foes.Of("gate8")), "the last boss opens without its seals");

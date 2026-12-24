@@ -1,0 +1,25 @@
+name Small Man, Long Walk
+kind job
+giver Man
+tier 1
+after brass_medal
+teaches Agility 3
+gives coins 120
+
+talk Man Ask the man by the fountain what he's practising
+  Man: Walking in a straight line. It's that game. There's eight at the front with the same face. I felt SEEN.
+  You: Those are the pawns. If one gets all the way across, he can be a queen.
+  Man: ... What, ANYBODY?
+
+solve promotion 3 Puzzles: walk a pawn to the far side
+  Man: You do yours, and I'll do mine. I'm starting at the fountain.
+  You: What's on the far side?
+  Man: The wall, and then I suppose somebody measures my head.
+
+talk Man See how far the man got
+  Man: I made it! A cart stopped in front of me, so I stood behind it for two days. That's allowed.
+  You: So what are you now?
+  Man: A lady at the end said "Yes, love, what'll it be?" Nobody's ever asked me that. I panicked.
+  You: What did you say?
+  Man: "Bun."
+  Man: It was a good bun, though. There's a lot of us with this face, but only one's had the bun.

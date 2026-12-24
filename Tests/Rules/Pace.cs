@@ -14,7 +14,9 @@ sealed class Pace(Person who, IReadOnlyDictionary<string, Quest> quests, Clues c
     Adventure _a = null!; int _seal; double _tired;
 
     Dictionary<string, double> _was = [];
-    void Fresh() { _a = new(Hero, quests, (ulong)(seed * 1000 + Rides), clues, diaries) { Grade = Grade.Of(level) }; Rides++; }
+    /// <summary>They play chess on the way, and win everything there early.</summary>
+    public bool Board;
+    void Fresh() { _a = new(Hero, quests, (ulong)(seed * 1000 + Rides), clues, diaries) { Grade = Grade.Of(level) }; if (Board) ChessRewards.Evening(_a, Rides); Rides++; }
     /// <summary>One tick; when the evening is over it ends with three minutes of easy legs and the next one begins.</summary>
     void Tick(string at)
     {
@@ -72,7 +74,7 @@ sealed class Pace(Person who, IReadOnlyDictionary<string, Quest> quests, Clues c
 
     // ---- quests, for whoever does what people ask of them ----
     public int Asked, Sent; public double Asking;
-    readonly Dictionary<string, double> _later = [];
+    readonly Dictionary<string, double> _later = [], _board = [];
     /// <summary>One quest as far as it goes now. False when nobody wants anything that can be done.</summary>
     bool Quest()
     {
@@ -96,6 +98,12 @@ sealed class Pace(Person who, IReadOnlyDictionary<string, Quest> quests, Clues c
         int at = Hero.Quests[q.Id];
         switch (s.Aim)
         {
+            // played beside the ride: it costs none of it, only its time has to pass, a few minutes a puzzle and half an hour a game with all that is lost before one is won
+            case Aim.Solve: case Aim.Beat:
+                if (!_board.TryGetValue(q.Id + at, out double ready)) _board[q.Id + at] = ready = Hours + s.Count * (s.Aim == Aim.Solve ? 0.05 : 0.5);
+                if (Hours < ready) return false;
+                for (int i = 0; i < s.Count && !Done(at); i++) Tell(s.Aim, s.What);
+                return true;
             case Aim.Talk: case Aim.Ride: Travel(90); Tell(s.Aim, s.What); return true;
             case Aim.Climb: for (int i = 0; i < 40 && !Done(at); i++) Travel(60); return Done(at);
             case Aim.Chase: for (int i = 0; i < 60 && !Done(at); i++) Travel(60, 30); Home(); return Done(at);
