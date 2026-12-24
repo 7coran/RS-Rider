@@ -62,7 +62,8 @@ unsafe struct Counts
 }
 
 /// <summary>Painted: what the sparks covered, in whole pictures; Share: how many of an effect's particles are kept to stay within Effects.Budget.</summary>
-struct Timing { public uint Sparks; public float Painted, Share; public double Cpu, Gpu; public double[] Steps; public Counts Counts; }
+/// Of the processor's time (Cpu), Submit is what handing the frame over took; Waited is how long <see cref="Renderer.Ready"/> stood still for this one. From and To are the card's own clock. All in ms.
+struct Timing { public ulong Frame; public uint Sparks; public float Painted, Share; public double Cpu, Gpu, Submit, Waited, From, To; public double[] Steps; public Counts Counts; }
 
 /// <summary>
 /// Draws the scene so that the graphics card decides what is seen (see ../CityRenderer): test every object, then every cluster of about a
@@ -146,7 +147,7 @@ sealed unsafe class Renderer
 
     static Renderer() { if (Marshal.OffsetOf<Frame>(nameof(Frame.BonesBefore)) % 8 != 0) throw new InvalidOperationException("Frame does not line up with common.glsl"); }
 
-    public Renderer(Gpu gpu, Scene scene, int inFlight, (byte[] pixels, uint width, uint height)? letters = null)
+    public Renderer(Gpu gpu, Scene scene, int inFlight, (byte[] pixels, uint width, uint height)? letters = null, bool finer = false)
     {
         (_g, _vk, _scene, SunSize) = (gpu, gpu.Vk, scene, scene.SunMap);
         scene.Sent = true;
@@ -227,9 +228,12 @@ sealed unsafe class Renderer
         foreach (var (i, picture) in now.Zip(gpu.Load([.. now.Select(i => scene.Maps[i])]))) whole[i] = picture;
         (_layout, _set) = Describe(whole, gpu.Grey(sheet.Item1, sheet.Item2, sheet.Item3), air);
 
-        foreach (string s in new[] { "objects", "clusters", "args", "hzb", "shade", "tiles", "lampgrid", "corners", "blur", "poses", "bodies", "people", "effects", "sparksort", "tone" }) _steps[s] = Compute(s + ".comp", 0);
         uint kinds = _kinds = scene.Surfaces & ~16u;
-        Parallel.For(0, _resolve.Length, i => _resolve[i] = Compute("resolve.comp", (uint)i | kinds));
+        string[] steps = ["objects", "clusters", "args", "hzb", "shade", "tiles", "lampgrid", "corners", "blur", "poses", "bodies", "people", "effects", "sparksort", "tone"];
+        var made = new Pipeline[steps.Length];
+        // the finer light has a picture of its own
+        Parallel.For(0, finer ? steps.Length : steps.Length + _resolve.Length, i => { if (i < steps.Length) made[i] = Compute(steps[i] + ".comp", 0); else _resolve[i - steps.Length] = Compute("resolve.comp", (uint)(i - steps.Length) | kinds); });
+        for (int i = 0; i < steps.Length; i++) _steps[steps[i]] = made[i];
         if (scene.What.Count > 0) (_styled, _styledCorners, _styleGlow, _f.What) = (Compute("resolve.comp", 27 | kinds), Compute("resolve.comp", 31 | kinds), Compute("styleglow.comp", 0), gpu.Put(scene.What).Address);
         _hard = Graphics("cluster.vert", "id.frag", Pass.Ids);
         _sun = Graphics("cluster.vert", null, Pass.Sun);
@@ -349,7 +353,7 @@ sealed unsafe class Renderer
         var stage = Stage(file, ShaderStageFlags.ComputeBit);
         stage.PSpecializationInfo = &special;
         var info = new ComputePipelineCreateInfo { SType = StructureType.ComputePipelineCreateInfo, Layout = _layout, Stage = stage };
-        Gpu.Check(_vk.CreateComputePipelines(_g.Device, default, 1, &info, null, out var p));
+        Gpu.Check(_vk.CreateComputePipelines(_g.Device, _g.Programs.Cache, 1, &info, null, out var p));
         return p;
     }
 
@@ -391,7 +395,7 @@ sealed unsafe class Renderer
             SType = StructureType.GraphicsPipelineCreateInfo, PNext = &into, StageCount = pixel == null ? 1u : 2, PStages = stages, PVertexInputState = &vertex, PInputAssemblyState = &assembly, PViewportState = &view,
             PRasterizationState = &raster, PMultisampleState = &samples, PDepthStencilState = &depth, PColorBlendState = &blend, PDynamicState = pieces ? &dynamic : null, Layout = _layout,
         };
-        Gpu.Check(_vk.CreateGraphicsPipelines(_g.Device, default, 1, &info, null, out var p));
+        Gpu.Check(_vk.CreateGraphicsPipelines(_g.Device, _g.Programs.Cache, 1, &info, null, out var p));
         return p;
     }
 
@@ -404,15 +408,40 @@ sealed unsafe class Renderer
     bool _fxReady;
     const int FxHead = 44, FxDraw = 16, FxRun = 32;          // Fx in common.glsl
 
-    void SortSparks(CommandBuffer c, uint cpu)
+    int _calm;              // frames since there was anything that glows
+    float _share = 1;       // what the card last said it was
+
+    /// <summary>Among the fills at the start of a frame. The first step of <see cref="Glow"/> to go on with; <see cref="GlowSteps"/>: nothing glows, and there is nothing to put in order.</summary>
+    int BeginGlow(CommandBuffer c, uint cpu)
     {
         if (!_fxReady) { _vk.CmdFillBuffer(c, _fx.Buffer, 8, 4, BitConverter.SingleToUInt32Bits(1)); _fxReady = true; }
         // the program's own come first in the list, then the card adds its particles
-        _vk.CmdFillBuffer(c, _fx.Buffer, 0, 4, cpu); _vk.CmdFillBuffer(c, _fx.Buffer, 4, 4, 0); _vk.CmdFillBuffer(c, _fx.Buffer, FxHead, 2048 * 4, 0);
-        _g.Wait(c);
-        if (_f.CastCount > 0) { Run(c, _steps["effects"], 0, 0, _f.CastCount); _g.Wait(c); }
-        void Pass(uint a, uint groups) { if (groups > 0) Run(c, _steps["sparksort"], a, 0, groups); else RunCounted(c, "sparksort", a, 0, FxRun, 0, _fx); _g.Wait(c); }
-        Pass(0, 1); Pass(1, 0); Pass(2, 1); Pass(3, 0); Pass(4, 2048 / 64);
+        _vk.CmdFillBuffer(c, _fx.Buffer, 0, 4, cpu); _vk.CmdFillBuffer(c, _fx.Buffer, 4, 4, 0);
+        _calm = cpu == 0 && _f.CastCount == 0 ? _calm + 1 : 0;
+        if (_calm > _slots.Length + 1 && _share == 1)
+        {
+            // as the steps would leave it
+            var none = stackalloc uint[] { 6, 0, 0, 0, 0, 1, 1 };
+            _vk.CmdUpdateBuffer(c, _fx.Buffer, FxDraw, 28, none);
+            return GlowSteps;
+        }
+        _vk.CmdFillBuffer(c, _fx.Buffer, FxHead, 2048 * 4, 0);
+        return _f.CastCount > 0 ? 0 : 1;
+    }
+
+    const int GlowSteps = 6;
+    /// <summary>One step on the way to all particles in order, far to near. Each needs the one before to be finished.</summary>
+    void Glow(CommandBuffer c, int step)
+    {
+        switch (step)
+        {
+            case 0: Run(c, _steps["effects"], 0, 0, _f.CastCount); break;
+            case 1: Run(c, _steps["sparksort"], 0, 0, 1); break;
+            case 2: RunCounted(c, "sparksort", 1, 0, FxRun, 0, _fx); break;
+            case 3: Run(c, _steps["sparksort"], 2, 0, 1); break;
+            case 4: RunCounted(c, "sparksort", 3, 0, FxRun, 0, _fx); break;
+            case 5: Run(c, _steps["sparksort"], 4, 0, 2048 / 64); break;
+        }
     }
 
     // ---- what moves
@@ -851,16 +880,6 @@ sealed unsafe class Renderer
         _vk.CmdEndRendering(c);
     }
 
-    void Pyramid(CommandBuffer c)
-    {
-        for (uint l = 0; l < _hzb.Levels.Length; l++)
-        {
-            uint texel = 2u << (int)l, w = (DrawnWidth + texel - 1) / texel, h = (DrawnHeight + texel - 1) / texel;
-            Run(c, _steps["hzb"], l, 0, (w + 7) / 8, (h + 7) / 8);
-            _g.Wait(c);
-        }
-    }
-
     // what is bright shines over its surroundings: six halvings and back, then exposure and tone
     void Shine(CommandBuffer c)
     {
@@ -913,15 +932,23 @@ sealed unsafe class Renderer
         return new Eye { At = at, Near = near, Right = right, Up = Vector3.Cross(ahead, right), Ahead = ahead, Fx = fy * Height / Width, Fy = fy, Time = time };
     }
 
+    /// <summary>How many frames went to the card; <see cref="Timing.Frame"/> is this just after one was sent.</summary>
+    public ulong Sent => _n;
+    /// <summary>What handing the last frame over took, in ms.</summary>
+    public double Sending { get; private set; }
+
     /// <summary>Waits until the card can take another frame, so that input read after this is as fresh as can be.</summary>
     public Timing? Ready() => Collect(_slots[_n % (ulong)_slots.Length]);
+
+    // all are there from the start, except in a scene that is only for the finer light
+    Pipeline Resolve(uint i) => _resolve[i].Handle != 0 ? _resolve[i] : _resolve[i] = Compute("resolve.comp", i | _kinds);
 
     /// <summary>Swaps in a compute shader that was compiled again while running.</summary>
     public void Reload(string name, byte[] code)
     {
         Finish();
         _g.Fresh[name] = code;
-        if (name == "resolve.comp") for (int i = 0; i < _resolve.Length; i++) _resolve[i] = Compute(name, (uint)i | _kinds);
+        if (name == "resolve.comp") for (int i = 0; i < _resolve.Length; i++) _resolve[i] = default;
         else if (Fine != null && (Fine.Has(name[..^5]) || Fine.Has(name[..^5] + " ahead"))) Fine.Load(name[..^5]);
         else if (_steps.ContainsKey(name[..^5])) _steps[name[..^5]] = Compute(name, 0);
         else throw new ArgumentException($"No step is called {name}");
@@ -1021,7 +1048,15 @@ sealed unsafe class Renderer
         (_f.CastFirst, _f.CastCount, _f.CastNow, _f.FxBudget) = (casting?.First ?? 0, casting?.Count ?? 0, casting?.Ticks ?? 0, casting?.Budget ?? 8);
         _f.SeenEvery = Pictures == null ? 0 : Pictures.Hurry ? 17 : (uint)(_n & 15) * 7 % 16 + 1;
         fixed (Frame* f = &_f) _vk.CmdUpdateBuffer(c, _frame.Buffer, 0, (ulong)sizeof(Frame), f);
-        _vk.CmdFillBuffer(c, _counts.Buffer, 0, Vk.WholeSize, 0);
+        // nothing counted yet; steps that run on a count are one wide in the other two directions
+        Counts none = default;
+        for (int l = 0; l < Looks; l++) none.RunJobs[l * 3 + 1] = none.RunJobs[l * 3 + 2] = 1;
+        none.RunLaterClusters[1] = none.RunLaterClusters[2] = 1;
+        _vk.CmdUpdateBuffer(c, _counts.Buffer, 0, (ulong)sizeof(Counts), &none);
+        if (shade) _vk.CmdFillBuffer(c, _shade.Buffer, 0, Vk.WholeSize, 0);
+        if (_f.LampCount > 0) _vk.CmdFillBuffer(c, _lampCells.Buffer, 0, (LampsX * LampsY * LampsZ + 1) * (ulong)((_f.LampCount + 31) / 32) * 4, 0);
+        uint glows = way.Effects ? (uint)((Fight?.SparkCount ?? 0) + More()) : 0;
+        int glow = way.Effects ? BeginGlow(c, glows) : GlowSteps, corner = 0;
         ulong finished = _n > (ulong)_slots.Length ? _n - (ulong)_slots.Length : 0;
         _scene.People?.Clothe(eye, _f.LodBias, _n - 1, finished);
         Send(c, slot, way);
@@ -1038,56 +1073,88 @@ sealed unsafe class Renderer
         if (_scene.People != null) Run(c, _steps["people"], 0, (uint)_scene.Moving.Length, (uint)(_scene.Moving.Length + 63) / 64);
         else if (_scene.Moving.Length > 0) Run(c, _steps["poses"], 0, (uint)_scene.Moving.Length, (uint)(_scene.Moving.Length * _f.BoneCount + 63) / 64);     
         _g.Wait(c);
+        // Beside the steps that find out what to draw go others that need nothing of theirs: what glows from here on, shade in corners and lamps once the camera's depths are there.
+        // The card stops for both together. None of them sends rays: those must not run beside anything big. What they take counts to whatever step they run beside.
+        bool deep = false, more = false, pyramid = _f.Occlusion == 0 || _f.CastCount == 0;      // the card's particles hide behind this frame's depths
+        uint W8 = (DrawnWidth + 7) / 8, H8 = (DrawnHeight + 7) / 8, w8 = halfCorners ? (W8 + 1) / 2 : W8, h8 = halfCorners ? (H8 + 1) / 2 : H8;
+        void Beside()
+        {
+            more = false;
+            if (glow < GlowSteps && pyramid) { Glow(c, glow++); more = true; }
+            if (!deep || corner > 2) return;
+            if (corner == 0)
+            {
+                if (way.Lamps) { Run(c, _steps["tiles"], 0, 0, (DrawnWidth + 15) / 16, (DrawnHeight + 15) / 16); more = true; }
+                if (_f.LampCount > 0)
+                {
+                    float most = 0;
+                    foreach (ref readonly var l in _lit.AsSpan(0, (int)_f.LampCount)) most = MathF.Max(most, l.Range);
+                    uint blocks = Math.Min((uint)MathF.Ceiling(((most * 1.001f + 0.01f) * 2 / LampCell + 2) / 4), LampsX / 4);
+                    Run(c, _steps["lampgrid"], blocks, 0, _f.LampCount, blocks * blocks * blocks);
+                }
+            }
+            if (way.Corners) { if (corner == 0) Run(c, _steps["corners"], 0, 0, w8, h8); else Run(c, _steps["blur"], (uint)corner - 1, 0, w8, h8); more = true; }
+            corner++;
+        }
+        void Next() { _g.Wait(c); Beside(); }
+        void Pyramid()
+        {
+            // six levels at a time
+            for (uint l = 0; l < _hzb.Levels.Length; l += 6)
+            {
+                uint texel = 64u << (int)l;
+                Run(c, _steps["hzb"], l, 0, (DrawnWidth + texel - 1) / texel, (DrawnHeight + texel - 1) / texel);
+                Next();
+            }
+        }
         // from every object to lists of what to draw, for several looks side by side
         void Pick(ReadOnlySpan<uint> looks)
         {
             foreach (uint l in looks) Run(c, _steps["objects"], l, 0, (_f.ObjectCount + 63) / 64);
-            _g.Wait(c);
-            foreach (uint l in looks) Run(c, _steps["args"], l, 0, 1);
-            _g.Wait(c);
+            Next();
             foreach (uint l in looks) RunCounted(c, "clusters", l, 0, AtJobs, l);
-            _g.Wait(c);
-            foreach (uint l in looks) Run(c, _steps["args"], l, 1, 1);
-            _g.Wait(c);
+            Next();
+            foreach (uint l in looks) Run(c, _steps["args"], l, 0, 1);
+            Next();
         }
+        Beside();
         Pick([0]);
         Stamp();
         DrawClusters(c, 0, mesh);
-        _g.Wait(c);
+        deep = _f.Occlusion == 0;       // the camera's depths are whole after this
+        Next();
         Stamp();
         if (_f.Occlusion != 0)
         {
-            Pyramid(c);
+            Pyramid();
+            if (!pyramid) { pyramid = true; Beside(); }
             Stamp();
             RunCounted(c, "objects", 1, 0, AtLaterObjects);
-            _g.Wait(c);
-            Run(c, _steps["args"], 1, 0, 1);
-            _g.Wait(c);
+            Next();
             RunCounted(c, "clusters", 1, 0, AtJobs, 1);
             RunCounted(c, "clusters", 1, 1, AtLaterClusters);
-            _g.Wait(c);
-            Run(c, _steps["args"], 1, 1, 1);
-            _g.Wait(c);
+            Next();
+            Run(c, _steps["args"], 1, 0, 1);
+            Next();
             DrawClusters(c, 1, mesh);
-            _g.Wait(c);
+            deep = true;
+            Next();
             Stamp();
         }
         else { Stamp(); Stamp(); }
         // the next picture hides things behind what the first look drew: a pyramid with less in it hides less, never too much
-        if (way.Cull && way.Occlusion && _f.Occlusion == 0) Pyramid(c);
+        if (way.Cull && way.Occlusion && _f.Occlusion == 0) Pyramid();
         Stamp();
 
         // the sun's maps come after the camera, which by now knows where shade is looked at
         if (shade)
         {
-            _vk.CmdFillBuffer(c, _shade.Buffer, 0, Vk.WholeSize, 0);
-            _g.Wait(c);
             Run(c, _steps["shade"], 0, 0, (DrawnWidth + 15) / 16, (DrawnHeight + 15) / 16);
-            _g.Wait(c);
+            Next();
             Run(c, _steps["shade"], 1, 0, 16, 16);
-            _g.Wait(c);
+            Next();
             Run(c, _steps["shade"], 1, 3, 2, 2);
-            _g.Wait(c);
+            Next();
         }
         Stamp();
         if (keep)
@@ -1095,70 +1162,37 @@ sealed unsafe class Renderer
             Span<uint> which = stackalloc uint[Looks];
             int looks = 0;
             for (uint l = 2; l < Looks; l++) if (_f.RegionCount[l - 2] > 0 && (l < 2 + Maps || shade || !way.Cull)) which[looks++] = l;       // nothing new in sight: nothing to pick
-            Pick(which[..looks]);
+            if (looks > 0) Pick(which[..looks]);
             Stamp();
-            for (uint i = 0; i < Maps; i++) if (_f.RegionCount[(int)i] > 0) DrawKept(c, 2 + i, mesh);
-            _g.Wait(c);
+            bool drew = false, mended = false;
+            for (uint i = 0; i < Maps; i++) if (_f.RegionCount[(int)i] > 0) { DrawKept(c, 2 + i, mesh); drew = true; }
+            if (drew) Next();
             foreach (var mend in _mends)
-                if (mend.Count > 0) fixed (ImageCopy* p = CollectionsMarshal.AsSpan(mend)) _vk.CmdCopyImage(c, _kept.Image, ImageLayout.General, _sunMap.Image, ImageLayout.General, (uint)mend.Count, p);
-            _g.Wait(c);
+                if (mend.Count > 0) fixed (ImageCopy* p = CollectionsMarshal.AsSpan(mend)) { _vk.CmdCopyImage(c, _kept.Image, ImageLayout.General, _sunMap.Image, ImageLayout.General, (uint)mend.Count, p); mended = true; }
+            if (mended) Next();
             for (uint i = 0; i < 2; i++) if (_f.RegionCount[(int)(Maps + i)] > 0) DrawKept(c, 2 + Maps + i, mesh);
         }
         else if (way.Sun) { Pick([2, 3]); Stamp(); DrawClusters(c, 2, mesh); DrawClusters(c, 3, mesh); }
         else Stamp();
-        _g.Wait(c);
+        Next();
         Stamp();
-        uint W8 = (DrawnWidth + 7) / 8, H8 = (DrawnHeight + 7) / 8;
-        if (way.Lamps) Run(c, _steps["tiles"], 0, 0, (DrawnWidth + 15) / 16, (DrawnHeight + 15) / 16);
-        if (_f.LampCount > 0)
-        {
-            float most = 0;
-            foreach (ref readonly var l in _lit.AsSpan(0, (int)_f.LampCount)) most = MathF.Max(most, l.Range);
-            uint blocks = Math.Min((uint)MathF.Ceiling(((most * 1.001f + 0.01f) * 2 / LampCell + 2) / 4), LampsX / 4);
-            _vk.CmdFillBuffer(c, _lampCells.Buffer, 0, (LampsX * LampsY * LampsZ + 1) * (ulong)((_f.LampCount + 31) / 32) * 4, 0);
-            _g.Wait(c);
-            Run(c, _steps["lampgrid"], blocks, 0, _f.LampCount, blocks * blocks * blocks);
-        }
-        if (way.Corners)
-        {
-            uint w8 = halfCorners ? (W8 + 1) / 2 : W8, h8 = halfCorners ? (H8 + 1) / 2 : H8;
-            Run(c, _steps["corners"], 0, 0, w8, h8);
-            _g.Wait(c);
-            Run(c, _steps["blur"], 0, 0, w8, h8);
-            _g.Wait(c);
-            Run(c, _steps["blur"], 1, 0, w8, h8);
-        }
-        if (way.Lamps || way.Corners) _g.Wait(c);
-        if (way.Effects) SortSparks(c, (uint)((Fight?.SparkCount ?? 0) + More()));
+        while (more) Next();
         Stamp();
-        void Glows()
-        {
-            // sparks and smoke add up in linear light, then the whole picture goes through the tone curve
-            var lit = new RenderingAttachmentInfo { SType = StructureType.RenderingAttachmentInfo, ImageView = _light.View, ImageLayout = ImageLayout.General, LoadOp = AttachmentLoadOp.Load, StoreOp = AttachmentStoreOp.Store };
-            var behind = lit with { ImageView = _depth.View, StoreOp = AttachmentStoreOp.None };       // only read, here and by the sparks themselves
-            var pass = new RenderingInfo { SType = StructureType.RenderingInfo, RenderArea = new(new(0, 0), new(DrawnWidth, DrawnHeight)), LayerCount = 1, ColorAttachmentCount = 1, PColorAttachments = &lit, PDepthAttachment = &behind };
-            _vk.CmdBeginRendering(c, &pass);
-            _vk.CmdBindPipeline(c, PipelineBindPoint.Graphics, _spark);
-            Say(c, 0, 0);
-            _vk.CmdDrawIndirect(c, _fx.Buffer, FxDraw, 1, 16);
-            _vk.CmdEndRendering(c);
-            _g.Wait(c);
-        }
         if (finer)
         {
-            Fine!.Draw(c, set, _light, _depth, _frame.Address, way.Parts, first, () => { if (way.Effects) Glows(); }, way.Effects ? _fx.Buffer : default, (ulong)FxRun);
+            Fine!.Draw(c, set, _light, _depth, _frame.Address, way.Parts, first, way.Effects ? _glows ??= Glows : null, way.Effects ? _fx.Buffer : default, (ulong)FxRun);
             _vk.CmdBindDescriptorSets(c, PipelineBindPoint.Compute, _layout, 0, 1, &set, 0, null);
             Stamp();
         }
         else
         {
-            Run(c, way.Style ? way.Corners ? _styledCorners : _styled : _resolve[(way.Sun ? 1 : 0) | (way.Lamps ? 2 : 0) | (way.Corners ? 4 : 0) | (way.Effects ? 8 : 0)], 0, 0, W8, H8);
+            Run(c, way.Style ? way.Corners ? _styledCorners : _styled : Resolve((way.Sun ? 1u : 0) | (way.Lamps ? 2u : 0) | (way.Corners ? 4u : 0) | (way.Effects ? 8u : 0)), 0, 0, W8, H8);
             _g.Wait(c);
             Stamp();
-            if (way.Style) { if (way.Effects) Glows(); Shine(c); }
+            if (way.Style) { if (way.Effects) Glows(c); Shine(c); }
             else if (way.Effects)
             {
-                Glows();
+                Glows(c);
                 Run(c, _steps["tone"], 0, 0, W8, H8);
                 _g.Wait(c);
             }
@@ -1193,6 +1227,7 @@ sealed unsafe class Renderer
         _g.Wait(c);     // also keeps the next frame from clearing the counts before they are copied
         Stamp();
         var commands = slot.Commands;
+        long sending = Stopwatch.GetTimestamp();
         if (show != null) show.Send(commands, Target.Image, slot.Fence, (int)(_n % (ulong)_slots.Length));
         else
         {
@@ -1201,8 +1236,23 @@ sealed unsafe class Renderer
             _g.Submit(submit, slot.Fence); Nvidia.Mark(3); Nvidia.End();
         }
         slot.Busy = true;
-        slot.Timing = new() { Cpu = Stopwatch.GetElapsedTime(start).TotalMilliseconds };
+        slot.Timing = new() { Frame = _n, Cpu = Stopwatch.GetElapsedTime(start).TotalMilliseconds, Submit = Sending = Stopwatch.GetElapsedTime(sending).TotalMilliseconds };
         return old;
+    }
+
+    Action<CommandBuffer>? _glows;       // kept, because making it takes memory every frame
+    void Glows(CommandBuffer c)
+    {
+        // sparks and smoke add up in linear light, then the whole picture goes through the tone curve
+        var lit = new RenderingAttachmentInfo { SType = StructureType.RenderingAttachmentInfo, ImageView = _light.View, ImageLayout = ImageLayout.General, LoadOp = AttachmentLoadOp.Load, StoreOp = AttachmentStoreOp.Store };
+        var behind = lit with { ImageView = _depth.View, StoreOp = AttachmentStoreOp.None };       // only read, here and by the sparks themselves
+        var pass = new RenderingInfo { SType = StructureType.RenderingInfo, RenderArea = new(new(0, 0), new(DrawnWidth, DrawnHeight)), LayerCount = 1, ColorAttachmentCount = 1, PColorAttachments = &lit, PDepthAttachment = &behind };
+        _vk.CmdBeginRendering(c, &pass);
+        _vk.CmdBindPipeline(c, PipelineBindPoint.Graphics, _spark);
+        Say(c, 0, 0);
+        _vk.CmdDrawIndirect(c, _fx.Buffer, FxDraw, 1, 16);
+        _vk.CmdEndRendering(c);
+        _g.Wait(c);
     }
 
     /// <summary>For checks and measurements: a full list is an error. Off in the game, which takes coarser shapes before a list is full.</summary>
@@ -1237,19 +1287,24 @@ sealed unsafe class Renderer
         if (!s.Busy) return null;
         var fence = s.Fence;
         // asking again and again wakes up at once; a sleeping wait comes back up to a millisecond late, which shows as uneven frames
-        for (long since = Stopwatch.GetTimestamp(); _vk.GetFenceStatus(_g.Device, fence) == Result.NotReady && Stopwatch.GetElapsedTime(since).TotalMilliseconds < 8;) Thread.SpinWait(50);
+        long since = Stopwatch.GetTimestamp();
+        for (; _vk.GetFenceStatus(_g.Device, fence) == Result.NotReady && Stopwatch.GetElapsedTime(since).TotalMilliseconds < 8;) Thread.SpinWait(50);
         Gpu.Check(_vk.WaitForFences(_g.Device, 1, &fence, true, 240_000_000_000));
         Gpu.Check(_vk.ResetFences(_g.Device, 1, &fence));
         s.Busy = false;
         var t = stackalloc ulong[Steps.Length + 1];
         Gpu.Check(_vk.GetQueryPoolResults(_g.Device, s.Times, 0, (uint)Steps.Length + 1, (nuint)((Steps.Length + 1) * 8), t, 8, QueryResultFlags.Result64Bit | QueryResultFlags.ResultWaitBit));
+        double stood = Stopwatch.GetElapsedTime(since).TotalMilliseconds;       // the cloud's card calls a frame done before it is, and only its times come late
+        if (stood < 0.05) stood = 0;        // only the asking
         var timing = s.Timing;
         timing.Steps = s.Taken;
+        (timing.Waited, timing.From, timing.To) = (stood, t[0] * (double)_g.TickMs, t[Steps.Length] * (double)_g.TickMs);
         for (int i = 0; i < Steps.Length; i++) timing.Steps[i] = (t[i + 1] - t[i]) * (double)_g.TickMs;
         timing.Gpu = (t[Steps.Length] - t[0]) * (double)_g.TickMs;
         timing.Counts = *(Counts*)s.Counts.Mapped;
         var fx = (uint*)((byte*)s.Counts.Mapped + sizeof(Counts));
         (timing.Sparks, timing.Painted, timing.Share) = (fx[0], fx[1] * 64f / (DrawnWidth * DrawnHeight), BitConverter.UInt32BitsToSingle(fx[2]));
+        _share = timing.Share;
         if (timing.Counts.Overflow != 0 && Strict) throw new InvalidOperationException($"A list is too short ({timing.Counts.Overflow})");
         Pictures?.Note(new((void*)s.Seen.Mapped, Pictures.Materials * 8), s.Frame);
         Ease(timing.Counts);
