@@ -19,10 +19,10 @@ sealed partial class OldScreen
     /// <summary>The name of a kind, what it is about, and what is asked for when the rider chose it.</summary>
     static (string Name, string About, string Asks) KindOf(string? kind) => kind switch
     {
-        "mate1" => ("Mate in one", "One move and it's over", "mate in one"), "hanging" => ("Free men", "Nobody looks after them", "take what's free"), "fork" => ("Forks", "One man attacks two", "attack two at once"),
-        "pin" => ("Pins", "Who can't move away", "make use of a pin"), "skewer" => ("Skewers", "Two in one line", "find the skewer"), "discovered" => ("Uncovered", "One steps aside, one attacks", "uncover an attack"),
-        "sacrifice" => ("Sacrifices", "Give a little, get a lot", "give, then take"), "mate2" => ("Mate in two", "Two moves and it's over", "mate in two"), "promotion" => ("New queens", "A pawn goes all the way", "bring a pawn home"),
-        "endgame" => ("Endgames", "Few men, much room", "find the way to win"), "mate3" => ("Mate in three", "Three moves ahead", "mate in three"), _ => ("All kinds", "One of everything", "win something"),
+        "mate1" => ("Mate in one", "Over in one move", "mate in one"), "hanging" => ("Free men", "Nobody guards them", "take what's free"), "fork" => ("Forks", "One attacks two", "attack two at once"),
+        "pin" => ("Pins", "Stuck in front", "make use of a pin"), "skewer" => ("Skewers", "Two in one line", "find the skewer"), "discovered" => ("Uncovered", "One steps aside", "uncover an attack"),
+        "sacrifice" => ("Sacrifices", "Give little, win big", "give, then take"), "mate2" => ("Mate in two", "Over in two", "mate in two"), "promotion" => ("New queens", "Pawns with plans", "bring a pawn home"),
+        "endgame" => ("Endgames", "Few men, much room", "find the way through"), "mate3" => ("Mate in three", "Over in three", "mate in three"), _ => ("All kinds", "One of everything", "find the best move"),
     };
 
     // ---- pages
@@ -65,9 +65,9 @@ sealed partial class OldScreen
         for (int i = 0; i < kinds.Length; i++)
         {
             string? kind = kinds[i]; var (name, about, _) = KindOf(kind); int cx = x + 10 + i % 2 * wide, y = ChessHead + i / 2 * high, w = wide - 4, h = high - 4, had = T.Solved(kind), all = HowMany(kind); bool on = D.Place(cx, y, w, h, new Option("Puzzles", name, () => { T.StartPuzzles(kind); ChessOpens(null); }));
-            if (kind == T.Kind) D.Prefer2(cx, y, w, h); D.Raised(cx, y, w, h, on); int ty = y + Math.Max(5, (h - 14 * Big2 - 32) / 2);
-            D.Text(D.Bold, name, cx + 10, ty, on ? Tint.White : Tint.Orange, true, Big2); D.Text(D.Plain, about, cx + 10, ty + 14 * Big2 + 1, 0xE0D4B4);
-            D.Bar(cx + 10, ty + 14 * Big2 + 19, w - 20 - 70, 8, (float)had / Math.Max(1, all), 0x2E8A2E, 0x2A241B); D.Right(D.Plain, $"{had} of {all}", cx + w - 10, ty + 14 * Big2 + 16, had > 0 ? Tint.Yellow : 0xC8C0B0);
+            if (kind == T.Kind) D.Prefer2(cx, y, w, h); D.Raised(cx, y, w, h, on); int ty = y + Math.Max(4, (h - 14 * Big2 - 28 * Big2) / 2), low = ty + 28 * Big2 + 1; string done = $"{had} of {all}"; int far = D.Plain.Wide(done) * Big2 + 10;
+            D.Text(D.Bold, name, cx + 10, ty, on ? Tint.White : Tint.Orange, true, Big2); D.Text(D.Plain, about, cx + 10, ty + 14 * Big2, 0xE0D4B4, true, Fits(D.Plain, about, w - 16));
+            D.Bar(cx + 10, low + 4 * Big2, w - 20 - far, 5 * Big2, (float)had / Math.Max(1, all), 0x2E8A2E, 0x2A241B); D.Right(D.Plain, done, cx + w - 10, low, had > 0 ? Tint.Yellow : 0xC8C0B0, true, Big2);
         }
     }
     Dictionary<string, int>? _howMany; int HowMany(string? kind) { _howMany ??= Puzzles.All.GroupBy(p => p.Kind).ToDictionary(g => g.Key, g => g.Count()); return kind == null ? _howMany.Values.Sum() : _howMany.GetValueOrDefault(kind); }
@@ -94,11 +94,12 @@ sealed partial class OldScreen
         int big = Fits(D.Bold, state, w); D.Text(D.Bold, state, lx, top + (Big2 - big) * 6, ink, true, big);
         if (!buttons)
         {
-            bool over = T.PuzzleOver; int bw = (over ? 100 : 76) + (Big2 - 1) * 34, bh = Math.Min(Tall - y - 8, 30), ty = y + (bh - 13 * Big2) / 2; var (rated, colour) = T.Gained is { } g && g != 0 ? ($"Rating {T.Rating} ({(g > 0 ? "+" : "")}{g})", g > 0 ? Tint.Green : 0xC8C0B0) : ($"Rating {T.Rating}", 0xC8C0B0);
+            bool over = T.PuzzleOver; int bw = (over ? 100 : 76) + (Big2 - 1) * 34, bh = Math.Min(Tall - y - 8, 30), ty = y + (bh - 13 * Big2) / 2; // a gain is told, a loss isn't rubbed in
+            var (rated, colour) = T.Gained is > 0 and var g ? ($"Rating {T.Rating} (+{g})", Tint.Green) : ($"Rating {T.Rating}", 0xC8C0B0);
             D.Text(D.Plain, rated, lx, ty, colour, true, Big2);
             if (over)
             {
-                D.Button(x + ChessW - 14 - bw, y, bw, bh, "Next (OK)", false, "Next", "puzzle", T.NextPuzzle, D.Bold); if (T.HandsFree) C.Fill(x + ChessW - 11 - bw, y + bh - 6, (int)((bw - 6) * Math.Clamp((P.Time - T.PuzzleAt) / ChessTable.NextAfter, 0, 1)), 3, 0x40FF40);
+                Large1(x + ChessW - 14 - bw, y, bw, bh, "Next", Big2, T.NextPuzzle); if (T.HandsFree) C.Fill(x + ChessW - 11 - bw, y + bh - 6, (int)((bw - 6) * Math.Clamp((P.Time - T.PuzzleAt) / ChessTable.NextAfter, 0, 1)), 3, 0x40FF40);
                 int run = G.Hero.Counts.GetValueOrDefault("chess run"); if (T.PuzzleState == PuzzleState.Solved && T.Tries == 0 && run > 1) D.Right(D.Plain, $"{run} in a row", x + ChessW - 24 - bw, ty, Tint.Yellow, true, Big2);
             }
             else if (D.Button(x + ChessW - 14 - bw, y, bw, bh, "Menu (Tab)", false, "Open", "the menu", () => { _chessMenu = true; D.Forget(); })) D.Tip("Help, the answer, another puzzle");
@@ -106,13 +107,18 @@ sealed partial class OldScreen
         }
         void Back1() { _chessMenu = false; D.Forget(); } bool asked = T.PuzzleState == PuzzleState.Asks; List<(string Name, string Tip, bool May, Action Does)> all = [];
         if (T.PuzzleOver) all.Add(("Next", "Another puzzle", true, () => { T.NextPuzzle(); Back1(); }));
-        else { all.Add(("Go on", "Back to the men", true, Back1)); all.Add((T.Nudge == null ? "Help" : "More help", T.Nudge == null ? "Which man it is" : "Where it goes", asked && T.Hinted == null, () => { if (T.Help()) Back1(); })); all.Add(("Answer", "Aris plays it for you", asked, () => { T.ShowAnswer(); Back1(); })); all.Add(("Skip", "Another one instead, no harm done", true, () => { T.SkipPuzzle(); Back1(); })); }
-        all.Add(("Kinds", "Choose another kind of puzzle", true, () => ChessOpens(ChessKinds))); all.Add(("Chess", "Games, people and fast games", true, () => ChessOpens(ChessFirst))); all.Add(("Close", "Everything stays as it stands", true, Shut)); ChessRow(lx, y, w, all);
+        else { all.Add(("Go on", "Back to the men", true, Back1)); all.Add((T.Nudge == null ? "Help" : "More", T.Nudge == null ? "Which man it is" : "Where it goes", asked && T.Hinted == null, () => { if (T.Help()) Back1(); })); all.Add(("Show", "Aris plays it for you", asked, () => { T.ShowAnswer(); Back1(); })); all.Add(("Skip", "Another one instead, no harm done", true, () => { T.SkipPuzzle(); Back1(); })); }
+        all.Add(("Kinds", "Choose another kind of puzzle", true, () => ChessOpens(ChessKinds))); all.Add(("Chess", "Games, people and fast games", true, () => ChessOpens(ChessFirst))); ChessRow(lx, y, w, all);
     }
-    /// <summary>The row of buttons below the board.</summary>
+    /// <summary>The row of buttons below the board, their words as large as the longest allows.</summary>
     void ChessRow(int x, int y, int w, List<(string Name, string Tip, bool May, Action Does)> all)
     {
-        int each = (w + 4) / all.Count, high = Math.Min(Tall - y - 10, 40); for (int i = 0; i < all.Count; i++) { var (name, tip, may, does) = all[i]; if (D.Button(x + i * each, y, each - 4, high, name, false, name, "", does, D.Bold, may) && !D.Walks) D.Tip(tip); }
+        int each = (w + 4) / all.Count, high = Math.Min(Tall - y - 10, 40), big = all.Max(b => D.Bold.Wide(b.Name)) * Big2 > each - 6 ? 1 : Big2;
+        for (int i = 0; i < all.Count; i++) { var (name, tip, may, does) = all[i]; if (Large1(x + i * each, y, each - 4, high, name, big, does, may) && !D.Walks) D.Tip(tip); }
+    }
+    bool Large1(int x, int y, int w, int h, string text, int big, Action does, bool may = true)
+    {
+        bool on = D.Button(x, y, w, h, "", false, text, "", does, D.Bold, may); D.Middle(D.Bold, text, x, y + (h - 12 * big) / 2 - big, w, !may ? Tint.Grey : on ? Tint.White : Tint.Orange, true, big); return on;
     }
 
     /// <summary>Over the men: the square of the man that helps, a cross on a wrong move, and gold and a tick on the right one.</summary>

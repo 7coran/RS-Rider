@@ -155,7 +155,6 @@ public sealed partial class ChessTable
         Forget(); var t = Against(Other!); _tallies[Other!.Id] = Match.Outcome == Outcome.Draw ? t with { Drawn = t.Drawn + 1 } : Won ? t with { Won = t.Won + 1 } : t with { Lost = t.Lost + 1 }; Turn++; Shown = null; Hinted = null; Speak(says, 1); Write();
         // told where the ride tells its news, too: the board may be shut a moment later
         _play.Put($"Chess: {(Match.Outcome == Outcome.Draw ? $"a draw with {Other.Name}" : Won ? $"you beat {Other.Name}" : $"{Other.Name} won")}{Why}.");
-        if (Won) _play.Game.ChessBeat(Other.Id, Minutes);
     }
 
     /// <summary>A new game, against the same person when nobody else is named.</summary>

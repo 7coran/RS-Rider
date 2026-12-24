@@ -13,7 +13,7 @@ public enum PuzzleState { Asks, Wrong, Answers, Solved, Shown }
 /// </summary>
 public sealed partial class ChessTable
 {
-    const double WrongStands = 1.3, Answering = 0.9, Showing = 1.1; public const double NextAfter = 2.5; public const int FirstRating = 800;
+    const double WrongStands = 1.3, Answering = 0.9, Showing = 1.1; public const double NextAfter = 2.5; 
     static readonly Lazy<Dictionary<string, Dictionary<string, string[]>>> s_aris = new(() => Words(Path.Combine(AppContext.BaseDirectory, "Content", "lines", "chess_puzzles.txt")));
 
     public ChessMode Mode { get; private set; }
@@ -34,7 +34,7 @@ public sealed partial class ChessTable
     /// <summary>A real game that was begun and isn't over, also while puzzles lie on top of it.</summary>
     public bool Waits => Other != null && _game.Outcome == Outcome.Open && _game.Moves.Count > 0; /// <summary>How many moves were made in it.</summary>
     public int WaitsAt => (_game.Moves.Count + 1) / 2;
-    public int Rating => _play.Hero.Counts.GetValueOrDefault("chess rating", FirstRating);
+    public int Rating => _play.Hero.Counts.GetValueOrDefault("chess rating", Puzzles.First);
     /// <summary>How many of a kind were solved; of all of them with null.</summary>
     public int Solved(string? kind) => _play.Hero.Counts.GetValueOrDefault(kind == null ? "chess solved" : "chess solved " + kind);
 
@@ -43,9 +43,9 @@ public sealed partial class ChessTable
     /// <summary>Puzzles of one kind, or of all. One that was left lies there as it was, and the board opens for it.</summary>
     public void StartPuzzles(string? kind = null)
     {
-        bool same = Kind == kind; Kind = kind; if (Mode == ChessMode.Puzzles && Puzzle != null && same) { Show(); return; }
+        if (kind == "any") kind = null; bool same = Kind == kind; Kind = kind; if (Mode == ChessMode.Puzzles && Puzzle != null && same) { Show(); return; }
         Forget(); Mode = ChessMode.Puzzles; if (!same) _kept = null;
-        if (_kept is { } id && Array.Find(Puzzles.All, p => p.Id == id) is { } left) Lay(left, true); else NextPuzzle();
+        if (_kept is { } id && Puzzles.Of(id) is { } left) Lay(left, true); else NextPuzzle();
         if (Mode == ChessMode.Puzzles) Tell(kind == null ? "hello" : "kind_" + kind);
         Show();
     }
@@ -53,8 +53,6 @@ public sealed partial class ChessTable
     {
         if (Mode != ChessMode.Puzzles) return; if (Puzzle != null) _seen.Add(Puzzle.Id);
         var next = Puzzles.Pick(Rating, Kind, _seen.Contains, Next());
-        // whoever has seen all of them begins again
-        if (next == null) { _seen.RemoveWhere(id => Array.Find(Puzzles.All, p => p.Id == id) is not { } p || Kind == null || p.Kind == Kind); next = Puzzles.Pick(Rating, Kind, _seen.Contains, Next()); }
         if (next == null) { StopPuzzles(); return; }
         Lay(next, false); if (Next() % 3 == 0) Tell("ask"); else Said = "";
     }
@@ -62,7 +60,7 @@ public sealed partial class ChessTable
     public void SkipPuzzle() { if (Mode != ChessMode.Puzzles) return; bool over = PuzzleOver; NextPuzzle(); if (!over) Tell("skip"); }
     void Lay(Puzzle p, bool kept)
     {
-        if (!kept) (Tries, Gained, _helped) = (0, null, false); (Puzzle, _kept) = (p, p.Id); _puzzled = new(Position.Fen(p.Fen)); _riderWhite = _puzzled.Now.WhiteMoves; Stands(PuzzleState.Asks); Last = null; Write();
+        if (!kept) (Tries, Gained, _helped) = (0, null, false); (Puzzle, _kept) = (p, p.Id); _puzzled = p.Begin(); _riderWhite = _puzzled.Now.WhiteMoves; Stands(PuzzleState.Asks); Last = null; Write();
     }
     void Stands(PuzzleState now) { (PuzzleState, PuzzleAt, Shown, Hinted, Nudge) = (now, Time, null, null, null); Turn++; }
 
