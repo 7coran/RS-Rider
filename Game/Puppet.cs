@@ -25,7 +25,8 @@ sealed class Puppet
     /// <summary>How far ahead of the ankle the ball of the foot is, the part that pushes a pedal.</summary>
     public float Ball => _bones != null ? _bones.Joints[Bone.ToeR].Z - _bones.Joints[Bone.FootR].Z : 0.075f;
 
-    static readonly Dictionary<PersonModel, Puppet> s_made = [];
+    /// <summary>The hip on the side where x grows, from the middle that <see cref="Pose.Hips"/> places.</summary>
+    public Vector3 Hip => _leg[0, 0] - _waist; public float Arm => Vector3.Distance(_arm[0, 0], _arm[0, 1]) + Vector3.Distance(_arm[0, 1], _arm[0, 2]);
 
     public Puppet(People people, string packs, string name)
     {
@@ -104,15 +105,17 @@ sealed class Puppet
     {
         public Vector3 Hips; /// <summary>Radians forward.</summary>
         public float Bow, Back, Nod; public float Turn, Roll; /// <summary>The shoulders against the hips: positive takes the side where x grows back.</summary>
-        public float Twist;
-        public Vector3 HandL, HandR, FootL, FootR; public float ToeL, ToeR;
+        public float Twist; /// <summary>The upper body leant aside against the hips, positive to the side where x is below 0; the head besides, and the head turned to where x grows.</summary>
+        public float Side, Level, Look;
+        public Vector3 HandL, HandR, FootL, FootR; public float ToeL, ToeR; /// <summary>How far the knees point outwards, besides.</summary>
+        public float KneeL, KneeR;
         /// <summary>Which way elbows point.</summary>
         public Vector3 Elbow;
         /// <summary>Fists follow the forearm, or hang down over a bar.</summary>
         public float Grip;
         /// <summary>Which way what is held in a hand points, thumb upwards; nothing: the hand follows the arm.</summary>
         public Vector3 AimL, AimR;
-        /// <summary>Whether toes bend, as on the ground; in the shoes on a pedal they don't.</summary>
+        /// <summary>Whether toes bend, as on the ground; in the shoes on a pedal they don't, and feet don't lean with the body.</summary>
         public bool Flat;
     }
 
@@ -130,10 +133,12 @@ sealed class Puppet
     }
 
     readonly (Quaternion Turn, Vector3 From, Vector3 To)[] _limb = new (Quaternion, Vector3, Vector3)[Limbs];
-    public ReadOnlySpan<Rows> Set(in Pose p)
+    /// <summary>How the body's middle lies in a pose, and where its pieces hang on.</summary>
+    readonly record struct Trunk(Quaternion All, Quaternion Hips, Quaternion Half, Quaternion Chest, Quaternion Nape, Quaternion Head, Vector3 Low, Vector3 Above, Vector3 Spine);
+    Trunk Middle(in Pose p)
     {
         var all = Quaternion.CreateFromAxisAngle(Vector3.UnitY, p.Turn) * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, p.Roll);
-        Quaternion hips = all * Quaternion.CreateFromAxisAngle(Vector3.UnitX, p.Bow), twist = Quaternion.CreateFromAxisAngle(Vector3.UnitY, p.Twist), chest = all * twist * Quaternion.CreateFromAxisAngle(Vector3.UnitX, p.Bow + p.Back), head = all * Quaternion.CreateFromAxisAngle(Vector3.UnitY, p.Twist * 0.15f) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, p.Bow + p.Back + p.Nod);
+        Quaternion hips = all * Quaternion.CreateFromAxisAngle(Vector3.UnitX, p.Bow), twist = Quaternion.CreateFromAxisAngle(Vector3.UnitY, p.Twist), side = all * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, p.Side), chest = side * twist * Quaternion.CreateFromAxisAngle(Vector3.UnitX, p.Bow + p.Back), head = side * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, p.Level) * Quaternion.CreateFromAxisAngle(Vector3.UnitY, p.Twist * 0.15f + p.Look) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, p.Bow + p.Back + p.Nod);
         var above = _waist + new Vector3(0, 0.08f * Tall, 0); Vector3 spine = p.Hips + Vector3.Transform(above - _waist, hips); Quaternion half = default, nape = default; Vector3 low = default;
         if (_bones != null)
         {
@@ -141,6 +146,11 @@ sealed class Puppet
             half = Quaternion.Slerp(hips, chest, 0.5f); nape = Quaternion.Slerp(chest, head, 0.5f); var j = _bones.Joints;
             low = p.Hips + Vector3.Transform(j[Bone.Spine] - _waist, hips); above = j[Bone.Chest]; spine = low + Vector3.Transform(above - j[Bone.Spine], half);
         }
+        return new(all, hips, half, chest, nape, head, low, above, spine);
+    }
+    public ReadOnlySpan<Rows> Set(in Pose p)
+    {
+        var (all, hips, half, chest, nape, head, low, above, spine) = Middle(p); var shoes = p.Flat ? all : Quaternion.CreateFromAxisAngle(Vector3.UnitY, p.Turn);
         var neck = spine + Vector3.Transform(_neck - above, chest);
         _limb[(int)Limb.Hips] = (hips, _waist, p.Hips); _limb[(int)Limb.Chest] = (chest, above, spine); _limb[(int)Limb.Head] = (head, _neck, neck);
         for (int s = 0; s < 2; s++)
@@ -152,9 +162,9 @@ sealed class Puppet
             var arm = Between(Vector3.Transform(A(1) - A(0), chest), elbow - shoulder) * chest; var fore = Between(Vector3.Transform(A(2) - A(1), arm), wrist - elbow) * arm;
             _limb[a] = (arm, A(0), shoulder); _limb[a + 1] = (fore, A(1), elbow); var aim = s == 0 ? p.AimL : p.AimR; _limb[a + 2] = (aim != default ? Held(s, Vector3.Transform(aim, all), wrist - elbow) : Quaternion.CreateFromAxisAngle(Vector3.Transform(Vector3.UnitX, all), p.Grip) * fore, A(2), wrist);
             var hip = p.Hips + Vector3.Transform(L(0) - _waist, hips);
-            var knee = Bend(hip, s == 0 ? p.FootL : p.FootR, Vector3.Distance(L(0), L(1)), Vector3.Distance(L(1), L(2)), Vector3.Transform(new((s == 0 ? 1 : -1) * 0.08f, 0, 1), all), out var ankle);
+            var knee = Bend(hip, s == 0 ? p.FootL : p.FootR, Vector3.Distance(L(0), L(1)), Vector3.Distance(L(1), L(2)), Vector3.Transform(new((s == 0 ? 1 : -1) * (0.08f + (s == 0 ? p.KneeL : p.KneeR)), 0, 1), all), out var ankle);
             var thigh = Between(Vector3.Transform(L(1) - L(0), all), knee - hip) * all; var shin = Between(Vector3.Transform(L(2) - L(1), all), ankle - knee) * all;
-            _limb[l] = (thigh, L(0), hip); _limb[l + 1] = (shin, L(1), knee); _limb[l + 2] = (all * Quaternion.CreateFromAxisAngle(Vector3.UnitX, s == 0 ? p.ToeL : p.ToeR), L(2), ankle);
+            _limb[l] = (thigh, L(0), hip); _limb[l + 1] = (shin, L(1), knee); _limb[l + 2] = (shoes * Quaternion.CreateFromAxisAngle(Vector3.UnitX, s == 0 ? p.ToeL : p.ToeR), L(2), ankle);
         }
         for (int b = 0; b < _of.Length; b++)
         {
@@ -166,7 +176,7 @@ sealed class Puppet
                 else if (b is Bone.ToeL or Bone.ToeR)
                 {
                     // toes stay flat for as long as the heel comes up
-                    int side = b == Bone.ToeR ? 0 : 1; var ankle = _limb[(int)(side == 0 ? Limb.FootL : Limb.FootR)]; float up = side == 0 ? p.ToeL : p.ToeR; (from, to) = (j[b], ankle.To + Vector3.Transform(j[b] - ankle.From, ankle.Turn)); turn = all * Quaternion.CreateFromAxisAngle(Vector3.UnitX, p.Flat ? up * 0.35f : up);
+                    int foot = b == Bone.ToeR ? 0 : 1; var ankle = _limb[(int)(foot == 0 ? Limb.FootL : Limb.FootR)]; float up = foot == 0 ? p.ToeL : p.ToeR; (from, to) = (j[b], ankle.To + Vector3.Transform(j[b] - ankle.From, ankle.Turn)); turn = shoes * Quaternion.CreateFromAxisAngle(Vector3.UnitX, p.Flat ? up * 0.35f : up);
                 }
             } Vector3 x = Vector3.Transform(Vector3.UnitX, turn), y = Vector3.Transform(Vector3.UnitY, turn), z = Vector3.Transform(Vector3.UnitZ, turn), at = to - Vector3.Transform(from, turn);
             _rows[b] = new() { X = new(x.X, y.X, z.X, at.X), Y = new(x.Y, y.Y, z.Y, at.Y), Z = new(x.Z, y.Z, z.Z, at.Z) };
@@ -215,13 +225,8 @@ sealed class Puppet
     public Vector3 Waist => _waist; public Vector3 Joint(int bone) => _bones!.Joints[bone];
     public Vector3 Moves(in Rows r, Vector3 v) { var w = new Vector4(v, 1); return new(Vector4.Dot(r.X, w), Vector4.Dot(r.Y, w), Vector4.Dot(r.Z, w)); }
     /// <summary>Where the shoulders are in a pose.</summary>
-    public (Vector3 L, Vector3 R) Shoulders(in Pose p) { Set(p); return (_limb[(int)Limb.ArmL].To, _limb[(int)Limb.ArmR].To); }
-    /// <summary>How many metres the hands are too far from the shoulders for arms that are to stay a little bent; below 0 there is room.</summary>
-    public float Short(in Pose p)
-    {
-        Set(p); float most = -1; for (int s = 0; s < 2; s++) most = MathF.Max(most, Vector3.Distance(_limb[(int)(s == 0 ? Limb.ArmL : Limb.ArmR)].To, s == 0 ? p.HandL : p.HandR) - 0.97f * (Vector3.Distance(_arm[s, 0], _arm[s, 1]) + Vector3.Distance(_arm[s, 1], _arm[s, 2]))); return most;
-    }
-    Vector3 Shoulder(in Pose p, int side) { Set(p); return _limb[(int)(side == 0 ? Limb.ArmL : Limb.ArmR)].To; }
+    public (Vector3 L, Vector3 R) Shoulders(in Pose p) { var m = Middle(p); return (m.Spine + Vector3.Transform(_arm[0, 0] - m.Above, m.Chest), m.Spine + Vector3.Transform(_arm[1, 0] - m.Above, m.Chest)); }
+    Vector3 Shoulder(in Pose p, int side) { var (l, r) = Shoulders(p); return side == 0 ? l : r; }
     Pose Draws(Pose p, Vector3 draws, Vector3 bows, float t, float all)
     {
         // the string's hand: from the last shot past the ear, to the quiver, onto the string, and back to the cheek

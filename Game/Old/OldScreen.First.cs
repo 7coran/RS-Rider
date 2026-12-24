@@ -23,7 +23,7 @@ sealed partial class OldScreen
 
         switch (b.Page) { case Page.Who: WhoPage(b); break; case Page.Legs: LegsPage(b); break; default: HomePage(b); break; }
         // whoever comes without a bike is told so; a little to the left, or the last letter hangs over the name of the fourth page
-        (_placard ??= new(D.Bold)).Paint(C, W / 2 - 38, Tight ? 60 : 98, _clock, b.At == Mode.Foot, !Tight, Slams);
+        Eyes.Plainly = true; (_placard ??= new(D.Bold)).Paint(C, W / 2 - 38, Tight ? 60 : 98, _clock, b.At == Mode.Foot, !Tight, Slams); Eyes.Plainly = false;
         if (b.Page == Page.Home) Banner(Middle().Y + PageH);
         int low = Tight ? Tall - 29 : Tall - 38; const string Shapes = "The real Varrock is not on this computer. Grey shapes stand in for it."; if (b.Grey && _reported == null) { if (Tight) D.Text(D.Small, Shapes, 8, Tall - 30, Tint.Orange); else D.Middle(D.Plain, Shapes, 0, Tall - 36, W, Tint.Orange); }
         if (Tight) D.Text(D.Small, "A fan game. RuneScape and its names belong to Jagex.", 8, Tall - 16, 0x9A8A70); else D.Middle(D.Small, "A fan game. RuneScape and its names belong to Jagex.", 0, Tall - 18, W, 0x9A8A70);
@@ -70,19 +70,30 @@ sealed partial class OldScreen
 
         // Adventure is the game, so it has the room. Just ride stands beside it, as near as ever: one press
         const int Wide = 448, Slim = In - 10 - Wide; int dy = y + 174; bool wait = b.Waiting || !b.Ready;
-        Door(lx, Wide, true, "Adventure", "Quests, skills, fights and treasure, all by pedalling."); Door(lx + Wide + 10, Slim, false, "Just ride", "Nobody wants anything from you.");
+        Door(lx, Wide, true, "Adventure", ""); Door(lx + Wide + 10, Slim, false, "Just ride", "Nobody wants anything from you.");
         void Door(int bx, int w, bool deeds, string name, string about)
         {
             bool last = b.Adventures == deeds; D.Sunk(bx, dy, w, 204); if (last) D.Prefer(); bool on = D.Place(bx, dy, w, 44, new Option(deeds ? "Go on an" : "Just", deeds ? "adventure" : "ride", () => b.Go(deeds)));
             Knob(bx, dy, w, 44, last && b.Waiting); if (last && b.Opening > 0) C.Fill(bx + 2, dy + 2, (int)((w - 4) * b.Opening), 40, 0x2F8A2F, 170);
-            D.Middle(D.Large, last && b.Waiting ? "One moment" + Dots : last && b.Opening > 0 ? "Keep pedalling" : name, bx, dy + 7, w, on || last && b.Waiting ? Tint.White : Tint.Orange); D.Middle(D.Plain, about, bx, dy + 48, w, 0xD8D0B0);
+            D.Middle(D.Large, last && b.Waiting ? "One moment" + Dots : last && b.Opening > 0 ? "Keep pedalling" : name, bx, dy + 7, w, on || last && b.Waiting ? Tint.White : Tint.Orange); if (!deeds) D.Middle(D.Plain, about, bx, dy + 48, w, 0xD8D0B0);
+            if (deeds)
+            {
+                // the two kinds of it, the one of last time lit: free-roam starts at once, preset shows what there is
+                int half = (w - 16) / 2; bool free = _wants.Roams; Kind(bx + 6, "Free-roam", free, "Start", () => b.Go(true, null, true)); Kind(bx + 10 + half, "Preset adventures", !free, "Show", () => { _wants.Roams = false; Changed?.Invoke(); });
+                void Kind(int kx, string kind, bool chosen, string verb, Action does) { bool over = D.Place(kx, dy + 47, half, 22, new Option(verb, kind.ToLowerInvariant(), does)); Knob(kx, dy + 47, half, 22, chosen); D.Middle(D.Bold, kind, kx, dy + 52, half, over || chosen ? Tint.White : Tint.Orange); }
+                if (free)
+                {
+                    string[] says = ["No goal, and nobody who sends you anywhere.", "Ride where you like. Quests, work, foes and treasure", "are all there when you stop for them, and everything", "you do counts as always."];
+                    for (int i = 0; i < says.Length; i++) D.Middle(i == 0 ? D.Bold : D.Plain, says[i], bx, dy + 92 + i * 18 + (i > 0 ? 6 : 0), w, i == 0 ? Tint.White : 0xD8D0B0); return;
+                }
+            }
             var all = deeds ? b.Deeds : b.Rides; if (all.Length == 0) D.Middle(D.Plain, b.Ready ? "Nothing in particular today." : "The city is being built" + Dots, bx, dy + 118, w, 0x9A8A70);
             // the best next thing is the tallest, and says why; the other two are what else is worth it now
-            for (int row = 0, by = dy + 66; row < Math.Min(3, all.Length); row++)
+            for (int row = 0, by = dy + (deeds ? 73 : 66); row < Math.Min(3, all.Length); row++)
             {
-                var it = all[row]; bool best = deeds && row == 0; int tall = best ? 52 : deeds ? 38 : 42; on = D.Place(bx + 6, by, w - 12, tall, new Option("Start", it.Name, () => b.Go(deeds, it)));
-                D.Raised(bx + 6, by, w - 12, tall, on); if (best) C.Edge(bx + 7, by + 1, w - 14, tall - 2, 0xC8A030); C.Mid(Art[it.Icon], bx + 10, by, 36, tall); int tx = bx + 52, up = best ? 4 : deeds ? 5 : 7;
-                D.Text(D.Bold, it.Name, tx, by + up, on ? Tint.White : Tint.Orange); if (best) D.Right(D.Bold, "Best next", bx + w - 14, by + up, 0xF0C850);
+                var it = all[row]; bool best = deeds && row == 0; int tall = best ? 50 : deeds ? 36 : 42; on = D.Place(bx + 6, by, w - 12, tall, new Option("Start", it.Name, () => b.Go(deeds, it)));
+                D.Raised(bx + 6, by, w - 12, tall, on); if (best) C.Edge(bx + 7, by + 1, w - 14, tall - 2, 0xC8A030); C.Mid(Art[it.Icon], bx + 10, by, 36, tall); int tx = bx + 52, up = best ? 3 : deeds ? 4 : 7;
+                D.Text(D.Bold, it.Name, tx, by + up, on ? Tint.White : Tint.Orange); if (deeds) D.Right(D.Bold, (best ? "Best next" : "") + (it.Minutes > 0 ? (best ? ", " : "") + Play.Mins(it.Minutes) : ""), bx + w - 14, by + up, 0xF0C850);
                 if (deeds) D.Text(D.Plain, it.Line, tx, by + up + 15, 0xD8D0B0); else Short(D.Plain, it.Line.Replace(" minutes", " min"), tx, by + up + 16, w - 64, 0xD8D0B0, 1); if (best) Short(D.Plain, it.Why.Length > 0 ? it.Why : it.More, tx, by + up + 30, w - 64, 0xA8C890, 1);
                 by += tall + 3;
             }

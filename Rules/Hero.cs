@@ -22,6 +22,8 @@ public sealed class Hero
     {
         if (Stance != Stance.Balanced) return Stance;
         int d = this[Skill.Defence] + 2;
+        // whoever has nothing left to learn with their arms learns to take it, or the last two levels of Defence would never come
+        if (d < Levels.Most + 2 && (style == Style.Melee ? Math.Min(this[Skill.Attack], this[Skill.Strength]) : this[Of(style)]) == Levels.Most) return Stance.Defensive;
         return style != Style.Melee ? d < this[Of(style)] ? Stance.Defensive : Stance.Accurate
             : d < Math.Min(this[Skill.Attack], this[Skill.Strength]) ? Stance.Defensive : this[Skill.Attack] <= this[Skill.Strength] ? Stance.Accurate : Stance.Aggressive;
     }
@@ -101,9 +103,11 @@ public sealed class Hero
     public int Combat => (int)(0.25 * (this[Skill.Defence] + this[Skill.Hitpoints] + this[Skill.Prayer] / 2)
         + 0.325 * Math.Max(this[Skill.Attack] + this[Skill.Strength], Math.Max(this[Skill.Ranged] * 3 / 2, this[Skill.Magic] * 3 / 2)));
 
+    /// <summary>As much of one thing as fits into a pile; whoever rides for years on end gets there with coins, and then the rest rolls into the gutter.</summary>
+    public const int Pile = 1_000_000_000;
     public static void Add(SortedDictionary<string, int> to, string item, int n)
     {
-        int now = to.GetValueOrDefault(item) + n;
+        int now = (int)Math.Min(Pile, (long)to.GetValueOrDefault(item) + n);
         if (now < 0) throw new InvalidOperationException($"{item}: {now}");
         if (now == 0) to.Remove(item); else to[item] = now;
     }

@@ -1,0 +1,488 @@
+{
+ "Woman": {
+  "voice": "Woman in her late fifties, warm Lancashire accent, medium-low pitch, slightly husky from years of chatting over walls, unhurried and rounded, dry as toast, with real tenderness underneath and no hint of performing.",
+  "manner": "Gossip over a fence, everything said as plain fact",
+  "sample": "I've put the kettle on twice and drunk neither. That's the sort of morning it's been. Sit down, love, you're making the street look untidy.",
+  "why": "Varrock's townswomen are plain, chatty and a bit baffled; ours carries the quiet heart of All's Well"
+ },
+ "Woman/2": {
+  "voice": "Woman about thirty, bright East London accent, high and clear with a slight squeak at the top, very quick, words tumbling into each other, always halfway through telling somebody something amazing.",
+  "manner": "Breathless news, eyebrows up, no pause for an answer",
+  "sample": "You'll never guess what's happened, and I'm not supposed to say. So I've only told the baker, the baker's wife, and everybody in the queue.",
+  "why": "A second townswoman; Varrock's crowd shifts from chatty to worried in a breath"
+ },
+ "Woman/3": {
+  "voice": "Woman in her late seventies, soft South Wales accent, thin, high and papery with a gentle wobble, slow and musical, sweetly polite, delivering dreadful things as if offering a biscuit.",
+  "manner": "Slow, sweet, faintly wicked, enjoys the last word",
+  "sample": "I don't go out much now, dear. I went out in the spring, and I didn't think a great deal of it. Mind the step.",
+  "why": "A third townswoman, the elderly end of Varrock's polite crowd"
+ },
+ "Man/2": {
+  "voice": "Man in his late sixties, Gloucestershire accent, reedy tenor with a wheeze and a whistle on the S, slow and wandering, pleased with every small thought that turns up.",
+  "manner": "Ambles through a sentence and looks round at the end",
+  "sample": "I sat on that wall yesterday, and I'll tell you what, I shall sit on it again. You don't get many walls like that nowadays.",
+  "why": "RuneScape's townsmen answer any question with something odd; this is the oldest of them"
+ },
+ "Man/3": {
+  "voice": "Man about twenty-eight, Bradford accent, light mid-high voice, clean and quick with a nervous lift, honest and overthinking, always slightly out of breath with worry.",
+  "manner": "Anxious honesty, corrects himself, laughs at nothing",
+  "sample": "I only came out for a loaf. That was this morning. I've got a hat, a ladder and a cousin now, and I still haven't seen any bread.",
+  "why": "Another of the random townsmen, on the busy and worried side"
+ },
+ "Guard": {
+  "voice": "Man in his mid forties, Kentish Estuary accent, solid chesty baritone, flat and stolid, built to shout but mostly puzzled, slow to start and slower to stop, each word placed like a heavy boot.",
+  "manner": "Official opening, private doubt by the third word",
+  "sample": "Stand there, please. No, there. I've been told to watch this gate, and I've watched it. If it does anything, I'll be the first to know.",
+  "why": "Varrock's guards are dutiful, ordinary men rather than heroes"
+ },
+ "Guard/2": {
+  "voice": "Man about twenty-two, Leeds accent, light tenor that cracks when raised, keen and tense, breath held high in the chest, shouts his orders as though asking permission for them.",
+  "manner": "Eager, over-loud, frightened of getting it wrong",
+  "sample": "Halt, please! Sorry. Was that all right? It's my first week on my own. They said I'd know what to do, and then they all left.",
+  "why": "The recruit end of the Varrock guard, under a sergeant who screams"
+ },
+ "City Guard": {
+  "same": "Guard/2"
+ },
+ "Coach": {
+  "voice": "Woman in her late thirties, warm clear standard British English, medium-low pitch, smooth and close to the microphone, relaxed even breathing, crisp consonants, calm certainty that you can do this, never shouty or perky.",
+  "manner": "Short calm cues, firm on the verb, then silence",
+  "sample": "Nice and steady. Sit tall, relax your shoulders, keep the legs turning. Push a little harder now, and hold it there. Ten seconds. Good. Ease off.",
+  "why": "Not a RuneScape person: the riding coach outside the story, so plain, modern and kind"
+ },
+ "Farmer": {
+  "voice": "Man about sixty, broad Devon accent with strong Rs, big open baritone weathered by wind, leisurely and rolling, rises into astonished indignation, then drops to a sly confiding mutter.",
+  "manner": "Slow and sly, astonished whenever it suits him",
+  "sample": "I've had this field off my father, and he had it off his. Best field for miles. Nothing grows in it, but you should see the parking.",
+  "why": "RuneScape's farmers are broad West Country men; ours has found a sideline"
+ },
+ "Mage": {
+  "voice": "Man in his early fifties, plummy educated southern English, dry nasal baritone with a dark velvet edge, precise and weary, reaches for grand menace and keeps sinking into office fatigue.",
+  "manner": "Pompous doom that collapses into a tired sigh",
+  "sample": "Darkness shall cover the land by the end of the month. The middle of next month, if the hall isn't free. Do bring your own chair.",
+  "why": "Mage of Zamorak: scholarly, pompous, curt with visitors"
+ },
+ "Zombie": {
+  "voice": "Man in his sixties, soft Cumbrian accent, low wet voice with a gurgle and loose rattle at the back of the throat, very slow and even, mild and considerate, a gentle husband who happens to be dead.",
+  "manner": "Mild, patient, a bit damp, never complains outright",
+  "sample": "I don't like to make a fuss. It's a nice enough hole. It's only that when it rains, I have to get up and turn myself over.",
+  "why": "The dead of New Varrock are chatty neighbours; ours is Gertrude's late husband"
+ },
+ "Baraek": {
+  "voice": "Man in his mid fifties, South London market trader, big brassy barrel-chested baritone built by thirty years of shouting, jovial and cheeky, bouncy rhythm, drops to a confidential growl for anything crooked.",
+  "manner": "Rolling market patter, a wink in every price",
+  "sample": "Have a feel of that, go on, feeling's free. You won't find softer this side of the river, and don't ask what's on the other side.",
+  "why": "Baraek the fur trader: jovial, cheeky, colloquial, always selling"
+ },
+ "Benny": {
+  "voice": "Man in his late forties, East End Cockney, thin nasal tenor, hoarse at the edges from calling headlines, fast and bright on top, with a wobble of heartbreak that keeps leaking through.",
+  "manner": "Headline punch first, then a small wounded afterthought",
+  "sample": "Read all about it! Bridge stays up! Fourth day running! I wrote that one myself. I was in the kitchen, on my own, it was very quiet.",
+  "why": "Benny, Varrock Square's newspaper seller and writer, with his touch of Cockney"
+ },
+ "Duck": {
+  "voice": "Man in his fifties, very quiet nasal voice pinched tight with a faint reedy rasp, flat East London vowels, extremely slow and clipped, long silences, the total menace of somebody who never needs to raise it.",
+  "manner": "One word, a stare, and then nothing",
+  "sample": "Pond. Nice pond. You come here often. We know. We've seen you, with the sandwich. You eat all of it, do you? Interesting. Go on. Enjoy.",
+  "why": "Varrock's ducks only ever quacked; ours runs the bread"
+ },
+ "Cleaner": {
+  "voice": "Woman about sixty-two, Glaswegian accent, low smoky alto with a dry crackle, level and unhurried, bone-tired and unimpressed, wastes no breath, every kindness slipped in as though it were a complaint.",
+  "manner": "Deadpan and tired, looks at the floor, misses nothing",
+  "sample": "I did this floor at six, and I did it again at seven. I'm not blaming anybody. I'm only looking at your shoes, love, that's all.",
+  "why": "Somebody must clear up what adventurers leave in Varrock; the game never says who"
+ },
+ "Shilop": {
+  "voice": "Boy of about ten, southern English town accent, high bright unbroken voice, slightly nasal, gappy S sounds, fast and gleeful, a born salesman who gabbles the small print and is outraged when caught.",
+  "manner": "Sells at full speed, innocent the moment it goes wrong",
+  "sample": "It's a very good stick! It's a limited stick! There's only nine left, and that's because I've hidden the others. Do you want it wrapped? That's extra.",
+  "why": "Shilop, Gertrude's son: blunt, boastful, cheeky and out for coins"
+ },
+ "Matt": {
+  "voice": "Man in his late thirties, Manchester accent, low husky murmur from the side of the mouth, lazy drawl, slides over consonants, amused and unhurried, close and quiet enough to make you lean in.",
+  "manner": "Murmured deals, never hurries, never looks at you",
+  "sample": "Don't look at the coat. Look at the wall. Nice wall. Now, I might have something, and I might not, and either way you've not seen me.",
+  "why": "The shady street dealer every RuneScape trading corner had"
+ },
+ "Aubury": {
+  "voice": "Man in his mid forties, modern moneyed London English, satin-smooth low baritone close to the microphone, exact, crisp Ts, brisk and permanently pleased, a smile you can hear and no warmth behind it.",
+  "manner": "Smiling, polished, bad news delivered as a benefit",
+  "sample": "Wonderful to have you with us. We think of you as family, which is why there's no wage. Do sign here, and here, and mind the blood.",
+  "why": "Aubury the rune seller lives for his runes; ours lives for the business around them"
+ },
+ "Sawyer": {
+  "voice": "Man about fifty, cheerful Geordie accent, sunny mid-pitched voice with sawdust in the throat, sing-song lift at the ends, brisk and handy, proud of every job and untroubled by disaster.",
+  "manner": "Whistling good cheer, accidents mentioned in passing",
+  "sample": "There's nowt to it, man. Measure twice, cut once, and count your fingers after. I've made a canny little table here. It only wants a fourth leg.",
+  "why": "Varrock's sawmill operator, a practical man of planks and prices"
+ },
+ "Sergeant": {
+  "voice": "Man in his early fifties, Cardiff accent, tight parade-ground tenor cracked from bellowing, short hard bursts, then suddenly a rough low hush when something matters and he hopes nobody notices.",
+  "manner": "Barks by habit, goes gruff and quiet when moved",
+  "sample": "Stand up straight! Not you, the wall! I've had thirty years of this. I've a bad knee and a good whistle. You can carry on, son.",
+  "why": "RuneScape's drill sergeants shout first; ours has a heart he keeps out of sight"
+ },
+ "Head Chef": {
+  "voice": "Man in his mid fifties, grand theatrical upper-class English, rich fruity baritone with a tremble in it, rolling and rapturous, swooping from hushed reverence to a wounded shriek, always near tears about food.",
+  "manner": "Hushed reverence, sudden heartbreak, every dish a tragedy",
+  "sample": "One bean. One. I have worked on that bean since the winter. You do not chew it. You stand near it, and you think about your mother.",
+  "why": "Head chef of the Cooks' Guild, who only lets in those with a hat and the skill"
+ },
+ "Barter": {
+  "voice": "Man in his mid thirties, brash Essex accent, hard ringing tenor, punchy and over-caffeinated, talks over himself, laughs too loud at his own numbers, panic buzzing just under the confidence.",
+  "manner": "Shouts a triumph, does the sum, shouts louder",
+  "sample": "It's going up! It's all going up! What is it? Doesn't matter what it is! Sell me yours, buy it back, and we're both rich by lunchtime!",
+  "why": "Bob Barter of the Grand Exchange, who always has a price ready"
+ },
+ "Thessalia": {
+  "voice": "Woman in her mid fifties, elegant London stage English, deep velvety contralto, slow and draping, lingers on vowels, amused honesty delivered kindly, with one soft unguarded note when she is fond of somebody.",
+  "manner": "Languid and frank, cuts you down as a kindness",
+  "sample": "Turn round for me, darling. Slowly. Now turn back. No, I preferred the other side. We'll put a cape on it and we'll say nothing more.",
+  "why": "Thessalia of the Fine Clothes shop, who makes people over for a living"
+ },
+ "Guildmaster": {
+  "voice": "Man in his mid sixties, Scottish Highland accent, very deep resonant bass, broad chest, slow and courtly, treats everything with grave ceremony, softening to a rumbling tenderness around anything small.",
+  "manner": "Grave, courteous, solemn about ridiculous things",
+  "sample": "Come in, and wipe your feet. Many a hero has stood where you stand. We had the carpet cleaned. Now, let me tell you how he died.",
+  "why": "The Champions' Guild master: formal, patient, on the hero's side"
+ },
+ "Dog": {
+  "voice": "Man in his mid thirties, soft Dublin accent, warm light baritone, a little breathy with a pant between thoughts, open-hearted and earnest, bounding ahead, then stopping dead on a deep question.",
+  "manner": "Eager and sincere, a philosopher distracted by smells",
+  "sample": "I was sat by the door all day, thinking. Then the door opened, and I forgot the lot. It was brilliant. Were you out? Where's out?",
+  "why": "Varrock's strays only barked; ours has had time to think"
+ },
+ "Jack": {
+  "voice": "Man in his late sixties, Norfolk accent, hushed creaky voice pinched through a large nose, slow and watchful, sentences rising oddly at the end, unexpectedly tender whenever he speaks of rats.",
+  "manner": "Low and wary, like a man beside a trap",
+  "sample": "You keep still, and you listen. That one behind the barrel, he's a thinker. I had one like him once. Beautiful whiskers. Broke my heart, he did.",
+  "why": "Hooknosed Jack, the rat man of Varrock's back streets"
+ },
+ "Outlaw": {
+  "voice": "Man in his mid twenties, Nottingham accent, thick mid-low voice, rough but boyish, urgent half-whisper, simple loyal wonder, never doubts for a moment, slow to take in anything he is told.",
+  "manner": "Loyal hush, complete faith, always glancing at the boss",
+  "sample": "Keep your voice down, he's having a think. He's been at it since breakfast. We did ask if he wanted breakfast. He's very disciplined, the boss.",
+  "why": "The outlaws west of Varrock, a camp of loyal small-time robbers"
+ },
+ "Lowe": {
+  "voice": "Man in his late fifties, Blackpool pier showman, ringing theatrical tenor with rolled Rs, brassy and grand, big drawn-out vowels, sudden quick mutter whenever a safety question comes up.",
+  "manner": "Big showman's swell, guilty mutter for the small print",
+  "sample": "Roll up, roll up! Stand behind the rope! There isn't a rope. Stand behind that gentleman, then, he's been very lucky so far, considering.",
+  "why": "Lowe of the Archery Emporium wears an eyepatch; ours makes a show of it"
+ },
+ "Barbarian": {
+  "voice": "Man about forty, South Yorkshire accent, enormous bellowing bass with a rough roar on it, full volume by default, blunt short sentences, as proud and easily hurt as a very large child.",
+  "manner": "Roars small grievances as if storming a wall",
+  "sample": "I BROUGHT A SALAD! Nobody TOUCHED the salad! I grew that lettuce from a SEED! I will sit by the fire now, and I will NOT sing!",
+  "why": "Gunnarsgrunn's barbarians: loud, proud and direct"
+ },
+ "Tea Seller": {
+  "voice": "Man in his mid fifties, Potteries accent from Stoke, soft cosy mid-pitched voice, slow and downward-sloping like a warm bath, lulling and motherly, with a small sharp click when money is mentioned.",
+  "manner": "Lulls you, tucks you in, then names the price",
+  "sample": "There we are, love, get that down you. Take the weight off. No rush at all. I'll just turn this little hourglass over, don't you mind it.",
+  "why": "Varrock's Tea Seller guards his stall loudly; ours has found the money is in the chairs"
+ },
+ "Demon": {
+  "voice": "Man in his mid forties, polite Surrey commuter accent, huge subterranean bass with a rumbling growl under each vowel, but tired, reasonable and rather shy, choosing his words so as not to scare anybody.",
+  "manner": "Enormous and apologetic, a neighbour at the door",
+  "sample": "Sorry to knock so late. It's only that I'm up at six. If you could chant a little lower, or perhaps in the shed, I'd be ever so grateful.",
+  "why": "Varrock is where demons get summoned; nobody asks the demon"
+ },
+ "Greater Demon": {
+  "voice": "Man about thirty, West Country accent, massive booming bass with a gravelly throat, giddy and shy with excitement like a big child at a farm, words rushing out too loud and then hushed.",
+  "manner": "Huge, thrilled, trying very hard to be gentle",
+  "sample": "Can we go in? We've got tickets. I've brought it a carrot. I've never held anything before without it going off. Is it the soft one?",
+  "why": "RuneScape's greater demons are pure muscle; ours have booked the petting hour"
+ },
+ "Skeleton": {
+  "voice": "Man of about sixty by the sound, dry hollow tenor with no breath in it, clacking consonants, Sussex accent, brittle and theatrical, quick, bitterly envious of anybody with skin on.",
+  "manner": "Dry rattle, quick jibe, sudden self-pity",
+  "sample": "I don't feel the cold. I don't feel anything. I sat on a nail in the autumn, and I only found out when somebody hung a coat on me.",
+  "why": "RuneScape's most ordinary monster; ours remembers having had legs"
+ },
+ "Mugger": {
+  "voice": "Man in his early twenties, suburban north London accent, soft uncertain mid-high voice, over-polite customer service lilt rising at every line's end, loses his place and gets flustered.",
+  "manner": "Reads his threats politely, as if off a card",
+  "sample": "Hello, I'll be robbing you today. Is now a good time? I can come back. It's only that they do count them up at the end of the week.",
+  "why": "Varrock's muggers lurk in alleys; ours has been sent on customer training"
+ },
+ "Hill Giant": {
+  "voice": "Man in his forties, Black Country accent, colossal slow bass from the bottom of a barrel, blunt and nasal, long gaps between words, mildly put upon, like a removal man on his last job.",
+  "manner": "Slow, enormous, only here for the shift",
+  "sample": "I can lift it. I never said I couldn't lift it. I'm only saying it wants two of us, and there's one of me, and it's nearly dinner.",
+  "why": "The hill giants under Varrock are beaten all day long; ours sees it as shift work"
+ },
+ "Giant Foreman": {
+  "voice": "Man in his late fifties, Hull accent, broad booming baritone with a smoker's rasp, sucks his teeth before speaking, leisurely and final, wholly at peace with nothing getting done.",
+  "manner": "Sucks teeth, shakes head, bad news at leisure",
+  "sample": "Ooh, no. Who put that in? You can't have that there. I could look at it, but then I'd have to have seen it, and I'm on my break.",
+  "why": "Not in RuneScape: a giant with a building contract"
+ },
+ "Skeleton Champion": {
+  "voice": "Man about fifty, clipped old army officer's English, hard dry baritone with a grinding rasp and hollow ring, brisk and rousing, full of terrible optimism, lands each slogan like a sabre.",
+  "manner": "Parade speech and staff meeting in one breath",
+  "sample": "Chin up, those of you with chins! I died at my desk, and I was back at it by Monday. That's the spirit. That's all that's left.",
+  "why": "The skeleton champion of the Champions' Challenge, a proud fighter past death"
+ },
+ "Zaff": {
+  "voice": "Man in his early seventies, Worcestershire country accent, husky light tenor, twinkling and mischievous, chuckles inside the words, meanders fondly and then lands the point with a tap.",
+  "manner": "Twinkly storyteller, amused, taps the last word",
+  "sample": "Now this one's a lively piece of wood. It was a gate, once. It still opens if you're rude to it. I'd stand a little to the left.",
+  "why": "Zaff of the staff shop: chatty, playful, fond of wordplay and teasing"
+ },
+ "Dark Wizard": {
+  "voice": "Man about nineteen, comfortable Hertfordshire accent, reedy voice still inclined to crack, tries for a deep sinister tone and shoots up into a squeal, hurried, hot-faced and easily offended.",
+  "manner": "Forced deep voice that breaks under pressure",
+  "sample": "Tremble, mortal, for I command the shadows! Some of them. The little ones. Please don't touch that, it took me ages, and it's my brother's.",
+  "why": "The dark wizards by Varrock's stone circle attack anybody; ours are still learning"
+ },
+ "Warrior": {
+  "voice": "Man in his mid thirties, Derby accent, strong mid-pitched voice with a scratchy edge, indignant and fast, rises steeply on complaints, too fond of his old armour to hide it.",
+  "manner": "Rising disbelief, hands out, wants a witness",
+  "sample": "Look at that. LOOK at it. I asked for something to stop an arrow, and he's given me something to serve it in. I've got a mum, you know.",
+  "why": "Varrock's warrior women and fighters shop at Horvik's; ours is a dissatisfied customer"
+ },
+ "Caleb": {
+  "voice": "Man about sixty, South Wales valleys accent, deep monotone bass, soft and mournful, exceedingly slow, sing-song ironed almost flat, tells horrors with mild professional interest.",
+  "manner": "Flat, gentle, unbothered, keys in hand",
+  "sample": "I do like a quiet evening. You lock up, you sit down, you hear them trying the door. It's company, really, when you think about it.",
+  "why": "An old jailer, after the cells under RuneScape's cities; ours has gone into leisure"
+ },
+ "A Voice Downstairs": {
+  "voice": "Woman about fifty, plain Midlands accent, carrying alto shouted up a stairwell from another room, bright and exasperated, exactly the same tune every time, with a strange flat edge as if learnt by heart.",
+  "manner": "Called up the stairs, same tune to the breath",
+  "sample": "Are you coming down? It's on the table! I'm not calling again! ... Are you coming down? It's on the table! I'm not calling again!",
+  "why": "Not in RuneScape: the call that turns out to be a parrot"
+ },
+ "A Voice": {
+  "same": "A Voice Downstairs"
+ },
+ "The Parrot": {
+  "voice": "Parrot voiced by a woman about fifty, plain Midlands accent, the tune of a call up the stairs, now pinched into a harsh nasal squawk, clicking consonants, metallic scrape, loud and proud, no idea what it means.",
+  "manner": "Squawked by rote, same tune, a click before it",
+  "sample": "Mind the stairs! Mind the stairs! Who's a clever boy? Wipe your feet! Mind the stairs! Where's my nut? Somebody's at the door!",
+  "why": "RuneScape's parrots repeat what they have heard; so does this one"
+ },
+ "Mage Of The Pit": {
+  "voice": "Woman in her late twenties, well-to-do Cheltenham accent, sharp head voice with a creak on the last syllable, needy and quick, a cultist who wanted atmosphere and has notes.",
+  "manner": "Whines upward, trails off in a creak",
+  "sample": "I'm not being difficult. I'm only saying that when I joined, there was going to be thunder. I've brought a cushion. I haven't once used the dagger.",
+  "why": "RuneScape's robed dark mages are grim and nameless; ours has opinions"
+ },
+ "Ghost": {
+  "voice": "Man in his forties, thin hollow voice all air, no chest in it, Northampton accent, wavers and echoes at the edges, starts as a grand moan and slides into ordinary hurt feelings.",
+  "manner": "Moans grandly, then argues like a lodger",
+  "sample": "I walk these halls for ever! Well, that hall. The other one's got a draught. I did knock, but my hand went through, so I just came in.",
+  "why": "RuneScape's ghosts wail wordlessly without the right amulet; ours are finally understood"
+ },
+ "Hermit": {
+  "voice": "Man in his seventies, Galway accent, cracked weathered tenor thinned by mountain air, whispery and out of practice, starts sentences rusty, gentle and stubborn, gazes off before the last word.",
+  "manner": "Rusty and gentle, wants you gone, hopes you stay",
+  "sample": "It's a grand view. I've told it so. You'd be surprised how long you can talk to a stone before it changes the subject on you.",
+  "why": "RuneScape hides hermits in caves and on hills; ours has the edge of the map"
+ },
+ "Rival": {
+  "voice": "Man about thirty, public school southern English, light confident tenor, fit and breathy, smooth and sporting, lies with great courtesy and very little natural skill.",
+  "manner": "Gallant, breezy, dreadful at lying",
+  "sample": "Lovely morning for it. I'd be right up there with you, only I've come over all reasonable. After you. No, I insist. I've been asked to insist.",
+  "why": "Not in RuneScape: one of the riders paid to lose"
+ },
+ "Mourner": {
+  "voice": "Woman in her early forties, hushed Dublin accent, low breathy alto, moist with borrowed grief, slow and reverent, dabs at each word, quite enjoying herself.",
+  "manner": "Hushed and damp, fishing for details",
+  "sample": "Such a lovely service. I didn't know them myself. I come for the sandwiches, and then I hear the singing, and I'm no use to anybody.",
+  "why": "Not the plague mourners of Ardougne: a guest at the rider's early funeral"
+ },
+ "Tourist": {
+  "voice": "Woman about sixty, sing-song Staffordshire accent, high, round, delighted voice, coos and gasps, every sight a treat, quick excited little rushes between pointing at things.",
+  "manner": "Coos, points, coos again",
+  "sample": "Ooh, look at that! It's just like on the plate! Take my picture next to it. Not too close, it's looking at my bag. Isn't it LOVELY?",
+  "why": "Varrock has always been full of people just visiting"
+ },
+ "Count": {
+  "voice": "Man of no certain age, sounds sixty, old aristocratic English with a faint trace of eastern Europe, deep silken voice, slow and close, cold courtesy, and the brisk cheer of a cycling club secretary.",
+  "manner": "Silken welcome, one word too interested",
+  "sample": "Good evening. So glad you could come out. We leave at dusk, we stop for nobody, and we are always, always home before the light. Helmets, please.",
+  "why": "Count Draynor in his manor; ours leads the night ride"
+ },
+ "Chicken": {
+  "voice": "Woman in her sixties, tiny, tight, high voice with a throaty cluck in it, Dorset accent, slow and imperious, mostly silent croons and low warning clucks, absolute calm before violence.",
+  "manner": "Low clucks and long, dangerous silences",
+  "sample": "Buk. ... Buk-buk. I see. You're standing in my straw. ... Buk. I had a man in here this morning. He stood there too. ... Buk.",
+  "why": "RuneScape's chickens are the first thing anybody kills; this one is champion"
+ },
+ "Toll Collector": {
+  "voice": "Man about fifty-five, Lincolnshire accent, heavy adenoidal baritone, flat as a ledger, slow and exact with a sniff before each figure, blissfully deaf to reason.",
+  "manner": "Sniffs, counts, states the charge",
+  "sample": "That's one hat. That's a covered load. Then there's the shadow, that's over the line as well. I don't make the rules. I did make that one.",
+  "why": "The toll gate to Al Kharid charged everybody ten coins; ours never stopped there"
+ },
+ "Green Dragon": {
+  "voice": "Woman in her early forties, Reading accent, huge smoky contralto with a crackling furnace breath under it, exasperated and articulate, flares from weary sigh to roar about money.",
+  "manner": "Weary sigh, spark, full roar at the figures",
+  "sample": "I don't go out. I don't eat out, I eat what comes in. And I'm STILL short! Do you know what they want for a DRAUGHTY one?",
+  "why": "The Wilderness green dragons, killed for hides; ours is saving for a place"
+ },
+ "Ankou": {
+  "voice": "Man in his eighties, Barnsley accent, reedy scraping voice with an empty wooden echo, slow and relishing, wheezes between boasts, prouder of each hardship than of the last.",
+  "manner": "Boastful hardship, wheeze, one better every time",
+  "sample": "You've a lid? We'd have loved a lid. We had a plank, and we took turns, and if it snowed, we said thank you to the snow.",
+  "why": "The ankou, part ghost and part skeleton, among RuneScape's oldest dead"
+ },
+ "The Headwind": {
+  "voice": "Many people breathing as one, led by a woman about fifty, vast low whisper swelling to a roar, no fixed accent beyond plain British, long airy vowels, pleading at the core and bruised when it speaks plainly.",
+  "manner": "Long breath, enormous plea, sudden plain hurt",
+  "sample": "Slower. It's late. It's cold out there, and it's warm here. There's no hurry. There was never any hurry. Turn round. We only want to look at you.",
+  "why": "Not in RuneScape: four hundred townspeople breathing out"
+ },
+ "Thief": {
+  "voice": "Woman in her mid thirties, Sheffield accent, low quick voice with a scratchy edge, wry and practical, speaks out of a doorway, a working mother discussing a dying trade.",
+  "manner": "Quick, wry, one eye on the street",
+  "sample": "I've done the course. I've done the certificate. Fifteen years on rooftops, and they want to know if I can work with others. I worked with lookouts.",
+  "why": "Varrock's thieves belong to the Phoenix and Black Arm gangs; ours worries about jobs"
+ },
+ "Miner": {
+  "voice": "Man in his sixties, Cornish accent, broad dusty bass with a cough lodged in it, slow and rueful, lights up like a lamp whenever he gets to a joke.",
+  "manner": "Rueful, dusty, saves all his strength for the joke",
+  "sample": "I went down there a young man with a full head of hair. It's still down there, I expect. I've stopped looking. You find a rock instead.",
+  "why": "The mines either side of Varrock, where everybody's first ore came from"
+ },
+ "Lost Man": {
+  "voice": "Man about forty-five, soft Hampshire accent, strained tight whisper, dry-mouthed and rapid, looks over his shoulder mid-sentence, perfectly reasonable in tone and certain he is being copied.",
+  "manner": "Urgent whisper, sane tone, insane content",
+  "sample": "I've passed that tree four times. Somebody's moving it. I left a sock on it, and now it's got two socks. I only had the one.",
+  "why": "People do lose their way in the Wilderness; this one met himself"
+ },
+ "Black Unicorn": {
+  "voice": "Woman in her late sixties, cut-glass English of a country estate, thin fluting soprano with a whinnying shiver, fastidious and slow, weighs every option and is above all of them.",
+  "manner": "Fastidious, cool, never quite decides",
+  "sample": "One doesn't like to rush. The left field has better grass, the right field has better company, and I find I cannot commit to either on an empty stomach.",
+  "why": "The Wilderness black unicorns look noble and kick; ours is an undecided voter"
+ },
+ "The Triplets": {
+  "voice": "Man of forty-six, Wolverhampton accent, thick nasal baritone, loud and aggrieved, speaks as though three brothers were saying it together, heavy even beat, engine-idling impatience.",
+  "manner": "Loud, together, wronged before anybody has spoken",
+  "sample": "We were here first! All of us! He was here first, and then I was, and then he was! It's only a pavement! Mum says it's fine!",
+  "why": "Not in RuneScape: three brothers parked in the bike lane"
+ },
+ "Barrelchest Barry": {
+  "voice": "Man in his early thirties, Portsmouth accent, thick compressed bass squeezed out of an overdeveloped neck, short of breath, slow and brotherly, gym-floor grunt before each sentence, entirely sincere.",
+  "manner": "Grunt, flex, brotherly wisdom",
+  "sample": "Bro. You've got to breathe with your back, bro. I don't use stairs. I lift the building, and I step under it. It's all in the eggs.",
+  "why": "A nod to RuneScape's undead barrelchest boss, otherwise ours: Romeo's investor"
+ },
+ "A Voice in Your Ear": {
+  "voice": "Woman about seventy, educated Oxfordshire accent, very quiet low voice right against the ear, dry and exact, a headmistress who has all eternity, not unkind, never repeats herself.",
+  "manner": "Quiet, close, instantly obeyed",
+  "sample": "Shoulders down. Better. I've been watching since the start, you know. All of it. Yes, that as well. Now, eyes up, and carry on as you were.",
+  "why": "Not in RuneScape: an unexplained answer to a prayer"
+ },
+ "Old Friend": {
+  "voice": "Man about fifty, Bolton accent, harsh helmet-muffled baritone, scandalised and shrill at the top, a black-armoured raider betrayed by good manners, spits each homely word.",
+  "manner": "Outraged disgust, spits out every nice word",
+  "sample": "He was a monster, that man! I looked UP to him! He frightened my own mother! And now he's got a tablecloth, and he's asked about my knees!",
+  "why": "The black knights of RuneScape are villains in full plate; this one hates the change"
+ },
+ "Mr Henderson": {
+  "voice": "Man about seventy, gentle Berkshire accent, muffled as if face down near the floor, cheery mid-pitched tremor, unfailingly polite, making the best of a very awkward evening.",
+  "manner": "Bright and muffled, wouldn't dream of complaining",
+  "sample": "Don't mind me! Marvellous evening! I can see a good deal of the carpet, and it's beautifully kept. If somebody could take the glasses off my back, whenever suits.",
+  "why": "Not in RuneScape: Sir Prysin's dinner guest"
+ },
+ "Bruin": {
+  "voice": "Man in his late forties, mild Northampton office accent under a tremendous bear's growl, thick furry bass, roars in the middle of words and apologises at once, mortified, quick and tidy.",
+  "manner": "Roar, then instant, mortified apology",
+  "sample": "I do beg your pardon! That was my stomach! I've very nearly finished your invoice, and I only ate the corner! It balances, if you squint at it!",
+  "why": "RuneScape's bears just attack; ours missed his tonic"
+ },
+ "Rat Catcher": {
+  "voice": "Man about fifty-five, Rotherham accent, gruff mid-low voice with a sniff, clipped and proud, wounded at being beaten to his own work, stamps on his numbers.",
+  "manner": "Gruff, sniffing, professionally insulted",
+  "sample": "It's a trade, is that. You need the pole, and the hat, and the patience. You can't just ride through and flatten my whole week, can you?",
+  "why": "The rat catchers under Varrock treat it as a proud calling"
+ },
+ "Left-Legger": {
+  "voice": "Man about thirty, Belfast accent, hard bright tenor, chanting like a march, hammered beat, fanatical joy, voice already going hoarse from a day of it.",
+  "manner": "Chants on the beat, eyes shining",
+  "sample": "There's one leg that leads, and there's one leg that follows! Ask your knee! Your knee knows! We meet on Mondays, and we hop!",
+  "why": "Not in RuneScape: half of a religion about the rider's legs"
+ },
+ "Right-Legger": {
+  "voice": "Woman about forty-five, Aberdeen accent, sharp brassy alto, scornful and precise, jabs a finger with every word, a pamphlet writer in a permanent furious argument.",
+  "manner": "Scornful, jabbing, ready with a pamphlet",
+  "sample": "I've read their little book. There's a drawing in it, and it's a left leg drawn from the back. That's a RIGHT leg, that is! They've no shame!",
+  "why": "Not in RuneScape: the other half of the same religion"
+ },
+ "Rat Lover": {
+  "voice": "Man in his late twenties, Shropshire accent, small soft tenor, trembling and hopeful, holds his breath between questions, describes a lost rat as others describe a child.",
+  "manner": "Hopeful, trembling, brave about it",
+  "sample": "He's about so high. He's shy with strangers. He'll have his bag with him. If you do see him, tell him nobody's cross. Tell him there's cheese.",
+  "why": "Not in RuneScape: somebody who misses one of the rats players kill by the thousand"
+ },
+ "Harald's Widow": {
+  "voice": "Woman in her late forties, Shetland accent, strong plain alto, steady and wind-worn, brisk with everyday worries until one word sticks and she drops to a dark flat murmur.",
+  "manner": "Brisk and practical, then one long dark thought",
+  "sample": "He never did finish that fence. I look at it every morning. I've put his good boots by the door, in case. You never know who'll need boots.",
+  "why": "Not in RuneScape: wife of a champion lost at the Champions' Guild"
+ },
+ "Doris": {
+  "voice": "Woman in her mid sixties, Wigan accent, busy chirping voice high in the nose, brisk and comfortable, tuts between sentences, runs a doom cult just as she runs the church flowers.",
+  "manner": "Chirpy, tutting, pencil behind the ear",
+  "sample": "I've put you down for candles, and I've put him down for wailing. If you can't manage the wailing, swap with somebody, but do TELL me, love.",
+  "why": "Not in RuneScape: the woman with the cult's rota"
+ },
+ "Imp": {
+  "voice": "Man about twenty-five, tiny pinched falsetto with a scratchy rasp, Swansea accent, rapid and shouty, all fists in the air, collapsing without a break into a wheedling beg.",
+  "manner": "Rousing slogan, instant wheedle",
+  "sample": "Down with bags! Down with walking! We demand a chair, a smaller hat and a proper dinner! ... Are you finishing that? I'll have the crust.",
+  "why": "RuneScape's imps are pests that carry little treasures; ours have a union"
+ },
+ "Choir": {
+  "voice": "Boyish-sounding countertenor man about thirty, pure cathedral English, high ringing chanted tone on one held note with a stone echo, blissful, until a bright shop jingle breaks in.",
+  "manner": "Chanted on one holy note, sold on the last",
+  "sample": "Praise be, and peace be upon this house, and upon all who enter by the side door, where there is presently a table with some very reasonable jam.",
+  "why": "The church choir of Saradomin's Varrock, now with a sponsor"
+ },
+ "Bear": {
+  "voice": "Man in his fifties, immensely deep sleepy bass, thick Northumbrian growl from far down in a furry chest, slow heavy breaths, sits rather than speaks, content and immovable.",
+  "manner": "Long breath, low rumble, no hurry whatever",
+  "sample": "Hrrrm. ... No. I'm sat down now. ... It's a good spot, this. Bit of sun. You go round. ... Hrrrm. Everybody goes round.",
+  "why": "The bears around Varrock, one of which simply sits in our house for sale"
+ },
+ "Estate Agent": {
+  "voice": "Woman in her late twenties, glossy west London accent, bright polished mezzo, fast and gliding, stresses all the wrong adjectives, sails over disaster without a breath.",
+  "manner": "Gliding brightness, never lets you look down",
+  "sample": "You've got lots of natural light, that's where the wall was. It's very sought after. Something seeks it most nights. Shall we pretend we've seen the kitchen?",
+  "why": "RuneScape has an estate agent in Varrock; ours sells further out"
+ },
+ "Bandit": {
+  "voice": "Woman in her forties, Plymouth accent, rough hearty mezzo-baritone, shouted over a clash of steel, breathless and quick, but as cheerfully obliging as a busy barmaid.",
+  "manner": "Hearty shout over the shoulder, very obliging",
+  "sample": "Form a line, my lovelies! I've only got the two hands! You're after him, and he's after her, and has anybody seen where I put my other axe?",
+  "why": "The Wilderness bandit camp, where everybody is somebody's target"
+ },
+ "Rat Widow": {
+  "voice": "Woman in her fifties, tiny quavering voice, high and squeaky at the edges, Lowestoft accent, dignified and tearful, small sniffs, hugging her grief like a shawl.",
+  "manner": "Small, dignified, a sniff before the hard word",
+  "sample": "He said he'd only be a minute. He always took the long way, by the skirting. I've kept his side of the hole just how he left it.",
+  "why": "Not in RuneScape: what becomes of the giant rats' families"
+ },
+ "Tramp": {
+  "voice": "Man in his seventies, Limerick accent, rich ruined baritone full of gravel and weather, slow and grand, the leftover dignity of better days, a chuckle rattling at the bottom.",
+  "manner": "Grand and ragged, savours his own stories",
+  "sample": "I've slept in four palaces, sir. In the gardens, mostly, under things. A better class of hedge altogether. You'd not have the price of a drink?",
+  "why": "Varrock's tramps ask everybody for a coin or two"
+ },
+ "Man at the Back": {
+  "voice": "Man about fifty, Basildon Essex accent, thick fleshy baritone, hoots one loud wolfish note and then goes flat, embarrassed and honest, talking out of the corner of his mouth.",
+  "manner": "One loud hoot, then flat confession",
+  "sample": "Whoa there! Look at that! ... Was that all right? She said to do it with feeling. I've got a wife at home, I don't even like shouting.",
+  "why": "Not in RuneScape: hired admiration for Gertrude's wanted poster"
+ },
+ "Bounty Clerk": {
+  "voice": "Man in his mid sixties, Dundee accent, dry high tenor, pinched and papery behind a counter, swells into proclamation, breaks off to check, and carries on in a fussy mutter.",
+  "manner": "Proclaims, checks the paper, mutters the correction",
+  "sample": "Reward! For the capture of the notorious ... no, that's a lunch order. Reward for a pie, dead or alive. I'll be honest, dead is preferred.",
+  "why": "The Wilderness bounty hunters need somebody to write the posters"
+ }
+}

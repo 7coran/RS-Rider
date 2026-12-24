@@ -3,7 +3,7 @@ using System.Reflection;
 namespace Rider.Game.Old;
 
 /// <summary>Lines on a page of the options. On a `void X(int x)` of <see cref="OldScreen"/>, written in a file of its own; it has room for nine lines (Tick, Set, Pick, Go). A page with more than one of them shows their names in its first line.</summary>
-/// <param name="page">"Bike", "On foot", "Game", "Picture", "Sound" or "Help".</param><param name="order">Where it stands among the others there.</param><param name="name">One to three short words.</param>
+/// <param name="page">"Bike", "On foot", "Game", "Picture", "Sound", "Comfort" or "Help".</param><param name="order">Where it stands among the others there.</param><param name="name">One to three short words.</param>
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class SectionAttribute(string page, int order, string name) : Attribute { public string Page => page; public int Order => order; public string Name => name; }
 
@@ -23,14 +23,14 @@ sealed partial class OldScreen
 
     readonly Dictionary<string, int> _section = [];
     /// <summary>The options at one part of one page.</summary>
-    public void ShowSection(string page, string name) { _section[page] = Math.Max(0, Array.FindIndex(s_sections[page], s => s.Name == name)); AllOptions(Array.FindIndex(s_all, p => p.Name == page)); }
+    public void ShowSection(string page, string name) { _section[page] = Math.Max(0, Array.FindIndex(s_sections[page], s => s.Name == name)); AllOptions(Array.FindIndex(s_all, p => p.Name == page)); _painted = -1; }
     /// <summary>The lines of the open page reach into what is told below them.</summary>
     public bool TooLong { get; private set; }
 
     void PaintSections(int x, int low)
     {
         string page = s_all[_all].Name; var all = s_sections[page]; int at = Math.Min(_section.GetValueOrDefault(page), all.Length - 1);
-        if (all.Length > 1) Pick(x, page, s_all[_all].About, [.. all.Select(s => s.Name)], at, Math.Min(150, (AllW - 208 - 120) / all.Length), i => { _section[page] = i; D.Forget(); });
+        if (all.Length > 1) Pick(x, page, s_all[_all].About, [.. all.Select(s => s.Name)], at, Math.Min(150, (AllW - 208 - 120) / all.Length), i => _section[page] = i);
         all[at].Paint(this, x); TooLong = _ay > low + 4;
     }
 

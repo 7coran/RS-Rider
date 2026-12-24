@@ -16,6 +16,8 @@ public sealed partial class Wants
     public int Size { get; set; } = 1; public bool Numbers { get; set; } = true; public bool Whole { get; set; } = true;
     /// <summary>The most frames a second, 0 for as many as the screen shows. On a screen with 240 a laptop would run hot for the whole ride.</summary>
     public int Frames { get; set; } = 120;
+    /// <summary>How much the picture moves with the ride: the eye that falls behind in a sprint, the horizon that leans along, a wider view at speed. 0 none, 1 all of it, which is modest.</summary>
+    public float Sway { get; set; } = 1;
     /// <summary>Off: a screen finer than 1080 lines gets as many pixels as those have, and the frames before fill in the rest. For the next start.</summary>
     public bool EveryPixel { get; set; } = true;
     /// <summary>How much of the picture's width a slow card draws, found out once for each card and screen (<see cref="Fit"/>).</summary>
@@ -31,6 +33,8 @@ public sealed partial class Wants
     public bool AutoTravel { get; set; }
     /// <summary>How strongly a lean, a step and a key steer.</summary>
     public float SteerBike { get; set; } = 1; public float SteerFoot { get; set; } = 1; public float SteerKeys { get; set; } = 1;
+    /// <summary>The weather and the season that always are; null: they change by themselves. And whether storms flash.</summary>
+    public Weather? Weather { get; set; } public Season? Season { get; set; } public bool Lightning { get; set; } = true;
     /// <summary>How far somebody got with the first pages who then closed the game.</summary>
     public string HalfName { get; set; } = ""; public Page HalfPage { get; set; }
     /// <summary>The door taken last: to the adventure, or else to a ride. And whether they were asked who they are, which happens once.</summary>
@@ -42,7 +46,7 @@ public sealed partial class Wants
 
 /// <summary>The tabs of the side panel, fourteen in a row; Logout hides behind the cross beside the minimap.</summary>
 public enum Tab { Combat, Skills, Quests, Inventory, Worn, Prayer, Magic, Company, People, Rider, Logout, Settings, Emotes, Workouts, Music }
-public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, Prices, Routes, Bounties, Map, Workout, Times, Trip, Lamp, Trainer, Loot, Options, Next, Statistics, Summary, Try, Own }
+public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, Prices, Routes, Bounties, Map, Workout, Times, Trip, Lamp, Trainer, Loot, Options, Next, Statistics, Summary, Try, Own, Test }
 
 /// <summary>
 /// The whole interface over the ride, built and working as Old School RuneScape's today, in its "Resizable, modern" shape: one row of tabs at the bottom right with
@@ -73,7 +77,7 @@ sealed partial class OldScreen
         ((D, _glass), C, _lines) = (other, other.Desk.C, Lines); _glass.Shown = true; _painted = -1;
     }
 
-    public Tab Tab = Tab.Inventory; public Pane Pane; Hand _hand; double _clock, _painted = -1; Eye _eye;
+    public Tab Tab = Tab.Inventory; public Pane Pane; Hand _hand; double _clock, _painted = -1; int _changes; Eye _eye;
     /// <summary>Where the foe of a fight stands and how tall they are, told by whoever draws them.</summary>
     public (Vector3 At, float Tall)? Foe;
 
@@ -95,7 +99,7 @@ sealed partial class OldScreen
     /// <summary>What the bars and the buttons of the bike do while they are in the panel instead of on the road.</summary>
     bool Press(Bike.Press press)
     {
-        _walksFirst = true;
+        _walksFirst = true; if (Pane == Pane.Test && TestTakes(ref press)) { _painted = -1; return true; }
         switch (press)
         {
             case Bike.Press.Left: D.Step(-1, 0); break;
@@ -131,13 +135,14 @@ sealed partial class OldScreen
     /// <returns>False when there was nothing left to shut.</returns>
     public bool Escape()
     {
-        if (D.MenuOpen) D.Dismiss(); else if (_spell != null) _spell = null; else if (P.Menu.Shown) P.Menu.Close(); else if (Pane != Pane.None) Shut(); else if (P.Sheet) P.Sheet = false; else if (P.JustRiding && !_away) _away = true; else if (Tab != Tab.Inventory && !_away) Open(Tab.Inventory); else return P.JustRiding && AsksRide();
+        if (P.Testing) Shut(); else if (D.MenuOpen) D.Dismiss(); else if (_spell != null) _spell = null; else if (P.Menu.Shown) P.Menu.Close(); else if (Pane != Pane.None) Shut(); else if (P.Sheet) P.Sheet = false; else if (P.JustRiding && !_away) _away = true; else if (Tab != Tab.Inventory && !_away) Open(Tab.Inventory); else return P.JustRiding && AsksRide();
         return true;
     }
 
     public void Frame(in Eye eye, float dt, in Hand hand)
     {
-        Resize(); if (hand.At != _hand.At) _walksFirst = false; _eye = eye; _clock += dt; _hand = _hand.With(hand); bool first = First is { Open: true }; if (!first) { Learn(dt); Meet(dt); }
+        Eyes.Set(_wants.Sight, _wants.Contrast); if (_changes != Eyes.Changes) (_changes, _painted) = (Eyes.Changes, -1);
+        Resize(); if (hand.At != _hand.At) _walksFirst = false; _eye = eye; _clock += dt; _hand = _hand.With(hand); bool first = First is { Open: true }; if (first) First!.Covered = OverFirst; else { Learn(dt); Meet(dt); } StepTest(dt);
         bool now = _hand.Pressed || _hand.Released || _hand.Right || _hand.Wheel != 0 || _hand.Down;
         if (_glass.Busy || _painted >= 0 && _clock - _painted < 1 / 50.0 && !now) return;
         _painted = _clock; if (OverFirst) PaintOverFirst(); else if (first) FirstPage(First!); else Paint(); _hand = new() { At = _hand.At, Down = _hand.Down }; _glass.Changed();
@@ -145,6 +150,7 @@ sealed partial class OldScreen
 
     void Paint()
     {
+        if (Pane == Pane.Test) { PaintTest(); return; }
         if (P.Menu.Shown) Pane = Pane.Routes; else if (Pane == Pane.Routes) Pane = Pane.None;
         if (Pane is Pane.Bank or Pane.Shop && P.Here?.Kind is not ("bank" or "exchange") && P.Speed > 1 && !_posed) Pane = Pane.None;
         P.Reading = Pane is Pane.Statistics or Pane.Summary;
@@ -157,7 +163,7 @@ sealed partial class OldScreen
         D.Aside = false;
         if (rides && _away) { } else if (Pane == Pane.None || !D.Walks) Side(); else { D.Aside = true; Side(); D.Aside = false; }
         if (Pane != Pane.None) Panes();
-        D.Aside = true; Done(); RideCard(); D.Aside = false;
+        D.Aside = true; Done(); RideCard(); EndCard(); D.Aside = false;
         if (Camera is { } eyes) { if (eyes.Now != OnFoot.Page.None) CameraPage(eyes); else CameraSign(eyes); }
         if (_spell != null) { D.C.Show(Art["spell_" + _spell.Id], D.X - 12, D.Y - 12); }
         D.End();
@@ -191,14 +197,16 @@ sealed partial class OldScreen
 
     // ---- what is learnt, for the drops of experience beside the minimap
 
-    readonly double[] _was = new double[Levels.Count], _owed = new double[Levels.Count]; bool _met; double _beat; Skill _last = Skill.Agility; double _lastAt = -100;
+    readonly double[] _was = new double[Levels.Count], _owed = new double[Levels.Count]; bool _met; double _beat, _busyAt = -100, _roadAt = -100; Skill _last = Skill.Agility; double _lastAt = -100;
     readonly List<(double At, (Skill Skill, long Points)[] What)> _drops = [];
     void Learn(float dt)
     {
         for (int i = 0; i < Levels.Count; i++) { double p = H.Points[i]; if (_met && p > _was[i]) _owed[i] += p - _was[i]; _was[i] = p; }
-        _met = true; if (_clock < _beat) return;
+        _met = true; if (G.Doing != Doing.Riding) _busyAt = _clock; if (_clock < _beat) return;
+        // what the road teaches comes in all the time: told together now and then, and never in the way of what a fight or work brought
+        bool road = _clock - _busyAt > 2, waits = road && _clock - _roadAt < 10;
         // one tick of old is six tenths of a second; two of them make drops worth a look
-        _beat = _clock + 1.2; var all = Enumerable.Range(0, Levels.Count).Where(i => _owed[i] >= 1 && (i != (int)Skill.Agility || _owed[i] >= 12 || _clock - _lastAt > 6)).OrderByDescending(i => _owed[i]).Take(4).Select(i => ((Skill)i, (long)_owed[i])).ToArray(); if (all.Length == 0) return;
+        _beat = _clock + 1.2; var all = Enumerable.Range(0, Levels.Count).Where(i => _owed[i] >= 1 && (!waits || i == (int)Skill.Agility) && (i != (int)Skill.Agility || _owed[i] >= 12 || _clock - _lastAt > 6)).OrderByDescending(i => _owed[i]).Take(4).Select(i => ((Skill)i, (long)_owed[i])).ToArray(); if (all.Length == 0) return; if (road && !waits) _roadAt = _clock;
         foreach (var (s, n) in all) _owed[(int)s] -= n; _drops.Add((_clock, all)); if (all[0].Item1 != Skill.Agility || all.Length == 1) (_last, _lastAt) = (all[0].Item1, _clock); _drops.RemoveAll(d => _clock - d.At > 4);
     }
 }

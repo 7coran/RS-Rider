@@ -26,7 +26,7 @@ sealed partial class OldScreen
         C.Whole();
     }
     /// <summary>Shuts the window. The trainer's goes back to the options when it was opened there.</summary>
-    void Shut() { if (Pane == Pane.Statistics && _ride != null) { _ride = null; _stands = true; return; } if (Pane == Pane.Next) P.Sheet = false; (Pane, _fromAll) = (_fromAll && Pane is Pane.Trainer or Pane.Try ? Pane.Options : Pane.None, false); D.Forget(); }
+    void Shut() { if (Pane == Pane.Test && TestStays()) return; if (Pane == Pane.Statistics && _ride != null) { _ride = null; _stands = true; return; } if (Pane == Pane.Next) P.Sheet = false; (Pane, _fromAll) = (_fromAll && Pane is Pane.Trainer or Pane.Try or Pane.Test ? Pane.Options : Pane.None, false); D.Forget(); }
     /// <summary>A paper to read: parchment with rolled edges.</summary>
     void Paper(int x, int y, int w, int h, Action shut)
     {
@@ -135,7 +135,7 @@ sealed partial class OldScreen
         if (!done && !H.Quests.ContainsKey(q.Id))
         {
             Say($"I can start this quest by speaking to <800000>{Cap(q.Giver)}</>.", Blue); Say("");
-            if (q.Needs.Length + q.After.Length + q.Seals > 0) { Say("I need:", Blue); foreach (var (s, l) in q.Needs) Say($"Level {l} {s}", H[s] >= l ? 0 : Red, H[s] >= l); foreach (string a in q.After) Say($"To have completed {G.Journal.All[a].Name}", G.Journal.Finished(a) ? 0 : Red, G.Journal.Finished(a)); if (q.Seals > 0) Say($"{q.Seals} seals", H.Seals >= q.Seals ? 0 : Red, H.Seals >= q.Seals); if (!G.Journal.Open(q)) Say("and to fight a little better, perhaps.", Blue); }
+            if (q.Needs.Length + q.After.Length + q.Seals + q.Total > 0) { Say("I need:", Blue); foreach (var (s, l) in q.Needs) Say($"Level {l} {s}", H[s] >= l ? 0 : Red, H[s] >= l); if (q.Total > 0) Say($"Total level {q.Total}", H.Total >= q.Total ? 0 : Red, H.Total >= q.Total); foreach (string a in q.After) Say($"To have completed {G.Journal.All[a].Name}", G.Journal.Finished(a) ? 0 : Red, G.Journal.Finished(a)); if (q.Seals > 0) Say($"{q.Seals} seals", H.Seals >= q.Seals ? 0 : Red, H.Seals >= q.Seals); if (!G.Journal.Open(q)) Say("and to fight a little better, perhaps.", Blue); }
         }
         else
         {

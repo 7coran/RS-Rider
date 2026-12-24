@@ -88,6 +88,10 @@ public sealed class Race
         (Metres, Speed, Across) = (metres, speed, across);
         for (_left += dt; _left >= Dt - 1e-5f; _left -= Dt) Once();
     }
+    /// <summary>Where one of them is just now: the race goes on in tenths of a second, the picture doesn't.</summary>
+    public (float Metres, float Turned) Seen(Rival r) => r.Done == null ? (MathF.Min(r.Metres + r.Speed * _legs.Roll * _left, _track.Length), r.Turned + _left * Spins(r)) : (r.Metres, r.Turned);
+    /// <summary>Radians a second, of the cranks or of the stride.</summary>
+    float Spins(Rival r) => r.Effort > 0.2f ? _legs.OnFoot ? 16.5f : 8.6f + r.Who.Strength : 0;
     /// <summary>All of them set off at the pace of whoever rolls over the line.</summary>
     public void Go(float speed) { foreach (var r in Field) r.Speed = Math.Clamp(speed, _legs.OnFoot ? 1.5f : 4, _legs.OnFoot ? 4 : 9); }
 
@@ -119,7 +123,7 @@ public sealed class Race
             if (wheel < 1.7f && rolls > 1) v = MathF.Min(v, rolls - (1.7f - wheel) * 1.2f);
             r.Speed = MathF.Max(v, 0.8f);
             r.Across = Math.Clamp(r.Across + Math.Clamp(push * 1.1f + (push == 0 ? (r.Lane - r.Across) * 0.3f : 0), -1.4f, 1.4f) * Dt, -MathF.Min(left, 2.4f), MathF.Min(right, 2.4f));
-            r.Metres += r.Speed * Dt * _legs.Roll; r.Turned += Dt * (_legs.OnFoot ? 16.5f : 8.6f + r.Who.Strength) * (r.Effort > 0.2f ? 1 : 0);
+            r.Metres += r.Speed * Dt * _legs.Roll; r.Turned += Dt * Spins(r);
             if (r.Metres >= _track.Length) { r.Done = Clock - (r.Metres - _track.Length) / (r.Speed * _legs.Roll); r.Metres = _track.Length; }
             if (Done != null) continue;
             bool behind = r.Metres < Metres - 0.7f || r.Behind && r.Metres < Metres + 0.7f; if (behind == r.Behind) continue; r.Behind = behind;

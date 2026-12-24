@@ -116,7 +116,7 @@ sealed partial class OldScreen
 
         if (f != null && D.Place(mid - 122, 6, 244, 44, new Option("Drops", f.Foe.Name, () => { (_foe, _scroll) = (f.Foe.Id, 0); Pane = Pane.Loot; }, Tint.Person))) D.Tip("What it leaves, and how often");
         // how hard, against how hard it needs to be. Always there while somebody rides, larger when something is asked
-        bool begun = now.Effort > 0.02f || now.Cadence > 0 || P.Need.Must; if (begun && !P.Menu.Shown) top = PushBar(mid, top); _low = top + 6;
+        bool begun = now.Effort > 0.02f || now.Cadence > 0 || P.Need.Must; if (begun && !P.Menu.Shown) top = PushBar(mid, top); top = CoachSays(mid, top); _low = top + 6;
 
         var ways = r.Ways(); if (f == null && G.Doing is Doing.Riding or Doing.Hunted && ways.Length > 1 && r.ToNext < MathF.Max(r.Within, 45) && Pane == Pane.None) { Ways(mid, top + 4, ways); top += 40; }
         if (P.Steers is { Length: > 0 } steers) { Told2(mid, top + 4, steers); top += 26; }
@@ -141,14 +141,18 @@ sealed partial class OldScreen
         var p = P; string name = p.GoalName, text = p.GoalText, far = G.Doing != Doing.Riding || p.Goal == null || p.Riding.Goal == null ? "" : p.Riding.GoalBehind ? "Behind you: press Down" : $"{(int)p.Riding.GoalFar / 10 * 10} m";
         if (p.Routes.Now is RouteRide.Stage.ToStart or RouteRide.Stage.Waits && p.Routes.Detour == null) (name, text, far) = (p.Routes.Now == RouteRide.Stage.ToStart ? "Way to the start" : "It waits for you", p.Routes.Track!.Route.Name, G.Doing != Doing.Riding ? "" : p.Riding.GoalBehind ? "Behind you: press Down" : $"{(int)p.Routes.ToGo / 10 * 10} m");
         else if (p.Routes.Now == RouteRide.Stage.On) far = "";
-        if (name == "" || G.Fight != null || p.Routes.Now == RouteRide.Stage.On && name == "Get stronger") return; const int w = 168; var head = D.Bold.Break(name, w - 14); var body = D.Plain.Break(text, w - 14); var riddle = p.Scroll is { } s ? D.Plain.Break(s, w - 14) : []; int h = head.Count * 14 + body.Count * 14 + (far != "" ? 16 : 0) + (riddle.Count > 0 ? riddle.Count * 13 + 20 : 0) + 11;
+        // whoever roams has no goal, and only a small word that says so
+        if (p.Roaming && name == "" && G.Fight == null) { Row(y, "Free-roam", p.ByKeys ? "Next? N" : "Next? Back", Tint.White, "Open", "What next?", Next); return; }
+        void Row(int ry, string says, string key, int ink, string verb, string what, Action does) { const int rw = 168; bool on = D.Over(4, ry, rw, 20); D.Cover(4, ry, rw, 20); Box(4, ry, rw, 20); if (on) C.Edge(4, ry, rw, 20, Tint.Yellow); D.Text(D.Plain, says, 11, ry + 4, on ? Tint.White : ink); D.Right(D.Plain, key, rw - 3, ry + 4, 0xB8B0A0); D.Place(4, ry, rw, 20, new Option(verb, what, does)); }
+        if (name == "" || G.Fight != null || p.Routes.Now == RouteRide.Stage.On && name == "Get stronger") return; const int w = 168; var head = D.Bold.Break(name, w - 14); var body = D.Plain.Break(text, w - 14); var riddle = p.Scroll is { } s ? D.Plain.Break(s, w - 14) : []; int h = head.Count * 14 + body.Count * 14 + (far != "" ? 16 : 0) + (riddle.Count > 0 ? riddle.Count * 13 + 20 : 0) + 11; string whole = p.Tour is { Goes: true, Title.Length: > 0 } t ? $"{t.Title}, {t.At + 1} of {t.Stops.Count}" : ""; if (whole != "") h += 15;
         Box(4, y, w, h);
         // a click on it rides there and does it
         if (p.Goal is { } goal && G.Doing == Doing.Riding && p.Routes.Now == RouteRide.Stage.None && D.Over(4, y, w, h)) { D.Cover(4, y, w, h); C.Edge(4, y, w, h, Tint.Yellow); D.Place(4, y, w, h, new Option("Go", Called(goal), () => p.Do(goal), Tint.Object)); D.Tip("Ride there and do it"); }
-        int ly = y + 5; foreach (string l in head) { D.Text(D.Bold, l, 11, ly, Tint.Orange); ly += 14; } foreach (string l in body) { D.Text(D.Plain, l, 11, ly, Tint.White); ly += 14; } if (far != "") { D.Text(D.Plain, far, 11, ly + 1, p.Riding.GoalBehind ? 0xFF6040 : Tint.Green); ly += 16; }
+        int ly = y + 5; if (whole != "") { D.Text(D.Plain, whole, 11, ly, 0xB8B0A0); ly += 15; } foreach (string l in head) { D.Text(D.Bold, l, 11, ly, Tint.Orange); ly += 14; } foreach (string l in body) { D.Text(D.Plain, l, 11, ly, Tint.White); ly += 14; } if (far != "") { D.Text(D.Plain, far, 11, ly + 1, p.Riding.GoalBehind ? 0xFF6040 : Tint.Green); ly += 16; }
         if (riddle.Count > 0) { D.Text(D.Bold, "Clue scroll", 11, ly + 4, Tint.Orange); ly += 19; foreach (string l in riddle) { D.Text(D.Plain, l, 11, ly, 0xE8DCB8); ly += 13; } }
-        // and always, under it, what else there is
-        if (G.Doing != Doing.Riding || p.Routes.Now != RouteRide.Stage.None) return; bool on = D.Over(4, y + h + 3, w, 20); D.Cover(4, y + h + 3, w, 20); Box(4, y + h + 3, w, 20); if (on) C.Edge(4, y + h + 3, w, 20, Tint.Yellow); D.Text(D.Plain, "What next?", 11, y + h + 7, on ? Tint.White : Tint.Orange); D.Right(D.Plain, p.ByKeys ? "N" : "Back button", w - 3, y + h + 7, 0xB8B0A0); D.Place(4, y + h + 3, w, 20, new Option("Open", "What next?", Next));
+        // and always, under it, what else there is, and the way out of it
+        if (G.Doing != Doing.Riding) return; int ny = y + h + 3; if (p.Routes.Now == RouteRide.Stage.None) { Row(ny, "What next?", p.ByKeys ? "N" : "Back button", Tint.Orange, "Open", "What next?", Next); ny += 23; } else if (!p.Tour.On) return;
+        Row(ny, "Drop this goal", "O", Tint.Orange, "Drop", "the goal, and roam freely", () => p.Roam(true));
     }
 
     int FoeBar(int mid, string name, float part, string numbers, string under)

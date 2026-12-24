@@ -40,6 +40,7 @@ layout(set = 1, binding = 0, scalar) buffer Fine
     vec2 cloudGone[2]; vec3 cloudLit[2]; uint cloudShows[2]; float cloudPart;
     // the moment the next is made for: how far the wind had come, its clock, the lamp in the sky, how many clouds; and how far the wind is now
     vec2 cloudAt; float cloudTime, cloudMany; vec3 cloudWay, cloudPower; vec2 windNow;
+    vec3 season; float white;           // how far what grows has turned to spring, autumn and winter; how much snow lies
 } g;
 // what the scene can show (Scene.Surfaces): 16 the style street, 32 finished buildings, 64 things from the bake, 128 the player's own hands, 256 the nave's stone; the rest is left out of every program.
 // 2048: bounced light comes from what was worked out ahead (ahead.glsl), not from probes and rays.

@@ -38,7 +38,7 @@ public sealed class Keepsafe
         if (name == "rider.save") return _save;
         if (Regex.IsMatch(name, @"^rider\.save\.[a-z]{3,12}\z") && !name.EndsWith(".damaged") && !name.EndsWith(".new")) return _save + name["rider.save".Length..];
         if (s_own.Contains(name)) return Path.Combine(_home, name);
-        return name.StartsWith("Rides/") && name["Rides/".Length..] is var ride && (s_lists.Contains(ride) || Regex.IsMatch(ride, @"^\d[A-Za-z0-9 ._-]{0,80}\.(fit|tcx|gpx)\z") || Regex.IsMatch(ride, @"^ride(\.\d{1,20})?\.journal\z")) ? Path.Combine(Rides, ride) : null;
+        return name.StartsWith("Rides/") && name["Rides/".Length..] is var ride && (s_lists.Contains(ride) || Regex.IsMatch(ride, @"^\d[A-Za-z0-9 ._-]{0,80}\.(fit|tcx|gpx)\z") || Regex.IsMatch(ride, @"^(ride|foot)(\.\d{1,20})?\.journal\z")) ? Path.Combine(Rides, ride) : null;
     }
     /// <summary>Everything of the rider that is here now. Without <paramref name="whole"/>, the rides themselves are left out: they never change, and there are many.</summary>
     IEnumerable<(string Name, string Path)> Here(bool whole)

@@ -107,7 +107,7 @@ public sealed partial class Play
     {
         switch (e.What)
         {
-            case What.Learned: if (e.Skill != Skill.Agility) _learnt = e.Skill; break;
+            case What.Learned: if (e.Skill != Skill.Agility && Game.Doing != Doing.Riding) _learnt = e.Skill; break;
             case What.Passed:
                 string thing = Items.Of(e.Who).Name.ToLowerInvariant();
                 Put(e.Skill == Skill.Prayer ? $"The {thing} bury themselves. Very considerate." : e.Count < 0 ? $"{thing[..1].ToUpperInvariant()}{thing[1..]}: thrown over your shoulder, and straight into the ground." : e.Who == "coins" ? $"You shake a hand at {Speed * 3.6f:0} km/h and keep {e.Count:N0} coins of it." : $"In passing you grab {(e.Count > 1 ? $"{e.Count} x {thing}" : "some " + thing)}.");
@@ -117,6 +117,7 @@ public sealed partial class Play
             case What.Riddle: Shout("Solved. One more", 3); break;
             case What.Casket: ChestAt = Time; Shout("The casket opens!", 4); Keep(); break;
             case What.Find: Tell($"Found: {Items.Of(e.Who).Name}. It opens at a bank", 2); break;
+            case What.Sent: Shout("A parcel for you", 3); Tell("Somebody sent you a parcel. It opens at a bank", 2); break;
             case What.Pet: Shout($"{Items.Of(e.Who).Name} follows you home", 5); Tell("A pet: " + Items.Of(e.Who).Name, 2); Keep(); break;
             case What.Logged: if (Time > 5) Tell($"New for your collection: {Log.Of(e.Who).Name} ({e.Count} of {Log.All})", 1); break;
             case What.Rank: Shout("New rank: " + e.Who, 4); Tell($"Collector's rank {e.Count}: {e.Who}, and a lamp", 2); break;

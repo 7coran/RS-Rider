@@ -39,6 +39,8 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, KeyLegs legs, Mode mode)
     public bool Open { get; private set; } = true;
     /// <summary>The city stands. <see cref="Waiting"/>: a choice was made before it did.</summary>
     public bool Ready; public bool Waiting { get; private set; } public bool Began { get; private set; }
+    /// <summary>A window lies over the page, and whoever pedals behind it opens no door.</summary>
+    public bool Covered;
     int _trainer;
 
     /// <summary>Which page is open, and whether this is somebody's first start.</summary>
@@ -46,7 +48,7 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, KeyLegs legs, Mode mode)
     public Old.Wants Wants = new(); public Rules.Hero Hero = new();
     /// <summary>The name is being typed: letters are letters then.</summary>
     public bool Writing; public int Row;
-    public void Meet(string name = "", Page page = Page.Home) { (New, Page, Writing) = (true, page, page == Page.Who); Hero.Name = name; if (page != Page.Home) _go = Play == null ? null : Play.Adventure; }
+    public void Meet(string name = "", Page page = Page.Home) { (New, Page, Writing) = (true, page, page == Page.Who); Hero.Name = name; if (page != Page.Home && Play is { } p) _go = () => { p.Adventure(); if (!Wants.Roams) Deeds.FirstOrDefault()?.Go(); }; }
     /// <summary>To the mirror and back again, with nothing else behind it.</summary>
     public void Mirror() { (Page, Row, _go) = (Page.Who, 1, null); }
     const int LongestName = 12; const string Nameless = "Rider";
@@ -56,7 +58,7 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, KeyLegs legs, Mode mode)
     // ---------- the two doors ----------
     public Play? Play; Action? _go; float _pedals; Quick[]? _rides, _todo;
     /// <summary>What is offered under each door. Looked up once for as long as the page is open, since nothing changes behind it.</summary>
-    public Quick[] Rides => Ready ? _rides ??= Play?.QuickRides() ?? [] : []; public Quick[] Deeds => Ready ? _todo ??= Play?.QuickDeeds() ?? [] : [];
+    public Quick[] Rides => Ready ? _rides ??= Play?.QuickRides() ?? [] : []; public Quick[] Deeds => Ready ? _todo ??= Play?.Presets() ?? [] : [];
     /// <summary>The page leads on to an adventure, and was not only opened to change something.</summary>
     public bool Asks => _go != null; 
     /// <summary>The door that was taken, now or the last time.</summary>
@@ -64,9 +66,17 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, KeyLegs legs, Mode mode)
     /// <summary>How far the pedals have opened the door they took last time.</summary>
     public float Opening => Math.Clamp(_pedals / 3, 0, 1);
     /// <summary>Off, by one of the doors or straight to something behind it. A ride starts at once. An adventure wants to know first who goes on it, but only once.</summary>
-    public void Go(bool adventure, Quick? to = null)
+    /// <param name="roams">Which kind of adventure, free-roam or one that leads; left out it is the kind of last time.</param>
+    public void Go(bool adventure, Quick? to = null, bool? roams = null)
     {
-        if (Waiting || Play is not { } play) return; Wants.Adventures = adventure; _pedals = 0; _go = () => { if (adventure) play.Adventure(); else play.JustRide(); to?.Go(); };
+        if (Waiting || Play is not { } play) return; (Wants.Adventures, Wants.Roams) = (adventure, roams ?? Wants.Roams); _pedals = 0; bool free = Wants.Roams;
+        _go = () =>
+        {
+            if (roams == true && adventure) { play.Adventure(); play.Roam(true, false); return; }
+            play.Remember(free); if (!adventure) { play.JustRide(); to?.Go(); return; }
+            // the door itself, and pedalling, begin the best adventure there is; whoever is in the middle of a route or a race rides on
+            play.Adventure(); (to ?? (free || play.Routes.Now != RouteRide.Stage.None ? null : Deeds.FirstOrDefault()))?.Go();
+        };
         if (At == Mode.Bike && !HasBike && Around.Length == 1 && !bike.Settings.Asks && Offered is { } only) bike.Pair(only);        // the only trainer far and wide needs no question
         if (adventure && (New || _nobody || Hero.Name == Nameless) && !Wants.Met) { (Page, Writing, Row) = (Page.Who, true, 0); if (Hero.Name == Nameless) _nobody = true; return; }
         if (Hero.Name.Trim() == "") (Hero.Name, _nobody) = (Nameless, true); Waiting = true;
@@ -152,7 +162,7 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, KeyLegs legs, Mode mode)
     {
         Guess(dt);
         // whoever sits on the bike already need not get off to press a key: three seconds of pedalling open the door of the last time
-        _pedals = Open && Page == Page.Home && !New && !Waiting && Ready && HasBike && At == Mode.Bike && bike.Now.Cadence > 40 ? _pedals + dt : 0; if (_pedals > 3) Go(Wants.Adventures);
+        _pedals = Open && !Covered && Page == Page.Home && !New && !Waiting && Ready && HasBike && At == Mode.Bike && bike.Now.Cadence > 40 ? _pedals + dt : 0; if (_pedals > 3) Go(Wants.Adventures);
         if (!Open || !Waiting || !Ready) return; var go = _go;
         Guessed = null; (Open, Waiting, Began, New, Page, _go) = (false, false, true, false, Page.Home, null); bike.Look(false);
         if (HasBike) Let(); else Take(); To(At); go?.Invoke();

@@ -25,6 +25,8 @@ public sealed partial class Play
     /// <summary>Rays are sent though the light was worked out ahead: only to compare the two.</summary>
     public bool Rays { get; init; }
     public Hero Hero => Game.Hero;
+    /// <summary>The weather and the season.</summary>
+    public Sky Sky { get; } = new(); readonly double _played;
     public BikeNow Now; public float Speed, Turned, Wheel; public double Time;
     public readonly List<Note> Notes = [];
     public Line? Said { get; private set; }
@@ -58,7 +60,7 @@ public sealed partial class Play
         int at = Array.IndexOf(roads.Nodes, hero.At);
         Riding = new(roads, at >= 0 ? at : roads.Start);
         Routes = new(this, roads, RouteText.For(roads, roads.RouteFile), saveTo == null ? null : saveTo + ".routes", (int)(DateTime.Today - new DateTime(2026, 1, 1)).TotalDays, seed);
-        Menu = new(Routes); Training = new(this, rides); Tour = new(this, saveTo == null ? null : saveTo + ".trip");
+        Menu = new(Routes); Training = new(this, rides); Tour = new(this, saveTo == null ? null : saveTo + ".trip"); _played = hero.Seconds; Sky.Step(0, _played, null);
     }
     public readonly Training Training;
 
@@ -81,29 +83,26 @@ public sealed partial class Play
     void Shout(string text, float seconds = 2.5f) => (Big, BigUntil) = (text, Time + seconds);
     void Say(IEnumerable<Line> lines, Choice[]? after = null) { foreach (var l in _voices.Say(lines)) _lines.Enqueue(l); if (after is { Length: > 0 }) _after = after; }
 
+    /// <summary>The guided test of the trainer is open: time stands still here, and nothing is asked of the trainer but by the test.</summary>
+    public bool Testing;
     public void Step(float dt)
     {
-        Time += dt;
+        if (Testing) { Now = Bike.Now; while (Bike.TryPress(out var press)) Page?.Invoke(press); return; }
+        Time += dt; Sky.Step(dt, _played + Time, Daytime.Rains(this));
         Now = Bike.Now; Leads1(); Game.Held = Bike.Settings.Holds && !ByKeys && !Now.OnFoot;
         Presses();
         if (!JustRiding) { Talk(dt); if (_voices.Step(this, dt) is { } heard) Passing(heard); Reads(dt); }
 
         bool stands = Game.Doing == Doing.Working || Sheet && Game.Doing == Doing.Riding && !Now.Pedalling;
-        Routes.Steer();
+        Routes.Steer(); Routes.Feel(dt);
         var ask = Training.Ask(Ask());
         // the one-minute check has the trainer to itself, until something in the world wants the legs
         if (Check is { Done: false } check) { if (Game.Doing != Doing.Riding || ByKeys) Check = null; else { check.Step(dt, Now); if (!check.Done) ask = check.Ask; } }
         if (Bike.WantsCalibration && !_reminded) { _reminded = true; Put("Your trainer is warm and wasn't calibrated for a while. Rider tab, Devices, Calibrate: it takes a minute.", Channel.Game, "", 0x0000B0); }
-        Bike.Ask(ask);
-        // whoever turns the pedals gets somewhere, however tired and however steep
-        Speed = stands ? MathF.Max(0, Speed - dt * 6) : MathF.Max(Moves(dt), Now.Pedalling && Now.Brake < 0.1f ? 1.4f : 0);
-        // without legs nobody rolls away down a hill while something is read
-        if (ByKeys && Now.Cadence < 1 && Unmoved().Effort == 0) Speed = MathF.Max(0, Speed - dt * 6);
-        // the sign shows early enough to stop for it, so the first pushes carry the rider right up to the rocks
-        if (Game.Work != null && Bench is { } bench && Now.Pedalling && Vector3.Distance(bench.At, Riding.At) is > 3 and var left && Vector3.Dot(bench.At - Riding.At, Riding.Ahead) > 0.5f * left) Speed = MathF.Max(Speed, MathF.Min(4, left - 2));
-        float metres = Speed * dt * Hero.Roll * Quick, y = Riding.At.Y;
-        Turned += Now.Cadence / 60 * MathF.Tau * dt * Quick; Wheel += (stands ? Now.Cadence / 60 * 2.6f : Speed / 2.1f) * MathF.Tau * dt * Quick;
+        Bike.Ask(ask with { Speed = Speed });
+        var from = Riding.At; float metres = Moves(dt, stands), y = from.Y;
         bool reads = Choices.Length > 0 || Menu.Shown || Sheet || Reading; Riding.Move(metres * Pace, reads ? 0 : Now.Steer, dt, reads || Game.Fight != null ? Now.Steer : null); Learns();
+        Turns(dt, MathF.Min(Vector3.Distance(from, Riding.At), metres * Pace * 1.5f), stands);
         Menu.Lean(Now.Steer);
         if ((Sheet || Reading) && MathF.Abs(Now.Steer) > 0.6f) { if ((_leant -= dt) <= 0) { _leant = 0.28f; Page?.Invoke(Now.Steer < 0 ? Press.Left : Press.Right); } } else _leant = 0;
         // metres up count wherever they come from: the legs lifted them
@@ -120,7 +119,7 @@ public sealed partial class Play
             foreach (var e in Game.News.ToArray()) Hear(e);
         }
         Need = Asked();
-        FoeAt += ((Game.Fight != null ? 5.5f : 16) - FoeAt) * MathF.Min(1, dt * 2);
+        FoeAt += ((Game.Fight != null ? 5.5f : 16) - FoeAt) * (1 - MathF.Exp(-dt * 2));
         if (!JustRiding) { Around(); Tour.Step(dt); } Led(dt);
         if (Time - _goalAt > 1) { _goalAt = Time; Aims(); }
         if (Time > _placeAt) { _placeAt = Time + 0.5; if (!JustRiding) Places(); }
@@ -130,7 +129,6 @@ public sealed partial class Play
     /// <summary>The trainer is being tried out.</summary>
     public Tryout? Check;
     readonly Voices _voices;
-    float Moves(float dt) => Routes.Legs.Step(Speed, dt, Now.Watts / Bike.Rider.FtpInUse, Routes.Feels(Track.Under(Roads, Riding.At), Game.Fight != null ? 0.5f : 0, 0), Now.Brake);
 
     void Presses()
     {
@@ -143,11 +141,12 @@ public sealed partial class Play
             if (Menu.Shown && press is Press.Action3) { if (JustRiding) { Change(); continue; } Menu.Close(); Sheet = true; Opens?.Invoke("trip"); continue; }
             if (Choices.Length == 0 && Menu.Press(press)) continue;
             if (JustRiding) { Pressed(press); continue; }
+            if (Closes(press)) continue;
             if (Choices.Length > 0 && press is Press.Left or Press.Right or Press.Ok) { Pick(press == Press.Right ? Choices.Length - 1 : 0); continue; }
             if (Sheet && Game.Doing is Doing.Riding or Doing.Working && Page?.Invoke(press) == true) continue;
             switch (press)
             {
-                case Press.Ok: if (Game.Doing is Doing.Fighting) _ok = true; else if (Said != null) _saidFor = 0; else if (Finished != null) Finished = null; else if (Offer != null) { if (Time - _hushed > 0.8) Use(); } else if (Grown != null) Read(); else if (Tour.Held) Tour.GoOn(); break;
+                case Press.Ok: if (Game.Doing is Doing.Fighting) _ok = true; else if (Said != null) Skip(); else if (Finished != null) Finished = null; else if (Offer != null) { if (Time - _hushed > 0.8) Use(); } else if (Grown != null) Read(); else if (Tour.Held) Tour.GoOn(); break;
                 case Press.Back: if (Sheet) Sheet = false; else if (Said != null) { _lines.Clear(); Said = null; Choices = _after; _after = []; _chooseFor = 10; } else if (Game.Doing is Doing.Working or Doing.Fighting or Doing.Hunting) { _left = Here; Game.Leave(); } else if (Game.Doing == Doing.Riding) { if (Routes.Now != RouteRide.Stage.None) Menu.Open(); else { Sheet = true; Opens?.Invoke("next"); } } break;
                 case Press.Action3: Menu.Open(); break;
                 case Press.UTurn or Press.Down: if (Game.Doing != Doing.Working) { Riding.Around(); if (Riding.Goal != null && Riding.GoalBehind && Follows) Tour.Hold(); } break;
@@ -159,7 +158,12 @@ public sealed partial class Play
     }
     public static string StyleHow(Style s) => s switch { Style.Melee => "push hard", Style.Ranged => "spin fast", _ => "hold steady" };
 
-    double _hushed = -9;
+    double _hushed = -9; float _breath;
+    /// <summary>Whether the line on the screen is being said aloud, told by <see cref="Speech"/>.</summary>
+    public Aloud Voice;
+    /// <summary>The line after this one, to be read ahead.</summary>
+    public Line? Coming => _lines.TryPeek(out var next) ? next : null;
+    void Skip() { Voice = Aloud.Unheard; _saidFor = 0; }
     void Talk(float dt)
     {
         if (Choices.Length > 0)
@@ -170,8 +174,9 @@ public sealed partial class Play
             return;
         }
         _saidFor -= dt;
-        if (Said != null && _saidFor > 0) return;
-        if (_lines.TryDequeue(out var line)) { Said = line; Put(line.Says, Channel.Private, line.Who); _saidFor = 1.4f + 0.33f * line.Says.Split(' ').Length; _spokeAt = Time; return; }
+        // a voice says when it is done, but never holds anybody up for good
+        if (Said != null && Voice switch { Aloud.Speaking => _saidFor > -15, Aloud.Finished => (_breath += dt) < 0.35f, _ => _saidFor > 0 }) return;
+        if (_lines.TryDequeue(out var line)) { Said = line; Voice = Aloud.Unheard; _breath = 0; Put(line.Says, Channel.Private, line.Who); _saidFor = 1.4f + 0.33f * line.Says.Split(' ').Length; _spokeAt = Time; return; }
         // one press too many at the end of a talk doesn't begin the work beside it
         if (Said != null) _hushed = Time; Said = null;
         if (_after.Length > 0) { Choices = _after; _after = []; _chooseFor = 10; }
@@ -300,7 +305,7 @@ public sealed partial class Play
     {
         if (!_retold) Training.Ledger.Hear(e);
         // whoever only rides learns just as much, and hears of it at the end
-        if (JustRiding) { if (e.What == What.Level) _levels.Add((e.Skill, e.Count)); else if (e.What is What.Find or What.Pet or What.Logged or What.Rank or What.Errand or What.Page or What.Ripe or What.Enough) _heard.Add(e); return; }
+        if (JustRiding) { if (e.What == What.Level) _levels.Add((e.Skill, e.Count)); else if (e.What is What.Find or What.Sent or What.Pet or What.Logged or What.Rank or What.Errand or What.Page or What.Ripe or What.Enough) _heard.Add(e); return; }
         Heard?.Invoke(e); Tour.Hear(e);
         switch (e.What)
         {
@@ -339,6 +344,7 @@ public sealed partial class Play
     void Aims()
     {
         if (JustRiding) { (Goal, GoalName, GoalText) = (Wish, Wish == null ? "" : "Way to", Wish?.Say ?? ""); if (Routes.Now == RouteRide.Stage.None) Riding.Lead(Goal?.At); return; }
+        if (Roaming) { Aimless(); return; }
         var was = Goal; Goal = null; _at = was?.What; (GoalName, GoalText) = ("", "");
         Spot? Find(string kind, string what) => Roads.Spots.Where(s => s.Kind == kind && s.What == what).MinBy(s => Vector3.Distance(s.At, Riding.At));
         // where something missing comes from: made by hand if the rider can, or left by the weakest foe that has it on it
@@ -390,7 +396,7 @@ public sealed partial class Play
         if (Game.Journal.Lacks is { } l && l.Level - Hero[l.Skill] <= 3 && Trains(l.Skill, find) is { } at) return ("Learn", $"{l.Skill} {l.Level} opens {l.Quest.Name}", at);
         if (Lacking() is { } gear && ToGet(gear, find) is { } way) return way;
         var prey = Foes.List.Where(f => !f.Boss && f.Level <= MathF.Max(1, Hero.Best + 1 - 4 * MathF.Max(0, _beaten - 1)) && Game.MayFight(f) && find("foe", f.Id) != null).MaxBy(f => f.Level); if (prey == null) return ("", "", null);
-        string why = Game.Journal.Soon is { } soon && (gate == null || soon.Level < gate.Level) ? $"Fighting level {soon.Level} opens {soon.Quest.Name}" : gate != null ? $"Fighting level {gate.Level} for {gate.Name}, now {(int)Hero.Best}" : $"Every level counts, now {(int)Hero.Best}";
+        string why = Game.Journal.Later is { } later && later.Total - Hero.Total <= 10 ? $"Total level {later.Total} opens {later.Name}, now {Hero.Total}" : Game.Journal.Soon is { } soon && (gate == null || soon.Level < gate.Level) ? $"Fighting level {soon.Level} opens {soon.Quest.Name}" : gate != null ? $"Fighting level {gate.Level} for {gate.Name}, now {(int)Hero.Best}" : $"Every level counts, now {(int)Hero.Best}";
         return ("Get stronger", why, find("foe", prey.Id));
     }
     /// <summary>What is being gathered: a workplace that has several kinds gives this one.</summary>

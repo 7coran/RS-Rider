@@ -34,7 +34,7 @@ public static class TripTrial
             return done();
         }
         /// <summary>One moment with the legs and the brake on.</summary>
-        public void Rest(Play p) { (_legs.Effort, _legs.From, _legs.To) = (0, 0, 0); p.Speed = 0; p.Bike.Pump(p.Time); p.Step(1 / 60f); }
+        public void Rest(Play p) { (_legs.Effort, _legs.From, _legs.To) = (0, 0, 0); p.Halt(); p.Bike.Pump(p.Time); p.Step(1 / 60f); }
     }
     static string Id(Play p, string kind, string what) => p.Roads.Spots.First(s => s.Kind == kind && s.What == what).Id;
     static string At(Play p) => $"at {p.Time / 60:0} min, stop {p.Tour.At + 1}, {p.Tour.Sign()}, {p.Game.Doing}";

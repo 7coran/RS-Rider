@@ -1,4 +1,4 @@
-# Which music plays where. The pieces lie outside the repository, in the folder Music beside the game or in %LOCALAPPDATA%\RS Rider\Music; a piece that isn't there is passed over.
+# Which music plays where. The pieces lie in the folder Music, which goes beside the game, or in %LOCALAPPDATA%\RS Rider\Music; a piece that isn't there is passed over.
 # track NAME | how it is unlocked         what follows belongs to it. The file is called the same, whatever its capitals, spaces, signs and leading numbers.
 # at x z within                           plays within so many metres of there (x east, z north); the smallest circle wins
 # wild from to                            in the Wilderness, so many metres past its edge

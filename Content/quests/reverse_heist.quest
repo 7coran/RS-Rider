@@ -3,7 +3,7 @@ kind job
 giver Katrine
 tier 5
 seals 4
-needs Mining 54
+total 1025
 after onboarding
 teaches Thieving 22
 gives coins 7000

@@ -36,6 +36,7 @@ public sealed class Desk
         C = new(w, h); Art = new(folder, "items", "icons"); Face F(string n) => new(Path.Combine(folder, "fonts", n + ".txt"));
         (Small, Plain, Bold, Quill, Large) = (F("Plain-11"), F("Plain-12"), F("Bold-12"), F("Quill-8"), F("Quill"));
         _stone = Mottled(0x494034, 7, 1); _dark = Mottled(0x3E3529, 5, 2); _paper = Mottled(0xCBB994, 9, 3);
+        (_stone1, _dark1, _paper1) = (Mottled(0x2C2822, 3, 1), Mottled(0x120F0C, 2, 2), Mottled(0xFBF2DC, 3, 3));
     }
 
     // ---- walking through the places without a mouse
@@ -67,7 +68,8 @@ public sealed class Desk
                 foreach (var s in _steps)
                 {
                     if (s.X != 0) at = (at + s.X + _cells.Count) % _cells.Count;
-                    else { var me = Mid(_cells[at]); int best = -1; float least = float.MaxValue; for (int i = 0; i < _cells.Count; i++) { var d = Mid(_cells[i]) - me; if (d.Y * s.Y <= 3) continue; float far = MathF.Abs(d.Y) + MathF.Abs(d.X) * 2; if (far < least) (best, least) = (i, far); } if (best >= 0) at = best; }
+                    // up and down go to what lies nearest above or below; how far aside counts only for what isn't above or below at all
+                    else { var me = Mid(_cells[at]); int best = -1; float least = float.MaxValue; for (int i = 0; i < _cells.Count; i++) { var d = Mid(_cells[i]) - me; if (d.Y * s.Y <= 3) continue; var (c, on) = (_cells[i], _cells[at]); float gap = MathF.Max(0, MathF.Max(c.X - on.X - on.W, on.X - c.X - c.W)), far = MathF.Abs(d.Y) + gap * 2 + MathF.Abs(d.X) * 0.1f; if (far < least) (best, least) = (i, far); } if (best >= 0) at = best; }
                 }
                 _walker = Mid(_cells[at]);
             }
@@ -165,7 +167,7 @@ public sealed class Desk
 
     // ---- stone, paper and what is made of them
 
-    const int Tile = Canvas.Tile; readonly uint[] _stone, _dark, _paper;
+    const int Tile = Canvas.Tile; readonly uint[] _stone, _dark, _paper, _stone1, _dark1, _paper1;
     /// <summary>A colour with the uneven grain of old stone, repeating without a seam.</summary>
     static uint[] Mottled(int colour, int much, uint seed)
     {
@@ -178,11 +180,11 @@ public sealed class Desk
         }
         return tile;
     }
-    public void Stone(int x, int y, int w, int h) => C.Tiled(_stone, x, y, w, h);
-    public void Dark(int x, int y, int w, int h) => C.Tiled(_dark, x, y, w, h);
+    public void Stone(int x, int y, int w, int h) => C.Tiled(Eyes.Contrast ? _stone1 : _stone, x, y, w, h);
+    public void Dark(int x, int y, int w, int h) => C.Tiled(Eyes.Contrast ? _dark1 : _dark, x, y, w, h);
     public void PaperGround(int x, int y, int w, int h)
     {
-        C.Tiled(_paper, x, y, w, h);
+        C.Tiled(Eyes.Contrast ? _paper1 : _paper, x, y, w, h);
         for (int i = 0; i < 6; i++) C.Edge(x + i, y + i, w - 2 * i, h - 2 * i, 0x5E4A2C, 90 - i * 15);
     }
     /// <summary>Raised stone: light above and to the left, dark below.</summary>
