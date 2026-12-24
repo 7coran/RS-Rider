@@ -140,6 +140,7 @@ public sealed partial class Play
         while (Bike.TryPress(out var press))
         {
             if (First?.Invoke(press) == true) continue;
+            if (Jump.Press(press)) continue;
             if (Side?.Press(press) == true) continue;
             // the derailleur is heard, and may choose in windows for whoever wants that; on the road it only changes gear
             if (press is Press.ShiftUp or Press.ShiftDown) { if (!Bike.Settings.LeversChoose || !(Choices.Length > 0 || Sheet || Reading || Menu.Shown)) continue; press = press == Press.ShiftUp ? Press.Right : Press.Left; }

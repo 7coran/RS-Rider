@@ -56,7 +56,7 @@ public sealed partial class Play
             if (Rounding > 0) return "Hold it to turn round"; if (Riding.Leaving > 0.3f) return "Hold it to turn off. The route waits";
             if (Riding.NoRoad != 0) return $"No road to the {(Riding.NoRoad < 0 ? "left" : "right")}";
             if (Best(how) is { Length: > 0 } best) return best;
-            return Speed > 0.5f && Riding.ToNext < Riding.Within && !Riding.Picked && Routes.Now != RouteRide.Stage.On && Hero.Counts.GetValueOrDefault("roads chosen") < 4 && Riding.Forks && !Travels ? how + " to choose your road" : "";
+            return Speed > 0.5f && Riding.ToNext < Riding.Within && !Riding.Picked && Routes.Now != RouteRide.Stage.On && Hero.Counts.GetValueOrDefault("roads chosen") < 4 && Riding.Forks && !Travels && !Jump.Away ? how + " to choose your road" : "";
         }
     }
     int _corner; bool _chose;
