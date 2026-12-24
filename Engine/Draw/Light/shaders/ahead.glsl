@@ -1,7 +1,7 @@
 // The bounced light that was worked out ahead (Light/Settled.cs, which has the same maths): spots over the ground, each with the light from all around it and the side it comes from.
 const bool AHEAD = (KINDS & 2048) != 0;
 const int C_AHEAD = 5;        // from here four pictures an hour: the light, and for red, green and blue the way it comes from
-const int C_LAMPS = 15;       // how far each lamp that never moves gets, a square of directions each (LampShades.cs)
+const int C_LAMPS = 16;       // how far each lamp that never moves gets, a square of directions each (LampShades.cs)
 // how much of such a lamp's light reaches a place, with an edge as wide as a direction
 float LampGets(uint which, vec3 at, vec3 lamp)
 {

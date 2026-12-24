@@ -35,13 +35,17 @@ public sealed partial class Play
         Left1? _left; float _since, _quiet, _arm; bool _middle; double _keyed = -9, _armed; string _last = "";
 
         /// <summary>The game takes the turns: that is when the menu is there.</summary>
-        public bool Automatic => p.JustRiding || p.Travels || p.Trips || Away;
+        public bool Automatic => p.JustRiding || p.Travels || p.Trips || Away || p.Routes.Outing != null;
         /// <summary>Something that was picked here is under way, and a ride waits for it.</summary>
         public bool Away => _left != null;
         /// <summary>A game picked here, on a ride where none are offered.</summary>
         public bool Plays { get; private set; }
+        /// <summary>Somebody talks and the buttons belong to that. What is told beside the ride goes on without them.</summary>
+        bool Talked => p.Said != null && !p.Goes;
+        /// <summary>Left and right answer a question first. It answers itself after ten seconds, also behind the open menu.</summary>
+        bool Asked => p.Choices.Length > 0;
         /// <summary>It can be opened now.</summary>
-        public bool Free => Automatic && Clear() && !p.Testing && !p.Paused && !p.Sheet && !p.Reading && !p.Menu.Shown && p.Choices.Length == 0 && p.Game.Doing == Doing.Riding;
+        public bool Free => Automatic && Clear() && !p.Testing && !p.Paused && !p.Sheet && !p.Reading && !p.Menu.Shown && (p.Choices.Length == 0 || p.Goes) && p.Game.Doing == Doing.Riding;
         /// <summary>One press goes back: out of a game, off the board, or away from what was picked.</summary>
         public bool Returns => p.Side is { Shown: true, Stage: not PastimeStage.Offer } || p.Chess.Wanted && Automatic || Away;
 
@@ -83,7 +87,7 @@ public sealed partial class Play
         /// <summary>Off to something, and the ride is remembered. From one thing to the next it is still the first ride that waits.</summary>
         void Goes(Action go, Func<bool> still)
         {
-            var ride = _left ?? new(p.JustRiding, p.Company?.Pack!.Level, p.Routes is { Now: not RouteRide.Stage.None, Race: null, Track: { } t } ? t.Route.Id : null, still);
+            var ride = _left ?? new(p.JustRiding, p.Company?.Pack!.Level, p.Routes is { Now: not RouteRide.Stage.None, Track: { } t } && (p.Routes.Race == null || p.Routes.Outing != null) ? t.Route.Id : null, still);
             _left = null; if (p.Routes.Now != RouteRide.Stage.None) p.Routes.Leave(); if (p.Tour is { On: true, Quick: true }) p.Tour.Stop();
             go(); p.Card = null; (_left, _quiet) = (ride with { Goes = still }, 0); if (!still()) Back();
         }
@@ -93,9 +97,10 @@ public sealed partial class Play
             if (_left is not { } ride) return; _left = null; Close(); p.Sheet = false;
             if (p.Game.Doing is Doing.Working or Doing.Fighting or Doing.Hunting) { p._left = p.Here; p.Game.Leave(); }
             if (p.Routes.Race != null) p.Routes.Leave(); if (p.Tour is { On: true, Quick: true }) p.Tour.Stop();
-            if (ride.Group is { } level && p.Automatic(level)) { p.Card = null; return; }
+            var route = p.Routes.All.Concat(p.Routes.Outings).FirstOrDefault(r => r.Id == ride.Route);
+            if (ride.Group is { } level && p.Automatic(level, route)) { p.Card = null; return; }
             if (ride.Just) p.JustRide(); else { p.Adventure(); if (p.Tour is { On: true, Held: true }) p.Tour.GoOn(); }
-            if (ride.Route is { } id && p.Routes.Now == RouteRide.Stage.None && p.Routes.All.FirstOrDefault(r => r.Id == id) is { } route) { p.Routes.Begin(route, true); if (ride.Just) p.JustRide(); } p.Card = null;
+            if (route != null && p.Routes.Now == RouteRide.Stage.None) { p.Routes.Begin(route, true); if (ride.Just) p.JustRide(); } p.Card = null;
         }
 
         /// <summary>The one button: opens, shuts, or goes back. False when it has nothing to do with this.</summary>
@@ -150,9 +155,9 @@ public sealed partial class Play
                     default: Close(); return true;
                 }
             }
-            if (press == Rider.Bike.Press.Back) return (Away && !p.Sheet && !p.Menu.Shown && p.Said == null && p.Choices.Length == 0 && Clear() || p.Side is { Shown: true, Stage: not PastimeStage.Offer } || Free && p.Said == null && !p.Side_()) && Button();
+            if (press == Rider.Bike.Press.Back) return (Away && !p.Sheet && !p.Menu.Shown && Clear() || p.Side is { Shown: true, Stage: not PastimeStage.Offer } || Free && !Talked && !p.Side_()) && Button();
             // two buttons that steer nothing just now have nothing better to do
-            return press is Rider.Bike.Press.Left or Rider.Bike.Press.Right && p.Said == null && !p.Side_() && MathF.Abs(p.Now.Steer) < 0.05f && Free && Open();
+            return press is Rider.Bike.Press.Left or Rider.Bike.Press.Right && !Talked && !Asked && !p.Side_() && MathF.Abs(p.Now.Steer) < 0.05f && Free && Open();
         }
 
         static readonly SDL_Scancode[] s_numbers = [.. Enumerable.Range(0, Most).Select(i => SDL_Scancode.SDL_SCANCODE_1 + i)];
@@ -162,7 +167,7 @@ public sealed partial class Play
         {
             const SDL_Scancode L1 = SDL_Scancode.SDL_SCANCODE_LEFT, L2 = SDL_Scancode.SDL_SCANCODE_PAGEUP, R1 = SDL_Scancode.SDL_SCANCODE_RIGHT, R2 = SDL_Scancode.SDL_SCANCODE_PAGEDOWN;
             bool clicks = hit(L2) || hit(R2); if (clicks) (By, _keyed) = (Control.Clicker, p.Time); else if (s_keys.Any(hit)) (By, _keyed) = (Control.Keys, p.Time);
-            if (!Shown) return clicks && p.Side is not { Listens: true } && p.Said == null && Free && Open();
+            if (!Shown) return clicks && p.Side is not { Listens: true } && !Talked && !Asked && Free && Open();
             if (Array.FindIndex(s_numbers, k => hit(k)) is >= 0 and var row) { Take(row); return true; }
             return (hit(L1) || hit(L2)) && Press(Rider.Bike.Press.Left) || (hit(R1) || hit(R2)) && Press(Rider.Bike.Press.Right);
         }

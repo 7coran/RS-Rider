@@ -72,6 +72,8 @@ Not used to make the rules, only to look at them from another side: ["Energy exp
 
 Judgement, nobody has published it: how much grip is left on each ground and in the rain, the careful rider's limits for bends and brakes, what loose ground costs, that somebody a little to the side shelters as much as we say, that 45% of the weather's wind reaches a rider between walls and hedges, how hard each group rides, and everything about when it waits. The drag area of a rider (0.34 m² on the hoods at 75 kg) is a usual value and not yours.
 
+The adventure goes on by itself in this ride too: see "The adventure goes on by itself" in `OUTINGS.md`.
+
 ## The rules and their history
 
 `Physics.History` in `Bike/Pack/Physics.cs` has a line for every set of rules, and the options show the last three.

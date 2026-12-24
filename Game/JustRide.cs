@@ -41,6 +41,8 @@ public sealed partial class Play
         if (!JustRiding) return; if (Company != null) Routes.Leave();
         // what it taught and how far it went are both told since this door was opened, not since the first metre
         var (s0, m0, u0, j0) = _through; var sum = Sum() with { Seconds = _seconds - s0, Metres = _metres - m0, Climb = _up - u0, Kilojoules = (_joules - j0) / 1000 }; JustRiding = Game.Quiet = false; Menu.Close(); Riding.Drift = null; Lead((Spot?)null); Fresh(); Doors?.Invoke();
+        // whatever was asked on the way and not answered yet has been answered with the first thing
+        if (Choices.Length > 0 || _after.Length > 0) { var asked = Choices.Length > 0 ? Choices : _after; if (_picks == null) Game.Journal.Choose(asked[0]); (Choices, _after, _picks) = ([], [], null); }
         if (_talk is { } t) { (Said, Choices, _after, _picks) = (t.Said, t.Choices, t.After, t.Picks); foreach (var l in t.Lines) _lines.Enqueue(l); _later.AddRange(t.Later); _saidFor = 3; _chooseFor = 10; } _talk = null;
         _retold = true; foreach (var e in _heard.ToArray()) Hear(e); _retold = false; _heard.Clear();
         if (sum.Metres < 200) return; (Card, CardUntil) = (sum, Time + 14);

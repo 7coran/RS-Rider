@@ -22,7 +22,7 @@ public sealed partial class Spoken
         s_both = [.. s_people.SelectMany(p => s_minutes.Select(m => new Phrase($"with {p.Id} {m.Minutes}", $"play {p.Name} {m.Name}", $"play {p.Name} for {m.Name}", $"{m.Name} against {p.Name}", $"{m.Name} with {p.Name}")))],
         s_puzzlesOf = [.. s_kinds.Select(k => new Phrase("puzzles " + k.Kind, "puzzles " + k.Name, k.Name + " puzzles"))], s_puzzlesHere = [.. s_kinds.Select(k => new Phrase("puzzles " + k.Kind, k.Name, "puzzles " + k.Name, k.Name + " puzzles"))];
     /// <summary>From the road straight to the puzzles; not in the list of commands, which is full.</summary>
-    static readonly Phrase s_roadPuzzles = new("puzzles", "chess puzzles", "play chess puzzles");
+    static readonly Phrase s_roadPuzzles = new("puzzles", "chess puzzles", "play chess puzzles", "chess puzzle");
     /// <summary>What the page of the board shows: what to say, and what for.</summary>
     public static readonly (string Say, string For)[] AtBoard =
     [

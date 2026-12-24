@@ -24,7 +24,7 @@ static class JumpTrial
             (P, _legs) = RouteTrial.Game(args, new("jump", 200, 75, 0.7f, 1), 40, 3); P.Side = new(4) { Offers = false }; SideExtra.Offered(P, P.Side); P.Guided = false; _tell = args.Contains("-tell");
             P.Chess.Shows = () => P.Chess.Wanted = true; P.Chess.Shuts = () => P.Chess.Wanted = false;
         }
-        public void Good(string what, bool ok) => Lines.Add((ok ? "ok     " : "WRONG  ") + what + (ok ? "" : $" [{P.Game.Doing}, {P.Routes.Now}, just {P.JustRiding}, away {J.Away}, shown {J.Shown}, {(P.Tour.Stops.Count > 0 ? P.Tour.Sign().ToString() : "no trip")}]"));
+        public void Good(string what, bool ok) => Lines.Add((ok ? "ok     " : "WRONG  ") + what + (ok ? "" : $" [{P.Game.Doing}, {P.Routes.Now}, just {P.JustRiding}, away {J.Away}, shown {J.Shown}, said {P.Said}, choices {P.Choices.Length}, sheet {P.Sheet}, menu {P.Menu.Shown}, reading {P.Reading}, moves {P.Speed:0.0}, {(P.Tour.Stops.Count > 0 ? P.Tour.Sign().ToString() : "no trip")}]"));
         public bool Until(Func<bool> done, double seconds)
         {
             double end = P.Time + seconds;
@@ -51,8 +51,8 @@ static class JumpTrial
         double had = p.Sum().Metres; r.Press(Press.Right); r.Good("the right button opens it, with the group riding on", j.Shown && p.Company != null); r.Opens("with the group"); int n = j.At; r.Press(Press.Left); r.Good("left goes on by one", j.At == (n + 1) % j.Rows.Length);
         r.Press(Press.Right); r.Good($"right begins {p.Side!.Name}", !j.Shown && p.Side.Stage == PastimeStage.Ready && p.Company != null); r.Go(5); r.Press(Press.Back); r.Good("Back leaves the game, and the group is still there", !p.Side.Shown && p.Company != null && p.Sum().Metres > had + 20);
         r.Press(Press.Back); r.Good("Back opens it as well", j.Shown); r.Go(20); r.Good("whoever does nothing is left alone", !j.Shown && p.Company != null);
-        r.Press(Press.Right); r.Good("the last game stands ready", j.Rows[j.At].Name == SideGames.About[1].Name); int at = r.Row(x => x.Away); j.Take(at); r.Go(1); r.Good("a thing on the way is ridden to, by itself", j.Away && !p.JustRiding && p.Tour is { On: true, Quick: true } && p.Follows);
-        r.Go(30); r.Until(() => p.Said == null && p.Choices.Length == 0, 60); r.Press(Press.Back); r.Good("one press, and the group is there again, at the same pace", !j.Away && p.Company?.Pack!.Level == Pace1.Hard && p.JustRiding && p.Tour is not { Quick: true });
+        r.Press(Press.Right); r.Good("the last game stands ready", j.Rows[j.At].Name == SideGames.About[1].Name); var way = p.Routes.Outing; float far = p.Routes.Metres; int at = r.Row(x => x.Away); j.Take(at); r.Go(1); r.Good("a thing on the way is ridden to, by itself", j.Away && !p.JustRiding && p.Tour is { On: true, Quick: true } && p.Follows);
+        r.Go(30); r.Press(Press.Back); r.Until(() => p.Company != null, 200); r.Good($"{way?.Name} goes on where it was: {p.Routes.Metres:0} m after {far:0} m", way != null && way.Is(p.Routes.Outing) && MathF.Abs(p.Routes.Metres - far) < 300); r.Good("one press, and the group is there again, at the same pace", !j.Away && p.Company?.Pack!.Level == Pace1.Hard && p.JustRiding && p.Tour is not { Quick: true });
         // to the end of it, whatever it is
         for (int which = 0; which < 3; which++) { r.Opens("again"); var all = j.Rows.Select((x, i) => (x, i)).Where(x => x.x.Away).ToArray(); if (which >= all.Length) { j.Close(); break; } string name = all[which].x.Name; double t0 = p.Time; j.Take(all[which].i); bool back = r.Until(() => !j.Away && p.Company != null, 60 * 60); r.Good($"{name}: done in {(p.Time - t0) / 60:0} minutes, and the ride goes on by itself", back && p.JustRiding && p.Company?.Pack!.Level == Pace1.Hard); r.Go(10); }
         return r.Lines;
@@ -108,6 +108,6 @@ static class JumpTrial
         p.Automatic(Pace1.Steady); r.Go(10); for (int i = 0; i < 5; i++) v.Step(0.1f, true); r.Good("no words stand twice", v.Ears.Phrases.SelectMany(q => q.Says).GroupBy(q => q).All(g => g.Count() == 1));
         Say("jump"); r.Good("\"jump in\" opens it", j.Shown && j.By == Control.Voice); r.Good("and still no words stand twice", v.Ears.Phrases.SelectMany(q => q.Says).GroupBy(q => q).All(g => g.Count() == 1)); Say("2"); r.Good("a number begins it", !j.Shown && p.Side!.Game == Pastime.Wheel && p.Side.Shown); Say("back to it"); r.Good("\"back to the ride\" leaves it", !p.Side!.Shown && p.Company != null);
         Say("game sort"); r.Good("a game by its name, without the menu", p.Side.Shown && p.Side.Game == Pastime.Sort && p.Company != null); Say("back to it"); Say("jump"); Say($"{r.Row(x => x.Away) + 1}"); r.Go(15); r.Good("something on the way by its number", j.Away); Say("back to it"); r.Good("and back from there", !j.Away && p.Company != null);
-        Say("puzzle"); r.Good("a chess puzzle", p.Chess.Wanted && p.Company != null); return r.Lines;
+        Say("puzzles"); r.Good("a chess puzzle", p.Chess.Wanted && p.Company != null); return r.Lines;
     }
 }
