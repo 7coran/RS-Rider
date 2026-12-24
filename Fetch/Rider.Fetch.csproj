@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- How the game comes to a player and stays new: packed in parts, fetched, put together. No engine in it. -->
+  <PropertyGroup>
+    <AssemblyName>Rider.Fetch</AssemblyName>
+    <RootNamespace>Rider.Fetch</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <IsTrimmable>true</IsTrimmable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <!-- the very same as the engine's: packs are made again bit for bit -->
+    <PackageReference Include="ZstdSharp.Port" Version="0.9.1" />
+  </ItemGroup>
+</Project>

@@ -56,7 +56,7 @@ python3 -I tools/ridefiles/check.py FILE...               # activity files (.fit
 
 The level is found by `-level DIR`, in `game/World` beside the program, or in `%LOCALAPPDATA%\RS Rider\World`. It holds `packs/` and `gielinor.level.json`.
 
-For Windows: `sh tools/windows.sh OUTDIR` writes the folder `RS Rider` with everything but the models. `tools/readme.txt` is what the player reads.
+For Windows: `sh tools/windows.sh OUTDIR` writes the folder `RS Rider` with everything but the models. `tools/readme.txt` is what the player reads. A whole version with its setup program and its updates: `tools/release.sh`, see [Docs/INSTALLING.md](Docs/INSTALLING.md).
 
 ## Light and speed
 
@@ -128,6 +128,7 @@ The level is small, so its bounced light is worked out ahead instead of being tr
 - Speech: `noise.Say(LINE)` says `Content/sound/speech/**/LINE.ogg` (any sample rate), `Talk.Coach` for the coach, `Ready` reads ahead, `Speaking` is true meanwhile. Music goes to 35 %, the town to 50 %; warnings never step back.
 - Places: `Content/world/NAME.sounds` lists what sounds where, how loud and at which hour, one line each; the format is explained at its top. `Game/WorldNoise.cs` plays it, looking around four times a second: at most eleven loops, one single sound at a time. `Rider listen OUT.wav -world gielinor -at north_gate -by ditch,ash_mid -hour night -just -music 0` rides past places at an hour.
 - `tools/places_sound.py [part of a name]` makes `Content/sound/places` from CC0 recordings (`tools/places_sources.tsv`, `-fetch` gets them), from arithmetic, and from files made for Sapien; `-check` measures length, loudness and the seams of loops. No sound of another game is ever used.
+- Weather: `Game/WeatherNoise.cs` plays rain, storm wind and thunder as `play.Sky` has them, and says how much of the birds, crickets and people is left in this weather and season. Wheels and feet on wet and snow: `RideNoise`, `StepSound`. Files: `python3 tools/weather_sound.py`. `Rider listen OUT.wav -weather Storm -season Winter` tries it.
 - Music: `Content/world/NAME.music` says which piece plays where, in which part of the Wilderness, on the first page, in a race, against a boss, and which short piece tells of a level or a quest. `Game/Jukebox.cs` chooses (a piece is heard for a minute before a place changes it) and is the Music tab (M): Auto, Manual, Loop, unlocked by going there. The recordings are Jagex's and lie in `Music`, which the build copies beside the program; `python3 tools/music.py Music` fetches and measures what the list names and isn't there yet. Players' own music (ogg, mp3, wav) goes into `%LOCALAPPDATA%/RS Rider/Music`; a folder in it called menu, race, boss, varrock, wilderness or like a place's sign plays there. Without any folder there is no music and the game's own level and quest sounds are heard. `Rider listen OUT.wav -tracks DIR -by palace,exchange` or `-route race_town` tells what began where; `Rider film OUT -tracks DIR -when tab-music` shows the tab.
 - Never play sound on somebody's computer to try it: `Rider listen` writes a file, `Rider try -sound` counts.
 

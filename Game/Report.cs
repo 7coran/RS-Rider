@@ -101,7 +101,7 @@ public static class Report
             string file = Path.Combine(into, $"RS Rider report {DateTime.Now:yyyy-MM-dd HHmm}.zip"); File.Delete(file);
             using var zip = ZipFile.Open(file, ZipArchiveMode.Create);
             void Put(string name, string text) { using var to = new StreamWriter(zip.CreateEntry(name, CompressionLevel.Optimal).Open()); to.Write(Plain(text)); }
-            Put("about.txt", $"RS Rider, {DateTime.Now:yyyy-MM-dd HH:mm}, running for {(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMinutes:0} minutes\n{About}\nCard: {s_card}\n\nThe last lines:\n{string.Join("\n", Log.Last())}\n");
+            Put("about.txt", $"RS Rider {Newer.Version}, {DateTime.Now:yyyy-MM-dd HH:mm}, running for {(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMinutes:0} minutes\n{About}\nCard: {s_card}\n\nThe last lines:\n{string.Join("\n", Log.Last())}\n");
             if ((s_test ?? (File.Exists(Test) ? File.ReadAllText(Test) : null)) is { } test) Put("trainer-test.txt", test);
             // newest first; a file that is being written can still be read
             foreach (var (folder, most) in new[] { (Logs, 8), (Path.Combine(Home, "Bike"), 2) })

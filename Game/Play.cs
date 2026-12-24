@@ -106,9 +106,9 @@ public sealed partial class Play
         Menu.Lean(Now.Steer);
         if ((Sheet || Reading) && MathF.Abs(Now.Steer) > 0.6f) { if ((_leant -= dt) <= 0) { _leant = 0.28f; Page?.Invoke(Now.Steer < 0 ? Press.Left : Press.Right); } } else _leant = 0;
         // metres up count wherever they come from: the legs lifted them
-        float up = MathF.Max(0, Routes.Now == RouteRide.Stage.On || Loose ? Routes.Slope * metres : Riding.At.Y - y);
+        float rise = metres == 0 ? 0 : Routes.Now == RouteRide.Stage.On || Loose ? Routes.Slope * metres : Math.Clamp(Riding.At.Y - y, -1, 1), up = MathF.Max(0, rise);
         Routes.Step(dt, metres); Training.Step(dt, metres);
-        if (metres == 0) up = 0; Rolls(dt, metres, up);
+        Rolls(dt, metres, rise);
         Game.Depth = Roads.Depth(Riding.At);
         _climbed += up; _rode += metres;
         for (_tick += dt * Quick; _tick >= Ride.Dt - 1e-5f; _tick -= Ride.Dt)
@@ -118,6 +118,8 @@ public sealed partial class Play
             (_rode, _climbed, _eat, _special, _ok) = (0, 0, false, false, false);
             foreach (var e in Game.News.ToArray()) Hear(e);
         }
+        // the world goes slower for the keyboard, the clock of who plays doesn't
+        Hero.Seconds += dt * (1 - Quick);
         Need = Asked();
         FoeAt += ((Game.Fight != null ? 5.5f : 16) - FoeAt) * (1 - MathF.Exp(-dt * 2));
         if (!JustRiding) { Around(); Tour.Step(dt); } Led(dt);
