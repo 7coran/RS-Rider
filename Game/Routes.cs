@@ -23,11 +23,22 @@ public sealed record Route(string Id, string Name, string Says, float Km, int Ag
     public Hour[] Hours = [];
     /// <summary>How many others ride it: 0 for a route, more for a race.</summary>
     public int Riders;
-    public Hour HourAt(float share) => Hours.Length == 0 ? Hour : Hours[Math.Clamp((int)(share * Hours.Length), 0, Hours.Length - 1)];
+    public Hour HourAt(float share) => Chapters.Length > 0 ? Chapters[ChapterAt(share)].Hour : Hours.Length == 0 ? Hour : Hours[Math.Clamp((int)(share * Hours.Length), 0, Hours.Length - 1)];
+    public int ChapterAt(float share) { for (int i = 0; i < Chapters.Length - 1; i++) if (share < Chapters[i].To) return i; return Chapters.Length - 1; }
     /// <summary>The same roads the other way round. The hills stay where they are on the way, the wind and every turn change.</summary>
     public Route Back => this with { Id = Id + "_back", Of = Id, Name = Name + ", backwards", Prize = null, Laps = [.. Laps.Select(l => l.Take(1).Concat(l.Skip(1).Reverse()).ToArray())] };
     public int Tier => Tiers.For(Agility);
+    /// <summary>An outing: it lasts so many minutes, however far that is for whoever rides it, and is made of <see cref="Chapters"/>. 0 for a route, which has kilometres instead.</summary>
+    public float Minutes;
+    public Passage[] Chapters = [];
+    /// <summary>An outing in company, for whoever rides a bike.</summary>
+    public bool Company;
+    public bool Is(Route? o) => o != null && o.Id == Id;
 }
+/// <summary>A stretch of an outing with roads, an hour and weather of its own.</summary>
+/// <param name="From">Shares of the whole outing, 0 to 1.</param>
+/// <param name="Through">Places to go through, one after another and again from the first, until the stretch is over.</param>
+public sealed record Passage(string Name, float From, float To, Hour Hour, Happening Weather, string[] Through);
 public enum Hour : byte { Day, Dawn, Dusk, Night }
 
 /// <summary>What one lap has that the one before had not. It belongs to the route and the lap, so times stay comparable.</summary>
@@ -45,12 +56,17 @@ public static class RouteText
     public static List<Route> Read(string text)
     {
         List<Route> all = []; int at = 0; Route? r = null; List<string[]> laps = []; Dictionary<string, string[]> loops = [];
-        IEnumerable<string> Places(IEnumerable<string> words) => words.SelectMany(w => w[0] != '@' ? [w] : loops.TryGetValue(w[1..], out var l) ? l : throw Bad("no such loop: " + w)); List<Part> parts = [];
+        IEnumerable<string> Places(IEnumerable<string> words) => words.SelectMany(w => w[0] != '@' ? [w] : w.StartsWith("@-") && loops.TryGetValue(w[2..], out var back) ? back.Take(1).Concat(back.Skip(1).Reverse()) : loops.TryGetValue(w[1..], out var l) ? l : throw Bad("no such loop: " + w)); List<Part> parts = []; List<Passage> chapters = []; List<string>? goes = null;
         Exception Bad(string why) => new InvalidDataException($"Routes, line {at}{(r == null ? "" : " (" + r.Id + ")")}: {why}");
         float Number(string s) => float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out float n) ? n : throw Bad("not a number: " + s);
         void End()
         {
             if (r == null) return;
+            if (r.Minutes > 0)
+            {
+                Stretch(); if (chapters.Count < 2 || chapters[^1].To is < 0.999f or > 1.001f) throw Bad("the chapters of an outing are 100 percent together");
+                r = r with { Km = r.Minutes / 60 * 25, Chapters = [.. chapters] }; laps.Add([chapters[0].Through[0], .. chapters.SelectMany(c => c.Through).Where(n => n != chapters[0].Through[0]).Distinct()]);
+            }
             if (laps.Count == 0 || r.Km <= 0 || r.Says == "") throw Bad("needs says, km and a lap");
             r = r with { Laps = [.. laps], Parts = [.. parts.OrderBy(p => p.From)] };
             foreach (var kind in parts.GroupBy(p => p.What == Lies.Foe ? 9 : p.What is Lies.Hill or Lies.Mud or Lies.Cart ? (int)p.What : 8))
@@ -60,6 +76,7 @@ public static class RouteText
             }
             all.Add(r); laps.Clear(); parts.Clear(); r = null;
         }
+        void Stretch() { if (goes == null) return; if (goes.Count < 3) throw Bad(chapters[^1].Name + " goes nowhere"); chapters[^1] = chapters[^1] with { Through = [.. goes] }; goes = null; }
         foreach (string raw in text.Split('\n'))
         {
             at++;
@@ -69,7 +86,7 @@ public static class RouteText
             {
                 End();
                 if (w.Count != 2 || all.Any(o => o.Id == w[1])) throw Bad("route needs an id of its own");
-                r = new(w[1], w[1], "", 0, 1, 0, Hour.Day, [], [], default, [], null, false); continue;
+                r = new(w[1], w[1], "", 0, 1, 0, Hour.Day, [], [], default, [], null, false); chapters.Clear(); goes = null; continue;
             }
             if (w[0] == "loop") { if (r != null || w.Count < 4 || !loops.TryAdd(w[1], [.. Places(w.Skip(2))])) throw Bad("loops stand before the first route, with a name of their own and places"); continue; }
             if (r == null) throw Bad("nothing goes before the first route");
@@ -91,6 +108,17 @@ public static class RouteText
                 case "finds": foreach (string f in w.Skip(1)) if (!Items.All.ContainsKey(f + "0")) throw Bad("nobody finds " + f); r = r with { Finds = [.. w.Skip(1)] }; continue;
                 case "first": if (!Items.All.ContainsKey(w[1])) throw Bad("no such item: " + w[1]); r = r with { Prize = (w[1], w.Count > 2 ? (int)Number(w[2]) : 1) }; continue;
                 case "both": r = r with { Both = true }; continue;
+                case "minutes": r = r with { Minutes = Number(w[1]) }; continue;
+                case "company": r = r with { Company = w[1] == "yes" }; continue;
+                case "chapter":
+                {
+                    Stretch(); if (r.Minutes <= 0) throw Bad("only outings have chapters, and minutes come first"); float before = chapters.Count > 0 ? chapters[^1].To : 0; int k = 3;
+                    if (w.Count < 4 || !Enum.TryParse(w[2], true, out Hour hour)) throw Bad("chapter PERCENT HOUR [rain|market|wind SPEED FROM] NAME"); Happening air = new(Luck.None, default, "");
+                    if (w[3] == "rain") (air, k) = (new(Luck.Rain, default, "Rain: the road is slow"), 4); else if (w[3] == "market") (air, k) = (new(Luck.Market, default, "Market day: twice the bags"), 4);
+                    else if (w[3] == "wind") { float from1 = Array.IndexOf(["north", "north_east", "east", "south_east", "south", "south_west", "west", "north_west"], w[5]) * 45; if (from1 < 0) throw Bad("no such wind: " + w[5]); (air, k) = (new(Luck.Wind, (Number(w[4]), from1), $"Wind from the {Track.From(from1)}"), 6); }
+                    chapters.Add(new(string.Join(' ', w.Skip(k)), before, before + Number(w[1]) / 100, hour, air, [])); goes = []; continue;
+                }
+                case "go": if (goes == null) throw Bad("go belongs to a chapter"); goes.AddRange(Places(w.Skip(1))); continue;
                 case "lap": laps.Add([.. Places(w.Skip(1))]); continue;
             }
             if (!Enum.TryParse(w[0], true, out Lies what)) throw Bad("no such thing on a route: " + w[0]);
@@ -105,7 +133,7 @@ public static class RouteText
             float[] much = [.. numbers.Skip(2).Select(x => what == Lies.Hill ? x / 100 : x)];
             if (from < 0 || to > 1 || to < from || needs > 1 && to == from) throw Bad("places are percent of the way, the smaller first");
             if (what == Lies.Hill && much.Any(x => MathF.Abs(x) > Steepest)) throw Bad($"steeper than {Steepest:P0}");
-            for (int k = 0; k < times; k++) parts.Add(new(what, (k + from) / times, (k + to) / times, much, name));
+            var (c0, c1) = chapters.Count > 0 ? (chapters[^1].From, chapters[^1].To) : (0, 1); for (int k = 0; k < times; k++) parts.Add(new(what, c0 + (c1 - c0) * (k + from) / times, c0 + (c1 - c0) * (k + to) / times, much, name));
         }
         End();
         return all;
@@ -164,13 +192,28 @@ public sealed class Track
     /// </summary>
     public static float ShareFor(in Mover m) => m.OnFoot ? 1 : MathF.Round(Math.Clamp(MathF.Pow(m.Ftp / m.Mass / 2.5f, 1.4f), 0.3f, 1) * 10) / 10;
 
-    public Track(Roads roads, Route route, float share = 1)
+    /// <param name="until">For an outing the metres where its chapters end; left out they are its shares of <see cref="Route.Km"/>. <param name="start">The place it sets off from, or -1 for its own.</param></param>
+    public Track(Roads roads, Route route, float share = 1, float[]? until = null, int start = -1)
     {
         (_roads, Route, Share) = (roads, route, share);
         var legs = new List<Leg>(); var ends = new List<float>(); float at = 0;
         int Node(string n) => Array.IndexOf(roads.Nodes, n);
-        int here = Node(route.Laps[0][0]);
-        for (int lap = 0; lap < 1000; lap++)
+        int here = start >= 0 ? start : Node(route.Laps[0][0]);
+        // where a road ends one looks once and turns round, and between places the way is the one that wasn't ridden just now
+        var dead = new HashSet<int>(); float[]? last = route.Chapters.Length == 0 ? null : new float[roads.All.Length * 2]; if (last != null) Array.Fill(last, -1e6f);
+        for (int i = 0; i < route.Chapters.Length; i++)
+        {
+            // from the second round on only every third place is asked for, and what lies between is up to the roads that have rested longest
+            // until it has gone far enough, wherever that is: a stretch is no lap, and the next one goes on from there
+            int[] through = [.. route.Chapters[i].Through.Select(Node)]; float to = until?[i] ?? route.Chapters[i].To * route.Km * 1000; for (int k = 0; k < 5000 && (at < to || i == 0 && k == 0); k++) { int goal = through[k % through.Length], round = k / through.Length; if (round > 0 && (k + round) % 3 > 0) continue; if (Array.FindAll(roads.All, r => r.From == goal || r.To == goal).Length < 2 && !dead.Add(goal)) continue; Lead(goal, i); } ends.Add(at);
+        }
+        if (route.Chapters.Length > 0)
+        {
+            // what lies on a stretch, and its hour, stay where they are on it, however long it has become
+            var were = route.Chapters; var now = were.Select((c, i) => c with { From = i == 0 ? 0 : ends[i - 1] / at, To = ends[i] / at }).ToArray(); Route = route = route with { Km = at / 1000, Chapters = now, Parts = [.. route.Parts.Select(p => { int c = Of(p); return p with { From = Put(c, p.From), To = Put(c, p.To) }; })] };
+            int Of(Part p) { float mid = (p.From + p.To) / 2; for (int i = 0; i < were.Length; i++) if (mid < were[i].To || i == were.Length - 1) return i; return 0; } float Put(int c, float s) => Math.Clamp(now[c].From + (s - were[c].From) / (were[c].To - were[c].From) * (now[c].To - now[c].From), 0, 1);
+        }
+        else for (int lap = 0; lap < 1000; lap++)
         {
             var through = route.Laps[lap % route.Laps.Length]; float before = at;
             foreach (int to in through.Skip(lap == 0 ? 1 : 0).Append(route.Laps[(lap + 1) % route.Laps.Length][0]).Select(n => n is string s ? Node(s) : 0)) Lead(to, lap);
@@ -179,36 +222,39 @@ public sealed class Track
             // whole laps, as close to the wished length as they come
             if (at + (at - before) / 2 >= route.Km * 1000) break;
         }
-        if (here != Node(route.Laps[0][0])) { Lead(Node(route.Laps[0][0]), ends.Count - 1); ends[^1] = at; }
-        (Legs, LapEnds) = ([.. legs], [.. ends]); Happens = Lucks(route, LapEnds.Length);
+        if (route.Chapters.Length == 0 && here != Node(route.Laps[0][0])) { Lead(Node(route.Laps[0][0]), ends.Count - 1); ends[^1] = at; }
+        (Legs, LapEnds) = ([.. legs], [.. ends]); Happens = route.Chapters.Length > 0 ? [.. route.Chapters.Select(c => c.Weather)] : Lucks(route, LapEnds.Length);
         Asks = [.. route.Parts.Where(p => p.What is not (Lies.Hill or Lies.Cart or Lies.Mud)).Select(p => p.What == Lies.Sprint ? (p, MathF.Max(0, MathF.Min(p.From * at, at - SprintLong)), MathF.Min(at, MathF.Max(p.From * at + SprintLong, 0))) : (p, p.From * at, p.To * at))];
         for (float m = 0; m < at; m += 5) Climb += MathF.Max(0, Slope(m) * 5);
 
         float LapSlope(int i) { float from = i == 0 ? 0 : LapEnds[i - 1], sum = 0; for (int k = 0; k < 20; k++) sum += Hill(from + (LapEnds[i] - from) * (k + 0.5f) / 20); return sum / 20; }
-        SameLaps = route.Laps.Length == 1 && Happens.All(h => h.What == Luck.None) && Enumerable.Range(0, LapEnds.Length).All(i => MathF.Abs(LapSlope(i) - LapSlope(0)) < 0.004f);
+        SameLaps = route.Chapters.Length == 0 && route.Laps.Length == 1 && Happens.All(h => h.What == Luck.None) && Enumerable.Range(0, LapEnds.Length).All(i => MathF.Abs(LapSlope(i) - LapSlope(0)) < 0.004f);
 
         void Lead(int to, int lap)
         {
             if (here == to) return;
-            foreach (var (road, forward) in Way(roads, here, to, legs.Count > 0 ? (legs[^1].Road, legs[^1].Forward) : null)) { float far = roads.All[road].Length / Play.Pace; legs.Add(new(road, forward, at, at + far, lap)); at += far; }
+            foreach (var (road, forward) in Way(roads, here, to, legs.Count > 0 ? (legs[^1].Road, legs[^1].Forward) : null, last == null ? null : s => 1 + 1.6f * MathF.Exp((last[s] - at) / 5000) + 0.8f * MathF.Exp((last[s ^ 1] - at) / 5000))) { if (last != null) last[road * 2 + (forward ? 0 : 1)] = at; float far = roads.All[road].Length / Play.Pace; legs.Add(new(road, forward, at, at + far, lap)); at += far; }
             here = to;
         }
     }
 
     /// <summary>The shortest way that never turns round in the road, unless the road ends there.</summary>
-    static List<(int Road, bool Forward)> Way(Roads roads, int from, int to, (int Road, bool Forward)? came)
+    static List<(int Road, bool Forward)> Way(Roads roads, int from, int to, (int Road, bool Forward)? came, Func<int, float>? tired = null)
     {
         int n = roads.All.Length * 2; var far = new float[n]; Array.Fill(far, float.MaxValue); var before = new int[n]; Array.Fill(before, -1); var line = new PriorityQueue<int, float>();
         int Leaves(int s) => s % 2 == 0 ? roads.All[s / 2].From : roads.All[s / 2].To; int Enters(int s) => s % 2 == 0 ? roads.All[s / 2].To : roads.All[s / 2].From;
         int Roads(int node) => roads.All.Count(r => r.From == node || r.To == node);
+        float Long(int s) => roads.All[s / 2].Length * (tired?.Invoke(s) ?? 1);
+        // the end of a road is a legal place to turn, but nobody rides there for that alone
+        float Back(int s, int t) => tired != null && t == (s ^ 1) ? 700 : 0;
         bool Turns(int last, int s) => last / 2 == s / 2 && last != s && Roads(Leaves(s)) > 1;
         int first = came is { } c ? c.Road * 2 + (c.Forward ? 0 : 1) : -1;
-        for (int s = 0; s < n; s++) if (Leaves(s) == from && (first < 0 || !Turns(first, s))) { far[s] = roads.All[s / 2].Length; line.Enqueue(s, far[s]); }
+        for (int s = 0; s < n; s++) if (Leaves(s) == from && (first < 0 || !Turns(first, s))) { far[s] = Long(s); line.Enqueue(s, far[s]); }
         while (line.TryDequeue(out int s, out float d))
         {
             if (d > far[s]) continue;
             if (Enters(s) == to) { var way = new List<(int, bool)>(); for (int k = s; k >= 0; k = before[k]) way.Insert(0, (k / 2, k % 2 == 0)); return way; }
-            for (int t = 0; t < n; t++) if (Leaves(t) == Enters(s) && !Turns(s, t) && d + roads.All[t / 2].Length < far[t]) { far[t] = d + roads.All[t / 2].Length; before[t] = s; line.Enqueue(t, far[t]); }
+            for (int t = 0; t < n; t++) if (Leaves(t) == Enters(s) && !Turns(s, t) && d + Long(t) + Back(s, t) < far[t]) { far[t] = d + Long(t) + Back(s, t); before[t] = s; line.Enqueue(t, far[t]); }
         }
         throw new InvalidDataException($"No way from {roads.Nodes[from]} to {roads.Nodes[to]}");
     }
@@ -291,19 +337,22 @@ public sealed class Forecast
     public IReadOnlyList<(float Time, float Metres)> Way => _way;
     /// <summary>For a ride that nobody times.</summary>
     public static readonly Forecast None = new(); Forecast() { (Effort, Seconds) = (0.7f, 60); _way.Add((60, 300)); }
-    public Forecast(Track t, Roads roads, in Mover legs, float effort)
+    /// <param name="draft">How much of the wind others keep off.</param><param name="dt">Seconds in one step; longer ones will do where only the whole is wanted.</param>
+    public Forecast(Track t, Roads roads, in Mover legs, float effort, float draft = 0, float dt = 0.5f)
     {
-        Effort = effort; const float dt = 0.5f; float v = 5, m = 0, s = 0; int n = 0;
+        Effort = effort; float v = 5, m = 0, s = 0; int n = 0;
         while (m < t.Length && s < 86400)
         {
             var (at, ahead) = t.At(m);
-            v = legs.Step(v, dt, effort, t.Feels(m, t.Ground(m), ahead, Track.Under(roads, at), v, legs.Mass, 0)); s += dt; m += v * dt * legs.Roll;
+            v = legs.Step(v, dt, effort, t.Feels(m, t.Ground(m), ahead, Track.Under(roads, at), v, legs.Mass, draft)); s += dt; m += v * dt * legs.Roll;
             v = MathF.Max(v, 0.5f);      // whoever can't ride it gets off and pushes
             if (++n % 4 == 0) _way.Add((s, MathF.Min(m, t.Length)));
         }
         Seconds = s - (v > 0 ? (m - t.Length) / (v * legs.Roll) : 0); _way.Add((Seconds, t.Length));
     }
 
+    /// <summary>Seconds after which so many metres are done.</summary>
+    public float When(float metres) { int lo = 0, hi = _way.Count - 1; if (hi <= 0) return 0; while (lo < hi - 1) { int m = (lo + hi) / 2; if (_way[m].Metres <= metres) lo = m; else hi = m; } var (a, b) = (_way[lo], _way[hi]); return b.Metres <= a.Metres ? b.Time : a.Time + (b.Time - a.Time) * Math.Clamp((metres - a.Metres) / (b.Metres - a.Metres), 0, 1); }
     /// <summary>Easy enough to talk, and easier the longer it lasts: what the pay is reckoned by.</summary>
     public static float Easy(float seconds) => MathF.Min(0.72f, Gold(seconds) * 0.8f);
     /// <summary>

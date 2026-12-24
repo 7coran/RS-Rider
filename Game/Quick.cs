@@ -15,6 +15,8 @@ public sealed record Quick(string Name, string Line, string Icon, Action Go)
     public int Worth { get; init; }
     /// <summary>Minutes it takes, roughly, or 0 when nobody knows.</summary>
     public float Minutes { get; init; }
+    /// <summary>Puts another one of its kind in its place, or null when there is only this.</summary>
+    public Action? Other { get; init; }
     /// <summary>The stops it rides to, or none when they are chosen as it begins.</summary>
     public Stop[] Stops { get; init; } = [];
 }
