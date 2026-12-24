@@ -23,7 +23,7 @@ float Shaft(vec3 at)
 {
     vec3 a, b_; Frame3(f.sun, a, b_); vec2 q = vec2(dot(at, a), dot(at, b_));
     float n = textureLod(cloud[C_NOISE], vec3(q * 0.045, 0.31 + g.now.time * 0.0015), 0).g * 0.6 + textureLod(cloud[C_NOISE], vec3(q * 0.13, 0.77), 0).r * 0.4;
-    return 0.25 + 2.4 * smoothstep(0.44, 0.64, n);
+    return 0.05 + 3.2 * smoothstep(0.46, 0.62, n);
 }
 void main()
 {

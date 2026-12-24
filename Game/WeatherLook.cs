@@ -24,7 +24,7 @@ static class WeatherLook
         // so what is grey about a closed sky comes from the missing sun, and its cool, clean colours from the film's two tints
         float falls = Math.Clamp(s.Rain / 0.8f, 0, 1), dry = s.Cloud * (1 - falls) * (1 - s.Snow), night = Up(-m.SunWay.Y, 0, 0.15f), low = Up(0.42f - m.SunWay.Y, 0, 0.18f) * (1 - night), day = (1 - low) * (1 - night);
         // the air of each hour: pearl, rose or amber, deep blue
-        var air = new Vector3(0.94f, 1.07f, 1.30f) * day + (m.SunWay.X > 0 ? new Vector3(1.04f, 1.04f, 1.26f) : new Vector3(0.98f, 0.94f, 1.24f)) * low + new Vector3(0.55f, 0.72f, 1.15f) * night;
+        var air = new Vector3(0.94f, 1.07f, 1.30f) * day + (m.SunWay.X > 0 ? new Vector3(0.97f, 1.06f, 1.18f) : new Vector3(0.98f, 0.94f, 1.24f)) * low + new Vector3(0.55f, 0.72f, 1.15f) * night;
         if (dry > 0) m = m with { SunPower = m.SunPower * (1 - 0.58f * dry), Exposure = m.Exposure * (1 + 0.05f * dry), Saturation = m.Saturation * (1 + 0.05f * dry), ShadowTint = m.ShadowTint * Mix(Vector3.One, new(0.98f, 1, 1.03f), dry) };
         // a closed sky is lit by the sky above it alone, so its blue is all there is to see: less of it, and gaps in the storm
         float shut = MathF.Max(s.Cloud, falls); m = m with { Stars = m.Stars * (1 - shut), Clouds = MathF.Max(m.Clouds, Mix(m.Clouds, Mix(0.90f, 0.80f, s.Storm), shut)), SkyTint = m.SkyTint * Mix(Vector3.One, new(1, 0.90f, 0.74f), shut * (1 - night)) };
