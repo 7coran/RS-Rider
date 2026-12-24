@@ -28,14 +28,16 @@ public sealed partial class Play
     float Moves(float dt, bool stands)
     {
         if (Company is { } with && !stands) return Along(with, dt);
+        if (Rambled(dt) is { } walked) return walked;
         bool pedals = Now.Pedalling && Now.Brake < 0.1f; Glide(ref _brake, ref _brakes, Now.Brake, 0.15f, dt); if (_brake < 0.001f) _brake = 0;
         var road = Routes.Feels(Track.Under(Roads, Riding.At), Game.Fight != null ? 0.5f : 0, 0); float push = Now.Watts / Bike.Rider.FtpInUse, metres = 0, still = -1; var legs = Routes.Legs; if (ByKeys) (legs, push) = (legs with { OnFoot = true, Walks = !Runs }, pedals ? Strolls : 0);
         // other ground comes under one wheel after the other
         if (!legs.OnFoot) { _rolls += (RideModel.Rolling(road.Surface) - RideModel.Rolling(Surface.Paved) - _rolls) * (1 - MathF.Exp(-dt * MathF.Max(Speed, 1))); road = road with { Surface = Surface.Paved, ExtraSlope = road.ExtraSlope + _rolls }; }
         // the sign shows early enough to stop for it, so the first pushes carry the rider right up to the rocks
-        if (stands && !Paused && Now.Pedalling && Game.Work != null && Bench is { } bench) still = ToBench(bench.At) / (Pace * Hero.Roll);
+        if (stands && !Paused && Now.Pedalling && Game.Work != null && Bench is { } bench) still = ToBench(bench.At) / (Pace * Hero.Roll * Swift);
         // without legs nobody rolls away down a hill while something is read
         float hard = Paused ? 8 : stands ? 4 : ByKeys && Now.Cadence < 1 && Unmoved().Effort == 0 ? 3 : 0; if (Speed <= 1) _slows = false;
+        Swift += ((legs.OnFoot && Routes.Now != RouteRide.Stage.On ? Helps(legs.Walks) : 1) - Swift) * (1 - MathF.Exp(-dt / 0.5f));
         for (float left = dt; left > 1e-6f; left -= 1 / 120f)
         {
             float h = MathF.Min(left, 1 / 120f), v = _earned;
@@ -54,8 +56,14 @@ public sealed partial class Play
             metres += Glide(ref Speed, ref _gains, _earned, Heavy, h);
         }
         if (_earned == 0 && Speed < 0.003f) Speed = _gains = 0;
-        return metres * Hero.Roll;
+        return metres * Hero.Roll * Swift;
     }
+    /// <summary>How much further each metre of somebody on foot goes while nothing is timed, so that walking, jogging and the keys get about the city as fast as a bike at the same effort. 1 on a bike, and on every route and race: those keep their own times on foot.</summary>
+    public float Swift { get; private set; } = 1;
+    /// <summary>What an easy effort makes of a bike in town with this rider's own legs, in metres a second; a beginner's is rounded up a little.</summary>
+    float Rolls1 { get { var r = Bike.Rider; if (_own != (r.FtpInUse, r.Mass)) (_own, _rolls1) = ((r.FtpInUse, r.Mass), Math.Clamp(RideModel.Settled(Strolls * r.FtpInUse, r.Mass, BikeAsk.Road(0, Surface.Cobbles)), 5.5f, 8)); return _rolls1; } }
+    (float, float) _own; float _rolls1;
+    float Helps(bool walks) => MathF.Max(1, Rolls1 / (Strolls * Rider.Body.RunModel.HourPace * Rider.Body.RunModel.Reach * (walks ? Rider.Body.RunModel.Walk : 1)) * (ByKeys && !walks ? 1.4f : 1));
     /// <summary>Metres that the bike still goes though its legs have earned no more.</summary>
     float Trails => Heavy * Speed + Heavy * Heavy / 4 * _gains;
     /// <summary>Metres of this world until the workbench is three metres off, or as near as the road leads; below 0 there or past it.</summary>

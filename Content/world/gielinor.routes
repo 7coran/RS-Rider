@@ -586,3 +586,166 @@ wind 5 north
 4x hill 20 40 4 6 5 Dead man's climb
 6x sprint 70 Whoever is left
 first scroll3 3
+
+# Outings: as many kilometres as whoever rides them needs for the minutes. "chapter PERCENT HOUR [rain | market | wind SPEED FROM] NAME", and under it "go" with places or loops
+# (@-name is a loop the other way round) and what lies on that stretch, in percent of the stretch. A stretch goes round its places until it is over, and the next begins right there.
+
+route long_steady
+name The Long Steady
+says From first light to dusk at one even effort. Nothing attacks you, nothing is steep, and by the end you have views on breathing.
+minutes 120
+finds herb log
+first scroll1
+chapter 12 Dawn Before the Shops Open
+go @market @lawn @-northside
+chapter 13 Dawn wind 3 west Out Through the West Gate
+go @westwoods @-lawn @caleb
+steady 25 70 Find a Rhythm
+chapter 13 Day The River Road
+go @river @-caleb @-manor
+hill 30 55 1.5 2 1.5 Bridge Rise
+chapter 13 Day market Market Hours
+go @bazaar @-tea @palace @altar @-lines
+steady 40 85 Hold It There
+chapter 13 Day South Fields
+go @farm @-fields @manor
+hill 20 45 1 2 1 Turnip Hill
+chapter 13 Day wind 4 south The Long Field
+go @fields @quarry @rats @-pots
+steady 20 65 Into the Wind, Unimpressed
+chapter 12 Dusk North, Because It Is There
+go @northside @-altar @-lawn
+hill 35 60 1.5 2.5 1 Church Bank
+chapter 11 Dusk Home by the Lamps
+go @palace @-market @tea @-westwoods
+steady 30 75 The Last Even Stretch
+
+route up_and_down
+name Up, Down and Up Again
+says Seven climbs, each with a rest behind it. The land is flat and the hills are a lie. Your legs will not care.
+minutes 120
+finds ore
+first scroll1
+chapter 11 Day Rolling Out
+go @market @-lines @-altar @palace
+spin 45 60 Wake Them Up
+chapter 13 Day The First Lie
+go @quarry @pots @-rats @northside
+hill 12 48 3 4.5 5 3 Quarry Face
+hill 70 88 2 3 2 Spoil Heap
+chapter 13 Day wind 3 north Dug Up
+go @altar @-quarry @fields
+hill 15 38 4 6 5 The Altar Steps
+hill 60 82 3 5 3 Dig Site Back Wall
+chapter 13 Day Breathing Space
+go @palace @lawn @-westwoods @-palace
+hill 55 80 2 3.5 4 The King's Drive
+chapter 13 Dusk The Wall at the Ditch
+go @ash @-flats @siege
+hill 10 42 3 5 6 4 Ditch Climb
+hill 62 85 4 5 4 Ash Shoulder
+chapter 13 Dusk rain Wet and Uphill
+go @edgeville @-northside @-bones
+hill 18 46 3 5 5 3 Graveyard Hill
+grind 62 72 Big Gear, Small Ambitions
+chapter 13 Dusk The Last Lie
+go @westwoods @-river @manor
+hill 12 50 3 5 7 6 4 Woodcutter's Regret
+hill 70 84 3 4 3 One More, Sorry
+chapter 11 Dusk Downhill in Spirit
+go @lawn @market @-palace @tea
+spin 40 55 Shake Them Out
+
+route grand_outing
+name The Grand Tour
+says Every sight in and around Varrock, at the pace of somebody who stops for signs. Edgeville, the fort, the river, and a pub twice.
+minutes 120
+finds rune herb fish
+first scroll1
+chapter 11 Day market The Square and Its Opinions
+go @market @bazaar @-tea @lines
+chapter 13 Day The King Is Not In
+go @palace @-lawn @-northside @westwoods
+hill 40 60 1.5 2.5 1.5 Palace Ramp
+chapter 13 Day Culture, Briefly
+go @altar @-northside @siege @-palace
+chapter 13 Day Things People Dug Up
+go @quarry @pots @fields @-altar
+hill 30 52 2 3 2 Museum Pieces
+chapter 12 Day Farms and Their Smells
+go @farm @manor @-fields
+chapter 13 Day wind 3 west Down to the River
+go @river @caleb @-manor @lawn
+steady 30 60 Along the Water
+chapter 13 Dusk Edgeville and Back
+go @edgeville @bones @-river
+hill 45 62 2 3 1 Monk's Rise
+chapter 12 Dusk A Look Over the Ditch
+go @ash @siege @-flats @northside
+sprint 70 Leave Before They Wake
+
+route pack_day
+name The Pack Day
+says A day in company. On a bike others ride with you, keep the wind off and lie about their training. It ends in a sprint.
+minutes 120
+company yes
+first scroll1
+chapter 12 Day Everybody Is Friendly
+go @market @palace @-lines @-lawn
+chapter 13 Day wind 4 west Somebody Pushes
+go @river @-westwoods @manor
+sprint 55 The Bridge Sign
+sprint 92 The Woods Sign
+chapter 13 Day Pretending to Recover
+go @bazaar @-tea @lines @altar @-palace
+hill 40 62 2 3 3 Bank Street, Uphill Today
+chapter 13 Day The Selection
+go @quarry @altar @-pots @fields
+hill 15 40 3 5 4 The Quarry, Together
+sprint 80 Dig Site Prime
+chapter 13 Day market Feed Zone
+go @market @-lawn @northside @-caleb
+steady 30 70 Eat Something
+chapter 13 Dusk wind 5 north Crosswinds
+go @flats @ash @-siege @-altar
+sprint 48 The Ditch
+hill 65 82 3 4 3 Where They Get Nervous
+chapter 12 Dusk Everybody Is a Climber Now
+go @edgeville @-northside @river
+hill 20 45 3 4 5 3 The Graveyard Question
+chapter 11 Dusk The Run-In
+go @tea @palace @-market @westwoods @-bazaar
+steady 20 45 Nobody Moves
+sprint 78 Lead Out
+sprint 98 The Line
+
+route night_shift
+name Through the Night
+says Out at dusk, home at dawn. In between rain, wind, no moon to speak of, and noises that have been getting closer since midnight.
+minutes 120
+finds rune hide
+first scroll1
+chapter 12 Dusk Last Light
+go @lawn @palace @-market @altar
+chapter 13 Dusk wind 3 west Lamps Going Out
+go @caleb @-river @-lawn
+steady 40 75 While You Can Still See
+chapter 13 Night Nobody Else Is Out
+go @farm @-fields @rats @-manor
+hill 35 58 2 3 2 The Hill You Cannot See
+chapter 13 Night rain It Starts
+go @manor @-westwoods @river
+grind 45 56 Head Down
+chapter 13 Night rain It Does Not Stop
+go @pots @quarry @-northside @-rats
+hill 20 45 2 4 3 Running Water
+chapter 13 Night wind 6 north The Bad Hour
+go @edgeville @bones @-ash
+sprint 60 That Was Not the Wind
+hill 72 88 2 3 2 Graveyard Shift
+chapter 12 Dawn Something Like Grey
+go @-northside @altar @siege @-palace
+steady 30 65 It Was Nothing
+chapter 11 Dawn Bakers and You
+go @market @-tea @palace @-lawn @lines
+spin 50 65 Get Warm

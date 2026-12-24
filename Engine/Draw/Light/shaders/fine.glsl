@@ -28,7 +28,8 @@ layout(set = 1, binding = 0, scalar) buffer Fine
     ivec4 corner[GRIDS], cornerBefore[GRIDS];
     vec4 spacing;
     vec4 glassX[2], glassY[2];          // the picture of coloured sun: where on it a place falls
-    vec3 skyTint; float sunSize; vec3 nightGlow; float fogThick; vec3 fogColour; float fogHeight; vec3 fogBase; float fogTurn;
+    vec3 skyTint; float sunSize; vec3 nightGlow; float fogThick; vec3 fogColour; float fogHeight; vec4 mist;       // Mood.Mist, .MistHigh, .Beams
+
     float bloom, exposure, exposeLow, exposeHigh; float glassGlow, glassSun, fogFar, floorShine;
     vec3 tint; float contrast; vec3 shadowTint; float saturation;
     vec3 sunWay; float haze; vec3 sunPower; float stars; vec3 moonWay; float adapt; vec3 moonPower; uint steady; vec2 wind, shadeAt; float clouds, wet; uint sureSun, steadyFrom; uvec2 whole;       // before the air takes its share; steady: the first so many lamps always burn, and those after steadyFrom
@@ -40,14 +41,14 @@ layout(set = 1, binding = 0, scalar) buffer Fine
     vec2 cloudGone[2]; vec3 cloudLit[2]; uint cloudShows[2]; float cloudPart;
     // the moment the next is made for: how far the wind had come, its clock, the lamp in the sky, how many clouds; and how far the wind is now
     vec2 cloudAt; float cloudTime, cloudMany; vec3 cloudWay, cloudPower; vec2 windNow;
-    vec3 season; float white;           // how far what grows has turned to spring, autumn and winter; how much snow lies
+    vec3 season; float white, lampsFar;           // how far what grows has turned to spring, autumn and winter; how much snow lies; how far the lamps that never move reach, 0 where nobody worked out what stands in their way
 } g;
 // what the scene can show (Scene.Surfaces): 16 the style street, 32 finished buildings, 64 things from the bake, 128 the player's own hands, 256 the nave's stone; the rest is left out of every program.
 // 2048: bounced light comes from what was worked out ahead (ahead.glsl), not from probes and rays.
 // 1024: surface.comp and light.comp may send rays (rain, a sure sun); without it they hold no ray at all, which leaves the card room for more pixels side by side
 layout(constant_id = 0) const uint KINDS = 0;
 // what a measured run leaves out to see what it costs: Fine.Parts
-const bool WITHOUT_SOFT = (KINDS & 1u << 20) != 0, WITHOUT_RIVER = (KINDS & 1u << 21) != 0, WITHOUT_BONES = (KINDS & 1u << 22) != 0, WITHOUT_RIDES = (KINDS & 1u << 23) != 0, WITHOUT_SHORE = (KINDS & 1u << 24) != 0;
+const bool WITHOUT_SOFT = (KINDS & 1u << 20) != 0, WITHOUT_RIVER = (KINDS & 1u << 21) != 0, WITHOUT_BONES = (KINDS & 1u << 22) != 0, WITHOUT_RIDES = (KINDS & 1u << 23) != 0, WITHOUT_SHORE = (KINDS & 1u << 24) != 0, WITHOUT_GRASS = (KINDS & 1u << 26) != 0;
 const uint LOOK = KINDS >> 16 & 15;         // the look on trial (shaders/looks), 0: none
 const uint OPT_GATHER = 1, OPT_MIRROR = 2, OPT_FOG = 4, OPT_GLASS = 8, OPT_SMOOTH = 16, OPT_CHEAPER = 128, OPT_BODIES = 256;
 #ifndef NO_RAYS
@@ -61,6 +62,7 @@ layout(set = 1, binding = 5) uniform sampler3D cloud[21];
 const int C_GROUND = 4;             // among the pictures `cloud`: how high the ground lies; the highest thing over it and what tree stands near, packed (TopOf, TreeOf); metres to the edge of the nearest road and to its middle (UseAhead)
 vec4 TopOf(vec4 packed_) { return floor(packed_) / 32 - 128; }
 vec2 TreeOf(float packed_) { uint k = uint(fract(packed_) * 2048 + 0.5); return vec2(k >> 6, k & 63u) / vec2(31, 63); }        // how near, and which colour
+const int C_MIST = 15;             // where mist gathers: how high it lies there, and how much of it (Fine.Mists)
 // beyond an edge: the place it is a copy of, in metres from that edge inwards; way: whether it is turned over; up: how far it has risen
 float Fold(float out_, inout float way, inout float up)
 {
@@ -364,7 +366,7 @@ vec3 OneLamp(vec3 at, vec3 n, uint lamps, inout uint seed, out vec3 way)
         vec3 d = a.at - at; float d2 = dot(d, d);
         if (d2 > a.range * a.range) continue;
         float q = d2 / (a.range * a.range); q = 1 - q * q;
-        vec3 c = a.colour * (q * q / max(d2, max(a.closest, 0.01)) * max(dot(n, d) / sqrt(d2), 0));
+        vec3 c = a.colour * (q * q / max(d2, max(ClosestOf(a), 0.01)) * max(dot(n, d) / sqrt(d2), 0));
         float w = Lum(c);
         if (w <= 0) continue;
         sum += w;

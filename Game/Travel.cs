@@ -18,9 +18,9 @@ public sealed partial class Play
     /// <summary>A trip somebody planned is on. What was picked from "What next?" is ridden to by hand like any other goal.</summary>
     bool Trips => Tour.Goes && !Tour.Quick;
     /// <summary>The game takes the turns now.</summary>
-    public bool Follows => Guided || Travels || ByKeys || JustRiding || Trips || Routes.Now != RouteRide.Stage.None;
+    public bool Follows => Guided || Travels || ByKeys && (!Unguided || Wish != null || Tour.Goes) || JustRiding || Trips || Jump.Away || Routes.Now != RouteRide.Stage.None;
     /// <summary>And that costs a share of what is earned.</summary>
-    public bool Costs => !Guided && (Travels || Trips) && !ByKeys && !JustRiding && Routes.Now == RouteRide.Stage.None;
+    public bool Costs => !Guided && (Travels || Trips || Jump.Away) && !ByKeys && !JustRiding && Routes.Now == RouteRide.Stage.None;
     public static string Less => $"{(1 - Rider.Rules.Adventure.Led) * 100:0}%";
     public void Travel(bool on, bool say = true)
     {
@@ -34,7 +34,7 @@ public sealed partial class Play
     void Leads1()
     {
         float strong = ByKeys ? 1 : Now.OnFoot ? SteerFoot : SteerBike; if (strong != 1) Now = Now with { Steer = Math.Clamp(Now.Steer * strong, -1, 1) };
-        Swerves();
+        Jump.Arms(); Swerves();
         // a key is pressed or it isn't: there it is how quickly the rider crosses the road
         Riding.Swing = ByKeys ? SteerKeys : 1; Riding.Own = !Follows; Game.Share = ByKeys ? Keyed : Costs ? Rider.Rules.Adventure.Led : 1;
     }
@@ -42,7 +42,7 @@ public sealed partial class Play
     /// <summary>Which way to steer for the goal, for somebody who takes the turns.</summary>
     string Best(string how)
     {
-        var r = Riding; if (!r.Own || r.Goal == null || Goal == null || Speed < 0.5f) return "";
+        var r = Riding; if (Unguided || !r.Own || r.Goal == null || Goal == null || Speed < 0.5f) return "";
         if (r.GoalBehind) return ByKeys ? "It lies behind you. Down turns round" : $"It lies behind you. Stop and hold a {(Now.OnFoot ? "step to one side" : Bike.Lean != null ? "lean" : "turn")} to turn round";
         if (r.ToNext > r.Within || r.Best is not { } best || (best.Road, best.Forward) == (r.Next.Road, r.Next.Forward)) return "";
         if (r.Missed >= 3) return $"Rather not steer? V: auto-travel, {Less} less";

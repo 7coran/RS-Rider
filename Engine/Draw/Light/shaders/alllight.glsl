@@ -137,6 +137,18 @@ vec3 OnWater(vec3 at, vec3 r, ivec2 p)
     return mix(sky, dark, min(hid, 1));
 }
 
+// How much sun the short grass and the pebbles leave each other and the ground: they are not in the sun's maps, so five looks into the picture, two hands' breadth towards the sun. Only near the camera, where a blade is wide enough to be seen
+float BladeSun(vec3 at, float far, float noise)
+{
+    float left = 1, wide = 0.006 + 0.0012 * far;
+    for (int i = 0; i < 5; i++)
+    {
+        float k = (float(i) + noise + 0.1) / 5, z; vec2 uv = Seen(g.now, at + vec3(0, wide, 0) + f.sun * (0.36 * k * k + wide), z) + g.shift * 0.5; if (any(lessThan(uv, vec2(0))) || any(greaterThan(uv, vec2(1)))) break;
+        float over = z - FarAt(ivec2(uv * vec2(f.size))); if (over > wide && over < 0.10 + 0.2 * k) { left = mix(0.35, 0.8, k * k); break; }
+    }
+    return mix(left, 1, smoothstep(9, 16, far));
+}
+
 // ---- calm places: four pixels in a square that show one flat thing ask the sun and the light worked out ahead once, a different one of them in every frame. What is asked is lined up first,
 // so that the card's lanes work side by side and none waits for its neighbours (after Hable's shading of visibility buffers in lists)
 const uint NOTHING = 0, CALM = 1, ROUGH_ = 2;
@@ -325,6 +337,7 @@ void main()
             {
                 float lit = own && sun > 0 ? sun * OwnSun(OwnTrue(f.now, ray * z), face, Even(p, g.frame)) : sun;
                 lit *= smoothstep(0, land ? 0.2 : 0.1, turned);
+                if (land && !WITHOUT_GRASS && lit > 0 && z < 16 && f.white < 0.5) lit *= BladeSun(at, z, Even(p, g.frame));
                 if ((KINDS & 1024) != 0 && lit > 0 && !own && g.sureSun != 0 && Blocked(at + face * (0.01 + 0.001 * z), f.sun, 200, SOLID)) lit = 0;
                 if (lit > 0)
                 {
@@ -353,11 +366,12 @@ void main()
                         if (fall >= 1) continue;
                         vec3 to = d * inversesqrt(d2), h = normalize(to + v); float ln = dot(n, to);
                         if (ln <= 0) continue;
+                        if (AHEAD && q.closest < 0) { float gets = LampGets(uint(-1 - q.closest), at + face * 0.04, q.at); if (gets <= 0) continue; ln *= gets; }
                         fall = 1 - fall * fall;
                         vec3 glint = q.colour * (fall * fall / max(d2, 0.05) * ln * open) * (spec + (1 - spec) * pow(1 - max(dot(h, v), 0), 5)) * Sheen(a3, max(dot(n, h), 0), nv, ln) * PI;
                         if (own) glint *= 2.5;       // a warm edge from the street's lamps: glove and gun belong in the same light
                         if (!AHEAD) if (which < g.steady || which >= g.steadyFrom) { colour += glint; continue; }
-                        vec3 c = diffuse * q.colour * (fall * fall / max(d2, max(q.closest, 0.01)) * ln) + glint;
+                        vec3 c = diffuse * q.colour * (fall * fall / max(d2, max(ClosestOf(q), 0.01)) * ln) + glint;
                         flash += c;
                         if (Lum(c) > most) { most = Lum(c); strongest = d; }
                     }

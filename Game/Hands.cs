@@ -5,8 +5,8 @@ using Rider.Rules;
 namespace Rider.Game;
 
 /// <summary>
-/// Playing with mouse and keyboard, and being led. The game is made for the legs: without them everything can still be done, by a click as in RuneScape, at
-/// the pace of somebody who walks before the camera, or of a jog while Shift is held. In return it all pays a share of what legs earn.
+/// Playing with mouse and keyboard, and being led. The game is made for the legs: without them everything can still be done, by a click as in RuneScape, about
+/// as fast as on a bike, and faster while Shift is held. In return it all pays a share of what legs earn.
 /// </summary>
 public sealed partial class Play
 {
@@ -31,7 +31,8 @@ public sealed partial class Play
         if (n.Blow && (n.Steer != 0 || Game.Fight!.Next is Blow.Ease or Blow.Break)) n = Styled(Game.Fight!, Game.Grade.Asks, false);
         if (Game.Fight is { CanFinish: true } && !n.Blow) n = Styled(Game.Fight, Game.Grade.Asks, false);
         if (n.Must) return (Game.Doing == Doing.Down ? 0.3f : n.Aim, n.Cadence, n.Cadence);
-        return JustRiding || Wish != null || Tour.Goes || Routes.Now != RouteRide.Stage.None ? (0.8f, 0, 0) : (0, 0, 0);
+        if (Rambles) return Game.Doing == Doing.Riding && _keys != default ? (Runs ? 1 : Strolls, 0, 0) : (0, 0, 0);
+        return JustRiding || Returns || Wish != null || Tour.Goes || Routes.Now != RouteRide.Stage.None ? (0.8f, 0, 0) : (0, 0, 0);
     }
 
     /// <summary>Somebody goes on another way.</summary>
@@ -41,7 +42,7 @@ public sealed partial class Play
     public float Rounding { get; private set; }
     void TurnsRound(float dt)
     {
-        bool may = Company == null && Speed < 0.4f && Game.Doing == Doing.Riding && Choices.Length == 0 && Said == null && !Menu.Shown && !Sheet && Rounding >= 0 && MathF.Abs(Now.Steer) > 0.27f;
+        bool may = !Riding.Stray && Company == null && Speed < 0.4f && Game.Doing == Doing.Riding && Choices.Length == 0 && Said == null && !Menu.Shown && !Sheet && Rounding >= 0 && MathF.Abs(Now.Steer) > 0.27f;
         if (!may) { if (MathF.Abs(Now.Steer) < 0.14f || Rounding > 0) Rounding = 0; Riding.Rounds = 0; return; }
         // below 0: done, and the hand has to come back first
         if ((Rounding += dt / 1.2f) >= 1) { Rounding = -1; Riding.Around(); if (Riding.Goal != null && Riding.GoalBehind && Follows) Tour.Hold(); }
@@ -52,11 +53,11 @@ public sealed partial class Play
     {
         get
         {
-            if (Game.Doing != Doing.Riding || Choices.Length > 0) return ""; bool foot = Now.OnFoot && !ByKeys; string how = ByKeys ? "Press A or D" : foot ? "Step or lean aside" : Bike.Lean != null ? "Lean" : "Steer";
+            if (Game.Doing != Doing.Riding || Choices.Length > 0 || Riding.Stray) return ""; bool foot = Now.OnFoot && !ByKeys; string how = ByKeys ? "Press A or D" : foot ? "Step or lean aside" : Bike.Lean != null ? "Lean" : "Steer";
             if (Rounding > 0) return "Hold it to turn round"; if (Riding.Leaving > 0.3f) return "Hold it to turn off. The route waits";
             if (Riding.NoRoad != 0) return $"No road to the {(Riding.NoRoad < 0 ? "left" : "right")}";
             if (Best(how) is { Length: > 0 } best) return best;
-            return Speed > 0.5f && Riding.ToNext < Riding.Within && !Riding.Picked && Routes.Now != RouteRide.Stage.On && Hero.Counts.GetValueOrDefault("roads chosen") < 4 && Riding.Forks && !Travels ? how + " to choose your road" : "";
+            return Speed > 0.5f && Riding.ToNext < Riding.Within && !Riding.Picked && Routes.Now != RouteRide.Stage.On && Hero.Counts.GetValueOrDefault("roads chosen") < 4 && Riding.Forks && !Travels && !Jump.Away ? how + " to choose your road" : "";
         }
     }
     int _corner; bool _chose;
@@ -71,11 +72,11 @@ public sealed partial class Play
     Spot? _reached; double _reachedAt;
     void Led(float dt)
     {
-        if (ByKeys && !_toldSlow) { _toldSlow = true; Put($"By keyboard you go as fast as on a walk, and Shift sprints. Click on anything to ride there and do it. Experience, coins and rare finds are {Keyed * 100:0}% of what you get on a bike or on foot.", Channel.Game, "", 0x0000B0); }
+        if (ByKeys && !_toldSlow) { _toldSlow = true; Put($"By keyboard you get about as fast as on a bike, and Shift sprints. Click on anything to go there and do it. Experience, coins and rare finds are {Keyed * 100:0}% of what you get on a bike or on foot.", Channel.Game, "", 0x0000B0); }
         if (MathF.Abs(Now.Steer) > 0.3f || Riding.Picked) _steered = Time; TurnsRound(dt);
         if (Game.Doing != Doing.Riding) { _behind = 0; return; }
         // a hand that took another way knows why; it isn't turned back for a while
-        bool turns = Follows && _reached == null && Routes.Now == RouteRide.Stage.None && Speed > 0.5f && Riding.GoalBehind && Time - _steered > (Wish != null ? 6 : 20) && Choices.Length == 0;
+        bool turns = !Riding.Stray && Follows && _reached == null && Routes.Now == RouteRide.Stage.None && Speed > 0.5f && Riding.GoalBehind && Time - _steered > (Wish != null ? 6 : 20) && Choices.Length == 0;
         _behind = turns ? _behind + dt : 0; if (_behind > (Wish != null ? 1 : 4)) { _behind = 0; Riding.Around(); }
         if (Wish is not { } to) { _does = false; _reached = null; return; }
         if (JustRiding) { if (Vector3.Distance(to.At, Riding.At) < MathF.Max(7, to.Reach)) Lead((Spot?)null); return; }

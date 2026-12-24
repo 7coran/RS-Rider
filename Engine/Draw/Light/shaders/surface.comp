@@ -2,6 +2,7 @@
 #extension GL_GOOGLE_include_directive : require
 #include "fine.glsl"
 #include "building.glsl"
+#include "grass.glsl"
 
 float Grain(vec3 p) { vec3 i = floor(p), u = fract(p); u = u * u * (3 - 2 * u); float r[8]; for (int k = 0; k < 8; k++) { uvec3 c = uvec3(ivec3(i) + ivec3(k & 1, k >> 1 & 1, k >> 2) + 4096); r[k] = float(Hash(c.x + Hash(c.y + Hash(c.z))) >> 8) / 16777216.0; }
     return mix(mix(mix(r[0], r[1], u.x), mix(r[2], r[3], u.x), u.y), mix(mix(r[4], r[5], u.x), mix(r[6], r[7], u.x), u.y), u.z); }
@@ -58,6 +59,46 @@ bool Rides(Object o, uint which)
 }
 vec3 RodeBefore(uint which, vec3 at) { Object was = f.objectsBefore.v[which - f.still]; return Move(was.x, was.y, was.z, at); }
 
+// grass and small stones
+void GrassSurface(ivec2 p, vec2 uvp, vec3 ray, uint piece, uint t)
+{
+    uint what = piece >> 28, first = piece >> 20 & 255u; ivec2 patch_ = GrassPatch(piece); vec3 at[3], old[3], normal, face, albedo; float up[3], open, rough; GrassSpot spot;
+    if (what == 2)
+    {
+        Pebble s = PebbleOf(patch_, first * GRASS_STONES + t / 10); uvec3 k = PebbleTriangle(t % 10); spot = s.spot;
+        for (int i = 0; i < 3; i++) { old[i] = PebbleCorner(s, k[i]); at[i] = old[i] - g.now.eye; up[i] = float(k[i] > 3); }
+        // light stone, a little of the ground's colour; no two alike
+        float tone = GrassUnit(s.hash, 1); albedo = mix(vec3(0.17, 0.145, 0.125), vec3(0.36, 0.325, 0.29), tone * tone) * mix(vec3(1), spot.tint / max(Lum(spot.tint), 1e-3), 0.18);
+        // on ash they are pieces of the ash: its colour, some a bit lighter and some darker, with its dust at their feet
+        if (Barren(spot)) albedo = mix(spot.tint, vec3(Lum(spot.tint)), 0.2) * mix(1, mix(0.6, 1.3, tone), 0.35 + 0.65 * smoothstep(0.1, 0.7, dot(vec3(up[0], up[1], up[2]), vec3(1.0 / 3))));
+    }
+    else
+    {
+        bool bent = what == 0; uint each = bent ? 3 : 1; Blade b_ = BladeOf(patch_, first * (bent ? GRASS_NEAR : GRASS_FAR) + t / each); uvec3 k = BladeTriangle(bent, t % each); spot = b_.spot;
+        for (int i = 0; i < 3; i++) { at[i] = BladeCorner(b_, k[i], g.now.time, up[i]) - g.now.eye; float same; old[i] = BladeCorner(b_, k[i], g.before.time, same); }
+        // the ground's own colour, darker at the foot, lighter and a little yellower at the tip; some blades dry, some fresh
+        albedo = spot.tint * mix(vec3(0.62, 0.92, 0.75), vec3(1.05, 1.05, 0.8), b_.tone);
+    }
+    vec3 w = vec3(dot(ray, cross(at[1], at[2])), dot(ray, cross(at[2], at[0])), dot(ray, cross(at[0], at[1])));
+    // seen from its edge a blade or a stone's side is so thin that the ray passes beside it: without the second line it would say it came from elsewhere, and a dark speck would stay
+    float all_ = w.x + w.y + w.z; w = all_ == 0 ? vec3(1.0 / 3) : clamp(w / all_, 0, 1); w /= w.x + w.y + w.z;
+    vec3 place = at[0] * w.x + at[1] * w.y + at[2] * w.z, land = normalize(vec3(-spot.slope.x, 1, -spot.slope.y)); float high = up[0] * w.x + up[1] * w.y + up[2] * w.z, far = length(place), near = smoothstep(30, 10, far);
+    face = normalize(cross(at[1] - at[0], at[2] - at[0])); if (dot(face, place) > 0) face = -face;
+    if (what == 2) { normal = normalize(face + land * 0.8); open = mix(0.7, 1, high); rough = 0.8; }
+    else
+    {
+        // It is lit as the ground it stands on, or every blade would be a splinter of light or dark; further off it is the ground's colour and nothing else
+        normal = normalize(land + face * (0.35 * near)); face = land; albedo *= mix(1.05, mix(0.6, 1.6, high), mix(0.6, 1, near)); open = mix(1, mix(0.75, 1, high), near); rough = 0.85;
+    }
+    if (what != 2) albedo = SeasonGrass(albedo, place + g.now.eye);
+    if (g.wet > 0) { float soak = g.wet * Rained(place + g.now.eye + vec3(0, 0.3, 0)); albedo *= mix(1, what == 2 ? 0.75 : 0.6, soak); rough = mix(rough, 0.42, soak); }
+    float z; vec2 was = Seen(g.before, old[0] * w.x + old[1] * w.y + old[2] * w.z, z);
+    imageStore(paper[S_ALBEDO], p, vec4(sqrt(clamp(albedo, 0, 1)), open));
+    imageStore(paper[S_FACING], p, vec4(Octa(normal), Octa(face)));
+    imageStore(paper[S_MATTER], p, vec4(rough, 0, float(K_GROUND) / 255.0, 0));
+    imageStore(paper[S_MOTION], p, vec4(uvp - g.shift * 0.5 - was, dot(place, g.now.ahead), z));
+}
+
 void main()
 {
     ivec2 p = ivec2(gl_GlobalInvocationID.xy);
@@ -76,8 +117,9 @@ void main()
     vec2 step1 = 2 / vec2(g.whole);       // pictures as sharp as the finished size needs
     vec3 across = g.now.right / g.now.fx, down = -g.now.up / g.now.fy;
     uvec2 pair = f.visible.v[id >> 7];
-    uint triangle = f.clusters.v[pair.y].triangles + (id & 127u);
     Object o = f.objects.v[pair.x];
+    if ((o.flags & GRASS) != 0) { GrassSurface(p, uvp, ray, pair.y, id & 127u); return; }
+    uint triangle = f.clusters.v[pair.y].triangles + (id & 127u);
     uvec3 t = f.triangles.v[triangle];
     vec3 at[3], n[3], old[3]; vec2 uv[3]; bool blows = Blows(o), rides = !blows && g.fresh == 0 && Rides(o, pair.x);
     uint bones = f.clusters.v[pair.y].bones; Hold h; bool held = !WITHOUT_BONES && o.bones != NONE && bones != NONE;
@@ -227,7 +269,7 @@ void main()
         // Water is as solid as stone to this renderer, so what shows through it is painted on: the bed as the level has it, sinking into the water's own colour
         vec3 u_ = OnShore(inland); shore = textureLod(cloud[C_SHORE], u_, 0).rg; vec4 bed = textureLod(cloud[C_BED], u_, 0); lump = textureLod(cloud[C_NOISE], vec3(world.xz * 0.07, g.now.time * 0.012), 0).rgb;
         float wild = smoothstep(75, 105, inland.z), under = bed.a * 1.5 * (1.7 - 0.7 * -normalize(place).y);
-        vec3 through = exp(-under * mix(vec3(3.6, 2.2, 2.1), vec3(4.4, 4.0, 4.4), wild)); vec3 own_ = mix(vec3(0.024, 0.115, 0.135), vec3(0.026, 0.034, 0.030), wild);
+        vec3 through = exp(-under * mix(vec3(3.6, 2.2, 2.1), vec3(4.4, 4.0, 4.4), wild)); vec3 own_ = mix(vec3(0.024, 0.115, 0.135), mix(vec3(0.026, 0.034, 0.030), 0.75 * bed.rgb * bed.rgb, smoothstep(1.2, 1.6, bed.g / max(bed.b, 0.01))), wild);       // green over weeds
         // blue water under a blue moon would be the brightest thing at night: painters make it the darkest
         own_ *= 1 - 0.55 * g.dark; albedo = mix(own_, bed.rgb * bed.rgb * 0.6, through);
         grain_ = min(length((at[0] * wx.x + at[1] * wx.y + at[2] * wx.z - place).xz), length((at[0] * wy.x + at[1] * wy.y + at[2] * wy.z - place).xz));
@@ -238,8 +280,10 @@ void main()
         vec2 far = textureLod(cloud[C_SHORE], OnShore(inland), 0).rg;
         if (far.x > -1.3 && inland.y - far.y < 0.6)
         {
-            float laps = 0.03 * sin(g.now.time * 0.8 + dot(world.xz, vec2(1.3, 0.9))) + 0.3 * (textureLod(cloud[C_NOISE], vec3(world.xz * 0.07, 0.3), 0).g - 0.5);
-            float soaked = smoothstep(0.95, 0.2, laps - far.x) * smoothstep(0.55, 0.16, inland.y - far.y + laps * 0.3); albedo *= mix(1, 0.34, soaked); rough = mix(rough, min(rough, 0.46), soaked);
+            float laps = 0.03 * sin(g.now.time * 0.8 + dot(world.xz, vec2(1.3, 0.9))), uneven = textureLod(cloud[C_NOISE], vec3(world.xz * 0.07, 0.3), 0).g - 0.5, high = inland.y - far.y;
+            float soaked = smoothstep(0.95, 0.5, uneven * 1.1 - far.x) * smoothstep(0.45, 0.22, high + uneven * 0.4), film = 0.7 * smoothstep(0.42, 0.10, abs(far.x) - laps) * smoothstep(0.13, 0.04, high - laps);
+            // most of what a grey bank shows at a flat angle is the sky's sheen, not its paint: wet pores swallow both, and only the film gives it back
+            albedo *= mix(1, 0.42, soaked); open *= mix(1, 0.62, soaked * (1 - 0.6 * film)); rough = mix(mix(rough, max(rough, 0.8), soaked), 0.5, film); normal = normalize(mix(normal, face, 0.4 * film));
         }
     }
     if ((KINDS & 64) != 0 && kind == K_WATER && !WITHOUT_RIVER && abs(face.y) > 0.7)
@@ -263,7 +307,14 @@ void main()
         float d = shore.x + (lump.g - 0.5) * 0.35, t_ = g.now.time, soft = 0.05 + grain_ * 0.7, seen = 0.09 / max(soft, 0.09);
         float edge = 0.10 + 0.05 * sin(t_ * 0.8 + lump.r * 12), line = smoothstep(edge + soft, edge - 0.02, d) * smoothstep(-0.03, 0.05, shore.x) * mix(0.45, 1, smoothstep(0.3, 0.6, lump.r));
         float k = fract(t_ * 0.09 + lump.b * 0.7), from = 0.08 + 0.7 * (1 - k), comes = smoothstep(-soft, 0.02, d - from) * smoothstep(0.30 + soft, 0.02, d - from) * sin(k * PI) * smoothstep(0.42, 0.68, lump.r) * smoothstep(0.05, 0.3, shore.x);
-        float foam = clamp(line * 0.65 + comes * 0.4, 0, 1) * min(seen, 1) * (1 - 0.4 * g.dark);
+        float foam = clamp(line * 0.75 + comes * 0.5, 0, 1);
+        // close by it is lace: small bubbles with holes between them, the more holes the thinner it gets
+        if (foam > 0 && grain_ < 0.04)
+        {
+            float holes = textureLod(cloud[C_NOISE], vec3(world.xz * 1.1 + (lump.rg - 0.5) * 0.3, t_ * 0.03), 0).g;
+            foam = mix(foam * smoothstep(-0.12, 0.30, foam * 0.85 - holes), foam * 0.7, smoothstep(0.01, 0.04, grain_));
+        }
+        foam *= min(seen, 1) * (1 - 0.4 * g.dark);
         albedo = mix(albedo, mix(vec3(0.50, 0.56, 0.56), vec3(0.30, 0.31, 0.29), smoothstep(75, 105, inland.z)), foam);
         rough = mix(mix(0.42, rough, smoothstep(0, 0.35, shore.x)), 0.6, foam); normal = normalize(mix(normal, vec3(0, 1, 0), foam));
     }
@@ -305,6 +356,9 @@ void main()
         albedo *= mix(1, mix(1, 0.5, drinks), soak); rough = mix(rough, max(0.18, rough * 0.42), soak * (0.4 + 0.6 * up));
         rough = mix(rough, 0.05, pool); normal = normalize(mix(normal, vec3(0, 1, 0), pool)); albedo *= 1 + 0.12 * pool; metal *= 1 - pool;
     }
+    // under grass the ground lies in its shade, most of all under thick tufts; where the blades thin out with the distance it is the painted meadow again
+    if ((KINDS & 64) != 0 && !WITHOUT_GRASS && kind == K_GROUND && deep < 26 && face.y > 0.5)
+        albedo *= 1 - GrassCover(world) * (0.28 + 0.3 * GrassLumps(world.xz * 0.55)) * smoothstep(26, 8, length(place)) * smoothstep(0.5, 0.15, f.white);
     // facing that changes within a pixel would sparkle: count it as roughness (Kaplanyan and others, 2016)
     if (dot(normal, place) > 0 && dot(face, normal) < 0) normal = normalize(normal - 2 * dot(normal, face) * face);
 

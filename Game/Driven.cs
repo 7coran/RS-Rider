@@ -79,7 +79,8 @@ sealed class Driven
             case "state": State(); break;
             case "near": var spot = Play.Roads.Spots.FirstOrDefault(x => x.Id.StartsWith(rest)) ?? throw new FormatException("no such place"); Play.Riding.Put(Enumerable.Range(0, Play.Roads.At.Length).MinBy(i => Vector3.Distance(Play.Roads.At[i], spot.At))); break;
             case "shot": (_shoots, _shot, _drawn) = (true, rest, 0); break;
-            case "robot": _byKeys = w[1] == "keys"; _sprints = w.Length > 2; if (_byKeys) _legs.Effort = 0; _robot = w[1] != "off" ? new Robot(Play, _byKeys ? _wish : _legs) { OnFoot = _afoot, Did = s => Say("robot: " + s) } : null; if (_robot == null) _legs.Effort = 0; if (_robot != null) (_legs.From, _legs.To) = (0, 0); Play.Guided = _robot != null; break;
+            case "free": Play.KeysFree = w[1] != "off"; Play.AsksKeys = w[1] == "asks"; Play.StartsFree = w[1] == "on"; break;
+            case "robot": if (w[1] != "off") { Play.KeysFree = Play.AsksKeys = Play.StartsFree = false; } _byKeys = w[1] == "keys"; _sprints = w.Length > 2; if (_byKeys) _legs.Effort = 0; _robot = w[1] != "off" ? new Robot(Play, _byKeys ? _wish : _legs) { OnFoot = _afoot, Did = s => Say("robot: " + s) } : null; if (_robot == null) _legs.Effort = 0; if (_robot != null) (_legs.From, _legs.To) = (0, 0); Play.Guided = _robot != null; break;
             default: throw new FormatException("unknown");
         }
     }

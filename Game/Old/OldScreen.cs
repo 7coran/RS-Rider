@@ -15,7 +15,11 @@ public sealed partial class Wants
     public Difficulty Level { get; set; } = Difficulty.Elite; public bool EatsAlone { get; set; } = true; public bool BanksAlone { get; set; } = true; public bool Sorts { get; set; } = true; /// <summary>The world shows through the chatbox and through the side panel.</summary>
     public bool SeeChat { get; set; } = true; public bool SeePanel { get; set; } = true;
     /// <summary>How large the interface is: 0 small, 1 as meant, 2 large.</summary>
-    public int Size { get; set; } = 1; public bool Numbers { get; set; } = true; public bool Whole { get; set; } = true;
+    public int Size { get; set; } = 1;
+    /// <summary>Pixels of the minimap for a metre, as the wheel left it.</summary>
+    public float MapZoom { get; set; } = 1.4f;
+    /// <summary>When windows are written in letters of twice the size, for whoever reads them from the saddle.</summary>
+    public Letters Letters { get; set; } public bool Numbers { get; set; } = true; public bool Whole { get; set; } = true;
     /// <summary>The most frames a second, 0 for as many as the screen shows. On a screen with 240 a laptop would run hot for the whole ride.</summary>
     public int Frames { get; set; } = 120;
     /// <summary>How much the picture moves with the ride: the eye that falls behind in a sprint, the horizon that leans along, a wider view at speed. 0 none, 1 all of it, which is modest.</summary>
@@ -46,6 +50,8 @@ public sealed partial class Wants
     [System.Text.Json.Serialization.JsonIgnore] public Guise Who => Guise.Of(Body); [System.Text.Json.Serialization.JsonIgnore] public string Rider => Who.Id;
 }
 
+public enum Letters { Riding, Always, Never }
+
 /// <summary>The tabs of the side panel, fourteen in a row; Logout hides behind the cross beside the minimap.</summary>
 public enum Tab { Combat, Skills, Quests, Inventory, Worn, Prayer, Magic, Company, People, Rider, Logout, Settings, Emotes, Workouts, Music }
 public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, Prices, Routes, Bounties, Map, Workout, Times, Trip, Lamp, Trainer, Loot, Options, Next, Statistics, Summary, Try, Own, Test }
@@ -60,7 +66,12 @@ sealed partial class OldScreen
 {
     readonly Play P; readonly Ground _land; Glass _glass; public Desk D; Canvas C; readonly Folk? _folk; readonly Wants _wants;
     Hero H => P.Hero; Adventure G => P.Game; Sprites Art => D.Art;
-    int W => C.W; int Tall => C.H;
+    int W => C.Half ? C.W * 2 : C.W; int Tall => C.Half ? C.H * 2 : C.H;
+    /// <summary>The windows that are laid out for the saddle, and whether somebody sits there: with a trainer or a camera, and not moved by the keys. The rest of the interface has one size.</summary>
+    bool Large2 => _wants.Letters switch { Letters.Always => true, Letters.Never => false, _ => First is { Open: true } b ? b.At == Mode.Foot ? b.HasFoot : b.HasBike : !P.ByKeys };
+    bool _large; Pane _sized;
+    /// <summary>A window never shrinks while it is read; it grows when the pedals turn.</summary>
+    void SizeWindow() { if (Large2 || Pane != _sized) _large = Large2; _sized = Pane; C.Half = !_large && !ChessWanted && Pane is Pane.Trainer or Pane.Options or Pane.Next or Pane.Own or Pane.Try or Pane.Statistics or Pane.Summary; }
     /// <summary>Steering by leaning in front of the camera: whether it is on, and the switch. Null where there is no camera part.</summary>
     public Func<bool>? Leans; public Action? Lean;
     /// <summary>Back to the first page, and somebody makes a gesture.</summary>
@@ -92,7 +103,7 @@ sealed partial class OldScreen
             return (desk, new Glass(gpu, stage, flats, desk.C, 10, inFlight));
         };
         (D, _glass) = _sizes[Lines] = _make(Lines); (C, _lines) = (D.C, Lines);
-        foreach (var s in play.Roads.Spots) _stand[s] = land.Beside(s).At + Vector3.UnitY * land.Tall(s);
+        play.Stands2 = s => land.Beside(s).At; foreach (var s in play.Roads.Spots) _stand[s] = land.Beside(s).At + Vector3.UnitY * land.Tall(s);
         play.Page = Press; play.Opens = k => { if (k == "next") { Next(); return; } _walksFirst = true; if (k == "trip") { Pane = Pane.Trip; D.Forget(); return; } Pane = k == "bank" ? Pane.Bank : Pane.Shop; (play.Sheet, _counter) = (true, play.Riding.At); (Tab, _scroll) = (Tab.Inventory, 0); };
         Roads2();
         play.Put("Welcome to RS Rider.");
@@ -137,7 +148,7 @@ sealed partial class OldScreen
     /// <returns>False when there was nothing left to shut.</returns>
     public bool Escape()
     {
-        if (P.Testing) Shut(); else if (Voice?.Cancel() == true) { } else if (D.MenuOpen) D.Dismiss(); else if (_spell != null) _spell = null; else if (P.Menu.Shown) P.Menu.Close(); else if (Pane != Pane.None) Shut(); else if (P.Sheet) P.Sheet = false; else if (P.Hush()) { } else if (P.JustRiding && !_away) _away = true; else if (Tab != Tab.Inventory && !_away) Open(Tab.Inventory); else return P.JustRiding && AsksRide();
+        if (P.Testing) Shut(); else if (Voice?.Cancel() == true) { } else if (D.MenuOpen) D.Dismiss(); else if (_spell != null) _spell = null; else if (P.Jump.Shown) P.Jump.Close(); else if (P.Menu.Shown) P.Menu.Close(); else if (Pane != Pane.None) Shut(); else if (P.Sheet) P.Sheet = false; else if (P.Hush()) { } else if (P.JustRiding && !_away) _away = true; else if (Tab != Tab.Inventory && !_away) Open(Tab.Inventory); else return P.JustRiding && AsksRide();
         return true;
     }
 
@@ -170,7 +181,7 @@ sealed partial class OldScreen
         D.Aside = false;
         if (rides && _away) { } else if (Pane == Pane.None || !D.Walks) Side(); else { D.Aside = true; Side(); D.Aside = false; }
         if (Pane != Pane.None) Panes();
-        D.Aside = true; Done(); RideCard(); EndCard(); D.Aside = false;
+        D.Aside = true; Done(); RideCard(); EndCard(); JumpPanel(); D.Aside = false;
         if (Camera is { } eyes) { if (eyes.Now != OnFoot.Page.None) CameraPage(eyes); else CameraSign(eyes); }
         VoiceSign();
         if (_spell != null) { D.C.Show(Art["spell_" + _spell.Id], D.X - 12, D.Y - 12); }

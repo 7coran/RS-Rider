@@ -144,7 +144,7 @@ public sealed partial class Play
         public void Go(int from = 0) { if (Stops.Count == 0) return; _p.Adventure(); _p.Seen(); if (_p.Routes.Now != RouteRide.Stage.None) _p.Routes.Leave(); (On, Held, At, Did, Time) = (true, false, from, 0, 0); Fresh(); if (!Quick && !_p.Guided && !_p.Travels) _p.Put($"A trip travels by itself: experience, coins and rare finds are {Less} less until it is over. Its routes pay in full."); if (_p.Game.Doing is Doing.Working or Doing.Hunting) Leave(); Write(); }
         public void Stop() { if (!On) return; if (Goes) Leave(); On = Held = false; Free(); if (Quick) Return(); Write(); }
         /// <summary>Somebody took it into their own hands.</summary>
-        public void Hold() { if (!Goes) return; Held = true; _calm = 0; _now = Doing1.Rides; Free(); _p.Put($"{(Quick ? "This waits" : "Your trip waits at")}: {Names(Stops[At])}. OK goes on with it, or some quiet riding."); }
+        public void Hold(bool quietly = false) { if (!Goes) return; Held = true; _calm = 0; _now = Doing1.Rides; Free(); if (quietly) { if (!Quick) _p.Put($"Your trip waits at: {Names(Stops[At])}. Enter goes on with it."); return; } _p.Put($"{(Quick ? "This waits" : "Your trip waits at")}: {Names(Stops[At])}. OK goes on with it, or some quiet riding."); }
         public void GoOn() { if (!On) return; _p.Adventure(); if (Goes) return; _p.Seen(); if (Rode()) return; Leave(); if (_p.Wish != null) _p.Wish = null; if (_p.Routes.Now != RouteRide.Stage.None) _p.Routes.Leave(); Held = false; Fresh(); }
         /// <summary>The route of this stop went on while the trip waited, or came to its end: it counts, and isn't ridden again.</summary>
         bool Rode()
@@ -173,7 +173,7 @@ public sealed partial class Play
         public void Step(float dt)
         {
             if (!On) return; var p = _p; var g = p.Game; var s = Stops[At]; bool quiet = p.Said == null && p.Choices.Length == 0 && p._lines.Count == 0;
-            if (Held) { if (Rode()) return; _calm = g.Doing == Doing.Riding && quiet && p.Wish == null && !p.Sheet && !p.Menu.Shown && p.Routes.Now == RouteRide.Stage.None && MathF.Abs(p.Now.Steer) < 0.5f ? _calm + (p.Offer != null && p.Speed < 0.5f ? dt / 4 : dt) : 0; if (_calm > Calm) { p.Put(Quick ? "On you go." : "Your trip goes on."); GoOn(); } return; }
+            if (Held) { if (Rode()) return; _calm = !p.Rambles && g.Doing == Doing.Riding && quiet && p.Wish == null && !p.Sheet && !p.Menu.Shown && p.Routes.Now == RouteRide.Stage.None && MathF.Abs(p.Now.Steer) < 0.5f ? _calm + (p.Offer != null && p.Speed < 0.5f ? dt / 4 : dt) : 0; if (_calm > Calm) { p.Put(Quick ? "On you go." : "Your trip goes on."); GoOn(); } return; }
             if (p.Riding.Strayed) { p.Riding.Strayed = false; Hold(); return; }
             if (s.Route != "") { Rides(s); return; }
             if (p.Routes.Now != RouteRide.Stage.None) { Hold(); return; }

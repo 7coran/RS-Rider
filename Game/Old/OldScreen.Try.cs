@@ -76,22 +76,22 @@ sealed partial class OldScreen
     /// <summary>Whoever is tried, live: the figure or the hill, the road and where the steering takes them, and what the game makes of the legs.</summary>
     void Seen1(Bench b, int x, int y, int w, int h)
     {
-        D.Sunk(x, y, w, h); C.Fill(x + 2, y + 2, w - 4, h - 4, 0x0E0C09, 170); var n = b.Now; bool feet = _tries == Bench.With.Feet, bike = _tries == Bench.With.Bike; int fy = y + 22, fh = 116;
-        D.Middle(D.Plain, b.Real ? "This is you" : "Made up: " + b.Does, x, y + 6, w, b.Real ? Tint.Green : 0xD8D0B0);
+        D.Sunk(x, y, w, h); C.Fill(x + 2, y + 2, w - 4, h - 4, 0x0E0C09, 170); var n = b.Now; bool feet = _tries == Bench.With.Feet, bike = _tries == Bench.With.Bike; int fy = y + (C.Half ? 34 : 22), fh = C.Half ? 150 : 116, each = C.Half ? 30 : 18;
+        D.Middle(D.Plain, b.Real ? "This is you" : C.Half ? "Made up" : "Made up: " + b.Does, x, y + 6, w, b.Real ? Tint.Green : 0xD8D0B0);
         if (feet) { C.Clip(x + 2, fy, w - 4, fh); Sticks(b.Shown, x + 4, fy, w - 8, fh, 5, b.Real && Camera!.Jogger.Who.Mirrored); C.Whole(); }
         else if (bike)
         {
             // the hill that is there, and the one the legs feel
             int gy = fy + 78; void Hill(float slope, int ink, string name, int ty) { for (int i = 0; i < w - 24; i++) { int up = (int)(slope * i * 3.6f); C.Fill(x + 12 + i, gy - up, 1, 3, ink); } D.Text(D.Plain, name, x + 10, ty, ink); D.Right(D.Bold, $"{slope * 100:0.0}%", x + w - 10, ty, ink); }
-            Hill(b.Slope, 0xB8AE96, "The hill", fy + 86); Hill(n.FeltSlope, Tint.Orange, "In your legs", fy + 102);
+            Hill(b.Slope, 0xB8AE96, "The hill", fy + 86); Hill(n.FeltSlope, Tint.Orange, C.Half ? "Legs" : "In your legs", fy + (C.Half ? 114 : 102));
         }
         else foreach (var (key, on, kx) in new[] { ("A", n.Steer < -0.1f, 24), ("D", n.Steer > 0.1f, 92) }) { Knob(x + kx, fy + 34, 52, 52, on); D.Middle(D.Large, key, x + kx, fy + 46, 52, on ? Tint.White : Tint.Orange); }
         // the road from above
         int ry = fy + fh + 6; C.Fill(x + 8, ry, w - 16, 26, 0x4A4238); C.Fill(x + 8, ry, 3, 26, 0x8A8070); C.Fill(x + w - 11, ry, 3, 26, 0x8A8070); C.Fill(x + w / 2 - 1, ry + 4, 2, 18, 0x6A6050); int mx = x + w / 2 + (int)(b.Across * (w / 2 - 24)); C.Disc(mx, ry + 13, 8, 0); C.Disc(mx, ry + 13, 6.5f, Tint.Yellow);
-        int ly = ry + 34; void Row(string name, string value, int ink = Tint.White) { D.Text(D.Plain, name, x + 10, ly + 2, Tint.Orange); D.Right(D.Bold, value, x + w - 10, ly, ink); ly += 18; }
-        if (bike) { Row("Watts", $"{n.Watts:0}"); if (n.Cadence > 0 || n.Watts <= 0) Row("Rpm", $"{n.Cadence:0}"); if (n.Gear > 0) Row("Gear", $"{n.Gear}"); if (n.Heart > 0) Row("Pulse", $"{n.Heart:0}"); Row("This push", $"{n.Push * 100:0}%"); }
-        else if (feet) { Row("Way of going", n.Cadence <= 0 ? "stands" : n.Walks ? "walks" : "jogs"); Row("Steps a minute", $"{b.Pace:0}"); Row("Quick feet", n.Cadence >= Rules.Ride.QuickStrides ? "yes" : "no", n.Cadence >= Rules.Ride.QuickStrides ? Tint.Green : Tint.Grey); Row("High knees", n.Knees >= Rules.Ride.HighKnees ? "yes" : "no", n.Knees >= Rules.Ride.HighKnees ? Tint.Green : Tint.Grey); }
-        else Row("Turning", MathF.Abs(n.Steer) < 0.1f ? "straight on" : n.Steer < 0 ? "left" : "right");
+        int ly = ry + 34; void Row(string name, string value, int ink = Tint.White) { D.Text(D.Plain, name, x + 10, ly + 2, Tint.Orange); D.Right(D.Bold, value, x + w - 10, ly, ink); ly += each; }
+        if (bike) { Row("Watts", $"{n.Watts:0}"); if (n.Cadence > 0 || n.Watts <= 0) Row("Rpm", $"{n.Cadence:0}"); if (n.Gear > 0) Row("Gear", $"{n.Gear}"); if (n.Heart > 0) Row("Pulse", $"{n.Heart:0}"); Row(C.Half ? "Push" : "This push", $"{n.Push * 100:0}%"); }
+        else if (feet) { Row(C.Half ? "You" : "Way of going", n.Cadence <= 0 ? "stands" : n.Walks ? "walks" : "jogs"); Row(C.Half ? "Steps" : "Steps a minute", $"{b.Pace:0}"); Row(C.Half ? "Quick" : "Quick feet", n.Cadence >= Rules.Ride.QuickStrides ? "yes" : "no", n.Cadence >= Rules.Ride.QuickStrides ? Tint.Green : Tint.Grey); Row(C.Half ? "Knees" : "High knees", n.Knees >= Rules.Ride.HighKnees ? "yes" : "no", n.Knees >= Rules.Ride.HighKnees ? Tint.Green : Tint.Grey); }
+        else Row(C.Half ? "" : "Turning", MathF.Abs(n.Steer) < 0.1f ? "straight on" : n.Steer < 0 ? "left" : "right");
         if (_tries == Bench.With.Keys) return; Row("Effort", $"{n.Effort * 100:0}%", Tint.Yellow); D.Bar(x + 10, ly, w - 20, 12, n.Effort / 1.6f, 0xE0A020, 0x23201B);
     }
 }

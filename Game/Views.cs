@@ -73,7 +73,7 @@ static class Views
             // the clouds' pictures are made over seconds, or at once when the sun has jumped: so it does, or every weather would have the clouds of the one before
             if (view.Try != 0) { var mood = view.Mood; view.Mood = "SunWay=0.1:0.9:0.3"; view.Fresh(); view.Frame(1e-4f, null); view.Mood = mood; } view.Fresh(); int frames = light.StartsWith("plain") ? 3 : light.StartsWith("exact") ? 1 : int.Parse(Start.Option(args, "-frames") ?? "30");
             for (int i = 0; i < frames; i++) { if (ride > 0) { play.Riding.Along += (play.Riding.Forward ? ride : -ride) / 120; play.Riding.Move(1e-4f, 0, 1e-3f); } if (view.Frame(ride > 0 ? 1 / 120f : 1e-4f, null) is { } k && i > 5) { sent += k.Counts.Triangles; timed++; Add(looks, k.Counts); } }
-            Rides.Save(Path.Combine(dir, name + ".png"), view.Picture()); Console.WriteLine($"{name}: {frames} frames in {clock.Elapsed.TotalSeconds:0} s, {sent / Math.Max(timed, 1):0} triangles each; pieces of about a hundred: {Pieces(looks, timed)}");
+            Rides.Save(Path.Combine(dir, name + ".png"), view.Picture()); Console.WriteLine($"{name}: {frames} frames in {clock.Elapsed.TotalSeconds:0} s, {sent / Math.Max(timed, 1):0} triangles each and {view.Blades} of grass; pieces of about a hundred: {Pieces(looks, timed)}");
             for (int i = 1, later = int.Parse(Start.Option(args, "-later") ?? "0"); i <= later; i++) { for (int k = 0; k < 6; k++) { play.Step(1 / 60f); view.Frame(1 / 60f, null); } Rides.Save(Path.Combine(dir, $"{name}-{i:00}.png"), view.Picture()); }
         }
         return 0;
@@ -85,7 +85,7 @@ static class Views
     {
         string file = args[1]; string[] lights = (Start.Option(args, "-light") ?? "fine").Split(','); double seconds = double.Parse(Start.Option(args, "-seconds") ?? "60"); int rest = int.Parse(Start.Option(args, "-rest") ?? "0"), counted = int.Parse(Start.Option(args, "-count") ?? "0");
         if (Start.Option(args, "-size")?.Split('x').Select(uint.Parse).ToArray() is { } size) (Renderer.Width, Renderer.Height) = (size[0], size[1]); Renderer.Drawn = View.Share(Start.Option(args, "-drawn") ?? "1"); Nvidia.Ask(Start.Option(args, "-nvidia"));
-        using var gpu = new Gpu(false, Start.Option(args, "-card"), 0, 0); var race = Start.Option(args, "-race"); var who = new Somebody("pace", 200, 75, 0.74f, 1, false);
+        using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0); var race = Start.Option(args, "-race"); var who = new Somebody("pace", 200, 75, 0.74f, 1, false);
         // a race is really ridden by a made-up rider, in the time that passes, with everybody else in it
         var (play, legs) = race != null ? RouteTrial.Game([.. args, "-ftp", "200"], who, 90, 8) : (Start.Game(args, new KeyLegs(), null), null!); var robot = race != null ? new RouteRobot(play, legs, who, 4) : null; double owed = 0;
         void Once() { robot!.Step(); play.Bike.Pump(play.Time); play.Step(1 / 60f); }

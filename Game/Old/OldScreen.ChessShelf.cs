@@ -35,7 +35,7 @@ sealed partial class OldScreen
         for (int i = 0; i < ChessDeeds.Kinds.Length; i++)
         {
             var f = ChessDeeds.Feats[12 + i]; var (have, of) = f.Far(H); int cx = left + 4 + i * kw; if (Stop(f, cx, ky + 2, kw, kh - 4)) C.Fill(cx, ky + 2, kw, kh - 4, 0x6A5C48, 160);
-            Shown2(Art[KindPicture(ChessDeeds.Kinds[i])], cx + kw / 2, ky + 28, have > 0); D.Middle(D.Plain, s_kindShort[i], cx, ky + 50, kw, have >= of ? Tint.Green : Tint.White); D.Bar(cx + 6, ky + kh - 16, kw - 12, 9, have / (float)of, have >= of ? 0x22A52A : 0xD8A020, 0x23201B);
+            Shown2(Art[KindPicture(ChessDeeds.Kinds[i])], cx + kw / 2, ky + (C.Half ? 36 : 28), have > 0); if (!C.Half) D.Middle(D.Plain, s_kindShort[i], cx, ky + 50, kw, have >= of ? Tint.Green : Tint.White); else if (D.Over(cx, ky + 2, kw, kh - 4)) D.Tip(s_kindShort[i]); D.Bar(cx + 6, ky + kh - 16, kw - 12, 9, have / (float)of, have >= of ? 0x22A52A : 0xD8A020, 0x23201B);
         }
         if (told == null) told = ChessDeeds.Next(H) is { } next ? "Next: " + Says(next) : "That is all of it. The duck has asked for your autograph.";
         D.Sunk(left, fy, AllW - 28, fh); var lines = D.Plain.Break(told, (AllW - 52) / 2); for (int i = 0; i < Math.Min(2, lines.Count); i++) D.Text(D.Plain, lines[i], left + 12, fy + (lines.Count == 1 ? 14 : 1) + i * 26, 0xD8D0B0, true, 2);

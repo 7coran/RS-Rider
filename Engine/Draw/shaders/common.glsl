@@ -10,7 +10,7 @@
 const uint NONE = 0xffffffffu;
 const uint SIMPLE = 0xfffffffeu;     // Group.inSun of a building's simple shape: the sun's maps take the level the camera takes
 const uint CHUNK = 64;              // clusters looked at by one work group
-const uint NO_SHADOW = 1, ONLY_SHADOW = 2, OWN_VIEW = 4, HOLES = 8, MIRRORED = 16, LEANS = 32, SWAYS = 64, STIRS = 128, STAYS = 256;     // Object.flags; STAYS: drawn even between the eye and who it looks at; OWN_VIEW: hands and weapons, drawn squeezed towards the eye (FirstPerson/Draw)
+const uint NO_SHADOW = 1, ONLY_SHADOW = 2, OWN_VIEW = 4, HOLES = 8, MIRRORED = 16, LEANS = 32, SWAYS = 64, STIRS = 128, STAYS = 256, GRASS = 512;     // Object.flags; STAYS: drawn even between the eye and who it looks at; GRASS: no clusters of its own (grass.glsl); OWN_VIEW: hands and weapons, drawn squeezed towards the eye (FirstPerson/Draw)
 const uint LAMP_WORDS = 8;          // of 32 lamps each, a tile
 const uint MAPS = 4;                // the sun's, Renderer.Maps: two near the camera with everything in them, two far ones with what stands still
 const uint PIECE = 29;              // in the list of a kept map, the bits of a cluster's number from here on are the piece it is drawn in
@@ -33,7 +33,8 @@ struct Job { uint object, first, count; };
 struct View { vec3 eye; float near; vec3 right; float fx; vec3 up; float fy; vec3 ahead; float time; };
 struct Cascade { vec4 x, y, z, sphere; float push, shrink, perMetre, pad; };      // sphere: what it covers; push and shrink: metres of bias
 struct Region { vec4 box; vec2 turn, pad; };         // a piece of a sun map: its edges on the endless map, and what to take off to land on the real one
-struct Lamp { vec3 at; float range; vec3 colour; float closest; };       // closest: no brighter than at this distance, squared
+struct Lamp { vec3 at; float range; vec3 colour; float closest; };       // closest: no brighter than at this distance, squared; below nothing it is the number of a lamp that never moves (LampShades.cs)
+float ClosestOf(Lamp l) { return l.closest < 0 ? 0.7 : l.closest; }
 struct Corner { u8vec4 what; uint halfSlab; };     // a building's vertex besides Vertex: number of its stone, kind, which way a board lies; half the size of a floor slab
 struct Paint { uint colours, shapes, flags; float size, shine, bump, weather, colourful, tone, worn; };       // how a building's material is made up: building.glsl
 struct AirBox { vec3 lo; float cell; vec3 perMetre; float pad; };
@@ -92,6 +93,9 @@ layout(buffer_reference, scalar) readonly buffer Building
     vec3 day; uint clouds; vec3 glow; float pad0; vec3 skyUp; float pad1; vec3 skySide; float pad2; vec3 skyDown; float pad3;
 };
 
+// what grows where: Grass.cs. For each spot its height and the colour of what grows there, then for each quarter of the cell behind it how much grass and how many stones
+layout(buffer_reference, scalar) readonly buffer GrassMap { vec2 lo; float cell, low, step_; ivec2 size; float many, near_, end, stonesEnd, pad; uvec2 v[]; };
+
 #include "look.glsl"
 layout(buffer_reference, scalar) readonly buffer Frame
 {
@@ -110,8 +114,9 @@ layout(buffer_reference, scalar) readonly buffer Frame
     Uints farLamps;              // LevelLamps.Far: the light of all lamps on a map, for what lies beyond lampsEnd, metres; 0 there is none
     float farPower, blow;       // blow: how hard the wind moves what grows, 0 to 1
     
-    vec3 kept; float keep, bare; uint even2;       // somebody who must be seen: leaves and twigs between them and the eye are left out, this many metres round the line; 0: nobody. bare: how far the trees have dropped their leaves, 0 to 1 (Fallen)
+    vec3 kept; float keep, bare, white;       // somebody who must be seen: leaves and twigs between them and the eye are left out, this many metres round the line; 0: nobody. bare: how far the trees have dropped their leaves, 0 to 1 (Fallen); white: how much snow lies
     Objects objectsBefore;       // from f.still on: what moves without being a body, as it stood a frame ago
+    GrassMap grass;
     uvec2 what; Look look;       // Trials/Style only: four bytes a vertex, and light, sky, fog
 };
 

@@ -21,6 +21,17 @@ static unsafe class Shell
     /// <summary>Where it was installed the last time, or null.</summary>
     public static string? Installed { get { try { return Registry.CurrentUser.OpenSubKey(Programs)?.GetValue("InstallLocation") as string is { Length: > 0 } at && Directory.Exists(at) ? at : null; } catch (Exception e) when (e is System.Security.SecurityException or IOException or UnauthorizedAccessException) { return null; } } }
 
+    /// <summary>The version Windows lists for the copy in this folder, or null when it lists none or another one.</summary>
+    public static string? Listed(string home) => Installed is { } at && Path.GetFullPath(at).TrimEnd('\\').Equals(Path.GetFullPath(home).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase) ? Registry.CurrentUser.OpenSubKey(Programs)?.GetValue("DisplayVersion") as string : null;
+
+    /// <summary>Loads every part of this program now. They lie inside its own file and are read when first needed, and after an update another file has its name.</summary>
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "What was trimmed away isn't needed either")]
+    public static void Whole()
+    {
+        var seen = new HashSet<string>(); var next = new Queue<System.Reflection.Assembly>([typeof(Shell).Assembly]);
+        while (next.TryDequeue(out var one)) foreach (var name in one.GetReferencedAssemblies()) if (seen.Add(name.Name!)) try { next.Enqueue(System.Reflection.Assembly.Load(name)); } catch (Exception e) when (e is IOException or BadImageFormatException) { }
+    }
+
     /// <param name="first">The first time. Later nobody gets back a shortcut that they threw away.</param>
     public static void Register(string home, Listing list, bool first)
     {

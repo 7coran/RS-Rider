@@ -12,6 +12,8 @@ public sealed record Result(Track Track, double Seconds, bool Clean, int Medal, 
 {
     /// <summary>In a race: from 1, and everybody in the order they came in. Row is the line of the rider's own table of times it took.</summary>
     public int Place, Row; public List<(string Name, double Seconds, bool You)> Table = [];
+    /// <summary>After an outing: what of the adventure moved forward by itself on the way, a line each.</summary>
+    public string[] Moved = [];
 }
 
 /// <summary>
@@ -51,9 +53,9 @@ public sealed partial class RouteRide
     public const float Near = 170;
 
     /// <param name="day">Days since anything, for the route of the day.</param>
-    public RouteRide(Play play, Roads roads, List<Route> all, string? file, int day, ulong seed) { (_play, _roads, All, Day, _seed) = (play, roads, all, day, seed); Book = new(file); }
+    public RouteRide(Play play, Roads roads, List<Route> all, string? file, int day, ulong seed) { (_play, _roads, All, Day, _seed) = (play, roads, [.. all.Where(r => r.Minutes <= 0)], day, seed); Outings.AddRange(all.Where(r => r.Minutes > 0)); Book = new(file); }
 
-    public Track Lay(Route r) { float share = Track.ShareFor(Legs); return _tracks.TryGetValue(r.Id, out var t) && t.Share == share ? t : _tracks[r.Id] = new(_roads, r, share); }
+    public Track Lay(Route r) { if (r.Minutes > 0) return r.Is(Outing) ? Track! : Fit(r).Track; float share = Track.ShareFor(Legs); return _tracks.TryGetValue(r.Id, out var t) && t.Share == share ? t : _tracks[r.Id] = new(_roads, r, share); }
     Gait Way => !_foot ? Gait.Wheels : _walks ? Gait.Walk : Gait.Jog;
     public Mover Legs { get { var b = _play.Bike; return new(b.Rider.FtpInUse, b.Rider.Mass + _play.Hero.Felt, _play.Hero.Roll, _play.Now.OnFoot, _play.Now.Walks); } }
     public bool Open(Route r) => _play.Hero.Seals >= r.Seals && _play.Hero[Skill.Agility] >= r.Agility && (r.Of == null || Finishes(r.Of) > 0);
@@ -81,16 +83,18 @@ public sealed partial class RouteRide
         if (!Open(r)) return false;
         if (Now != Stage.None) Leave();
         if (company != null) _tracks.Remove(r.Id); // another way every time
-        Track = Lay(r); _legs = Legs; _foot = _play.Now.OnFoot; _walks = _play.Now.Walks; _finishes = Finishes(r.Id); _today = r == Today && TodayPays;
+        var left = r.Minutes > 0 && again ? Book.Halves.GetValueOrDefault(r.Id) : null; if (r.Minutes > 0 && left == null) Book.Halves.Remove(r.Id);
+        Track = r.Minutes > 0 ? SetOff(r, left, company != null ? _play.Group : null) : Lay(r); _legs = Legs; _foot = _play.Now.OnFoot; _walks = _play.Now.Walks; _finishes = Finishes(r.Id); _today = r == Today && TodayPays;
         // nobody takes the time of a ride in company
-        var (usual, silver, gold) = company != null ? (Forecast.None, Forecast.None, Forecast.None) : Times(Track, _legs);
+        var (usual, silver, gold) = r.Minutes > 0 ? (_plan!, _plan!, _plan!) : company != null ? (Forecast.None, Forecast.None, Forecast.None) : Times(Track, _legs);
         Pay = Paid(r, usual.Seconds);
         (Gold, Silver) = (gold.Seconds, silver.Seconds);
-        Mine = Book.Ghost(Track, Way);
+        Mine = r.Minutes > 0 ? null : Book.Ghost(Track, Way);
         var (pace, name) = Medal(r.Id) switch { 0 => (usual, "Easy pace"), 1 => (silver, "Silver"), _ => (gold, "Gold") };
         (Pacer, PacerName) = (new(pace.Way), name);
         (Metres, Clock, Clean, Met, Asking, _askDone, _leg, _lap, _lapFrom, _bestLap, _lost, _hill, _nextFind, Found, _before) = (0, 0, true, 0, -1, 0, 0, 0, 0, float.MaxValue, 0, -1, 0, 0, -1);
         Race = null; _going = false; Hold = Forecast.Gold(gold.Seconds) * _play.Game.Grade.Asks;
+        if (r.Minutes > 0) (Pacer, _setOff, _setOffAt, _looked) = (null, 0, left?.Clock ?? 0, left?.Clock ?? 0);
         if (company != null) { Race = company(Track); (Pacer, Mine) = (null, null); }
         else if (r.Riders > 0)
         {
@@ -99,8 +103,14 @@ public sealed partial class RouteRide
         }
         _way.Clear(); _hills = new float[r.Parts.Length]; _asked.Clear(); Detour = null; Last = null;
         Strew();
-        Now = Stage.ToStart;
-        if (again && Race == null && Book.Waits is { } w && w.Route == r.Id)
+        (Now, Kept) = (Stage.ToStart, true);
+        if (left != null)
+        {
+            (Metres, Clock, Clean, Met, Found) = (Place(Outings.First(o => o.Id == r.Id), Track, left.Share), left.Clock, false, left.Met, left.Found); _setOff = Metres;
+            (Now, _leg, _lap) = (Stage.Waits, Track.LegAt(Metres), Track.LapAt(Metres)); Skip();
+        }
+        else if (r.Minutes > 0) { }
+        else if (again && Race == null && Book.Waits is { } w && w.Route == r.Id)
         {
             (Metres, Clock, Clean, Met, Found, Now) = (w.Share * Track.Length, w.Clock, false, w.Met, w.Found, Stage.Waits);
             _leg = Track.LegAt(Metres); _lap = Track.LapAt(Metres); Skip();
@@ -112,6 +122,7 @@ public sealed partial class RouteRide
     }
     (Forecast Usual, Forecast Silver, Forecast Gold) Times(Track t, Mover legs)
     {
+        if (t.Route.Minutes > 0) { var plan = t == Track && _plan != null ? _plan : Fit(t.Route).Plan; return (plan, plan, plan); }
         var usual = new Forecast(t, _roads, legs, 0.7f);
         return (For(Forecast.Easy), For(Forecast.Silver), For(Forecast.Gold));
         // the effort depends on the time and the time on the effort: twice round is close enough
@@ -151,11 +162,17 @@ public sealed partial class RouteRide
     public void Leave()
     {
         if (Now == Stage.None) return;
-        if (Race == null && Now != Stage.ToStart && Metres > 30) Book.Waits = new(Track!.Route.Id, Metres / Track.Length, Met, Clock, Found, _foot);
+        if (Outing != null) { Halve(); _new = null; }
+        else if (Race == null && Now != Stage.ToStart && Metres > 30) Book.Waits = new(Track!.Route.Id, Metres / Track.Length, Met, Clock, Found, _foot);
         Now = Stage.None; Race = null; Detour = null; Asking = -1; _play.Riding.Planned = null; _play.Riding.Goal = null; _play.Fresh(); Book.Write();
     }
+    void Halve() { if (Now != Stage.ToStart && Metres > 30) Book.Halves[Track!.Route.Id] = new(Track.Route.Id, Done(), Met, Clock, Found, _foot, Race != null, DateTime.Now); }
     /// <summary>For the save every minute: a pulled plug costs the clock, not the kilometres.</summary>
-    public void Keep() { if (Race == null && Now is Stage.On or Stage.Waits) Book.Waits = new(Track!.Route.Id, Metres / Track.Length, Met, Clock, Found, _foot); Book.Write(); }
+    public void Keep() { if (Outing != null) Halve(); else if (Race == null && Now is Stage.On or Stage.Waits) Book.Waits = new(Track!.Route.Id, Metres / Track.Length, Met, Clock, Found, _foot); Book.Write(); }
+
+    /// <summary>It was chosen, so W, A, S and D follow the road to it as well. Whoever turned off it comes back to it when they ask.</summary>
+    public bool Kept { get; private set; }
+    public void GoOn() { if (Now is Stage.ToStart or Stage.Waits) Kept = true; }
 
     void Say(string word, float seconds = 4) => (Word, WordUntil) = (word, _play.Time + seconds);
     float Local { get { var r = _play.Riding; return (r.Forward ? r.Along : _roads.All[r.Road].Length - r.Along) / Play.Pace; } }
@@ -202,13 +219,13 @@ public sealed partial class RouteRide
             Follow(moved);
             if (Now != Stage.On) return;
             while (Clock >= _way.Count * RouteBook.Every) _way.Add(Metres);
-            Laps(); Hills(); Asks(dt); Pick();
+            Laps(); Hills(); Asks(dt); Pick(); if (Outing != null) Fits();
         }
         else
         {
             var leg = t.Legs[_leg]; float wait = Now == Stage.ToStart ? 0 : Metres - leg.Start;
             // a rider who works at the roadside is not on the way back yet
-            if (g.Doing != Doing.Working && OnLeg(_leg) && Detour == null) { float local = Local; if (local >= wait && (_before >= 0 && _before <= wait || local < wait + 12 && moved > 0)) { Resume(MathF.Max(local, wait)); return; } _before = local; }
+            if (g.Doing != Doing.Working && OnLeg(_leg) && Detour == null && !_play.Rambles && (Kept || !_play.KeysFree || !_play.ByKeys)) { float local = Local; if (local >= wait && (_before >= 0 && _before <= wait || local < wait + 12 && moved > 0)) { Resume(MathF.Max(local, wait)); return; } _before = local; }
             else _before = -1;
             Away(dt);
             // the signs already belong to the road just entered: without this they say for a moment that the way lies behind
@@ -220,12 +237,12 @@ public sealed partial class RouteRide
     {
         bool start = Now == Stage.ToStart; Now = Stage.On; Metres = Track!.Legs[_leg].Start + local; _before = -1; _hill = -1;
         if (start && Race != null) { _going = true; Race.Go(_play.Speed); if (Race.Pack == null) Hero.Add(_play.Hero.Counts, "starts " + Track.Route.Id, 1); }
-        if (start) { _play.Loud(Track.Route.Name, 3); if (Track.Route.Parts.Any(p => p.What == Lies.Hill)) Say(_foot ? "The land is flat. The hills are in your legs" : "The land is flat. The hills are in your pedals", 7); }
+        if (start && Outing is { } o) { _play.Loud(o.Name, 3); Say($"First: {o.Chapters[0].Name}", 6); } else if (start) { _play.Loud(Track.Route.Name, 3); if (Track.Route.Parts.Any(p => p.What == Lies.Hill)) Say(_foot ? "The land is flat. The hills are in your legs" : "The land is flat. The hills are in your pedals", 7); }
         else { Skip(); Say($"Back on {Track.Route.Name}", 3); }
     }
     /// <summary>Why the route waited last, for tests.</summary>
     public string Why { get; private set; } = "";
-    void Halt(string why) { if (Clean) Why = $"{why} at {Metres:0} of leg {Track!.Legs[_leg]}, on road {_play.Riding.Road} {_play.Riding.Forward} at {Local:0.0}, {_play.Game.Doing}, steer {_play.Now.Steer}, speed {_play.Speed}, wish {_play.Riding.Next}"; if (Now != Stage.On) return; Now = Stage.Waits; Clean = false; Asking = -1; _before = Local; Say(Race != null ? "You left the road. The race goes on" : why, 5); }
+    void Halt(string why) { if (Clean) Why = $"{why} at {Metres:0} of leg {Track!.Legs[_leg]}, on road {_play.Riding.Road} {_play.Riding.Forward} at {Local:0.0}, {_play.Game.Doing}, steer {_play.Now.Steer}, speed {_play.Speed}, wish {_play.Riding.Next}"; if (Now != Stage.On) return; (Now, Kept) = (Stage.Waits, false); Clean = false; Asking = -1; _before = Local; Say(Race != null ? "You left the road. The race goes on" : why, 5); }
 
     /// <summary>Whoever is passed, or passes, has a word to say about it.</summary>
     void Calls(Rival r, bool behind) { if (_play.Time < _called) return; _called = _play.Time + 9; _play.Put(behind ? r.Who.Beaten : r.Who.Passing, Channel.Public, r.Who.Name); }
@@ -249,6 +266,7 @@ public sealed partial class RouteRide
         while (_lap < ends.Length && Metres >= ends[_lap] - 0.01f)
         {
             float took = (float)(Clock - _lapFrom); _lapFrom = Clock; _lap++;
+            if (Outing is { } o) { if (_lap < ends.Length) { var c = o.Chapters[_lap]; _play.Loud(c.Name, 3); Say($"{_lap + 1} of {ends.Length}" + (c.Weather.Says is { Length: > 0 } air ? ". " + air : ""), 6); } continue; }
             if (Race?.Pack != null) { if (_lap < ends.Length && Track.Happens[_lap].What is Luck.Wind or Luck.Rain) Say(Track.Happens[_lap].Says); continue; }
             if (ends.Length == 1) continue;
             string more = _bestLap < float.MaxValue && Clean && Track.SameLaps ? took < _bestLap ? $", {_bestLap - took:0.0} s faster" : $", {took - _bestLap:0.0} s slower" : "";
@@ -291,10 +309,12 @@ public sealed partial class RouteRide
         {
             if (_play.JustRiding) return; var foe = Foes.Of(next.Name);
             // they have no time for whoever is busy already
+            if (_play.Goes) { g.ByItself = true; g.Begin(foe); g.ByItself = false; return; }
             if (g.Doing == Doing.Riding && g.Begin(foe)) { _play.FoeAt = 14; _play.Loud(foe.Name + "!", 2); }
             return;
         }
-        if (Metres > from + 30 || g.Doing != Doing.Riding) return;
+        // an even effort of one's own and the wheel of the group are two different things
+        if (Metres > from + 30 || g.Doing != Doing.Riding || next.What == Lies.Steady && _play.Company != null) return;
         (Asking, _askTime, _askGood, AskGoes) = (_askDone - 1, 0, 0, 1);
     }
     void Asked()
@@ -347,7 +367,7 @@ public sealed partial class RouteRide
     /// <summary>What the one button would do for the route, or null.</summary>
     public string? Offer()
     {
-        if (Now != Stage.On || Race != null || _play.Goal is not { } goal || _play.Riding.ToNext > 70 || _asked.Contains(goal.Id)) return null;
+        if (Now != Stage.On || Race != null || _play.Goes || _play.Goal is not { } goal || _play.Riding.ToNext > 70 || _asked.Contains(goal.Id)) return null;
         float off = Off(goal); if (off > Near) return null;
         return $"Detour, {(int)(off / 10) * 10} m: {_play.GoalText}";
     }
@@ -380,6 +400,7 @@ public sealed partial class RouteRide
 
     void Finish()
     {
+        if (Outing != null) { Home(); return; }
         if (Race?.Pack != null) { _play.Onward(); return; }
         if (Asking >= 0) Asked();
         var t = Track!; var r = t.Route; var h = _play.Hero; int asked = t.Asks.Count(a => a.Part.What != Lies.Foe), met = BitOperations.PopCount((uint)Met), was = Medal(r.Id);

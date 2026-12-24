@@ -29,7 +29,7 @@ sealed unsafe class Window : IShow, IDisposable
     public bool OwnEscape;
     public float LookX, LookY;
     public readonly HashSet<SDL_Scancode> Down = [], Pressed = [];
-    public bool Fire, FirePressed, FireReleased, Aim, AimPressed, MiddlePressed;
+    public bool Fire, FirePressed, FireReleased, Aim, AimPressed, MiddlePressed, Middle;
     /// <summary>Where the free pointer is: 0,0 top left to 1,1 bottom right.</summary>
     public System.Numerics.Vector2 Point = new(0.5f);
     /// <summary>What was typed since the last <see cref="Read"/>, or null, and whether Backspace went down or repeats.</summary>
@@ -187,7 +187,7 @@ sealed unsafe class Window : IShow, IDisposable
             {
                 case SDL_EventType.SDL_EVENT_QUIT: Closed = true; break;
                 case SDL_EventType.SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED: _stale = true; break;
-                case SDL_EventType.SDL_EVENT_WINDOW_FOCUS_LOST: Down.Clear(); Fire = Aim = false; break;
+                case SDL_EventType.SDL_EVENT_WINDOW_FOCUS_LOST: Down.Clear(); Fire = Aim = Middle = false; break;
                 case SDL_EventType.SDL_EVENT_TEXT_INPUT: Typed += e.text.GetText(); break;
                 case SDL_EventType.SDL_EVENT_KEY_DOWN: Back |= e.key.scancode == SDL_Scancode.SDL_SCANCODE_BACKSPACE; if (Down.Add(e.key.scancode)) Pressed.Add(e.key.scancode); break;
                 case SDL_EventType.SDL_EVENT_KEY_UP: Down.Remove(e.key.scancode); break;
@@ -198,12 +198,12 @@ sealed unsafe class Window : IShow, IDisposable
                 case SDL_EventType.SDL_EVENT_MOUSE_BUTTON_DOWN:
                     if (!Mouse && !_free) { Hold(true); break; }
                     if (e.button.button == 1) Fire = FirePressed = true;
-                    if (e.button.button == 2) MiddlePressed = true;
+                    if (e.button.button == 2) Middle = MiddlePressed = true;
                     if (e.button.button == 3) Aim = AimPressed = true;
                     if (Side(e.button.button) is { } side && Down.Add(side)) Pressed.Add(side);
                     break;
                 case SDL_EventType.SDL_EVENT_MOUSE_WHEEL: Wheel += e.wheel.y; break;
-                case SDL_EventType.SDL_EVENT_MOUSE_BUTTON_UP: if (e.button.button == 1) { Fire = false; FireReleased = true; } if (e.button.button == 3) Aim = false; if (Side(e.button.button) is { } let) Down.Remove(let); break;
+                case SDL_EventType.SDL_EVENT_MOUSE_BUTTON_UP: if (e.button.button == 1) { Fire = false; FireReleased = true; } if (e.button.button == 2) Middle = false; if (e.button.button == 3) Aim = false; if (Side(e.button.button) is { } let) Down.Remove(let); break;
             }
         if (!OwnEscape && Pressed.Contains(SDL_Scancode.SDL_SCANCODE_ESCAPE)) { if (Mouse) Hold(false); else Closed = true; }
         if (_stale && _g != null) { _stale = false; Build(); }

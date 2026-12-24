@@ -62,7 +62,13 @@ static class Extras
 
     static IEnumerable<(string Name, MethodInfo Does)> Verbs => from t in s_types from m in t.GetMethods(Any) from v in m.GetCustomAttributes<VerbAttribute>() select (v.Name, m);
     /// <summary>Does what the verb says; null when nobody knows it.</summary>
-    public static int? Do(string verb, string[] args) => Verbs.FirstOrDefault(v => v.Name == verb).Does is { } does ? does.CreateDelegate<Func<string[], int>>()(args) : null;
+    public static int? Do(string verb, string[] args)
+    {
+        if (Verbs.FirstOrDefault(v => v.Name == verb).Does is not { } does) return null;
+        // every film can be asked for in another size: `-size 2560x1440`
+        if (verb.StartsWith("film-") && Start.Option(args, "-size")?.Split('x').Select(uint.Parse).ToArray() is { } size) (Sapien.Engine.Renderer.Width, Sapien.Engine.Renderer.Height) = (size[0], size[1]);
+        return does.CreateDelegate<Func<string[], int>>()(args);
+    }
 
     /// <summary>A part that fails is left out from then on, and the ride goes on without it.</summary>
     public static void Each(string what, Action<Extra> does)

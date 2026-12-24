@@ -330,7 +330,7 @@ public sealed partial class Riding
     /// <param name="steer">-1 to 1.</param><param name="busy">What the hand does while it answers a question, goes through a window or gets out of the way of a blow: it chooses no road then.</param>
     public void Move(float metres, float steer, float dt, float? busy = null)
     {
-        var ways = Ways();
+        Stray = false; var ways = Ways();
         var road = _roads.All[Road];
         ToNext = Forward ? road.Length - Along : Along;
         _pace += (metres / MathF.Max(dt, 1e-3f) - _pace) * (1 - MathF.Exp(-dt * 3)); Within = Planned == null ? Math.Clamp(_pace * Ahead1, 45, 85) : Math.Clamp(_pace * 3.2f, Choosing, Choosing1);
