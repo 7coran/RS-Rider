@@ -6,7 +6,11 @@ namespace Rider.Bike;
 public enum DeviceStage : byte { Waiting, Connecting, Ready, Lost }
 
 /// <summary>One line of the pairing screen.</summary>
-public readonly record struct DeviceLine(string Address, string Name, DeviceStage Stage, Parts Can, string Words, int Battery, string Firmware);
+public readonly record struct DeviceLine(string Address, string Name, DeviceStage Stage, Parts Can, string Words, int Battery, string Firmware)
+{
+    /// <summary>How it takes orders: "standard", "Wahoo" for that firm's own way alone, or nothing.</summary>
+    public string? Control { get; init; }
+}
 
 /// <summary>
 /// One trainer, sensor or controller: opens the connection, finds out what it can do, listens, and opens it again whenever it is lost, for as long as it is paired.
@@ -57,7 +61,7 @@ sealed class Device(string address, string name, IRadio radio) : IDisposable
         _ when tries >= 3 => "Not answering. Pedal to wake it, and close other apps that may hold it, such as Zwift or the Wahoo app.",
         _ => "Connecting…",
     };
-    public DeviceLine Line => new(address, Name, Stage, Can, Words, Battery, Firmware);
+    public DeviceLine Line => new(address, Name, Stage, Can, Words, Battery, Firmware) { Control = machine ? "standard" : wahoo ? "Wahoo" : null };
     public bool Trainer => (Can & (Parts.Slope | Parts.FixedPower)) != 0;
 
     // ---------- the connection ----------

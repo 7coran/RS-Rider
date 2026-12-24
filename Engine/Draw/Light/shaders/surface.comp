@@ -6,6 +6,8 @@
 float Grain(vec3 p) { vec3 i = floor(p), u = fract(p); u = u * u * (3 - 2 * u); float r[8]; for (int k = 0; k < 8; k++) { uvec3 c = uvec3(ivec3(i) + ivec3(k & 1, k >> 1 & 1, k >> 2) + 4096); r[k] = float(Hash(c.x + Hash(c.y + Hash(c.z))) >> 8) / 16777216.0; }
     return mix(mix(mix(r[0], r[1], u.x), mix(r[2], r[3], u.x), u.y), mix(mix(r[4], r[5], u.x), mix(r[6], r[7], u.x), u.y), u.z); }
 #include "looks/surface.glsl"
+#include "season.glsl"
+#include "snow.glsl"
 // What each pixel shows, before any light: colour, facing, roughness and the like, and where it was a frame ago.
 layout(local_size_x = 8, local_size_y = 8) in;
 
@@ -255,6 +257,8 @@ void main()
     if (kind == M_POLISHED) rough = 0.22;
     if (kind == M_WINDOW) rough = 0.12;
     if (kind == M_GLASS) { rough = 0.12; if (dot(normal, place) > 0) normal = -normal; }
+    if (dot(g.season, vec3(1)) > 0) Season(o, kind, world, face, albedo, rough);
+    if (g.white > 0) Snow(o, kind, world, face, albedo, normal, rough, metal);
     if (g.wet > 0 && kind != M_GLASS && kind != M_BARE && kind != M_FLAME && kind != M_WINDOW)
     {
         // rain: whatever the sky can see soaks and darkens, flat ground gathers puddles

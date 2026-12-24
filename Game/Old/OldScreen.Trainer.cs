@@ -28,8 +28,8 @@ sealed partial class OldScreen
             Words(check.Say, lx + 12, ty + high - 74, w - 24, check.Done ? check.AllGood ? Tint.Green : 0xFF6040 : Tint.Yellow, D.Bold);
         }
         else Words(!there ? "The first page looks for trainers. Turn the pedals once to wake yours, and close other apps that hold on to it." : set.Calibrated is { } on ? $"Last calibrated {(DateTime.Now - on).Days switch { 0 => "today", 1 => "yesterday", var d => $"{d} days ago" }}. Every two weeks is plenty, after ten minutes of riding. The check takes a minute and shows whether it really does what the game asks." : "New here? The check takes a minute and shows whether the trainer really does what the game asks. Calibrate it once after ten minutes of riding, then every two weeks.", lx + 40, ty + 50, w - 80, Tint.White);
-        bool may = there && Rides; int by = y + AllH - 62, wide = (w - 16) / 3;
-        Large(lx, by, wide, P.Check is { Done: false } ? "Stop the check" : "One-minute check", () => P.Check = P.Check is { Done: false } ? null : new(), may); Large(lx + wide + 8, by, wide, c.Running ? "Calibrating" : "Calibrate", () => Calibrate(it.Name), may && !c.Running); Large(lx + 2 * wide + 16, by, wide, _fromAll ? "Back" : "All options", () => { if (_fromAll) Shut(); else AllOptions(0); });
+        bool may = there && Rides; int by = y + AllH - 62, wide = (w - 24) / 4;
+        Large(lx, by, wide, P.Check is { Done: false } ? "Stop the check" : "Quick check", () => P.Check = P.Check is { Done: false } ? null : new(), may); Large(lx + wide + 8, by, wide, c.Running ? "Calibrating" : "Calibrate", () => Calibrate(it.Name), may && !c.Running); Large(lx + 2 * wide + 16, by, wide, "Guided test", TestTrainer); Large(lx + 3 * wide + 24, by, wide, _fromAll ? "Back" : "All options", () => { if (_fromAll) Shut(); else AllOptions(0); });
         Cross(x, y);
     }
     void Large(int x, int y, int w, string text, Action does, bool may = true) { bool on = may && D.Place(x, y, w, 48, new Option(text, "", does)); D.Raised(x, y, w, 48, on); D.Middle(D.Bold, text, x, y + 10, w, !may ? Tint.Grey : on ? Tint.White : Tint.Orange, true, 2); }

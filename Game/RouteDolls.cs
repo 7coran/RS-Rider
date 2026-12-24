@@ -178,12 +178,10 @@ sealed class Hours(Renderer renderer, Sapien.Engine.Way way, Roads roads)
 
     static Mood Bright(Mood m) => m with { SkyTint = new(1.05f, 1.2f, 1.55f), Exposure = 1.2f, Saturation = 1.22f, Contrast = 1.15f, Haze = 0.5f, FogThick = 0.0006f, Wind = new(4, 0, 2) };
 
-    /// <summary>It rains: the sky closes within half a minute, streets grow wet, and dry again in a minute once it is over.</summary>
-    public bool Rains; float _wet; public float Wetness => _wet;
+    public Sky Sky = new();
     /// <summary>What drops in the air shine with.</summary>
     public Vector3 Gleam => _now.Sky * 2;
-    static Mood Rainy(Mood m) => m with { Wet = 1, Clouds = MathF.Max(m.Clouds, 0.97f), SunPower = m.SunPower * 0.30f, SkyTint = m.SkyTint * new Vector3(0.95f, 0.82f, 0.64f), Saturation = m.Saturation * 0.97f, Exposure = m.Exposure * 0.84f, Contrast = m.Contrast * 1.08f, FogThick = m.FogThick + 0.0008f, FogColour = new(0.86f, 0.92f, 1) };
-    float _wild = -1, _wetWas = -1; Mood? _wildOf, _seen;
+    float _wild = -1; WeatherLook.Step _step; Mood? _wildOf, _seen;
     static Mood Grim(Mood m) => m with { SkyTint = m.SkyTint * new Vector3(0.80f, 0.66f, 0.58f), SunPower = m.SunPower * 0.72f, Clouds = MathF.Max(m.Clouds, 0.72f), Saturation = m.Saturation * 0.92f, FogThick = m.FogThick + 0.0022f, FogColour = new(0.92f, 0.84f, 0.80f) };
     const float Wander = 8; Mood? _from, _to; float _since = Wander;
     static readonly System.Reflection.FieldInfo[] s_parts = typeof(Mood).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
@@ -214,11 +212,8 @@ sealed class Hours(Renderer renderer, Sapien.Engine.Way way, Roads roads)
         {
             // the Wilderness has a sky of its own: heavy and grey, from the ditch on within forty metres. In steps, for each new sky costs a little
             float wild = MathF.Round(Math.Clamp((rider.Z - roads.WildFrom + 10) / 40, 0, 1) * 40) / 40;
-            _wet = cut || !_set ? Rains ? 1 : 0 : Math.Clamp(_wet + (Rains ? dt / 30 : -dt / 60), 0, 1); float wet = MathF.Round(_wet * 60) / 60;
-            if (_since < Wander || wild != _wild || wet != _wetWas || !ReferenceEquals(_mood, _wildOf))
-            {
-                (_wild, _wetWas, _wildOf) = (wild, wet, _mood); var there = wild > 0 ? Between(_mood, Grim(_mood), wild) : _mood; _seen = wet > 0 ? Between(there, Rainy(there), wet) : there;
-            }
+            var step = WeatherLook.Step.Of(Sky);
+            if (_since < Wander || wild != _wild || step != _step || !ReferenceEquals(_mood, _wildOf)) { (_wild, _step, _wildOf) = (wild, step, _mood); _seen = WeatherLook.Of(wild > 0 ? Between(_mood, Grim(_mood), wild) : _mood, Sky); }
             renderer.Fine!.Mood = _seen!;
         }
         _set = true;

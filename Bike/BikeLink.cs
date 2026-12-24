@@ -117,6 +117,8 @@ public sealed class BikeLink : IAsyncDisposable
 
     // ---------- for the pairing screen ----------
     public DeviceLine[] Devices { get { lock (gate) return lines; } }
+    /// <summary>The device whose cadence is taken just now, by its address, or nothing.</summary>
+    public string CadenceBy { get; private set; } = "";
     /// <summary>What is around and not paired yet, trainers first, nearest first.</summary>
     public Found[] Around { get { lock (gate) return found; } }
     /// <summary>What is wrong with the radio itself, in words, or null.</summary>
@@ -187,6 +189,7 @@ public sealed class BikeLink : IAsyncDisposable
             var boss = Boss();
             var power = Best(time, 3.2, Settings.PowerFrom, d => d.Watts, d => d.Trainer ? 2 : 1);
             var cadence = Best(time, 3.2, Settings.CadenceFrom, d => d.Cadence, d => d.Trainer ? 1 : (d.Can & Parts.Power) != 0 ? 2 : 3);
+            CadenceBy = cadence?.Address ?? "";
             var wheel = Best(time, 3.2, "", d => d.WheelSpeed, d => d.Trainer ? 2 : 1);
             var heart = Best(time, 8, Settings.HeartFrom, d => d.Heart, d => (d.Can & Parts.Power) == 0 ? 2 : 1);
 
