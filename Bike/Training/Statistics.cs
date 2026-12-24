@@ -41,11 +41,11 @@ public static class Statistics
     /// <summary>The outing before this one with the same way of moving, long enough to be held against it.</summary>
     public static Outing? Before(IReadOnlyList<Outing> all, Outing o) => all.LastOrDefault(b => b.Start < o.Start && b.Chief == o.Chief && b.Main.Seconds >= 300);
 
-    /// <summary>What outings of the same kind and about as long usually came to: the ten before this one, from two thirds to one and a half times its length.</summary>
+    /// <summary>What outings of the same kind and about as long usually came to: the ten before this one, from two thirds to one and a half times its length. The speed only of those that were ridden alone or in a group like this one, 0 when there are fewer than two.</summary>
     public static (int Count, float Watts, double Speed) Similar(IReadOnlyList<Outing> all, Outing o)
     {
         int s = o.Main.Seconds; var like = all.Where(b => b.Start < o.Start && b.Chief == o.Chief && b.Main.Seconds >= Math.Max(300, s * 2 / 3) && b.Main.Seconds <= s * 1.5).TakeLast(10).ToArray(); if (like.Length == 0) return default;
-        var watts = like.Where(b => b.Power is { Estimated: false, Watts: > 0 }).Select(b => b.Power!.Watts).ToArray(); return (like.Length, watts.Length > 0 ? watts.Average() : 0, like.Average(b => b.Main.Metres / b.Main.Seconds));
+        var watts = like.Where(b => b.Power is { Estimated: false, Watts: > 0 }).Select(b => b.Power!.Watts).ToArray(); var kin = like.Where(b => b.Grouped == o.Grouped).ToArray(); return (like.Length, watts.Length > 0 ? watts.Average() : 0, kin.Length < 2 ? 0 : kin.Average(b => b.Main.Metres / b.Main.Seconds));
     }
 
     /// <summary>Seconds of a usual week: the middle one of the last eight that had any, in whole quarters of an hour. An hour for whoever has none yet.</summary>
@@ -123,16 +123,16 @@ public static class Statistics
         return (calm, seconds);
     }
 
-    /// <summary>In which outings something was better than ever before, by their start: the best watts over four spans, the farthest, a route's best time, a race won. A best is one only for somebody who has been out three times.</summary>
+    /// <summary>In which outings something was better than ever before, by their start: the best watts over four spans, the farthest (alone and in a group each for itself), a route's best time, a race won. A best is one only for somebody who has been out three times.</summary>
     public static Dictionary<DateTime, List<Feat>> Feats(IReadOnlyList<Outing> all)
     {
-        Dictionary<DateTime, List<Feat>> fell = []; Dictionary<string, (DateTime At, int Index)> last = []; var watts = new float[Records.Spans.Length]; int measured = 0; var far = new double[3]; var times = new int[3];
+        Dictionary<DateTime, List<Feat>> fell = []; Dictionary<string, (DateTime At, int Index)> last = []; var watts = new float[Records.Spans.Length]; int measured = 0; var far = new double[4]; var times = new int[4];
         // whoever falls keeps the place, but no longer stands
         void Fell(string what, Outing o, Feat f) { if (last.TryGetValue(what, out var was)) fell[was.At][was.Index] = fell[was.At][was.Index] with { Stands = false }; if (!fell.TryGetValue(o.Start, out var here)) fell[o.Start] = here = []; last[what] = (o.Start, here.Count); here.Add(f); }
         foreach (var o in all)
         {
             if (o.Power is { Estimated: false } p) { foreach (int i in new[] { 7, 5, 3, 0 }) { if (measured >= 3 && watts[i] > 0 && p.Bests[i] >= watts[i] + 1) Fell("w" + i, o, new(i, p.Bests[i], "", true)); watts[i] = Math.Max(watts[i], p.Bests[i]); } measured++; }
-            int way = (int)o.Chief; if (o.Main.Seconds >= 600 && times[way] >= 3 && o.Main.Metres > far[way]) Fell("f" + way, o, new(-1, (float)o.Main.Metres, "", true)); far[way] = Math.Max(far[way], o.Main.Metres); times[way]++;
+            int way = o.Grouped ? 3 : (int)o.Chief; if (o.Main.Seconds >= 600 && times[way] >= 3 && o.Main.Metres > far[way]) Fell("f" + way, o, new(-1, (float)o.Main.Metres, way == 3 ? "in a group" : "", true)); far[way] = Math.Max(far[way], o.Main.Metres); times[way]++;
             foreach (var r in o.Earned.Routes) if (r.Best) Fell("r" + r.Id + r.OnFoot, o, new(-2, r.Seconds, r.Name, true)); else if (r.Place == 1) Fell("v" + o.Start.Ticks + r.Id, o, new(-3, r.Seconds, r.Name, true));
         }
         return fell;

@@ -134,7 +134,7 @@ sealed partial class OldScreen
             var late = before.Where(b => b.Day >= o.Day.AddDays(-42)).ToArray();
             foreach (var (i, w) in new[] { (7, 9), (5, 8), (3, 6), (0, 4) }) if (p.Bests[i] > 0) { float ever = Statistics.Best(before, i).Watts, six = Statistics.Best(late, i).Watts; if (ever > 0 && p.Bests[i] >= ever + 1) { all.Add((80 + w, $"Best {s_spans[i]} ever!", $"{p.Bests[i]:0} watts, {p.Bests[i] - ever:0} more than before", "medal_gold")); break; } if (six > 0 && p.Bests[i] >= six + 1) { all.Add((50 + w, $"Best {s_spans[i]} in six weeks", $"{p.Bests[i]:0} watts", "medal_silver")); break; } }
         }
-        if (m.Seconds >= 600 && before.Where(b => b[o.Chief] != null).ToArray() is { Length: >= 3 } same && same.Max(b => b[o.Chief]!.Metres) is var far && m.Metres > far) all.Add((78, $"Farthest {(o.Chief == Way.Foot ? "run" : "ride")} ever!", $"{Km(m.Metres)}, {Km(m.Metres - far)} more than before", "medal_gold"));
+        if (m.Seconds >= 600 && before.Where(b => b[o.Chief] != null && b.Grouped == o.Grouped).ToArray() is { Length: >= 3 } same && same.Max(b => b[o.Chief]!.Metres) is var far && m.Metres > far) all.Add((78, $"Farthest {(o.Chief == Way.Foot ? "run" : o.Grouped ? "group ride" : "ride")} ever!", $"{Km(m.Metres)}, {Km(m.Metres - far)} more than before", "medal_gold"));
         if (o.Earned.Finds.Count > 0) all.Add((40, "Found: " + o.Earned.Finds[0], o.Earned.Finds.Distinct().Count() is > 1 and var n ? $"and {Many(n - 1, "other thing")}" : "It is yours now", "map_flag"));
         string far1 = Km(m.Metres); all.Add((10, o.Chief switch { Way.Bike => $"{far1} ridden", Way.Foot => $"{far1} on foot", _ => $"{far1} by keyboard" }, Fair(o) ?? $"In {Hours(m.Seconds)}", WayIcon(o.Chief)));
         return all.OrderByDescending(a => a.Weight).Select(a => (a.Big, a.Small, a.Icon)).ToArray();
@@ -144,6 +144,6 @@ sealed partial class OldScreen
     {
         if (o.Chief == Way.Keys || Statistics.Similar(Every, o) is not { Count: >= 2 } s) return null; var m = o.Main;
         if (o.Power is { Estimated: false, Watts: > 0 } p && s.Watts > 0 && MathF.Round(p.Watts - s.Watts) is var w && w >= 1) return $"{w:0} watts more than your usual ride of this length";
-        double faster = m.Metres / Math.Max(1, m.Seconds) / s.Speed - 1; return faster >= 0.02 ? $"{faster * 100:0}% faster than your usual {(o.Chief == Way.Foot ? "run" : "ride")} of this length" : null;
+        double faster = s.Speed > 0 ? m.Metres / Math.Max(1, m.Seconds) / s.Speed - 1 : 0; return faster >= 0.02 ? $"{faster * 100:0}% faster than your usual {(o.Chief == Way.Foot ? "run" : o.Grouped ? "group ride" : "ride")} of this length" : null;
     }
 }

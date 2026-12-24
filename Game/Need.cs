@@ -20,6 +20,8 @@ public readonly record struct Need
     public Legs Legs { get; init; }
     /// <summary>Three words at most, and what it is for.</summary>
     public string Call { get; init; } public string For { get; init; }
+    /// <summary>Said in place of the usual verdict, by whoever knows better what it means.</summary>
+    public string? Says { get; init; }
     /// <summary>False while somebody only rides along: then the band is a kind suggestion.</summary>
     public bool Must { get; init; }
     /// <summary>A blow on its way: it is called out larger than anything else, and redder when it is <see cref="Soon"/>.</summary>
@@ -44,6 +46,7 @@ public readonly record struct Need
     /// <summary>The one thing to change, in a few words.</summary>
     public string Verdict(in BikeNow n)
     {
+        if (Says != null) return Says;
         if (!Must) return n.Effort < 0.05f ? "" : n.Effort < Low ? "Easy riding" : n.Effort <= High ? "A pace for all day" : n.Effort < 1 ? "A good push" : "That's hard";
         if (Steer != 0) return n.OnFoot ? "Move over" : "Steer";
         int push = Push(n), turn = Turn(n);
@@ -112,6 +115,7 @@ public sealed partial class Play
             Need Part(float low, float high, int from, int to, Legs legs, string call) => new() { Low = low, High = high, From = from, To = to, Legs = legs, Call = call, For = $"{part.Name}, {far}", Must = true, Done = Routes.AskGoes };
             if (part.What == Lies.Sprint) return Part(1.05f, 9, 0, 0, Legs.Any, "Sprint!"); if (part.What == Lies.Spin) return Part(0.4f, 9, 92, 140, Legs.Quick, foot ? "Quick light feet" : "Light gear, spin"); if (part.What == Lies.Grind) return Part(0.65f, 9, 30, 72, Legs.Heavy, foot ? "High knees" : "Big gear, grind"); if (part.What == Lies.Steady) return Part(0.62f, 0.82f, 0, 0, Legs.Any, "Even, no surges");
         }
+        if (Company is { } with && Game.Doing == Doing.Riding) return with.Told(Now);
         if (Routes is { Now: RouteRide.Stage.On, Race: { } race } && Game.Doing == Doing.Riding)
         {
             // what wins it is what gold asks for over this time; the last stretch is all that is left

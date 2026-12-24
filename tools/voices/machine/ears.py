@@ -1,5 +1,7 @@
 """python ears.py ASKS.json OUT.json : [{id, words, ask:[..questions answered 1 to 9..]}]; writes {id: {heard, wrong, seconds, marks:[..]}} from wavs in /w/io/out"""
-import sys, json, re, os, numpy as np, torch, soundfile as sf, librosa
+import sys, json, re, os
+os.environ['HF_HUB_ENABLE_HF_TRANSFER'] = '0'  # some images switch it on without having it, and the speaker check then fails
+import numpy as np, torch, soundfile as sf, librosa
 sys.path.insert(0, '/w/MOSS-Audio')
 part, parts = (int(sys.argv[3]), int(sys.argv[4])) if len(sys.argv) > 4 else (0, 1)
 import zlib

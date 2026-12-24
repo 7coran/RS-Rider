@@ -289,6 +289,8 @@ public sealed class Forecast
 {
     public readonly float Effort, Seconds; readonly List<(float Time, float Metres)> _way = [(0, 0)];
     public IReadOnlyList<(float Time, float Metres)> Way => _way;
+    /// <summary>For a ride that nobody times.</summary>
+    public static readonly Forecast None = new(); Forecast() { (Effort, Seconds) = (0.7f, 60); _way.Add((60, 300)); }
     public Forecast(Track t, Roads roads, in Mover legs, float effort)
     {
         Effort = effort; const float dt = 0.5f; float v = 5, m = 0, s = 0; int n = 0;
