@@ -12,19 +12,19 @@ You can play it three ways, and change between them at any moment:
 - 23 skills, voiced quests with rude jokes, bosses, 24 sets of armour, a clue scroll or two, and chess against eight people of Varrock while you pedal.
 - Four difficulties. Harder pays better.
 - Workouts, statistics, and a file of every ride for Strava, Garmin Connect or TrainingPeaks.
-- Weather, seasons, day and night, photos and replays, commands by voice if you want them.
+- Weather, seasons, day and night, and commands by voice if you want them.
 
 The humour is for adults.
 
 ## Installing
 
-1. Download **RS.Rider.Setup.exe** below (12 MB) and open it. Leave the other files alone: the setup fetches what it needs from them, about 1.3 GB.
+1. Download **RS.Rider.Setup.exe** below (12 MB) and open it. Leave the other files alone: the setup fetches what it needs from them, about 1.4 GB.
 2. Windows says "Windows protected your PC", because nobody paid for a signature. Choose **More info**, then **Run anyway**. Your browser may ask first whether to keep the file.
 3. It fetches the game, puts it on your desktop and keeps it up to date.
 
 If **Smart App Control** is on (Windows 11, some computers only), Windows stops the setup and offers no way round it for a single program. You'll find it under Settings, Privacy & security, Windows Security, App & browser control. Whether to switch it off is your decision; it protects you from other programs too.
 
-**It needs** Windows 10 or 11 (64 bit), a graphics card from about 2016 or newer with a new driver, 4 GB of free memory and SIZE of room.
+**It needs** Windows 10 or 11 (64 bit), a graphics card from about 2016 or newer with a new driver, 4 GB of free memory and 3 GB of room.
 **For the bike:** a smart trainer that speaks Bluetooth FTMS, or ANT+ with a stick. It was made for the Wahoo KICKR of 2018 to 2020. Close Zwift and the Wahoo app first, they hold on to the trainer.
 
 ## What nobody has tried yet

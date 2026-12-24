@@ -22,6 +22,11 @@ var first = Packer.Pack(one, At("p1"), "1", 100, "", null, 3, _ => { }); var sec
 Must(first.Units.Any(u => u.Way == Way.Squeezed), "nothing was squeezed"); var squeezed = first.Files.Where(f => first.Units[f.Unit].Way == Way.Squeezed).ToArray(); Must(first.Units.Where(u => u.Way == Way.Squeezed).Sum(u => u.Length) < squeezed.Sum(f => f.Size) * 0.7, "packs didn't get smaller");
 var changed = second.Files.Where(f => first.Files.All(g => g.Sum != f.Sum)).ToArray(); long brings = second.Parcels.Where(p => p.Where.StartsWith("2/")).Sum(p => p.Size); Must(changed.Length == 4 && brings < 230_000, $"an update of {changed.Length} files brings {brings} bytes");
 Must(second.Parcels.Any(p => p.Where.StartsWith("1/")), "the old parcels are not used on");
+// the same version packed once more before it is out: what is new stands beside the parcels it has, under a name of its own, and a new player gets the later one
+string flat = At("flat"); var later = Packer.Pack(two, At("p1b"), "1", 101, "", first, 3, _ => { }); string[] fresh = [.. Directory.GetFiles(At("p1b", "1")).Select(f => Path.GetFileName(f))];
+Must(fresh.Length > 0 && fresh.All(f => !File.Exists(At("p1", "1", f))) && later.Parcels.Any(p => File.Exists(At("p1", p.Where))), $"the second go took the first one's names: {string.Join(", ", fresh)}");
+foreach (string f in Directory.GetFiles(At("p1", "1")).Concat(Directory.GetFiles(At("p1b", "1"))).Append(At("p1b", Listing.Name))) { Directory.CreateDirectory(flat); File.Copy(f, Path.Combine(flat, Path.GetFileName(f))); }
+using (var s = Source.Of(flat)) { var f = new Fetcher(At("late"), s); var list = Listing.Read(await s.Newest(default)); await f.Fetch(list, f.Missing(list), 2, default); Must(f.Swap() && Tree(At("late")) == Tree(two), "the second go isn't what a new player gets"); }
 // the server holds what a release holds
 Copy(At("p1", "1"), Path.Combine(out_, "1")); Copy(At("p2", "2"), Path.Combine(out_, "2")); void Newest(string v) { Directory.CreateDirectory(out_); File.Copy(At("p" + v, Listing.Name), Path.Combine(out_, "newest"), true); }
 
