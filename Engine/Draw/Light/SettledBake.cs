@@ -51,7 +51,8 @@ sealed unsafe class SettledBake : IDisposable
     readonly nint _device, _scene; readonly List<(Vector3 Colour, bool Leaf, bool Both)> _pieces = [];
     readonly Settled.Shape _s; readonly bool[] _near; public long Triangles;
 
-    public SettledBake(string packs, string level, Settled.Shape shape)
+    /// <param name="without">Pictures whose shapes are left out: the lamps themselves, when it is asked what stands in their way.</param>
+    public SettledBake(string packs, string level, Settled.Shape shape, string[]? without = null)
     {
         _s = shape; _near = new bool[shape.Count]; _device = rtcNewDevice(null); _scene = rtcNewScene(_device); if (_device == 0) throw new InvalidOperationException("No Embree device");
         using var pack = Pack.Open($"{packs}/{level}.pack", out string? why) ?? throw new InvalidDataException($"{level}: {why}"); var about = LevelNote.Of(pack);
@@ -65,7 +66,7 @@ sealed unsafe class SettledBake : IDisposable
             for (int i = 0; i < note.Parts.Length; i++)
             {
                 var part = note.Parts[i]; int step = part.Errors.Length - 1 - want[i]; if (!read.TryGetValue(step, out var all)) read[step] = all = model.Step(step);
-                var m = note.Materials[part.Material]; var l = all[i]; int first = place; place += part.Places; if (l == null || m.Kind == "water") continue;
+                var m = note.Materials[part.Material]; var l = all[i]; int first = place; place += part.Places; if (l == null || m.Kind == "water" || m.ColourMap != null && without?.Contains(m.ColourMap) == true) continue;
                 var colour = new Vector3(m.Average[0], m.Average[1], m.Average[2]);
                 if (l.Colour.Length > 0) { Vector3 sum = default; foreach (uint c in l.Colour) sum += new Vector3(c & 255, c >> 8 & 255, c >> 16 & 255) / 255; colour *= sum / l.Colour.Length; }
                 foreach (var item in group) for (int k = first; k < place; k++) Put(l, places[k], item.At, colour, m.CutOut > 0 || m.Kind == "foliage", m.BothSides, gate);
@@ -118,6 +119,30 @@ sealed unsafe class SettledBake : IDisposable
         return left;
     }
     static float Chance(ref uint s) { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return (s >> 8) / 16777216f; }
+
+    /// <summary>How far the light of each lamp gets, all around it: for each a square of <see cref="LampShades.Side"/> directions, folded out as Octa in fine.glsl does it.</summary>
+    public byte[] Around(Vector3[] lamps, float range)
+    {
+        const int Side = LampShades.Side, Looks = 3; var far = new byte[lamps.Length * Side * Side];
+        Parallel.For(0, lamps.Length * Side, row =>
+        {
+            Ray* r = (Ray*)NativeMemory.AlignedAlloc((nuint)sizeof(Ray), 64); *r = default;
+            for (int x = 0; x < Side; x++)
+            {
+                // the farthest of nine looks: what is seen at a slant lies partly nearer, and would stand in its own shade
+                float most = 0;
+                for (int k = 0; k < Looks * Looks; k++)
+                {
+                    float u = (x + (k % Looks + 0.5f) / Looks) / Side * 2 - 1, v = (row % Side + (k / Looks + 0.5f) / Looks) / Side * 2 - 1, up = 1 - MathF.Abs(u) - MathF.Abs(v), t = MathF.Max(-up, 0);
+                    var way = Vector3.Normalize(new(u + (u >= 0 ? -t : t), v + (v >= 0 ? -t : t), up));
+                    (r->From, r->Way, r->Near, r->Far, r->Mask, r->Piece) = (lamps[row / Side], way, LampShades.Own, range, Solid, Nothing); rtcIntersect1(_scene, r, null); most = MathF.Max(most, r->Piece == Nothing ? range : r->Far);
+                }
+                far[row * Side + x] = (byte)MathF.Ceiling(most / range * 255);
+            }
+            NativeMemory.AlignedFree(r);
+        });
+        return far;
+    }
 
     /// <summary>What one spot knows: the light from all around, and for each colour which way it comes from.</summary>
     struct Spot { public Vector3 All, X, Y, Z; }

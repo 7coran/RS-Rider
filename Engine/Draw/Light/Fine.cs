@@ -99,7 +99,7 @@ unsafe struct FineFrame
     public Vector4 Beyond, AheadBox, AheadSize; public uint AheadHour, AheadWas; public float AheadPart, Dark;
     public Vector2 CloudGone0, CloudGone1; public Vector3 CloudLit0, CloudLit1; public uint CloudShows0, CloudShows1; public float CloudPart;
     public Vector2 CloudAt; public float CloudTime, CloudMany; public Vector3 CloudWay, CloudPower; public Vector2 WindNow;
-    public Vector3 Season; public float White;
+    public Vector3 Season; public float White, LampsFar;
 }
 
 /// <summary>
@@ -327,6 +327,8 @@ sealed unsafe class Fine
     public static Func<float, float, Vector3>? Over;
     /// <summary>Set before as well, one for each spot of the light, for trees: how near one stands (0 to 1), and which of the autumn's colours it has; null without any.</summary>
     public static Vector2[]? Trees;
+    /// <summary>Set before as well: what stands in the way of the lamps that never move; null without any.</summary>
+    public static LampShades? Shades;
     /// <summary>How far the trees have dropped their leaves.</summary>
     public float Bare => (_ways & Ways.Season) != 0 ? Now.Season.Z : 0;
     /// <summary>Hands over what was worked out for a level, at most four hours of it; from then on <see cref="Ahead"/> among the parts takes it.</summary>
@@ -340,6 +342,7 @@ sealed unsafe class Fine
         _aheadIn(4, _g.Solid(MemoryMarshal.AsBytes(ground.AsSpan()), (uint)s.X, (uint)s.Z, 1, Format.R32G32B32A32Sfloat).View);
         (_aheadHours, _aheadOf, _aheadTo) = ([.. of.Names.Take(4)], of, new(_g)); _aheadWants = _aheadHours[0]; _aheadRests = 4;
         for (uint i = 0; i < 2; i++) for (uint k = 0; k < 4; k++) { var p = _g.Solid(default, (uint)s.X, (uint)s.Y, (uint)s.Z, k == 0 ? Format.B10G11R11UfloatPack32 : Format.R8G8B8A8SNorm); _aheadRoom[i, k] = p.Image; _aheadIn(5 + i * 4 + k, p.View); }
+        if (Shades is { } lamps) { _aheadIn(13, _g.Solid(lamps.Far, LampShades.Side, LampShades.Side, (uint)lamps.Count, Format.R8Unorm).View); _f.LampsFar = lamps.Range; }
         Load("light", "light ahead", _kinds | 2048); Load("fog", "fog ahead", _kinds | 2048); _aheadIn = null!;
     }
     bool HasAhead => _aheadHours.Length > 0;

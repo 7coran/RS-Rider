@@ -48,7 +48,7 @@ vec3 TownColour(ivec2 p, Object o, Material m, Dab s, uint near, uint words, flo
         {
             Lamp a = f.lamps.v[k * 32 + findLSB(bits)];
             vec3 d = a.at - s.world; float d2 = dot(d, d);
-            lamps += a.colour * Fade(d2, a.range, a.closest) * Direct(q, n, s.eye, d * inversesqrt(d2));
+            lamps += a.colour * Fade(d2, a.range, ClosestOf(a)) * Direct(q, n, s.eye, d * inversesqrt(d2));
         }
     return TownFog(c + lamps * mix(1, ao, 0.5) + glow, s.world);
 }
