@@ -9,7 +9,7 @@ public static class JustTrial
 {
     public static int Run(string[] args)
     {
-        bool good = true; Action<Say>[] all = [Free, Free, Free, Hands, Doors, Rides, Keys, Waits, Busy]; var told = new string[all.Length];
+        bool good = true; Action<Say>[] all = [Free, Free, Free, Hands, Doors, Rides, Keys, Raced, Waits, Busy]; var told = new string[all.Length];
         Parallel.For(0, all.Length, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1) }, i =>
         {
             var say = new Say(args, i); try { all[i](say); } catch (Exception e) when (!System.Diagnostics.Debugger.IsAttached) { say.Good(all[i].Method.Name + ": " + e, false); } told[i] = string.Join("\n", say.Lines); if (!say.Well) good = false;
@@ -51,6 +51,19 @@ public static class JustTrial
         s.Good($"turned round in the road {back} times", back == 0); s.Good("nobody wanted anything " + loud, quiet); s.Good($"no word in the chat{string.Join("; ", p.Chat.Skip(lines).Select(l => " " + l.Text))}", p.Chat.Count == lines);
         double got = p.Hero.Points[(int)Skill.Agility] - from; s.Good($"{got:N0} Agility experience came in quietly, {sum.Levels.Length} levels", got > 100 && sum.Levels.Length > 0); Skill[] taught = [Skill.Strength, Skill.Hitpoints, Skill.Defence, Skill.Attack];
         s.Good($"how it was ridden taught {string.Join(", ", taught.Select(k => $"{k} {knew[(int)k]} to {p.Hero[k]}"))}", taught.All(k => p.Hero[k] > knew[(int)k] && p.Hero[k] < knew[(int)k] + 12) && taught.Count(k => p.Hero[k] > knew[(int)k] + 1) >= 3); s.Good("every level is there to be shown, and every skill on the card", taught.Append(Skill.Agility).All(k => sum.Learnt.Any(l => l.Skill == k) && sum.Levels.Count(l => l.Skill == k) == p.Hero[k] - knew[(int)k] && sum.Levels.Last(l => l.Skill == k).Level == p.Hero[k])); s.Effort = 0.7f; p.Adventure(); s.Good("and is told at the end: " + p.Chat[^1].Text, p.Card != null && p.Chat.Count > lines && taught.All(k => p.Chat.Skip(lines).Any(l => l.Text.Contains($"{k} experience") || l.Text.Contains($" {k}"))));
+    }
+
+    /// <summary>Races by keyboard: the clock and the table tell the same time, a walk doesn't win, and Shift held to the end has company at the finish.</summary>
+    static void Raced(Say s)
+    {
+        s.ByKeys = true; var races = s.Game(60, 3) is var first ? first.Routes.All.Where(r => first.Routes.Open(r) && r.Riders > 0).OrderBy(r => r.Km).Take(3).Select(r => r.Id).ToArray() : []; int won = 0; s.Good($"{races.Length} races to try", races.Length > 0);
+        foreach (string id in races) foreach (bool runs in new[] { false, true })
+        {
+            var p = s.Game(60, 3); s.Go(p, 1); p.JustRide(); p.Runs = runs; p.Routes.Begin(p.Routes.All.First(r => r.Id == id)); bool there = s.Until(p, () => p.Routes.Last != null, 5400); if (!there) { s.Good($"{id} {(runs ? "running" : "walking")}: the finish", false); continue; }
+            var l = p.Routes.Last!; double mine = l.Table.First(t => t.You).Seconds, best = l.Table.First(t => !t.You).Seconds; if (l.Place == 1) won++;
+            s.Good($"{id} {(runs ? "with Shift" : "at a walk")}: place {l.Place} of {l.Table.Count}, {RouteRide.Time(mine)}, the best of the others {RouteRide.Time(best)}, the clock {RouteRide.Time(l.Seconds)}", Math.Abs(mine - l.Seconds) < 1 && (runs ? mine / best is > 0.9 and < 1.06 : l.Place == l.Table.Count));
+        }
+        s.Good($"won {won} of {races.Length * 2}", won is > 0 && won < races.Length); s.ByKeys = false;
     }
 
     /// <summary>Hands that take another way every now and then: the bike goes where they want and finds on from there.</summary>

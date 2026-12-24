@@ -47,7 +47,7 @@ layout(set = 1, binding = 0, scalar) buffer Fine
 // 1024: surface.comp and light.comp may send rays (rain, a sure sun); without it they hold no ray at all, which leaves the card room for more pixels side by side
 layout(constant_id = 0) const uint KINDS = 0;
 // what a measured run leaves out to see what it costs: Fine.Parts
-const bool WITHOUT_SOFT = (KINDS & 1u << 20) != 0, WITHOUT_RIVER = (KINDS & 1u << 21) != 0, WITHOUT_BONES = (KINDS & 1u << 22) != 0, WITHOUT_RIDES = (KINDS & 1u << 23) != 0;
+const bool WITHOUT_SOFT = (KINDS & 1u << 20) != 0, WITHOUT_RIVER = (KINDS & 1u << 21) != 0, WITHOUT_BONES = (KINDS & 1u << 22) != 0, WITHOUT_RIDES = (KINDS & 1u << 23) != 0, WITHOUT_SHORE = (KINDS & 1u << 24) != 0;
 const uint LOOK = KINDS >> 16 & 15;         // the look on trial (shaders/looks), 0: none
 const uint OPT_GATHER = 1, OPT_MIRROR = 2, OPT_FOG = 4, OPT_GLASS = 8, OPT_SMOOTH = 16, OPT_CHEAPER = 128, OPT_BODIES = 256;
 #ifndef NO_RAYS
@@ -75,6 +75,9 @@ void Folded(inout vec3 at, inout vec2 over)
     if (at.z < lo.y) at.z = lo.y + Fold(lo.y - at.z, over.y, up); else if (at.z > hi.y) at.z = hi.y - Fold(at.z - hi.y, over.y, up);
     at.y -= up;
 }
+const int C_SHORE = 13, C_BED = 14;  // twice as fine: how far the bank is and how high the water stands; what lies under it and how deep (UseAhead)
+// folds a place back into the level on the way; what it returns is where to look in both pictures
+vec3 OnShore(inout vec3 at) { vec2 over = vec2(1); Folded(at, over); return vec3(((at.xz - g.aheadBox.xy) * 2 / g.aheadBox.z + 0.5) / (g.aheadSize.xz * 2 - 1), 0.5); }
 // how much of the sky's rain reaches a place: nothing under a roof, with a soft edge half a metre wide
 float Rained(vec3 at)
 {

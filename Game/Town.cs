@@ -86,6 +86,9 @@ sealed class Town : Ground, IDisposable
     /// <summary>For each cell of the ground (<see cref="Roofs"/>); null without the file.</summary>
     public float[]? Tops { get; private set; }
 
+    /// <summary>Where the water ends and what lies under it (<see cref="Game.Shore"/>); null without the file.</summary>
+    public (Vector2[] Bank, uint[] Bed)? Shore => Game.Shore.Of(_world, _nx, _nz);
+
     /// <summary>The corners of the ground, x and z.</summary>
     public (Vector2 Lo, Vector2 Hi) Edges => (new(_x0, _z0), new(_x0 + (_nx - 1) * Cell, _z0 + (_nz - 1) * Cell));
     /// <summary>Everything of our own is in the scene: from here the level comes round the camera.</summary>

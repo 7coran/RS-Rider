@@ -194,7 +194,7 @@ sealed partial class OldScreen
     int Strip(int mid)
     {
         const int w = 330; int x = mid - w / 2; var r = P.Routes; var t = r.Track!; float me = r.Metres, from = t.Length <= 2600 ? 0 : Math.Clamp(MathF.Floor((me - 350) / 25) * 25, 0, t.Length - 2600), to = MathF.Min(t.Length, from + 2600); bool foot = P.Now.OnFoot; int laps = t.LapEnds.Length; float left = t.Length - me;
-        Box(x, 6, w, 88); D.Text(D.Plain, (laps > 1 ? $"Lap {t.LapAt(me) + 1} of {laps}, " : "") + (left > 1000 ? Km(left, foot) + " to go" : $"{(int)(left / 10) * 10} m to go"), x + 8, 11, Tint.White); D.Right(D.Bold, r.Clean ? RouteRide.Time(Math.Floor(r.Clock)) : "no time", x + w - 8, 11, Tint.Yellow);
+        Box(x, 6, w, 88); D.Text(D.Plain, P.Company != null ? $"With {Race.Others} others" : (laps > 1 ? $"Lap {t.LapAt(me) + 1} of {laps}, " : "") + (left > 1000 ? Km(left, foot) + " to go" : $"{(int)(left / 10) * 10} m to go"), x + 8, 11, Tint.White); D.Right(D.Bold, r.Clean ? RouteRide.Time(Math.Floor(r.Clock)) : "no time", x + w - 8, 11, Tint.Yellow);
         Hills(t, x + 8, 27, w - 16, 34, from, to, me, r.Clean && r.Mine != null ? r.Mine.At((float)r.Clock) : null, r.Clean && r.Pacer != null ? r.Pacer.At((float)r.Clock) : null);
         float slope = r.Slope; string said = $"{(int)MathF.Round(slope * 100)}%  "; int ink = Tint.White;
         if (r.Asking >= 0) { var (part, _, end) = t.Asks[r.Asking]; bool good = RouteRide.Good(part.What, P.Now); D.Bar(x + 8, 64, w - 16, 7, r.AskGoes, good ? 0x178A17 : 0xE0A020, 0x23201B); said = $"{part.Name}: {RouteRide.How(part.What, foot)}  {(int)MathF.Max(0, end - me)} m"; ink = good ? Tint.Green : Tint.Yellow; }

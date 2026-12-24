@@ -66,6 +66,8 @@ sealed class RouteDolls(Scene scene, Dolls dolls, Ground land, Moved moved, Folk
     bool Hides(Rival o, Race race)
     {
         float behind = race.Metres - o.Metres, aside = MathF.Abs(o.Across - race.Across), more = Array.IndexOf(_on, o) >= 0 ? 0 : 0.15f;
+        // among many others some are always beside the eye itself, and one of those would fill a quarter of the picture
+        if (race.Pack != null && behind * Play.Pace > 2.9f - more * 2) return true;
         // in a narrow alley there is not always room to get out of the way: nobody rides through the rider either
         return behind > 0.9f ? aside < 0.55f + more : behind > -1.2f && aside < 0.35f + more;
     }
@@ -76,10 +78,10 @@ sealed class RouteDolls(Scene scene, Dolls dolls, Ground land, Moved moved, Folk
         for (int i = 0; i < _on.Length; i++) if (_on[i] is { } o && !near.Contains(o)) { _on[i] = null; if (folk != null) { _field[i].Hide(); folk.Gone(3 + i); } }
         foreach (var o in near)
         {
-            int i = Array.IndexOf(_on, o); if (i < 0) { _on[i = Array.IndexOf(_on, null)] = o; _rode[2 + i].Forget(); } var (metres, turned) = r.Race!.Seen(o); var (at, ahead) = r.Track!.At(metres, o.Across); float yaw = Yaw(ahead), push = Math.Clamp(o.Effort - 0.5f, 0, 1);
+            int i = Array.IndexOf(_on, o); if (i < 0) { _on[i = Array.IndexOf(_on, null)] = o; _rode[2 + i].Forget(); } var (metres, turned, across) = r.Race!.Seen(o); var (at, ahead) = r.Track!.At(metres, across); float yaw = Yaw(ahead), push = Math.Clamp(o.Effort - 0.5f, 0, 1);
             if (folk == null) { if (p.Now.OnFoot) dolls.Runner(b, On(at), yaw, 0, turned, 0.8f, p.Hero, _steep[o.Number % 4]); else dolls.Bike(b, On(at), yaw, 0, 0, turned, metres / 0.34f, push, p.Hero, _steep[o.Number % 4]); continue; }
             var body = folk.Racer1(o.Who.Model); if (p.Now.OnFoot) { folk.Rides(body.Walk(turned, 0.8f, (float)p.Time + i), On(at, 0), yaw, Quaternion.Identity, 3 + i, body); continue; }
-            var rode = _rode[2 + i]; var (stands, wheel) = Rides(rode, body, 3 + i, p, metres, o.Across, o.Speed, turned, o.Effort, dt); _field[i].Put(stands, rode.Saddle.Turn, wheel, o.Number % 8, (o.Number + 3) % 8, o.Number * 5 % 8, null, rode.Saddle.Seat.Steer);
+            var rode = _rode[2 + i]; var (stands, wheel) = Rides(rode, body, 3 + i, p, metres, across, o.Speed, turned, o.Effort, dt); _field[i].Put(stands, rode.Saddle.Turn, wheel, o.Number % 8, (o.Number + 3) % 8, o.Number * 5 % 8, null, rode.Saddle.Seat.Steer);
         }
     }
 
