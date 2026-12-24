@@ -210,7 +210,7 @@ sealed partial class OldScreen
         // what the road teaches comes in all the time: told together now and then, and never in the way of what a fight or work brought
         bool road = _clock - _busyAt > 2, waits = road && _clock - _roadAt < 10;
         // one tick of old is six tenths of a second; two of them make drops worth a look
-        _beat = _clock + 1.2; var all = Enumerable.Range(0, Levels.Count).Where(i => _owed[i] >= 1 && (!waits || i == (int)Skill.Agility) && (i != (int)Skill.Agility || _owed[i] >= 12 || _clock - _lastAt > 6)).OrderByDescending(i => _owed[i]).Take(4).Select(i => ((Skill)i, (long)_owed[i])).ToArray(); if (all.Length == 0) return; if (road && !waits) _roadAt = _clock;
+        var all = Enumerable.Range(0, Levels.Count).Where(i => _owed[i] >= 1 && (!waits || i == (int)Skill.Agility) && (i != (int)Skill.Agility || _owed[i] >= 12 || _clock - _lastAt > 6)).OrderByDescending(i => _owed[i]).Take(4).Select(i => ((Skill)i, (long)_owed[i])).ToArray(); _beat = _clock + Math.Max(1.2, all.Length * 0.36); if (all.Length == 0) return; if (road && !waits) _roadAt = _clock;
         foreach (var (s, n) in all) _owed[(int)s] -= n; _drops.Add((_clock, all)); if (all[0].Item1 != Skill.Agility || all.Length == 1) (_last, _lastAt) = (all[0].Item1, _clock); _drops.RemoveAll(d => _clock - d.At > 4);
     }
 }
