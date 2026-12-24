@@ -92,7 +92,7 @@ sealed partial class OldScreen
         };
         (D, _glass) = _sizes[Lines] = _make(Lines); (C, _lines) = (D.C, Lines);
         foreach (var s in play.Roads.Spots) _stand[s] = land.Beside(s).At + Vector3.UnitY * land.Tall(s);
-        play.Page = Press; play.Opens = k => { if (k == "next") { Next(); return; } _walksFirst = true; if (k == "trip") { Pane = Pane.Trip; D.Forget(); return; } Pane = k == "bank" ? Pane.Bank : Pane.Shop; (Tab, _scroll) = (Tab.Inventory, 0); };
+        play.Page = Press; play.Opens = k => { if (k == "next") { Next(); return; } _walksFirst = true; if (k == "trip") { Pane = Pane.Trip; D.Forget(); return; } Pane = k == "bank" ? Pane.Bank : Pane.Shop; (play.Sheet, _counter) = (true, play.Riding.At); (Tab, _scroll) = (Tab.Inventory, 0); };
         Roads2();
         play.Put("Welcome to RS Rider.");
     }
@@ -113,7 +113,7 @@ sealed partial class OldScreen
             case Bike.Press.Map when Pane == Pane.Next: Shut(); break;
             case Bike.Press.Map when Pane == Pane.Statistics: (_stat, _ride, _listAt) = ((_stat + 1) % s_pages.Length, null, 0); _known.Clear(); _stands = true; break;
             case Bike.Press.Map when OverFirst || Pane is Pane.Summary or Pane.Own: break;
-            case Bike.Press.Map: Pane = Pane.None; Open(s_row[(Array.IndexOf(s_row, Tab) + 1) % s_row.Length]); break;
+            case Bike.Press.Map: Pane = _had = Pane.None; Open(s_row[(Array.IndexOf(s_row, Tab) + 1) % s_row.Length]); break;
             case Bike.Press.Back: if (Pane == Pane.None) return false; Shut(); break;
             default: return false;
         }
@@ -135,7 +135,7 @@ sealed partial class OldScreen
     /// <returns>False when there was nothing left to shut.</returns>
     public bool Escape()
     {
-        if (P.Testing) Shut(); else if (D.MenuOpen) D.Dismiss(); else if (_spell != null) _spell = null; else if (P.Menu.Shown) P.Menu.Close(); else if (Pane != Pane.None) Shut(); else if (P.Sheet) P.Sheet = false; else if (P.JustRiding && !_away) _away = true; else if (Tab != Tab.Inventory && !_away) Open(Tab.Inventory); else return P.JustRiding && AsksRide();
+        if (P.Testing) Shut(); else if (D.MenuOpen) D.Dismiss(); else if (_spell != null) _spell = null; else if (P.Menu.Shown) P.Menu.Close(); else if (Pane != Pane.None) Shut(); else if (P.Sheet) P.Sheet = false; else if (P.Hush()) { } else if (P.JustRiding && !_away) _away = true; else if (Tab != Tab.Inventory && !_away) Open(Tab.Inventory); else return P.JustRiding && AsksRide();
         return true;
     }
 
@@ -148,13 +148,17 @@ sealed partial class OldScreen
         _painted = _clock; if (OverFirst) PaintOverFirst(); else if (first) FirstPage(First!); else Paint(); _hand = new() { At = _hand.At, Down = _hand.Down }; _glass.Changed();
     }
 
+    /// <summary>Where the bank or the shop opened: it shuts for whoever rides away from there. And what was open in the picture before.</summary>
+    Vector3 _counter; Pane _had; bool _sheeted;
     void Paint()
     {
         if (Pane == Pane.Test) { PaintTest(); return; }
         if (P.Menu.Shown) Pane = Pane.Routes; else if (Pane == Pane.Routes) Pane = Pane.None;
-        if (Pane is Pane.Bank or Pane.Shop && P.Here?.Kind is not ("bank" or "exchange") && P.Speed > 1 && !_posed) Pane = Pane.None;
+        if (Pane is Pane.Bank or Pane.Shop && P.Here?.Kind is not ("bank" or "exchange") && Vector3.Distance(P.Riding.At, _counter) > 30 && !_posed) Pane = Pane.None;
+        // a window that is gone gives the bars back to the road; Tab gives them to the panel, until the mouse moves
+        if (_had != Pane.None && Pane == Pane.None) P.Sheet = false; if (P.Sheet && !_sheeted) _walksFirst = true; (_had, _sheeted) = (Pane, P.Sheet);
         P.Reading = Pane is Pane.Statistics or Pane.Summary;
-        D.Walks = P.Reading ? _walksFirst : (P.Sheet || P.Menu.Shown) && (Pane == Pane.None || _walksFirst) && G.Doing is Doing.Riding or Doing.Working && !P.Menu.Shown;
+        D.Walks = P.Reading ? _walksFirst : P.Sheet && _walksFirst && G.Doing is Doing.Riding or Doing.Working && !P.Menu.Shown;
         if (Pane == Pane.Next && !P.Sheet) Shut();
         if (P.Sheet && !P.JustRiding && Pane != Pane.Next || Pane is Pane.Bank or Pane.Shop) { if (_away) Open(Tab); }
         D.Begin(_hand, _clock);

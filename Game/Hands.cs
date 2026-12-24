@@ -47,7 +47,7 @@ public sealed partial class Play
     {
         get
         {
-            if (Game.Doing != Doing.Riding) return ""; bool foot = Now.OnFoot && !ByKeys; string how = ByKeys ? "Press A or D" : foot ? "Step or lean aside" : "Lean or steer";
+            if (Game.Doing != Doing.Riding) return ""; bool foot = Now.OnFoot && !ByKeys; string how = ByKeys ? "Press A or D" : foot ? "Step or lean aside" : Bike.Lean != null ? "Lean" : "Steer";
             if (Rounding > 0) return "Hold it to turn round"; if (Riding.Leaving > 0.3f) return "Hold it to turn off. The route waits";
             if (Riding.NoRoad != 0) return $"No road to the {(Riding.NoRoad < 0 ? "left" : "right")}";
             if (Best(how) is { Length: > 0 } best) return best;
@@ -60,7 +60,7 @@ public sealed partial class Play
     /// <summary>What was clicked on is done on arrival, not only ridden to.</summary>
     bool _does, _toldSlow; double _steered = -100, _behind;
     /// <summary>To be led to a place, and to begin there with what it is for.</summary>
-    public void Do(Spot at) { if (Tour.Held && at == Goal) { Tour.GoOn(); return; } if (Tour.Goes && at == Goal) return; if (Here == at && Offer != null) { Use(); return; } Lead(at); _does = Wish == at; if (Game.Doing is Doing.Working or Doing.Hunting) { _left = Here; Game.Leave(); } }
+    public void Do(Spot at) { if (Tour.Held && at == Goal) { Tour.GoOn(); return; } if (Tour.Goes && at == Goal) return; if (Here == at && Offer != null) { Use(); return; } Lead(at); _does = Wish == at; }
 
     /// <summary>Whoever is led need not touch anything: the bike turns round by itself when the goal lies behind, and what they were led to begins when they are there.</summary>
     void Led(float dt)

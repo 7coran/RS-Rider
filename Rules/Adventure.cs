@@ -370,7 +370,7 @@ public sealed partial class Adventure
         if (told != Told.Nothing) News.Add(new(What.Blow, f.Foe.Id, 0, told));
         if (!f.Over) return;
         Settle(); Fight = null;
-        if (f.Won) { Doing = Doing.Riding; _calm = 45; Spoils(f); Freshen(Skill.Agility); return; }
+        if (f.Won) { Doing = Doing.Riding; _calm = 45; Spoils(f); if (Hero.Load > Hero.Room) News.Add(new(What.Full, f.Foe.Id)); Freshen(Skill.Agility); return; }
         News.Add(new(What.Lost, f.Foe.Id));
         Hero.Add(Hero.Counts, "grudge " + f.Foe.Id, 1);
         // gear stays, points stay, and outside the Wilderness everything does. What counts is where it began: a fight rolls on over any line
