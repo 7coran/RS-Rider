@@ -20,7 +20,9 @@ sealed partial class OldScreen
             var d = _deeds[i]; int ly = top + i * line; bool on = D.Place(lx, ly, w, line - 4, new Option("Start", d.Name, () => { Shut(); d.Go(); })); D.Raised(lx, ly, w, line - 4, on); if (on) more = d.More;
             C.Mid(Art[d.Icon], lx + 8, ly + 3, 48, 48); D.Text(D.Bold, d.Name, lx + 66, ly + 1, on ? Tint.White : Tint.Orange, true, 2); D.Text(D.Plain, d.Line, lx + 66, ly + 26, on ? Tint.Yellow : 0xD8D0B0, true, 2);
         }
-        int fy = top + 6 * line + 2, fh = AllH - (fy - y) - 10; D.Sunk(lx, fy, w, fh); string says = more is { Length: > 0 } ? more : P.Tour.Goes ? $"You're on your way to: {P.Tour.Names(P.Tour.Stops[P.Tour.At])}. What you choose here comes first." : "Choose one, and you ride there and do it by yourself. Left and right choose, OK begins.";
+        int fy = top + 6 * line + 2, fh = AllH - (fy - y) - 10;
+        // the last of the list: nothing of it
+        const int free = 200; D.Button(lx + w - free, fy, free, fh, P.Roaming ? "Goals again" : "Free-roam", false, P.Roaming ? "Be led" : "Ride", P.Roaming ? "to your next goal" : "where you like", () => { bool to = !P.Roaming; Shut(); P.Roam(to); }, D.Large); w -= free + 8; D.Sunk(lx, fy, w, fh); string says = more is { Length: > 0 } ? more : P.Tour.Goes ? $"You're on your way to: {P.Tour.Names(P.Tour.Stops[P.Tour.At])}. What you choose here comes first." : "Choose one, and you ride there and do it by yourself. Left and right choose, OK begins.";
         var lines = D.Plain.Break(says, (w - 24) / 2); for (int i = 0; i < Math.Min(2, lines.Count); i++) D.Text(D.Plain, lines[i], lx + 12, fy + (lines.Count == 1 ? (fh - 28) / 2 : fh / 2 - 28 + i * 27), 0xD8D0B0, true, 2);
         Cross(x, y);
     }

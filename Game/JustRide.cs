@@ -79,7 +79,7 @@ public sealed partial class Play
     void Rolls(float dt, float metres, float up)
     {
         if (metres > 0.001f) { _seconds += dt; _metres += metres; _up += up; _joules += Now.Watts * dt; }
-        if (JustRiding) Free.Step(Loose ? metres : 0);
+        if (JustRiding) Free.Step(Loose ? metres : 0); else if (Shown) Free.Step(metres); else Riding.Drift = null;
     }
     /// <summary>What the bars and buttons do for somebody who only rides.</summary>
     void Pressed(Press press)

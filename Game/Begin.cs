@@ -64,9 +64,11 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, KeyLegs legs, Mode mode)
     /// <summary>How far the pedals have opened the door they took last time.</summary>
     public float Opening => Math.Clamp(_pedals / 3, 0, 1);
     /// <summary>Off, by one of the doors or straight to something behind it. A ride starts at once. An adventure wants to know first who goes on it, but only once.</summary>
-    public void Go(bool adventure, Quick? to = null)
+    /// <param name="roams">Which kind of adventure, free-roam or one that leads; left out it is the kind of last time.</param>
+    public void Go(bool adventure, Quick? to = null, bool? roams = null)
     {
-        if (Waiting || Play is not { } play) return; Wants.Adventures = adventure; _pedals = 0; _go = () => { if (adventure) play.Adventure(); else play.JustRide(); to?.Go(); };
+        if (Waiting || Play is not { } play) return; (Wants.Adventures, Wants.Roams) = (adventure, roams ?? Wants.Roams); _pedals = 0; bool free = Wants.Roams;
+        _go = () => { if (adventure) { play.Adventure(); if (free || play.Roams) play.Roam(free, false); } else play.JustRide(); to?.Go(); };
         if (At == Mode.Bike && !HasBike && Around.Length == 1 && !bike.Settings.Asks && Offered is { } only) bike.Pair(only);        // the only trainer far and wide needs no question
         if (adventure && (New || _nobody || Hero.Name == Nameless) && !Wants.Met) { (Page, Writing, Row) = (Page.Who, true, 0); if (Hero.Name == Nameless) _nobody = true; return; }
         if (Hero.Name.Trim() == "") (Hero.Name, _nobody) = (Nameless, true); Waiting = true;
