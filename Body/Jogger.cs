@@ -14,13 +14,13 @@ public readonly record struct Shown(Skeleton Skeleton, int Wide, int High, Sight
 public sealed class Jogger : IBody, IDisposable
 {
     readonly Lock gate = new(); readonly Action<Press>? pressed;
-    readonly Whole whole = new(); readonly Steps steps = new(); readonly Lean lean = new(); readonly Hands hands = new(); readonly Pace gait = new(); readonly Smooth delay = new(2);
+    readonly Whole whole = new(); readonly Steps steps = new(); readonly Lean lean = new(); readonly Hands hands = new(); readonly Arms arms = new(); readonly Pace gait = new(); readonly Smooth delay = new(2);
     Fitness fitness; BodyNow now; Shown shown; readonly Gaze gaze = new(); volatile bool pretends;
     double seenAt = -10, last = double.NaN; float lift, work, pace, pulse, gap; int counted; volatile Setup? setup; volatile bool changed;
 
     /// <param name="pressed">Where raised hands go: the bike link's Press.</param>
     public Jogger(JogProfile who, Action<Press>? pressed = null) { fitness = new(who); this.pressed = pressed; Fit(who); }
-    void Fit(JogProfile who) { lean.Mirrored = who.Mirrored; lean.Set(who.Feel); steps.Easily = who.Feel.Steps; }
+    void Fit(JogProfile who) { lean.Mirrored = who.Mirrored; lean.Set(who.Feel); arms.Set(who.Feel); steps.Easily = who.Feel.Steps; }
 
     public BodyNow Step(float dt) { lock (gate) return now; }
     public JogProfile Who { get { lock (gate) return fitness.Who; } set { lock (gate) { fitness.Set(value); Fit(value); } } }
@@ -90,6 +90,9 @@ public sealed class Jogger : IBody, IDisposable
         setup?.See(this, sight, s.Time); if (press != Press.None) { if (setup is { } u) u.Pressed(press); else pressed?.Invoke(press); }
     }
 
+    /// <summary>The game is on the open road and waits for no answer, so a hand over the head turns there and is no yes.</summary>
+    public bool Road { get; set; }
+
     /// <summary>One picture's worth of thinking. Tests call it with joints they made up.</summary>
     /// <param name="clock">The camera's clock at the end of looking.</param>
     public Press See(bool ok, in Skeleton joints, double clock)
@@ -102,17 +105,19 @@ public sealed class Jogger : IBody, IDisposable
             {
                 seenAt = s.Time; gap += (dt - gap) * .1f;
                 steps.See(s); lean.See(s, steps.Trunk); press = hands.See(s, steps.Trunk); if (!fitness.Who.Feel.Hands && setup == null) press = Press.None;
+                // under way a hand over the head turns; standing, or where something is asked, it says yes
+                var turns = Road && setup == null && fitness.Who.Feel.Arms > 0 && work > 0; arms.See(s, steps.Trunk, fitness.Who.Mirrored, turns || setup == null && !fitness.Who.Feel.Hands); if (turns && press == Press.Ok) press = Press.None;
                 while (steps.TryStep(out var step)) { counted++; lift += ((step.Lift < 0 ? Hidden : step.Lift) - lift) * .5f; }
                 delay.Step((float)(clock - s.Time) + gap / 2, dt);
             }
-            else lean.Fade(dt);
+            else { lean.Fade(dt); arms.Forget(); }
             // a picture or two without the player is nothing; a second is
             var seen = at - seenAt < 1; var rate = seen ? steps.Rate(at) : 0; if (rate == 0) lift *= MathF.Exp(-dt / .3f);
             pace = rate; work = Work.Of(rate, lift, steps.Bounce); var effort = Effort.Of(work, fitness.Who);
             if (setup == null && fitness.Step(dt, effort, pulse)) changed = true;
             if (setup == null && Free) { if (fitness.Who.Feel.Follows && gait.See(dt, fitness.Who.Gentle, rate, steps.Bounce)) Change(); else if (fitness.Who.Guessed) Learn(dt); } else gait.Forget();
             // the lens and the cable take their time before a picture gets a time at all: about a twentieth of a second with usual webcams
-            now = new() { Seen = seen, Walks = fitness.Who.Gentle, Effort = effort, Cadence = Own.Steps(rate, fitness.Who) / 2, Steer = seen ? lean.Steer : 0, Knees = rate > 0 ? Math.Clamp(Own.Knees(lift, fitness.Who), 0, 1) : 0, Delay = delay.Value + .05f };
+            now = new() { Seen = seen, Walks = fitness.Who.Gentle, Effort = effort, Cadence = Own.Steps(rate, fitness.Who) / 2, Steer = seen ? arms.With(lean.Steer) : 0, Knees = rate > 0 ? Math.Clamp(Own.Knees(lift, fitness.Who), 0, 1) : 0, Delay = delay.Value + .05f };
             return press;
         }
     }

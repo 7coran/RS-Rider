@@ -102,7 +102,7 @@ public sealed partial class Play
         if (Bike.WantsCalibration && !_reminded) { _reminded = true; Put("Your trainer is warm and wasn't calibrated for a while. Rider tab, Devices, Calibrate: it takes a minute.", Channel.Game, "", 0x0000B0); }
         Bike.Ask(ask with { Speed = Speed });
         var from = Riding.At; float metres = Moves(dt, stands), y = from.Y;
-        bool reads = Choices.Length > 0 || Menu.Shown || Sheet || Reading; Riding.Move(metres * Pace, reads ? 0 : Now.Steer, dt, reads || Game.Fight != null ? Now.Steer : null); Learns();
+        bool reads = Answers; Riding.Move(metres * Pace, reads ? 0 : Now.Steer, dt, reads || Game.Fight != null ? Now.Steer : null); Learns();
         Turns(dt, MathF.Min(Vector3.Distance(from, Riding.At), metres * Pace * 1.5f), stands);
         Menu.Lean(Now.Steer);
         if ((Sheet || Reading) && MathF.Abs(Now.Steer) > 0.6f) { if ((_leant -= dt) <= 0) { _leant = 0.28f; Page?.Invoke(Now.Steer < 0 ? Press.Left : Press.Right); } } else _leant = 0;
@@ -126,6 +126,10 @@ public sealed partial class Play
         if (Time > _placeAt) { _placeAt = Time + 0.5; if (!JustRiding) Places(); }
         if (Time - _saved > 60) Keep();
     }
+    /// <summary>Something stands on the screen that wants an answer.</summary>
+    bool Answers => Choices.Length > 0 || Menu.Shown || Sheet || Reading;
+    /// <summary>Nothing but the way ahead: no question, no fight, no work.</summary>
+    public bool OpenRoad => !Answers && Game.Doing == Doing.Riding && Game.Fight == null;
     float _rode, _climbed; bool _reminded;
     /// <summary>The trainer is being tried out.</summary>
     public Tryout? Check;
