@@ -137,7 +137,7 @@ sealed partial class OldScreen
     /// <returns>False when there was nothing left to shut.</returns>
     public bool Escape()
     {
-        if (P.Testing) Shut(); else if (Voice?.Cancel() == true) { } else if (D.MenuOpen) D.Dismiss(); else if (_spell != null) _spell = null; else if (P.Menu.Shown) P.Menu.Close(); else if (Pane != Pane.None) Shut(); else if (P.Sheet) P.Sheet = false; else if (P.Hush()) { } else if (P.JustRiding && !_away) _away = true; else if (Tab != Tab.Inventory && !_away) Open(Tab.Inventory); else return P.JustRiding && AsksRide();
+        if (P.Testing) Shut(); else if (Voice?.Cancel() == true) { } else if (D.MenuOpen) D.Dismiss(); else if (_spell != null) _spell = null; else if (P.Jump.Shown) P.Jump.Close(); else if (P.Menu.Shown) P.Menu.Close(); else if (Pane != Pane.None) Shut(); else if (P.Sheet) P.Sheet = false; else if (P.Hush()) { } else if (P.JustRiding && !_away) _away = true; else if (Tab != Tab.Inventory && !_away) Open(Tab.Inventory); else return P.JustRiding && AsksRide();
         return true;
     }
 
@@ -170,7 +170,7 @@ sealed partial class OldScreen
         D.Aside = false;
         if (rides && _away) { } else if (Pane == Pane.None || !D.Walks) Side(); else { D.Aside = true; Side(); D.Aside = false; }
         if (Pane != Pane.None) Panes();
-        D.Aside = true; Done(); RideCard(); EndCard(); D.Aside = false;
+        D.Aside = true; Done(); RideCard(); EndCard(); JumpPanel(); D.Aside = false;
         if (Camera is { } eyes) { if (eyes.Now != OnFoot.Page.None) CameraPage(eyes); else CameraSign(eyes); }
         VoiceSign();
         if (_spell != null) { D.C.Show(Art["spell_" + _spell.Id], D.X - 12, D.Y - 12); }

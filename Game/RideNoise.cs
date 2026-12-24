@@ -37,11 +37,11 @@ sealed class RideNoise(Play play, SoundEngine sound)
     /// <param name="loud">How loud this kind of sound may be now: what the rider set for the bike, and less while somebody speaks.</param>
     public void Frame(Strides? feet, float loud, float dt)
     {
-        var now = play.Now; if (now.OnFoot) _steps.Frame(feet, Under(), loud);
+        var now = play.Now; if (play.Afoot) _steps.Frame(feet, Under(), loud);
         loud *= 1.33f; float Near(float a, float b, float s) => RideNoise.Near(a, b, dt / s);
         _speed = Near(_speed, play.Speed, 0.1f); float v = _speed, fast = v / 7;
-        Wind(dt, loud, now.OnFoot);
-        if (now.OnFoot) { _chain = _push = _rub = 0; return; }
+        Wind(dt, loud, play.Afoot);
+        if (play.Afoot) { _chain = _push = _rub = 0; return; }
 
         // tyres. Quicker is brighter and denser, not only louder: the rubber gains on the frame
         var floor = Under() switch { Surface.Cobbles or Surface.Paved => Floor.Cobble, Surface.Grass or Surface.Mud => Floor.Grass, Surface.Wood => Floor.Wood, _ => Floor.Earth };

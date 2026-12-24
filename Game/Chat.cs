@@ -107,7 +107,7 @@ public sealed partial class Play
     public void Lead(Vector3 to) { int node = Roads.Nearest(to); Lead(new Spot("flag", "place", "", Roads.At[node], 0, Roads.Signs[node])); }
     /// <summary>The offer, a line or a level: whatever a click or Enter on it means.</summary>
     public void Go() { if (Offer != null) Use(); }
-    public void Next() { if (Said != null) Skip(); else if (Grown != null) Read(); }
+    public void Next() { if (Said != null) Skip(); else if (Grown != null) Read(); else if (Finished != null) Finished = null; }
     public void Choose(int i) { if (i >= 0 && i < Choices.Length) Pick(i); }
     public void Special() { if (Game.Fight?.Spirit >= 1) _special = true; }
 }

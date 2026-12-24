@@ -19,8 +19,24 @@ Five long rides that last about two hours for anybody. Two hours is what stands 
 - **No medals and no best times**, because it is never the same length twice. The tasks on the way are extra pay for whoever likes them.
 - In the automatic ride the others come along. When the outing is over they ride on.
 
+## The adventure goes on by itself
+
+On an outing, and in the automatic ride, the game moves forward while somebody only rides, jogs or walks. No button is needed.
+
+- **What happens.** Quests are taken, followed and finished, people talk on the way, foes are fought, ore, wood, fish and herbs come in and are made into something, bags are emptied into the bank, better gear is put on. It follows the same goal that stands on the sign for everybody else. A small box on the left, "Meanwhile", says what goes on.
+- **By your effort.** Everything runs at the pace of the legs: harder pedalling fights and works faster, somebody who stops gets nothing. Fights can be lost. Whoever has won twice is left alone for a while and other quests come first.
+- **Taking over.** OK takes what goes on into your own hands. That pays full; what goes on by itself pays 85%. Over two hours that comes close to playing by hand, because the way to things costs no time (`Rider meanwhile` measures it).
+- **Questions.** In the adventure a question stays open for a few seconds and then gets the first answer. The journal shows what was said at each step, with a button that changes it.
+- **Nothing is lost by it.** Nobody is robbed in the Wilderness and no hunters come after somebody who only rides.
+- **At the end** the card says what moved forward: quests, levels, foes, work, gear, coins.
+- **Off** in the options, page Game, "Outings". Riding still teaches then, as in Just ride.
+
+Code: `Rules/Aside.cs` (fights and work that go on beside the ride), `Game/Meanwhile.cs` (what is done next), `Game/Old/OldScreen.Meanwhile.cs` (the screens).
+
 ## Trying it
 
-`Rider outings -world gielinor` has six kinds of made-up people ride all of them, leaves some half way, shuts the game and goes on; `-paper` only looks at the ways, `-quick` rides a third of it. Pictures: `Rider film-outing OUT -grey -world Content/world/gielinor.world.json`.
+`Rider outings -world gielinor` has six kinds of made-up people ride all of them, leaves some half way, shuts the game and goes on; `-paper` only looks at the ways, `-quick` rides a third of it. 
+
+`Rider meanwhile -world gielinor` has made-up people of three levels ride two hours without pressing anything, and others play the same two hours by hand; `-tell` lists what went on when. Pictures: `Rider film-outing OUT -grey -world Content/world/gielinor.world.json`.
 
 Nobody real has ridden one yet.
