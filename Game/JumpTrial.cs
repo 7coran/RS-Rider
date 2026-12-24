@@ -79,12 +79,12 @@ static class JumpTrial
     /// <summary>The keyboard, a clicker and the mouse.</summary>
     static List<string> Keys(string[] args)
     {
-        var r = new Ride(args); var (p, j) = (r.P, r.J); const SDL_Scancode Q = SDL_Scancode.SDL_SCANCODE_Q; p.Automatic(Pace1.Steady); r.Go(10);
-        r.Key(Q, Press.Action1); r.Good($"Q opens it and is called \"{j.Opener}\", then \"{j.NextBy}\" and \"{j.TakeBy}\"", j.Shown && j.By == Control.Keys && j.Opener == "Q" && p.JustRiding); r.Key(Q, Press.Action1); r.Good("Q shuts it", !j.Shown && p.JustRiding && p.Company != null);
-        r.Key(Q, Press.Action1); r.Key(SDL_Scancode.SDL_SCANCODE_3); r.Good("3 begins the third", p.Side!.Shown && p.Side.Game == Pastime.Truth); r.Key(Q, Press.Action1); r.Good("Q leaves it", !p.Side.Shown && p.Company != null);
-        r.Key(Q, Press.Action1); n(1); r.Key(SDL_Scancode.SDL_SCANCODE_DOWN, Press.UTurn); n(1); r.Key(SDL_Scancode.SDL_SCANCODE_UP, Press.Up); int at = j.At; r.Key(SDL_Scancode.SDL_SCANCODE_RETURN, Press.Ok); r.Good("arrows and Enter as well", at == 2 && p.Side.Shown); p.Side.Leave(); void n(int _) { }
+        var r = new Ride(args); var (p, j) = (r.P, r.J); void Z() { j.Key(); r.Go(0.5); } p.Automatic(Pace1.Steady); r.Go(10);
+        Z(); r.Good($"Z opens it and is called \"{j.Opener}\", then \"{j.NextBy}\" and \"{j.TakeBy}\"", j.Shown && j.By == Control.Keys && j.Opener == "Z" && p.JustRiding); Z(); r.Good("Z shuts it", !j.Shown && p.JustRiding && p.Company != null);
+        Z(); r.Key(SDL_Scancode.SDL_SCANCODE_3); r.Good("3 begins the third", p.Side!.Shown && p.Side.Game == Pastime.Truth); Z(); r.Good("Z leaves it", !p.Side.Shown && p.Company != null);
+        Z(); n(1); r.Key(SDL_Scancode.SDL_SCANCODE_DOWN, Press.UTurn); n(1); r.Key(SDL_Scancode.SDL_SCANCODE_UP, Press.Up); int at = j.At; r.Key(SDL_Scancode.SDL_SCANCODE_RETURN, Press.Ok); r.Good("arrows and Enter as well", at == 2 && p.Side.Shown); p.Side.Leave(); void n(int _) { }
         r.Key(SDL_Scancode.SDL_SCANCODE_PAGEDOWN); r.Good($"a clicker's button opens it: \"{j.NextBy}\", \"{j.TakeBy}\"", j.Shown && j.By == Control.Clicker); at = j.At; r.Key(SDL_Scancode.SDL_SCANCODE_PAGEUP); r.Good("its other one goes on", j.At == (at + 1) % j.Rows.Length); r.Key(SDL_Scancode.SDL_SCANCODE_PAGEDOWN); r.Good("and the first begins", !j.Shown && p.Side.Shown); p.Side.Leave();
-        r.Key(Q, Press.Action1); j.Take(r.Row(x => x.Away), Control.Mouse); r.Go(20); r.Key(Q, Press.Action1); r.Good("Q comes back from far away", !j.Away && p.Company != null);
+        Z(); j.Take(r.Row(x => x.Away), Control.Mouse); r.Go(20); Z(); r.Good("Z comes back from far away", !j.Away && p.Company != null);
         return r.Lines;
     }
     /// <summary>In front of the camera: both hands up, then an arm to a side.</summary>

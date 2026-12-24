@@ -10,7 +10,7 @@ While the game does the steering (the automatic ride, Just ride, auto-travel and
 
 | | Open, shut, go back | Next | Begin |
 |---|---|---|---|
-| Keyboard | Q (in a fight Backspace goes back, Q stays the special attack) | Down, Up, Left | Enter, Right, or 1 to 9 |
+| Keyboard | Z | Down, Up, Left | Enter, Right, or 1 to 9 |
 | Mouse | the sign "Jump in" | | click a line |
 | Handlebar and controllers | Back. Left or right as well, when they aren't steering | Left | Right or OK |
 | Presentation clicker | either button; to go back, open it: "Back to the ride" is the first line | Page Up | Page Down |
