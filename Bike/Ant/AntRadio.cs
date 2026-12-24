@@ -201,23 +201,17 @@ sealed class AntLink(AntRadio radio, byte channel, byte kind, ushort number) : I
         if (what != Ids.MachineFeature) throw new IOException("not told over ANT+");
         for (var i = 0; i < 3 && can == null && up; i++)
         {
-            await Deliver([0x46, 255, 255, 255, 255, 4, 0x36, 1]).ConfigureAwait(false);
+            await Deliver(Pages.AskCan).ConfigureAwait(false);
             for (var k = 0; k < 30 && can == null && up; k++) await Task.Delay(50).ConfigureAwait(false);
         }
-        if (can is not { } c) throw new IOException("no answer");
-        var f = new byte[8]; // brakes, holds a power, follows a slope
-        f[4] = (byte)((c[7] & 1) << 2 | (c[7] & 2) << 2); f[5] = (byte)((c[7] & 4) << 3);
-        return f;
+        return can is { } c ? Pages.Features(c) : throw new IOException("no answer");
     }
 
     public async Task Tell(Guid what, byte[] d)
     {
         if (what != Ids.MachineControl) throw new IOException("not told over ANT+");
-        byte[]? page = null;
-        if (d[0] == Machine.Road) { var g = (ushort)Math.Clamp((short)(d[3] | d[4] << 8) + 20000, 0, 40000); page = [0x33, 255, 255, 255, 255, (byte)g, (byte)(g >> 8), d[5] == 0 ? (byte)255 : (byte)Math.Min(254, d[5] * 2)]; }
-        else if (d[0] == Machine.Power) { var w = (ushort)(Math.Clamp((int)(short)(d[1] | d[2] << 8), 0, 4000) * 4); page = [0x31, 255, 255, 255, 255, 255, (byte)w, (byte)(w >> 8)]; }
-        else if (d[0] == Machine.Level) page = [0x30, 255, 255, 255, 255, 255, 255, Math.Min((byte)200, d[1])];
-        else if (d[0] is not (Machine.AskControl or Machine.Start or Machine.Reset)) { Inbox.Enqueue(new(what, [Machine.Answer, d[0], Machine.NotKnown], Now)); return; }
+        var page = Pages.From(d);
+        if (page == null && d[0] is not (Machine.AskControl or Machine.Start or Machine.Reset)) { Inbox.Enqueue(new(what, [Machine.Answer, d[0], Machine.NotKnown], Now)); return; }
         if (page != null) await Deliver(page).ConfigureAwait(false);
         Inbox.Enqueue(new(what, [Machine.Answer, d[0], Machine.Done], Now));
     }
@@ -238,19 +232,17 @@ sealed class AntLink(AntRadio radio, byte channel, byte kind, ushort number) : I
 
     internal void Page(ReadOnlySpan<byte> p, double at)
     {
-        if (kind == 17 && p[0] == 0x36) can = p.ToArray();
-        if (kind == 17 && p[0] == 0x10) speed = (ushort)(p[4] | p[5] << 8);
+        if (kind == 17 && p[0] == Pages.Can) can = p.ToArray();
+        if (kind == 17 && p[0] == Pages.General) speed = Pages.Speed(p);
         if (!listened) return;
         switch (kind)
         {
-            case 17 when p[0] == 0x19:
-                var w = p[5] | (p[6] & 15) << 8;
-                Ride(w == 0xFFF ? -1 : w, p[2], speed, at); break;
+            case 17 when p[0] == Pages.Trainer: Say(Ids.BikeData, Pages.Ride(p, speed), at); break;
             case 11 when p[0] == 0x10:
                 // a meter goes on repeating its last message when the crank stands still
                 if (p[1] != powerEvent) { powerEvent = p[1]; powerAt = at; }
                 var still = at - powerAt > 2.5;
-                Ride(still ? 0 : p[6] | p[7] << 8, still ? (byte)0 : p[3], 0xFFFF, at); break;
+                Say(Ids.BikeData, Pages.Ride(still ? 0 : p[6] | p[7] << 8, still ? (byte)0 : p[3], 0xFFFF), at); break;
             case 120:
                 if (p[6] != beat) { beat = p[6]; beatAt = at; }
                 if (p[7] > 0 && at - beatAt < 6) Say(Ids.HeartData, [0, p[7]], at); break; // no new beat: the strap is off
@@ -261,17 +253,6 @@ sealed class AntLink(AntRadio radio, byte channel, byte kind, ushort number) : I
     }
 
     void Say(Guid what, byte[] data, double at) { if (Inbox.Count < 200) Inbox.Enqueue(new(what, data, at)); }
-
-    /// <summary>As the standard bike message: only what is known is in it.</summary>
-    void Ride(int watts, byte cadence, ushort millimetres, double at)
-    {
-        var b = new List<byte> { 0, 0 };
-        void Two(int v) { b.Add((byte)v); b.Add((byte)(v >> 8)); }
-        if (millimetres != 0xFFFF) Two(Math.Min(65535, (int)MathF.Round(millimetres * .36f))); else b[0] |= 1;
-        if (cadence != 255) { b[0] |= 4; Two(cadence * 2); }
-        if (watts >= 0) { b[0] |= 64; Two(watts); }
-        Say(Ids.BikeData, [.. b], at);
-    }
 
     void Turns(int wheelTime, int wheelCount, int crankTime, int crankCount, double at)
     {

@@ -1,0 +1,171 @@
+# What the riding coach says, a line a clip: file, how it is said, words. Files that end in a digit are takes of one another. Read by Game/Coach.cs.
+CoachHard1	firm, encouraging	Hard now.
+CoachHard2	firm, encouraging	Now push.
+CoachHard3	firm, encouraging	Here we go, hard.
+CoachSteady1	calm, warm	Hold it steady.
+CoachSteady2	calm, warm	Nice and steady.
+CoachSteady3	calm, warm	Settle in, steady.
+CoachEasy1	calm, warm	Easy now.
+CoachEasy2	calm, warm	And rest.
+CoachEasy3	calm, warm	Let it go, easy.
+CoachSprint1	urgent, sharp, still clear	Sprint!
+CoachSprint2	urgent, sharp, still clear	Everything you've got!
+CoachSprint3	urgent, sharp, still clear	Go, go, go!
+CoachGrind1	firm, encouraging	Big gear, slow legs.
+CoachGrind2	firm, encouraging	Heavy now. Grind it.
+CoachSpin1	firm, encouraging	Light gear, fast legs.
+CoachSpin2	firm, encouraging	Spin it up, nice and light.
+CoachKnees1	firm, encouraging	Knees up.
+CoachKnees2	firm, encouraging	High knees now.
+CoachFeet1	firm, encouraging	Quick feet.
+CoachFeet2	firm, encouraging	Light, quick feet.
+CoachFree	firm, encouraging	As hard as you like.
+CoachSame	calm, warm	Same again.
+CoachMuchMore1	firm, encouraging	Push harder.
+CoachMuchMore2	firm, encouraging	More, more.
+CoachMuchMore3	firm, encouraging	Come on, push.
+CoachMore1	calm, warm	A bit more.
+CoachMore2	calm, warm	Just a touch more.
+CoachMuchLess1	calm, warm	Ease off.
+CoachMuchLess2	calm, warm	Too hard, back off.
+CoachLess1	calm, warm	A bit less.
+CoachLess2	calm, warm	Just a touch less.
+CoachLetGo	firm, encouraging	Let go.
+CoachFaster1	firm, encouraging	Turn faster.
+CoachFaster2	firm, encouraging	Quicker legs.
+CoachSlower	calm, warm	Slower legs, bigger gear.
+CoachEasierGear	calm, warm	Easier gear.
+CoachHarderGear	calm, warm	Harder gear.
+CoachKneesHigher	firm, encouraging	Knees higher.
+CoachFeetQuicker	firm, encouraging	Quicker feet.
+CoachRight1	pleased, warm	That's it.
+CoachRight2	pleased, warm	Just right.
+CoachRight3	pleased, warm	Hold it there.
+CoachHalfway	calm, warm	Halfway.
+CoachThirty	calm, warm	Thirty seconds.
+CoachTen1	firm, encouraging	Ten seconds.
+CoachTen2	firm, encouraging	Ten more seconds.
+CoachNearly	firm, encouraging	Nearly there.
+CoachThree	firm, encouraging	Three, two, one.
+CoachWaits	calm, warm	It goes on when you do.
+CoachDone	pleased, warm	Done. Well ridden.
+CoachDoneFoot	pleased, warm	Done. Well run.
+CoachReadyStop	urgent, sharp, still clear	Get ready to stop!
+CoachReadyStand	urgent, sharp, still clear	Get ready to stand still!
+CoachStop	urgent, sharp, still clear	Stop pedalling!
+CoachStand	urgent, sharp, still clear	Stand still!
+CoachSwerveLeft	urgent, sharp, still clear	Swerve left!
+CoachSwerveRight	urgent, sharp, still clear	Swerve right!
+CoachStepLeft	urgent, sharp, still clear	Step left!
+CoachStepRight	urgent, sharp, still clear	Step right!
+CoachBreak	urgent, sharp, still clear	Push! Break free!
+CoachBreakFoot	urgent, sharp, still clear	Run! Break free!
+CoachBrace	urgent, sharp, still clear	Brace! Hold it there!
+CoachBlowGrind	urgent, sharp, still clear	Big gear! Grind!
+CoachBlowKnees	urgent, sharp, still clear	Knees up, now!
+CoachBlowSpin	urgent, sharp, still clear	Spin! Fast legs!
+CoachBlowFeet	urgent, sharp, still clear	Quick feet, now!
+CoachGust	urgent, sharp, still clear	Into the wind! Push!
+CoachDodged1	pleased, warm	Dodged it.
+CoachDodged2	pleased, warm	Good. Keep going.
+CoachStruck1	low, reassuring	That one hurt.
+CoachStruck2	low, reassuring	Shake it off.
+CoachFightHard	firm, encouraging	Fight. Push hard.
+CoachFightSpin	firm, encouraging	Fight. Spin fast.
+CoachFightSteady	firm, encouraging	Fight. Hold it steady.
+CoachFightKnees	firm, encouraging	Fight. Knees up.
+CoachFightFeet	firm, encouraging	Fight. Quick feet.
+CoachFinish	urgent, sharp, still clear	Sprint! Finish it!
+CoachFinishFoot	urgent, sharp, still clear	Run! Finish it!
+CoachHurt	urgent, sharp, still clear	You're badly hurt. Eat!
+CoachWon1	pleased, warm	You won.
+CoachWon2	pleased, warm	That's a win.
+CoachLost	low, reassuring	You're down. Easy legs, you'll get up.
+CoachHunted	urgent, sharp, still clear	Somebody's behind you. Go!
+CoachEscaped	pleased, warm	You lost them.
+CoachCaught	low, reassuring	They caught you.
+CoachCloseIn	calm, warm	Close in.
+CoachStayBehind	calm, warm	Stay behind it.
+CoachDontLose	firm, encouraging	Don't lose it.
+CoachNotSoClose	calm, warm	Not so close.
+CoachLine	urgent, sharp, still clear	Sprint for the line!
+CoachLineFoot	urgent, sharp, still clear	Run for the line!
+CoachPlaceFirst	firm, encouraging	You're first.
+CoachPlaceSecond	firm, encouraging	You're second.
+CoachPlaceThird	firm, encouraging	You're third.
+CoachPlaceFourth	firm, encouraging	You're fourth.
+CoachPlaceFifth	firm, encouraging	You're fifth.
+CoachPlaceSixth	firm, encouraging	You're sixth.
+CoachPlaceSeventh	firm, encouraging	You're seventh.
+CoachPlaceEighth	firm, encouraging	You're eighth.
+CoachPlaceNinth	firm, encouraging	You're ninth.
+CoachPlaceTenth	firm, encouraging	You're tenth.
+CoachPlaceEleventh	firm, encouraging	You're eleventh.
+CoachPlaceTwelfth	firm, encouraging	You're twelfth.
+CoachPulse	low, reassuring	Your pulse is high. Easing off.
+CoachLetsGo	low, reassuring	The pedals are letting go. Take your time.
+CoachLighter	low, reassuring	Lighter for a moment.
+CoachGone	calm, warm	I can't hear your trainer.
+CoachBack	calm, warm	There you are again.
+CoachHello	pleased, warm	I'll talk you through it.
+Coach40W	calm, warm	Forty watts.
+Coach50W	calm, warm	Fifty watts.
+Coach60W	calm, warm	Sixty watts.
+Coach70W	calm, warm	Seventy watts.
+Coach80W	calm, warm	Eighty watts.
+Coach90W	calm, warm	Ninety watts.
+Coach100W	calm, warm	A hundred watts.
+Coach110W	calm, warm	A hundred and ten watts.
+Coach120W	calm, warm	A hundred and twenty watts.
+Coach130W	calm, warm	A hundred and thirty watts.
+Coach140W	calm, warm	A hundred and forty watts.
+Coach150W	calm, warm	A hundred and fifty watts.
+Coach160W	calm, warm	A hundred and sixty watts.
+Coach170W	calm, warm	A hundred and seventy watts.
+Coach180W	calm, warm	A hundred and eighty watts.
+Coach190W	calm, warm	A hundred and ninety watts.
+Coach200W	calm, warm	Two hundred watts.
+Coach210W	calm, warm	Two hundred and ten watts.
+Coach220W	calm, warm	Two hundred and twenty watts.
+Coach230W	calm, warm	Two hundred and thirty watts.
+Coach240W	calm, warm	Two hundred and forty watts.
+Coach250W	calm, warm	Two hundred and fifty watts.
+Coach260W	calm, warm	Two hundred and sixty watts.
+Coach270W	calm, warm	Two hundred and seventy watts.
+Coach280W	calm, warm	Two hundred and eighty watts.
+Coach290W	calm, warm	Two hundred and ninety watts.
+Coach300W	calm, warm	Three hundred watts.
+Coach310W	calm, warm	Three hundred and ten watts.
+Coach320W	calm, warm	Three hundred and twenty watts.
+Coach330W	calm, warm	Three hundred and thirty watts.
+Coach340W	calm, warm	Three hundred and forty watts.
+Coach350W	calm, warm	Three hundred and fifty watts.
+Coach360W	calm, warm	Three hundred and sixty watts.
+Coach370W	calm, warm	Three hundred and seventy watts.
+Coach380W	calm, warm	Three hundred and eighty watts.
+Coach390W	calm, warm	Three hundred and ninety watts.
+Coach400W	calm, warm	Four hundred watts.
+Coach410W	calm, warm	Four hundred and ten watts.
+Coach420W	calm, warm	Four hundred and twenty watts.
+Coach430W	calm, warm	Four hundred and thirty watts.
+Coach440W	calm, warm	Four hundred and forty watts.
+Coach450W	calm, warm	Four hundred and fifty watts.
+Coach460W	calm, warm	Four hundred and sixty watts.
+Coach470W	calm, warm	Four hundred and seventy watts.
+Coach480W	calm, warm	Four hundred and eighty watts.
+Coach490W	calm, warm	Four hundred and ninety watts.
+Coach500W	calm, warm	Five hundred watts.
+Coach510W	calm, warm	Five hundred and ten watts.
+Coach520W	calm, warm	Five hundred and twenty watts.
+Coach530W	calm, warm	Five hundred and thirty watts.
+Coach540W	calm, warm	Five hundred and forty watts.
+Coach550W	calm, warm	Five hundred and fifty watts.
+Coach560W	calm, warm	Five hundred and sixty watts.
+Coach570W	calm, warm	Five hundred and seventy watts.
+Coach580W	calm, warm	Five hundred and eighty watts.
+Coach590W	calm, warm	Five hundred and ninety watts.
+Coach600W	calm, warm	Six hundred watts.
+CoachSprintWalk	urgent, sharp, still clear	Quick as you can!
+CoachFinishWalk	urgent, sharp, still clear	Now! Finish it!
+CoachLineWalk	urgent, sharp, still clear	Go for the line!
+CoachDoneWalk	pleased, warm	Done. Well walked.

@@ -93,7 +93,7 @@ sealed unsafe class Flats
             SType = StructureType.GraphicsPipelineCreateInfo, PNext = &into, StageCount = 2, PStages = stages, PVertexInputState = &vertex, PInputAssemblyState = &assembly, PViewportState = &view,
             PRasterizationState = &raster, PMultisampleState = &samples, PColorBlendState = &blend, PDynamicState = &dynamic, Layout = _layout,
         };
-        Gpu.Check(_vk.CreateGraphicsPipelines(_g.Device, default, 1, &info, null, out var p));
+        Gpu.Check(_vk.CreateGraphicsPipelines(_g.Device, _g.Programs.Cache, 1, &info, null, out var p));
         return p;
     }
 
@@ -106,38 +106,44 @@ sealed unsafe class Flats
             var page = all[i];
             if (_versions[i] == page.Version || page.Pixels == null) continue;
             _versions[i] = page.Version;
-            if (_pages[i] is not { } p)
-            {
-                uint levels = (uint)Math.Log2(Math.Max(page.Width, page.Height)) + 1;
-                p = _g.Canvas((uint)page.Width, (uint)page.Height, Format.R8G8B8A8Unorm, ImageUsageFlags.SampledBit | ImageUsageFlags.TransferDstBit | ImageUsageFlags.TransferSrcBit, levels);
-                _pages[i] = p;
-                _vk.QueueWaitIdle(_g.Queue);
-                Write(1, i, p);
-            }
-            var from = _g.Room((ulong)page.Pixels.Length, true);
-            var to = new Span<byte>((void*)from.Mapped, page.Pixels.Length);
-            for (int k = 0; k < to.Length; k += 4)
-            {
-                int a = page.Pixels[k + 3];
-                to[k] = (byte)((page.Pixels[k] * a + 127) / 255); to[k + 1] = (byte)((page.Pixels[k + 1] * a + 127) / 255); to[k + 2] = (byte)((page.Pixels[k + 2] * a + 127) / 255); to[k + 3] = (byte)a;
-            }
-            _g.Once(c =>
-            {
-                var copy = new BufferImageCopy { ImageSubresource = new(ImageAspectFlags.ColorBit, 0, 0, 1), ImageExtent = new(p.Width, p.Height, 1) };
-                _vk.CmdCopyBufferToImage(c, from.Buffer, p.Image, ImageLayout.General, 1, &copy);
-                for (uint l = 1; l < p.Levels.Length; l++)
-                {
-                    _g.Wait(c);
-                    var b = new ImageBlit { SrcSubresource = new(ImageAspectFlags.ColorBit, l - 1, 0, 1), DstSubresource = new(ImageAspectFlags.ColorBit, l, 0, 1) };
-                    b.SrcOffsets[1] = new((int)Math.Max(p.Width >> (int)l - 1, 1), (int)Math.Max(p.Height >> (int)l - 1, 1), 1);
-                    b.DstOffsets[1] = new((int)Math.Max(p.Width >> (int)l, 1), (int)Math.Max(p.Height >> (int)l, 1), 1);
-                    _vk.CmdBlitImage(c, p.Image, ImageLayout.General, p.Image, ImageLayout.General, 1, &b, Filter.Linear);
-                }
-                _g.Wait(c);
-            });
-            _g.Free(from);
-            if (page.Version == 1) page.Pixels = null;       // came from a file and will not change
+            Upload(i, page);
         }
+    }
+
+    // on its own: a method with a lambda takes memory each time its variables come into being, used or not, and this ran for every page of every frame
+    void Upload(int i, Interface.Album.Page page)
+    {
+        if (_pages[i] is not { } p)
+        {
+            uint levels = (uint)Math.Log2(Math.Max(page.Width, page.Height)) + 1;
+            p = _g.Canvas((uint)page.Width, (uint)page.Height, Format.R8G8B8A8Unorm, ImageUsageFlags.SampledBit | ImageUsageFlags.TransferDstBit | ImageUsageFlags.TransferSrcBit, levels);
+            _pages[i] = p;
+            _g.Idle();
+            Write(1, i, p);
+        }
+        var from = _g.Room((ulong)page.Pixels!.Length, true);
+        var to = new Span<byte>((void*)from.Mapped, page.Pixels.Length);
+        for (int k = 0; k < to.Length; k += 4)
+        {
+            int a = page.Pixels[k + 3];
+            to[k] = (byte)((page.Pixels[k] * a + 127) / 255); to[k + 1] = (byte)((page.Pixels[k + 1] * a + 127) / 255); to[k + 2] = (byte)((page.Pixels[k + 2] * a + 127) / 255); to[k + 3] = (byte)a;
+        }
+        _g.Once(c =>
+        {
+            var copy = new BufferImageCopy { ImageSubresource = new(ImageAspectFlags.ColorBit, 0, 0, 1), ImageExtent = new(p.Width, p.Height, 1) };
+            _vk.CmdCopyBufferToImage(c, from.Buffer, p.Image, ImageLayout.General, 1, &copy);
+            for (uint l = 1; l < p.Levels.Length; l++)
+            {
+                _g.Wait(c);
+                var b = new ImageBlit { SrcSubresource = new(ImageAspectFlags.ColorBit, l - 1, 0, 1), DstSubresource = new(ImageAspectFlags.ColorBit, l, 0, 1) };
+                b.SrcOffsets[1] = new((int)Math.Max(p.Width >> (int)l - 1, 1), (int)Math.Max(p.Height >> (int)l - 1, 1), 1);
+                b.DstOffsets[1] = new((int)Math.Max(p.Width >> (int)l, 1), (int)Math.Max(p.Height >> (int)l, 1), 1);
+                _vk.CmdBlitImage(c, p.Image, ImageLayout.General, p.Image, ImageLayout.General, 1, &b, Filter.Linear);
+            }
+            _g.Wait(c);
+        });
+        _g.Free(from);
+        if (page.Version == 1) page.Pixels = null;       // came from a file and will not change
     }
 
     /// <summary>Drawn onto the picture just before the interface: the map.</summary>

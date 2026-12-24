@@ -3,7 +3,7 @@ kind job
 giver Brugsen
 tier 5
 seals 4
-needs Smithing 45
+total 830
 after wages
 teaches Farming 16
 teaches Thieving 12

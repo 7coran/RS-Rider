@@ -3,7 +3,7 @@ kind job
 giver Shilop
 tier 6
 seals 5
-needs Mining 61
+total 1060
 after mystery_box
 teaches Thieving 20
 teaches Slayer 14

@@ -55,7 +55,7 @@ public sealed partial class Hearsay
         ? Hole().Replace(says, m => s_words.TryGetValue(m.Groups[1].Value, out var word) ? word(this) : s_numbers[m.Groups[1].Value](this).ToString("N0", CultureInfo.InvariantCulture)) : says;
 
     /// <summary>What is really said of these lines, here and now.</summary>
-    public IEnumerable<Line> Say(IEnumerable<Line> lines) => lines.Where(l => Is(l.When)).Select(l => new Line(Fill(l.Who), Fill(l.Says)));
+    public IEnumerable<Line> Say(IEnumerable<Line> lines) => lines.Where(l => Is(l.When)).Select(l => new Line(Fill(l.Who), Fill(l.Says), "", (l.Who, Speech.Words(l.Says, Fill))));
 
     /// <summary>What is wrong with a line's condition or its holes, or nothing. The choices and quests it names come back too, for whoever knows them all.</summary>
     public static string? Wrong(Line l, List<string>? marks = null, List<string>? quests = null)

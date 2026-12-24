@@ -33,15 +33,17 @@ public static class Ids
     public static readonly Guid
         FitnessMachine = Short(0x1826), MachineFeature = Short(0x2ACC), BikeData = Short(0x2AD2), MachineControl = Short(0x2AD9), MachineStatus = Short(0x2ADA),
         SlopeRange = Short(0x2AD5), ResistanceRange = Short(0x2AD6), PowerRange = Short(0x2AD8),
+        TreadmillData = Short(0x2ACD), CrossTrainerData = Short(0x2ACE), StepClimberData = Short(0x2ACF), StairClimberData = Short(0x2AD0), RowerData = Short(0x2AD1),
         CyclingPower = Short(0x1818), PowerData = Short(0x2A63), WahooControl = Wahoo(0xE005),
         SpeedCadence = Short(0x1816), SpeedCadenceData = Short(0x2A5B),
         HeartRate = Short(0x180D), HeartData = Short(0x2A37),
         Battery = Short(0x180F), BatteryLevel = Short(0x2A19),
-        About = Short(0x180A), Firmware = Short(0x2A26), Model = Short(0x2A24),
+        About = Short(0x180A), Firmware = Short(0x2A26), Model = Short(0x2A24), Serial = Short(0x2A25),
         // shifters and handlebar controllers: Zwift's own pair of services (long name, and the short one newer firmware uses), and the open standard
         Clicker = Click(1), ClickerShort = Short(0xFC82), ClickerHeard = Click(2), ClickerTold = Click(3), ClickerAnswer = Click(4),
         OpenButtons = Open(0), OpenButtonState = Open(1);
 
+    static Guid[]? wanted; // made when first asked for: the languages use the names above, whichever of the two is met first
     /// <summary>What a scan looks for.</summary>
-    public static readonly Guid[] Wanted = [FitnessMachine, CyclingPower, SpeedCadence, HeartRate, Clicker, ClickerShort, OpenButtons];
+    public static Guid[] Wanted => wanted ??= [.. new[] { FitnessMachine, CyclingPower, SpeedCadence, HeartRate, Clicker, ClickerShort, OpenButtons }.Concat(Tongues.AllTongues.List.Select(t => t.Service)).Concat(Tongues.AllTongues.Called).Distinct()];
 }

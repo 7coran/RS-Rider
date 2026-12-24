@@ -58,7 +58,8 @@ sealed class Folk
         if (rider.StartsWith("rider_") && Guise.All.All(k => k.Id != rider)) rider = Guise.Of(rider).Id; if (!Dresser.Has(rider) && rider.StartsWith("rider_")) rider = "rs_man";
         (_packs, _ground, _rider) = (packs, ground, rider);
         var there = places.EnumerateArray().Where(p => p.GetProperty("kind").GetString() == "person").ToArray();
-        _people = new(scene, new(Clips.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "people.clips")))), Moving + there.Length, Moving, 40);
+        var clips = Clips.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "people.clips"))); Strides = new(clips);
+        _people = new(scene, new(clips), Moving + there.Length, Moving, 40);
         _all = new Person[there.Length]; _models = new PersonModel[there.Length];
         for (int i = 0; i < there.Length; i++)
         {
@@ -160,15 +161,14 @@ sealed class Folk
     /// <summary>Whether the level has one of these standing about here already.</summary>
     public bool Stands(string foe, Vector3 at, float within) => s_foes.TryGetValue(foe, out var f) && _all.Any(p => p.Model.StartsWith("creatures/" + f.Model) && Vector3.DistanceSquared(p.At, at) < within * within);
 
-    /// <summary>The rider on their own feet, at the pace of the ground under them.</summary>
+    /// <summary>How the rider's own feet go.</summary>
+    public readonly Strides Strides;
+    /// <summary>The rider on their own feet as <see cref="Strides"/> has them, with so much of another pose over arms and back, and over everything.</summary>
+    public void Walks(in Strides.Going g, in Puppet.Pose other, float arms, float whole) { _people.Dress(0, Body.Model); _people.Show(0, Strides.Rows(arms > 0 || whole > 0 ? Body.Set(other) : default, arms, whole), g.At, g.Yaw * 180 / MathF.PI); }
+    /// <summary>The same for a body without named bones, at the pace of the ground under it.</summary>
     public bool Runs(Vector3 at, float yaw, float speed)
     {
-        if (Body.Named)
-        {
-            _people.Dress(0, Body.Model); _people.Show(0, new State { At = at, Yaw = yaw * 180 / MathF.PI, Velocity = new Vector3(MathF.Sin(yaw), 0, MathF.Cos(yaw)) * speed, Is = Is.Grounded, Health = 1, RunSpeed = 3.6f, SprintSpeed = 6f });
-            return true;
-        }
-        if (_beasts[Rider].Beast!.Find("run") < 0) return false;
+        if (Body.Named || _beasts[Rider].Beast!.Find("run") < 0) return false;
         _people.Dress(0, _beasts[Rider], 1); _people.ShowAnimal(0, new() { At = at, Yaw = yaw * 180 / MathF.PI, Speed = speed, Doing = -1 });
         return true;
     }

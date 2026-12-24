@@ -3,7 +3,7 @@ kind job
 giver Reldo
 tier 7
 seals 6
-needs Smithing 69
+total 1230
 after never_locked spoilers
 teaches Agility 16
 teaches Magic 16

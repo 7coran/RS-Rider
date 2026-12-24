@@ -354,7 +354,8 @@ public sealed class Model(Pack pack)
 {
     public readonly Pack Pack = pack;
     public readonly ModelNote About = pack.Note<ModelNote>();
-    public int Steps => About.Parts.Length == 0 ? 0 : About.Parts.Max(p => p.Errors.Length);
+    public int Steps => _steps ??= About.Parts.Length == 0 ? 0 : About.Parts.Max(p => p.Errors.Length);
+    int? _steps;
 
     /// <summary>Null when it is no gear or came without notes.</summary>
     public GearNote? Gear() => Pack.Has("gear") ? JsonSerializer.Deserialize<GearNote>(Pack.Read("gear"), Notes.Way) : null;

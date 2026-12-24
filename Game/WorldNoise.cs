@@ -94,7 +94,7 @@ sealed class WorldNoise
         _alive = Ease(_alive, moves ? 1 : 0.25f, dt / 1.5f); _hush = Ease(_hush, hushed ? 0.5f : 1, dt / 1.5f);
         if ((_tick -= dt) <= 0) { _tick += Tick; if (_tick < 0) _tick = Tick; Look(ear, loud, hushed); }
         // as slowly as the clouds draw in (Look)
-        if ((_rain = Ease(_rain, Wet ?? Daytime.Rains(_play) ? 1 : 0, dt / 12)) > 0 && loud > 0) _sound.Bed("RainOpen", 0.55f * _rain * loud * _hush);
+        if ((_rain = Ease(_rain, Wet is { } wet ? wet ? 1 : 0 : _play.Sky.Rain, dt / 12)) > 0 && loud > 0) _sound.Bed("RainOpen", 0.55f * _rain * loud * _hush);
         foreach (var p in _loops)
         {
             p.Now = Ease(p.Now, p.Want, dt / 1.2f); if (p.Now < 0.002f || loud <= 0) continue;

@@ -30,6 +30,8 @@ sealed record Mood
     public float Contrast = 1.18f, Saturation = 1.12f, LampPower = 1;
     /// <summary>How much of the sky is clouded, 0 to 1, and the wind that carries them in metres a second; how soaked everything under the open sky is.</summary>
     public float Clouds = 0.45f, Wet; public Vector3 Wind = new(9, 0, 4);
+    /// <summary>How much snow lies under the open sky, 0 to 1; how far what grows has turned to spring, autumn and winter (all 0: summer, as it was made).</summary>
+    public float White; public Vector3 Season;
     /// <summary>How much of the light's own colour the eye gets used to, 0 to 1.</summary>
     public float Adapt = 0.3f;
 
@@ -97,6 +99,7 @@ unsafe struct FineFrame
     public Vector4 Beyond, AheadBox, AheadSize; public uint AheadHour, AheadWas; public float AheadPart, Dark;
     public Vector2 CloudGone0, CloudGone1; public Vector3 CloudLit0, CloudLit1; public uint CloudShows0, CloudShows1; public float CloudPart;
     public Vector2 CloudAt; public float CloudTime, CloudMany; public Vector3 CloudWay, CloudPower; public Vector2 WindNow;
+    public Vector3 Season; public float White;
 }
 
 /// <summary>
@@ -185,8 +188,9 @@ sealed unsafe class Fine
         (_glass, _glassNew) = ([sheets[23]!.Value, sheets[24]!.Value], [sheets[43]!.Value, sheets[44]!.Value]);
         var clouds = new[] { gpu.Cloud(FogX, FogY, FogZ, Half), gpu.Cloud(FogX, FogY, FogZ, Half), gpu.Cloud(FogX, FogY, FogZ, Half), gpu.Cloud(Lumps, Lumps, Lumps, Half) };
         (_layout, _set) = Describe(first, sheets, clouds, sunMap);
-        if (!rays) foreach (string s in new[] { "surface", "raybodies", "underbody", "smoke", "steady", "glow", "finish", "sky", "clouds" }) Load(s, s, _kinds);
-        else foreach (string s in new[] { "surface", "raybodies", "glassmap", "probetrace", "probeblend", "gather", "remember", "soften", "underbody", "fog", "light", "smoke", "steady", "glow", "finish", "truth", "sky", "clouds" }) Load(s);
+        // all at once: one after the other they are most of a first start; the exact picture ("truth") is made when somebody asks for it
+        Parallel.ForEach(!rays ? ["surface", "raybodies", "underbody", "smoke", "steady", "glow", "finish", "sky", "clouds"] : new[] { "surface", "light", "gather", "probetrace", "raybodies", "fog", "finish", "glassmap", "probeblend", "remember", "soften", "underbody", "smoke", "steady", "glow", "sky", "clouds" },
+            s => { if (rays) Load(s); else Load(s, s, _kinds); });
         if (ahead != null) UseAhead(ahead); else if (!rays) throw new ArgumentException("Without rays the light has to be worked out ahead");
         gpu.Once(c =>
         {
@@ -212,9 +216,9 @@ sealed unsafe class Fine
 
     /// <summary>Single ways of saving work or looking better, which a measured run can switch one by one (`pace -light still,still-calm`), so that one build tells what each costs: the soft edges of shadows,
     /// the river's mirror and ripples, bones read once a pixel, bikes and carts that know where they were, calm places that ask once for four pixels, steps side by side, the clouds' pictures made seldom and carried by the wind, and the land beyond the level's edges and the wind in leaves and grass (which the game shows and hides).</summary>
-    [Flags] public enum Ways : uint { None = 0, Soft = 1, River = 2, Bones = 4, Rides = 8, Calm = 16, Side = 32, Drift = 64, Beyond = 128, Wind = 256 }
+    [Flags] public enum Ways : uint { None = 0, Soft = 1, River = 2, Bones = 4, Rides = 8, Calm = 16, Side = 32, Drift = 64, Beyond = 128, Wind = 256, Season = 4096, Snow = 8192 }
     /// <summary>What the game does, by what was measured on an RTX 4060 (12-23): calm places cost a third of the light's time instead of saving any, bones read once a pixel a third of the surfaces', and steps side by side took longer than one after the other.</summary>
-    public const Ways Usual = Ways.Soft | Ways.River | Ways.Rides | Ways.Drift | Ways.Beyond | Ways.Wind;
+    public const Ways Usual = Ways.Soft | Ways.River | Ways.Rides | Ways.Drift | Ways.Beyond | Ways.Wind | Ways.Season | Ways.Snow;
     Ways _ways = Usual;
     /// <summary>Whoever changes it waits for the card first; a program made once is kept, so going to and fro costs nothing.</summary>
     public Ways Does { get => _ways; set { if (_ways == value) return; _ways = value; (_cloudShows, _cloudPart, _cloudMakes, _cloudDone) = ((0, 0), 1, 1, 0); Pick("surface"); Pick("light"); } }
@@ -224,13 +228,13 @@ sealed unsafe class Fine
     {
         // fine.glsl's WITHOUT_ bits, only for the two that know them
         if (name is "surface" or "light") kinds |= (~(uint)_ways & 15) << 20;
-        bool each = name == "light" && (_ways & Ways.Calm) == 0; var key = (name, step + (each ? " each" : ""), kinds); if (_made.TryGetValue(key, out var made)) { _steps[step] = made; return; }
+        bool each = name == "light" && (_ways & Ways.Calm) == 0; var key = (name, step + (each ? " each" : ""), kinds); lock (_steps) if (_made.TryGetValue(key, out var made)) { _steps[step] = made; return; }
         var entry = new SpecializationMapEntry(0, 0, 4);
         var special = new SpecializationInfo { MapEntryCount = 1, PMapEntries = &entry, DataSize = 4, PData = &kinds };
         var stage = new PipelineShaderStageCreateInfo { SType = StructureType.PipelineShaderStageCreateInfo, PSpecializationInfo = &special, Stage = ShaderStageFlags.ComputeBit, Module = _g.Shader((each ? "lighteach" : name) + (_sendsRays ? ".comp" : ".still.comp")), PName = (byte*)SilkMarshal.StringToPtr("main") };
         var info = new ComputePipelineCreateInfo { SType = StructureType.ComputePipelineCreateInfo, Layout = _layout, Stage = stage };
-        Gpu.Check(_vk.CreateComputePipelines(_g.Device, default, 1, &info, null, out var p));
-        _steps[step] = _made[key] = p;
+        Gpu.Check(_vk.CreateComputePipelines(_g.Device, _g.Programs.Cache, 1, &info, null, out var p));
+        lock (_steps) _steps[step] = _made[key] = p;
     }
 
     (PipelineLayout, DescriptorSet) Describe(DescriptorSetLayout first, Picture?[] sheets, (Image image, ImageView view)[] clouds, ImageView sunMap)
@@ -366,7 +370,7 @@ sealed unsafe class Fine
             for (int k = 0; k < 3; k++) { _f.CornerBefore[g * 4 + k] = fresh ? corner[k] : _f.Corner[g * 4 + k]; _f.Corner[g * 4 + k] = corner[k]; }
         }
         (_f.SunWay, _f.Haze, _f.SunPower, _f.Stars, _f.MoonWay, _f.MoonPower) = (Vector3.Normalize(m.SunWay), m.Haze, m.SunPower, m.Stars * Math.Clamp((0.02f - m.SunWay.Y) / 0.15f, 0, 1), Vector3.Normalize(m.MoonWay), m.MoonPower);
-        _f.Adapt = m.Adapt; (_f.SureSun, _f.Clouds, _f.Wet, _f.Wind) = (m.SureSun ? 1u : 0, (options & Clouds) != 0 ? m.Clouds : 0, m.Wet, new(m.Wind.X, m.Wind.Z));
+        _f.Adapt = m.Adapt; (_f.SureSun, _f.Clouds, _f.Wet, _f.Wind) = (m.SureSun ? 1u : 0, (options & Clouds) != 0 ? m.Clouds : 0, m.Wet, new(m.Wind.X, m.Wind.Z)); (_f.Season, _f.White) = ((_ways & Ways.Season) != 0 ? m.Season : default, (_ways & Ways.Snow) != 0 ? m.White : 0);
         if (_f.Clouds > 0) Drift(m);
         (_f.SkyTint, _f.NightGlow, _f.SunSize, _f.FogThick, _f.FogHeight, _f.FogColour, _f.FogFar) = (m.SkyTint, m.NightGlow, m.SunSize, m.FogThick, m.FogHeight, m.FogColour, m.FogFar);
         (_f.Bloom, _f.Exposure, _f.ExposeLow, _f.ExposeHigh, _f.GlassGlow, _f.GlassSun, _f.FloorShine) = (m.Bloom, m.Exposure, m.ExposeLow, m.ExposeHigh, m.GlassGlow, m.GlassSun, m.FloorShine);
@@ -443,7 +447,7 @@ sealed unsafe class Fine
     [StructLayout(LayoutKind.Sequential)] struct Push { public ulong Frame; public uint A, B; }
 
     /// <summary>Everything from the triangle numbers to the finished picture; between, whatever glows by itself is drawn into the light.</summary>
-    public void Draw(CommandBuffer c, DescriptorSet shared, in Picture light, in Picture depth, ulong frame, uint options, bool fresh, Action sparks, Buffer many = default, ulong at = 0)
+    public void Draw(CommandBuffer c, DescriptorSet shared, in Picture light, in Picture depth, ulong frame, uint options, bool fresh, Action<CommandBuffer>? sparks, Buffer many = default, ulong at = 0)
     {
         var pool = _times[_n % (uint)_times.Length];
         if (_asked[_n % (uint)_times.Length]) Read(pool);
@@ -505,7 +509,7 @@ sealed unsafe class Fine
             if (_glassMap >= 0) Run("glassmap", (uint)_glassMap, GlassSize / 8, GlassSize / 8 / GlassBands, _glassBand++ * (GlassSize / GlassBands));
         }
         Stamp();
-        if ((options & Truth) != 0) { for (int i = 0; i < 5; i++) Stamp(); Run("truth", TruthStep, (W8 + TruthStep - 1) / TruthStep, (H8 + TruthStep - 1) / TruthStep); sparks(); _vk.CmdBindDescriptorSets(c, PipelineBindPoint.Compute, _layout, 1, 1, &set, 0, null); Stamp(); End(); return; }
+        if ((options & Truth) != 0) { if (!Has("truth")) Load("truth"); for (int i = 0; i < 5; i++) Stamp(); Run("truth", TruthStep, (W8 + TruthStep - 1) / TruthStep, (H8 + TruthStep - 1) / TruthStep); sparks?.Invoke(c); _vk.CmdBindDescriptorSets(c, PipelineBindPoint.Compute, _layout, 1, 1, &set, 0, null); Stamp(); End(); return; }
         bool ahead = (options & Ahead) != 0 && HasAhead; uint near = (options & Bodies) != 0 ? Rays.Bodies?.Count ?? 0 : 0;
         if (ahead) Stamp();
         else
@@ -534,7 +538,7 @@ sealed unsafe class Fine
             _vk.CmdDispatchIndirect(c, many, at);
             _g.Wait(c);
         }
-        sparks();
+        sparks?.Invoke(c);
         _vk.CmdBindDescriptorSets(c, PipelineBindPoint.Compute, _layout, 1, 1, &set, 0, null);
         Stamp();
         if (Nvidia.Dlss || Nvidia.Frames) Nvidia.Tell(c, _f.Now, _f.Before, _f.Shift, fresh, depth, _sheets[3]!.Value);

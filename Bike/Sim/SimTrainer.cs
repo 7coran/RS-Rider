@@ -21,6 +21,14 @@ public sealed class Mishaps
     public int SpikeEvery;
     /// <summary>Repeats its last power although nobody pedals.</summary>
     public bool Stuck;
+    /// <summary>Takes every order and never gets heavier or lighter by it.</summary>
+    public bool Limp;
+    /// <summary>Does what it is told so many seconds later.</summary>
+    public float Late;
+    /// <summary>Never tells how fast the legs turn.</summary>
+    public bool NoCadence;
+    /// <summary>Counts two turns for one when the legs turn slower than this.</summary>
+    public float DoublesBelow;
 }
 
 public enum SimKind { Kickr, KickrOldFirmware, PowerMeter, SpeedSensor, CadenceSensor, HeartStrap, LevelOnly }
@@ -35,7 +43,8 @@ public sealed class SimTrainer(SimKind kind, string address, IPedals legs, float
     public string Address => address;
     public SimKind Kind => kind;
     public readonly List<byte[]> Orders = [];
-    public Order Now { get; private set; }
+    public Order Now { get; private set; } Order real; readonly Queue<(double At, Order What)> later = new();
+    public string Firmware = "";
     /// <summary>What the rider puts out and how fast the legs turn.</summary>
     public float Watts { get; private set; }
     public float Cadence { get; private set; }
@@ -74,18 +83,19 @@ public sealed class SimTrainer(SimKind kind, string address, IPedals legs, float
         var dt = (float)Math.Clamp(time - clock, 0, .5); clock = time;
         if (Mishaps.Gone && link != null) Drop();
         if (scan && !Mishaps.Gone && time >= scanAt) { scanAt = time + 1; founds.Enqueue(new(address, Name, Services, -50)); }
+        if (later.Count == 0 || later.Last().What != Now) later.Enqueue((time, Now)); while (later.Count > 0 && time - later.Peek().At >= Mishaps.Late) real = later.Dequeue().What; if (Mishaps.Limp) real = Order.Flat;
         legs.Step(dt, ftp, out var w, out var c, out var heart);
-        if (Now.Fixed && c > 0)
+        if (real.Fixed && c > 0)
         {
             // the trainer holds the power, so the legs answer with cadence: below what they can push they keep it, above it they are ground down
             var most = Torque * c * slowed / 60 * 2 * MathF.PI;
-            slowed = Math.Clamp(slowed + (Now.Watts > most ? -.25f : .25f) * dt, .05f, 1);
-            c *= slowed; w = Math.Min(Now.Watts, Torque * c / 60 * 2 * MathF.PI);
+            slowed = Math.Clamp(slowed + (real.Watts > most ? -.25f : .25f) * dt, .05f, 1);
+            c *= slowed; w = Math.Min(real.Watts, Torque * c / 60 * 2 * MathF.PI);
         }
         else slowed = 1;
-        if (Rolls > 0 && !Now.Fixed && c > 0)
+        if (Rolls > 0 && !real.Fixed && c > 0)
         {
-            var v = c / 60 * Ratio * 2.105f; var force = MathF.Max(0, Rolls * 9.80665f * (Now.Slope + .004f) + .255f * v * v);
+            var v = c / 60 * Ratio * 2.105f; var force = MathF.Max(0, Rolls * 9.80665f * (real.Slope + .004f) + .255f * v * v);
             pull += (force - pull) * Math.Min(1, dt / .8f); w = pull * v + 6;
         }
         Watts = w; Cadence = c;
@@ -107,11 +117,13 @@ public sealed class SimTrainer(SimKind kind, string address, IPedals legs, float
             case SimKind.HeartStrap: Say(l, Ids.HeartData, [0, (byte)heart]); break;
         }
     }
+    float Counted => Cadence < Mishaps.DoublesBelow ? Cadence * 2 : Cadence;
     byte[] Bike()
     {
-        var b = new byte[8]; b[0] = 0x44;
+        var b = new byte[8]; b[0] = (byte)(Mishaps.NoCadence ? 0x40 : 0x44);
         BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(2), (ushort)(Cadence / 60 * Ratio * 2.105f * 360));
-        BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(4), (ushort)(Cadence * 2));
+        BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(4), (ushort)(Counted * 2));
+        if (Mishaps.NoCadence) { BinaryPrimitives.WriteInt16LittleEndian(b.AsSpan(4), (short)MathF.Round(Watts)); return b[..6]; }
         BinaryPrimitives.WriteInt16LittleEndian(b.AsSpan(6), (short)MathF.Round(Watts));
         return b;
     }
@@ -122,7 +134,7 @@ public sealed class SimTrainer(SimKind kind, string address, IPedals legs, float
         var p = 4;
         if (wheel) { BinaryPrimitives.WriteUInt32LittleEndian(b.AsSpan(4), (uint)wheelTurns); BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(8), (ushort)(int)(wheelAt * 2048)); p = 10; }
         BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(p), (ushort)crankTurns); BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(p + 2), (ushort)(int)(crankAt * 1024));
-        return b;
+        return Mishaps.NoCadence && wheel ? [(byte)0x10, .. b[1..10]] : b;
     }
     void Say(Link l, Guid from, byte[] d)
     {
@@ -175,13 +187,13 @@ public sealed class SimTrainer(SimKind kind, string address, IPedals legs, float
         public ConcurrentQueue<Heard> Inbox { get; } = new();
         public bool Up { get; private set; } = true;
         public void Break() => Up = false;
-        public bool Has(Guid what) => t.Chars.Contains(what);
+        public bool Has(Guid what) => t.Chars.Contains(what) || what == Ids.Firmware && t.Firmware != "";
         public Task Listen(Guid what) { Listening[what] = true; return Task.CompletedTask; }
         public Task Tell(Guid what, byte[] data) => t.Told(this, what, data);
         public Task<byte[]> Read(Guid what)
         {
             byte[] d = what == Ids.MachineFeature ? [2, 0x40, 0, 0, (byte)(t.Kind == SimKind.LevelOnly ? 4 : 8), (byte)(t.Kind == SimKind.LevelOnly ? 0 : 0xA0), 0, 0]
-                : what == Ids.PowerRange ? [0, 0, 0x98, 0x08, 1, 0] : what == Ids.ResistanceRange ? [0, 0, 200, 0, 1, 0] : what == Ids.BatteryLevel ? [80] : [];
+                : what == Ids.PowerRange ? [0, 0, 0x98, 0x08, 1, 0] : what == Ids.ResistanceRange ? [0, 0, 200, 0, 1, 0] : what == Ids.BatteryLevel ? [80] : what == Ids.Firmware ? System.Text.Encoding.UTF8.GetBytes(t.Firmware) : [];
             return Task.FromResult(d);
         }
         public void Dispose() { Up = false; if (t.link == this) t.link = null; }

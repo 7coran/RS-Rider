@@ -77,6 +77,10 @@ public static class Report
         if (play.Bike.Trouble is { } wrong && s_devices.GetValueOrDefault("") != wrong) Log.Warn(s_devices[""] = wrong);
     }
 
+    /// <summary>The guided test of the trainer goes into the report as well, also into one that is saved after another start.</summary>
+    public static void Keep(string test, bool written = true) { s_test = test; if (written) try { Directory.CreateDirectory(Home); File.WriteAllText(Test, Plain(test)); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Warn("The trainer test couldn't be written: " + e.Message); } }
+    static string? s_test; static string Test => Path.Combine(Home, "trainer-test.txt");
+
     /// <summary>Where a report went, in words.</summary>
     public static string Where(string file) => Path.GetDirectoryName(file) == Home ? "in " + Home : "on your desktop";
     /// <summary>Everything in one file on the desktop, or beside the saved game when Windows guards the desktop. Its name, or null when it couldn't be written.</summary>
@@ -93,6 +97,7 @@ public static class Report
             using var zip = ZipFile.Open(file, ZipArchiveMode.Create);
             void Put(string name, string text) { using var to = new StreamWriter(zip.CreateEntry(name, CompressionLevel.Optimal).Open()); to.Write(Plain(text)); }
             Put("about.txt", $"RS Rider, {DateTime.Now:yyyy-MM-dd HH:mm}, running for {(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMinutes:0} minutes\n{About}\nCard: {s_card}\n\nThe last lines:\n{string.Join("\n", Log.Last())}\n");
+            if ((s_test ?? (File.Exists(Test) ? File.ReadAllText(Test) : null)) is { } test) Put("trainer-test.txt", test);
             // newest first; a file that is being written can still be read
             foreach (var (folder, most) in new[] { (Logs, 8), (Path.Combine(Home, "Bike"), 2) })
                 if (Directory.Exists(folder)) foreach (var one in new DirectoryInfo(folder).GetFiles().Where(f => f.Extension is ".log" or ".txt").OrderByDescending(f => f.LastWriteTimeUtc).Take(most))

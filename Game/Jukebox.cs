@@ -6,7 +6,7 @@ using Sapien.Sound;
 namespace Rider.Game;
 
 /// <summary>
-/// The music: which piece belongs where stands in Content/world/NAME.music, the pieces themselves lie outside the repository, in the folder Music beside the game or beside
+/// The music: which piece belongs where stands in Content/world/NAME.music, the pieces themselves lie in the folder Music beside the game or beside
 /// the saves, where players put their own. A piece is unlocked where it plays first, as ever. Nothing there, nothing plays.
 /// </summary>
 sealed class Jukebox
