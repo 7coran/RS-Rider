@@ -9,7 +9,7 @@ namespace Rider.Game;
 /// <summary>The world, the bodies, the camera and the screen of one running game.</summary>
 sealed class View
 {
-    readonly Play _play; readonly Dolls _dolls; readonly Boxes _boxes; readonly Stage _stage; readonly Old.OldScreen _screen; int _moved; readonly Ground _land; readonly Town? _town; readonly Bicycle? _bike; readonly RouteDolls _route; readonly Hours _hours; bool _cut;
+    readonly Play _play; readonly Dolls _dolls; readonly Boxes _boxes; readonly Stage _stage; readonly Old.OldScreen _screen; int _moved; readonly Ground _land; readonly Town? _town; readonly Bicycle? _bike; readonly RouteDolls _route; readonly Hours _hours; readonly Falling _falling = new(); Func<float, float, float>? _top; bool _cut;
     readonly Renderer _renderer; readonly Way _way = new() { Sun = true, Corners = true, KeepSun = true, Interface = true, Fill = false };
     Vector3 _at, _look; bool _first = true; Vector3 _toWork; float _side, _pull, _tip, _still, _fell = -1; string? _foe; Vector3 _foeAt; float _foeYaw; int _spot; Line? _told; Folk.Person? _waved;
 
@@ -161,7 +161,7 @@ sealed class View
         if (Watch is { } w) (_at, _look, _round) = (w.Eye, w.Look, 0);
         if (_things != null) _things.Eye = _at; _placed?.Frame(); var camera = _eye = Renderer.Camera(_at, Vector3.Lerp(_look, r.At + Vector3.UnitY, MathF.Min(1, MathF.Abs(_round))) - _at, 58 + Math.Clamp(p.Speed - 6, 0, 8) + (_swollen = (_swollen + Swells) % 8), 0.15f, (float)p.Time); camera.Fx *= Closer; camera.Fy *= Closer; _eye = camera;
         _hours.Sky = p.Sky; _hours.Frame(At ?? Daytime.Now(p), r.At, ahead, dt, _cut); _cut = false;
-        _way.Effects = _town != null && p.Sky.Rain > 0.03f; if (_way.Effects) Rainfall.Fall(_renderer, _at, _look - _at, (float)p.Time, p.Sky.Rain, _hours.Gleam, _town!.Top);
+        _way.Effects = _town != null && _falling.Fall(_renderer.Sparks, p.Sky, _at, _look - _at, p.Time, _hours.Gleam, _top ??= _town.Top);
         if (Try is { } parts) { bool fine = parts > 0 && _renderer.Fine != null; (_way.Fine, _way.Interface) = (fine, !Bare); if (fine) { _way.Parts = parts; if (Mood != null) _renderer.Fine!.Mood = _renderer.Fine.Mood.With(Mood); } }
         _renderer.MustSee = _town != null ? ((_poses ? _stand.At : r.At) + Vector3.UnitY * 1.2f, 1f) : default;
         _screen.Foe = g.Fight is { } now ? (_foeAt, Folk.Tall(now.Foe.Id)) : null; if (_moved != p.Moved) { _moved = p.Moved; Cut(); }

@@ -53,7 +53,7 @@ The level is small, so its bounced light is worked out ahead instead of being tr
 - `settle` needs `libembree-dev` (Linux). Run it again after a change to the level, or to an hour's sun or sky in `Hours` (`Game/RouteDolls.cs`).
 - Only two hours of that light lie on the card at a time; the next is read from the disk when the hour turns.
 - `Rider lanterns Content/world/gielinor.lanterns.json -level DIR` finds the level's street lanterns, `Rider roofs Content/world/gielinor.roofs -level DIR` what keeps the rain off. Run both again after a change to the level.
-- An hour and rain in pictures: `views OUT -light still@night,still@rain,still@dusk-rain`. What glows after dark: `Game/AfterDark.cs`; what the wind moves: `Game/Growing.cs`.
+- An hour and rain in pictures: `views OUT -light still@night,still@rain,still@dusk-rain`. `flash` among the words is a lightning right ahead (`still@storm-flash`). What falls and blows through the air: `Game/Falling.cs`, timed and checked by `Rider weather`; what each weather does to light and fog: `Game/WeatherLook.cs`. What glows after dark: `Game/AfterDark.cs`; what the wind moves: `Game/Growing.cs`.
 - Beyond its edges the level stands again, turned over, three times outwards (`Town.Again`); it takes no memory.
 - Without `gielinor.light` the game traces its light as before (`fine`), and without a card that can trace, or with `-plain`, it takes the quick light.
 - Any command with `-no-rays`, `-no-mesh` or `-memory 4` (GB) draws as on an older card. The light worked out ahead needs none of these; without it (`-light fine`) a card has to have rays. `Gpu.Lacks` says what a card can't do.
