@@ -202,7 +202,7 @@ public sealed class Fight
         else
         {
             if (Until < Window && p.Effort < _easy) _eased += dt;
-            if (Until < Window) _pressed |= p.Ok;
+            _pressed |= p.Ok;       // from the call on: whoever presses early has understood
             if (Until > (Next == Blow.Ease ? -Delay : 0)) return;
             met = Next switch { Blow.SweepLeft => p.Steer > Lane, Blow.SweepRight => p.Steer < -Lane, _ => _eased >= 0.4f } || _pressed;
         }

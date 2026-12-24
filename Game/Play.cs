@@ -149,7 +149,7 @@ public sealed partial class Play
             switch (press)
             {
                 case Press.Ok: if (Game.Doing is Doing.Fighting) _ok = true; else if (Said != null) Skip(); else if (Finished != null) Finished = null; else if (Offer != null) { if (Time - _hushed > 0.8) Use(); } else if (Grown != null) Read(); else if (Tour.Held) Tour.GoOn(); break;
-                case Press.Back: if (Sheet) Sheet = false; else if (Said != null) { _lines.Clear(); Said = null; Choices = _after; _after = []; _chooseFor = 10; } else if (Game.Doing is Doing.Working or Doing.Fighting or Doing.Hunting) { _left = Here; Game.Leave(); } else if (Game.Doing == Doing.Riding) { if (Routes.Now != RouteRide.Stage.None) Menu.Open(); else { Sheet = true; Opens?.Invoke("next"); } } break;
+                case Press.Back: if (Sheet) Sheet = false; else if (Said != null) Hush(); else if (Game.Doing is Doing.Working or Doing.Fighting or Doing.Hunting) { _left = Here; Game.Leave(); } else if (Game.Doing == Doing.Riding) { if (Routes.Now != RouteRide.Stage.None) Menu.Open(); else { Sheet = true; Opens?.Invoke("next"); } } break;
                 case Press.Action3: Menu.Open(); break;
                 case Press.UTurn or Press.Down: if (Game.Doing != Doing.Working) { Riding.Around(); if (Riding.Goal != null && Riding.GoalBehind && Follows) Tour.Hold(); } break;
                 case Press.Up or Press.Action1: if (Game.Fight?.Spirit >= 1) _special = true; else if (Game.Doing == Doing.Riding) { Hero.Style = (Style)(((int)Hero.Style + 1) % 3); Tell($"{Hero.Style}: {StyleHow(Hero.Style)}", 1); } break;
@@ -160,21 +160,27 @@ public sealed partial class Play
     }
     public static string StyleHow(Style s) => s switch { Style.Melee => "push hard", Style.Ranged => "spin fast", _ => "hold steady" };
 
+    /// <summary>Cuts a talk short. True while there is one: a question that stands goes on waiting for its answer.</summary>
+    public bool Hush() { if (Said != null) { _lines.Clear(); Said = null; Choices = _after; _after = []; _chooseFor = 10; return true; } return Choices.Length > 0; }
     double _hushed = -9; float _breath;
     /// <summary>Whether the line on the screen is being said aloud, told by <see cref="Speech"/>.</summary>
     public Aloud Voice;
     /// <summary>The line after this one, to be read ahead.</summary>
     public Line? Coming => _lines.TryPeek(out var next) ? next : null;
+    bool _centred; float _held;
     void Skip() { Voice = Aloud.Unheard; _saidFor = 0; }
     void Talk(float dt)
     {
         if (Choices.Length > 0)
         {
             // hands on the bars choose, and nobody has to
-            if (MathF.Abs(Now.Steer) > 0.7f) Pick(Now.Steer < 0 ? 0 : Choices.Length - 1);
-            else if ((_chooseFor -= dt) <= 0) Pick(0);
+            // but the turn or step that was being made when the question came is no answer: the hands come back to the middle first, and an answer is held for a moment
+            if (MathF.Abs(Now.Steer) < 0.25f) (_centred, _held) = (true, 0); else if (_centred && MathF.Abs(Now.Steer) > 0.7f) { if ((_held += dt) > 0.25f) Pick(Now.Steer < 0 ? 0 : Choices.Length - 1); }
+            else _held = 0;
+            if (Choices.Length > 0 && (_chooseFor -= dt) <= 0) { if (_picks == null) Pick(0); else { (Choices, _picks, _lampAt) = ([], null, Time + 1200); Put("It waits in your bags. Use it there whenever you like."); } }
             return;
         }
+        _centred = false;
         _saidFor -= dt;
         // a voice says when it is done, but never holds anybody up for good
         if (Said != null && Voice switch { Aloud.Speaking => _saidFor > -15, Aloud.Finished => (_breath += dt) < 0.35f, _ => _saidFor > 0 }) return;
@@ -243,7 +249,7 @@ public sealed partial class Play
         "job" => s.What == "smelt" && Best() is { } g ? $"Make {g.Name}" : Pickable(s.What) is { } j ? $"{s.Say}: {j.Name.ToLowerInvariant()}" : null,
         _ => OfferedMore(s),
     };
-    public static string Low(Foe f) => f.Name.StartsWith("The ") ? f.Name : f.Name.ToLowerInvariant();
+    public static string Low(Foe f) => f.Name.StartsWith("The ") || f.Boss ? f.Name : f.Name.ToLowerInvariant();
 
     /// <summary>The best of this work that the rider is good enough for and has everything for.</summary>
     Job? Pickable(string what) => Jobs.List.Where(j => j.Id.StartsWith(what) && Hero[j.Skill] >= j.Level && j.In.All(i => Hero.Has(i.Item) >= i.Count)).MaxBy(j => (j.Out.Item == _want, j.Level));
@@ -322,6 +328,7 @@ public sealed partial class Play
             case What.Ran_Out: Tell("Nothing left to work with", 1); _left = Here; break;
             case What.Full: _left = Here; if (!ToBank() && !_full) Tell("The bags are full. Find a bank", 1); _full = true; break;
             case What.Won: var foe = Foes.Of(e.Who); if (e.Count > 0) Put($"{Foes.Better(foe).Name} is down. Look at all that.", Channel.Clan); _beaten = 0; FellAt = Time; Fallen.Clear(); if (foe.Boss) ChestAt = Time; Tell($"{foe.Name} is down", 1); _again = foe.Boss ? null : foe; _againUntil = Time + 12; break;
+            case What.Fell: Tell($"You fell in the Wilderness: only {Hero.Keeps} things stay in your bags. What you lost was worth {e.Count:N0} coins", 2); break;
             case What.Lost: TrippedAt = Time; _beaten++; Shout($"{Foes.Of(e.Who).Name} beat you", 4); Tell("Beaten by " + Low(Foes.Of(e.Who)), 1); break;
             case What.Seal: Shout("Seal " + e.Count + " is yours", 4); Tell("Better gear can be worn now", 2); Keep(); break;
             case What.Hunted: Shout("Somebody's behind you. Ride!", 3); break;
@@ -346,7 +353,7 @@ public sealed partial class Play
     void Aims()
     {
         if (JustRiding) { (Goal, GoalName, GoalText) = (Wish, Wish == null ? "" : "Way to", Wish?.Say ?? ""); if (Routes.Now == RouteRide.Stage.None) Riding.Lead(Goal?.At); return; }
-        if (Roaming) { Aimless(); return; }
+        _want = null; if (Roaming) { Aimless(); return; }
         var was = Goal; Goal = null; _at = was?.What; (GoalName, GoalText) = ("", "");
         Spot? Find(string kind, string what) => Roads.Spots.Where(s => s.Kind == kind && s.What == what).MinBy(s => Vector3.Distance(s.At, Riding.At));
         // where something missing comes from: made by hand if the rider can, or left by the weakest foe that has it on it
@@ -358,8 +365,10 @@ public sealed partial class Play
             var can = Jobs.List.Where(j => j.Skill.ToString() == skill && Hero[j.Skill] >= j.Level).ToArray();
             var ready = can.Where(j => j.In.All(i => Hero.Has(i.Item) >= i.Count)).ToArray();
             return Roads.Spots.Where(at => at.Kind == "job" && ready.Any(j => j.Id.StartsWith(at.What))).MinBy(at => Vector3.Distance(at.At, Riding.At))
-                ?? can.OrderByDescending(j => j.Level).SelectMany(j => j.In).Select(i => Source(i.Item)).FirstOrDefault(at => at != null);
+                ?? can.OrderByDescending(j => j.Level).SelectMany(j => j.In).Select(i => Source(i.Item) is { } from ? Gathers(i.Item, from) : null).FirstOrDefault(from => from != null);
         }
+        // a mine that has several kinds gives the one that is missing
+        Spot Gathers(string item, Spot from) { _want = item; return from; }
         foreach (var (q, s, n) in Tour.Quest is { Length: > 0 } first ? Game.Journal.Running.OrderByDescending(r => r.Item1.Id == first) : Game.Journal.Running)
         {
             string name = GoalName, text = GoalText;
@@ -368,14 +377,13 @@ public sealed partial class Play
             Goal = Along(s) is { } route ? Off(route) : s.Aim switch
             {
                 Aim.Talk => Find("talk", s.What), Aim.Kill => Find("foe", s.What), Aim.Hold => Works(s.What),
-                Aim.Bring when Hero.Has(s.What) >= s.Count => Find("talk", q.Giver), Aim.Make => Find("job", Jobs.List.First(j => j.Out.Item == s.What).Id.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7')), Aim.Climb => Roam(false), Aim.Chase => Roam(true), Aim.Ride => Place(Array.IndexOf(Roads.Nodes, s.What)), Aim.Bring => Source(s.What), _ => null,
+                Aim.Bring when Hero.Has(s.What) >= s.Count => Find("talk", q.Giver), Aim.Make => Find("job", Jobs.List.First(j => j.Out.Item == s.What).Id.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7')), Aim.Climb => Roam(false), Aim.Chase => Roam(true), Aim.Ride => Place(Array.IndexOf(Roads.Nodes, s.What)), Aim.Bring => Source(s.What) is { } from ? Gathers(s.What, from) : null, _ => null,
             };
             if (s.Aim == Aim.Bring && Hero.Has(s.What) < s.Count) GoalText = $"{s.Short} ({Hero.Has(s.What)}/{s.Count})";
             else if (s.Count > 1 && s.Aim != Aim.Bring) GoalText += $" ({n}/{s.Count}{(s.Aim == Aim.Hold ? " s" : "")})";
             if (Goal != null) break;
             if (name != "") (GoalName, GoalText) = (name, text);      // nowhere to lead to: the first stays on the sign, unless another has a place
         }
-        _want = null;
         // whoever keeps being beaten is better dressed first, whatever the quest says
         if (Wish == null && _beaten >= 2 && Lacking() is { } gear && ToGet(gear, Find) is { } way) (GoalName, GoalText, Goal) = ("Too strong for now", $"You lost {_beaten} times, so better gear first. {way.Item2}", way.Item3);
         if (GoalName == "" && Wish == null) (GoalName, GoalText, Goal) = After(Find);

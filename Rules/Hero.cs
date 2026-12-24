@@ -147,7 +147,7 @@ public sealed class Hero
     /// <summary>How much faster the wheels roll in the game's world than the legs alone would make them.</summary>
     public float Roll => 1 + 0.03f * Part(Slot.Wheels) + Gift(Skill.Agility, Rules.Gift.Roll) + Perk(Does.Roll) + (Fresh > 0 ? FreshBy : 0);
     /// <summary>What the bags feel like on a hill, kilograms.</summary>
-    public float Felt => Load * (1 - Perk(Does.Light));
+    public float Felt => MathF.Min(Load, Room) * (1 - Perk(Does.Light));
     /// <summary>How much sooner a pattern sits.</summary>
     public float Smooth => 1 + 0.06f * Part(Slot.Drivetrain);
 

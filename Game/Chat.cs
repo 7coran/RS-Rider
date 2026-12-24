@@ -36,7 +36,7 @@ public sealed partial class Play
         var i = Items.Of(item); string name = i.Name.ToLowerInvariant(); string some = n > 1 ? $"{n:N0} {name}" : name;
         return item.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7') switch
         {
-            "ore" or "essence" => $"You manage to mine some {name}.", "log" => $"You get some {name}.", "fish" => $"You catch some {name.Replace("raw ", "")}.", "bar" => $"You retrieve a {name}.",
+            "ore" or "essence" => $"You manage to mine some {name}.", "log" => $"You get some {name}.", "fish" => $"You catch some {name.Replace("raw ", "")}.", "bar" => $"You retrieve {(name.StartsWith('i') || name.StartsWith('a') ? "an" : "a")} {name}.",
             "food" or "dish" or "pie" => $"You successfully cook: {some}.", "rune" => $"You bind the temple's power into {some}{(n > 1 ? "s" : "")}.", "arrow" => $"You attach the tips: {some}.", "potion" => $"You mix it well. A {name}.",
             "herb" => $"You pick a {name}.", "crop" => $"You harvest {some}.", "coins" => $"You earn {n:N0} coins.", "hide" => $"You take {some}.", _ => $"You get {some}.",
         };
@@ -103,7 +103,7 @@ public sealed partial class Play
     public int Moved { get; private set; } public void Jumped() => Moved++;
 
     /// <summary>To be led somewhere by hand: a spot, or the junction nearest to a point of the map. Nothing calls it off.</summary>
-    public void Lead(Spot? to) { Tour.Hold(); Wish = to; Fresh(); if (to != null && Routes.Now is RouteRide.Stage.On or RouteRide.Stage.ToStart) Put("The route comes first. Leave it to be led elsewhere."); }
+    public void Lead(Spot? to) { Tour.Hold(); Wish = to; _reached = null; Fresh(); if (to != null && Game.Doing is Doing.Working or Doing.Hunting) { _left = Here; Game.Leave(); } if (to != null && Routes.Now is RouteRide.Stage.On or RouteRide.Stage.ToStart) Put("The route comes first. Leave it to be led elsewhere."); }
     public void Lead(Vector3 to) { int node = Roads.Nearest(to); Lead(new Spot("flag", "place", "", Roads.At[node], 0, Roads.Signs[node])); }
     /// <summary>The offer, a line or a level: whatever a click or Enter on it means.</summary>
     public void Go() { if (Offer != null) Use(); }

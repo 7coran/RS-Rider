@@ -253,12 +253,13 @@ static class Rides
         var needs = Sapien.Engine.Window.Needs();
         using var gpu = new Gpu(false, Start.Option(args, "-card"), needs.names, needs.count); Share();        // again: this card may not take DLSS
         window.Attach(gpu); Report.Begin(gpu, person);
-        var legs = new KeyLegs(); var play = Start.Game(args, legs, save, person);
+        var driven = Start.Option(args, "-drive") is { } lines ? new Driven(lines, args.Contains("-body")) : null;
+        var legs = new KeyLegs(); var play = Start.Game(args, legs, save, person, null, driven?.Radio);
         Report.AtTheLast(() => play.Bike.DisposeAsync().AsTask().Wait(3000));        // the trainer goes light, whatever happened
-        using var foot = new OnFoot(play.Bike, Path.Combine(home, "jog.json"));
+        using var foot = new OnFoot(play.Bike, Path.Combine(home, "jog.json"), driven != null ? _ => new Driven.Blind() : null);
         using var note = Start.Option(args, "-note") is { } to ? new FootNote(to, foot, play.Bike) : null;
         var wants = person.Wants; var begin = new Begin(play.Bike, foot, legs, person.Mode) { Play = play, Grey = play.Level == null, Wants = wants, Hero = play.Hero }; begin.Show(); if (!File.Exists(save)) begin.Meet(wants.HalfName, wants.HalfPage);
-        var view = new View(gpu, play, 1, foot, begin, wants); var screen = view.Screen; play.Bike.Start(); bool again = false;
+        var view = new View(gpu, play, 1, foot, begin, wants); var screen = view.Screen; if (driven != null) (driven.Play, driven.Foot, driven.Begin, driven.View) = (play, foot, begin, view); else play.Bike.Start(); bool again = false;
         using var noise = new Noise(play, Path.Combine(Start.Content, "sound")) { Feet = () => view.Strides }; if (!args.Contains("-silent")) noise.Open(); (view.Screen.Slams, view.Screen.Music) = (noise.Slam, noise.Music);
         // the coach gives way to whoever tells a quest, and is silent while nobody rides
         var coach = screen.Coach = new Coach(Start.Content) { Say = (line, urgent) => noise.Say(line, Talk.Coach, urgent), Quest = () => noise.SpeakingAs(Talk.Quest) || play.Said != null, Busy = () => noise.SpeakingAs(Talk.Coach) };
@@ -276,11 +277,11 @@ static class Rides
         while (!window.Closed && !again && !(fit.Again && begin.Open && !play.Testing))
         {
             Sapien.Calm.Tend(begin.Open);
-            if ((begin.Open ? 60 : wants.Frames) is > 0 and var most) window.Rest((Nvidia.Frames ? 2d : 1d) / most - (clock.Elapsed.TotalSeconds - was));        // a made-up frame counts too
+            if (driven == null && (begin.Open ? 60 : wants.Frames) is > 0 and var most) window.Rest((Nvidia.Frames ? 2d : 1d) / most - (clock.Elapsed.TotalSeconds - was));        // a made-up frame counts too
             if (falls > 0 && clock.Elapsed.TotalSeconds > falls) throw new InvalidOperationException("a fault made on purpose");
             Nvidia.Begin();
             if (Nvidia.Frames) { drawn++; if (clock.Elapsed.TotalSeconds - told > 5) { var (shown, wrong) = Nvidia.Count(); double took = clock.Elapsed.TotalSeconds - told; Console.WriteLine($"{drawn / took:0} FPS drawn, {shown / took:0} shown{(wrong != 0 ? $", NVIDIA says {wrong}" : "")}"); (told, drawn) = (clock.Elapsed.TotalSeconds, 0); } }
-            window.Read();
+            window.Read(); if (driven != null) { driven.Hand(window); if (driven.Waits) continue; driven.Body(); }
             bool Down(SDL_Scancode k) => window.Down.Contains(k);
             bool Hit(SDL_Scancode k) => window.Pressed.Contains(k);
             // every other key of the ride stands with the part it belongs to
@@ -308,8 +309,8 @@ static class Rides
             }
             else if (play.Choices.Length > 0 && s_numbers.Take(play.Choices.Length).ToList().FindIndex(Hit) is >= 0 and var chosen) play.Choose(chosen);
             else if (!asks) foreach (var (key, press) in Keys) if (Hit(key)) play.Bike.Press(press);
-            double now = clock.Elapsed.TotalSeconds, before = was; if (now - kept > 1200) { kept = now; if (!begin.Open) safe.Keep(); } float dt = (float)Math.Min(now - was, 0.1); was = now;
-            foot.Step(dt); bool opened = begin.Open; begin.Step(dt); if (opened && !begin.Open) { (wants.HalfName, wants.HalfPage) = ("", default); Remember(); } begin.Ride(!play.Testing && (legs.More || legs.Sprint || sent)); sent = false; if (!begin.Open) { play.Step(dt); if (foot.Now == OnFoot.Page.None) coach.Step(play, dt); } var wish = play.Wish; var drew = view.Frame(dt, window); sent = play.Wish != null && play.Wish != wish; if (begin.Ready) { fit.Frame(drew?.Gpu ?? 0, dt); if (fit.Told is { } word) { Remember(); if (!begin.Open) play.Put(word); } } Report.Frame(dt, play, !begin.Open); noise.Frame(view.Ear, view.Looks, dt, begin.Open || play.Testing); note?.Frame((float)(now - before)); Extras.Each("a frame", p => p.Frame(dt));
+            double now = clock.Elapsed.TotalSeconds, before = was; if (now - kept > 1200) { kept = now; if (!begin.Open) safe.Keep(); } float dt = driven != null ? Driven.Tick : (float)Math.Min(now - was, 0.1); was = now;
+            foot.Step(dt); bool opened = begin.Open; begin.Step(dt); if (opened && !begin.Open) { (wants.HalfName, wants.HalfPage) = ("", default); Remember(); } begin.Ride(!play.Testing && (legs.More || legs.Sprint || sent)); sent = false; if (!begin.Open) { play.Step(dt); if (foot.Now == OnFoot.Page.None) coach.Step(play, dt); } var wish = play.Wish; Timing? drew = null; if (driven is { Draws: false }) driven.Unseen(); else drew = view.Frame(dt, window); driven?.Look(); sent = play.Wish != null && play.Wish != wish; if (begin.Ready) { fit.Frame(drew?.Gpu ?? 0, dt); if (fit.Told is { } word) { Remember(); if (!begin.Open) play.Put(word); } } Report.Frame(dt, play, !begin.Open); noise.Frame(view.Ear, view.Looks, dt, begin.Open || play.Testing); note?.Frame((float)(now - before)); Extras.Each("a frame", p => p.Frame(dt));
         }
         view.Finish();
         // whoever never got through the first pages is still new next time, and goes on where they were
