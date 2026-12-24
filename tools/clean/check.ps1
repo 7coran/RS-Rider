@@ -8,8 +8,8 @@ function Run([string]$file, [string[]]$with, [int]$seconds = 900) { $p = Start-P
 function Newest { (Get-Content "$home_\game\version.txt").Split(' ')[0] }
 function Damage { Get-ChildItem "$home_\game" -Recurse -File | Measure-Object Length -Sum | ForEach-Object { "$($_.Count) files, $([Math]::Round($_.Sum / 1e6)) MB" } }
 
-# somebody who had an unpacked copy before: their rider and their backups must be the same bytes at the end
-$mine = @{ "$saves\rider.save" = 'an old rider'; "$saves\person.json" = '{}'; "$env:USERPROFILE\Saved Games\RS Rider\one.rider" = 'a backup' }
+# somebody who had an unpacked copy before: their rides and their backups must be the same bytes at the end
+$mine = @{ "$saves\Rides\old.fit" = 'an old ride'; "$env:USERPROFILE\Saved Games\RS Rider\one.rider" = 'a backup' }
 foreach ($f in $mine.Keys) { New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null; [IO.File]::WriteAllText($f, $mine[$f]) }
 
 Write-Host '---- installing, with its windows'
@@ -33,14 +33,16 @@ if ($Drawer) {
   $way = $null; foreach ($try in @(), @('-no-rays'), @('-no-mesh'), @('-no-rays', '-no-mesh')) {
     $q = Start-Process $rider -ArgumentList (@('-silent', '-window', '-drawn', '0.3') + $try) -WorkingDirectory $home_ -RedirectStandardOutput $out -RedirectStandardError "$out.err" -PassThru; $null = $q.Handle
     if ($q.WaitForExit(45000)) { Write-Host "with '$try' it ended with $($q.ExitCode) after $([Math]::Round(($q.ExitTime - $q.StartTime).TotalSeconds)) s"; Get-Content $out, "$out.err" -Tail 12; Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $q.StartTime } -ErrorAction SilentlyContinue | Select-Object -First 3 | ForEach-Object { Write-Host $_.Message } }
-    else { $q.Kill(); $way = $try; Write-Host "with '$try' it stays"; break }
+    else { See "way$($try -join '')"; $q.Kill(); $way = $try; Write-Host "with '$try' it stays"; break }
   }
   $q = Start-Process $starter -ArgumentList (@('-silent', '-window', '-drawn', '0.3') + $way) -PassThru; foreach ($n in 1..3) { Start-Sleep 25; See "game-$n" }
-  Must ([bool](Get-Process Rider -ErrorAction SilentlyContinue)) 'the game stays open'; Start-Process $starter -ArgumentList '-silent', '-window'; Start-Sleep 8; See 'twice'
+  Must ([bool](Get-Process Rider -ErrorAction SilentlyContinue)) 'the game stays open'; Must (!(Select-String -Path "$saves\Log\game.log" -Pattern 'ERROR' -Quiet)) 'and has nothing to complain about'; Start-Process $starter -ArgumentList '-silent', '-window'; Start-Sleep 8; See 'twice'
   Get-Process Rider, 'RS Rider' -ErrorAction SilentlyContinue | Stop-Process -Force; Get-ChildItem "$saves\Log" | ForEach-Object { Write-Host "== $($_.Name)"; Get-Content $_.FullName -Tail 25 }
 }
 
 Write-Host '---- a newer version'
+# what the game itself wrote counts from here on, too
+Start-Sleep 2; $all = Get-ChildItem $saves -Recurse -File | Where-Object FullName -notlike '*\Log\*' | Get-FileHash; Write-Host "$(@($all).Count) files of the player: $(($all.Path | Split-Path -Leaf) -join ', ')"
 Start-Sleep 2; $was = Newest; [IO.File]::WriteAllText("$home_\source.txt", $Second); Must ((Run $starter '-quiet', '-no-start') -eq 0) 'the starter fetches it by itself'; Write-Host "$was, then $(Newest)"; Must ((Newest) -ne $was) 'the newer version is in place'; Must ((Get-ItemProperty $key).DisplayVersion -eq (Newest)) 'and Windows lists it'
 Start-Sleep 1; Must ((Run $starter '-quiet', '-no-start') -eq 0) 'it starts again'; Get-Content "$home_\update.txt"; Must (!(Test-Path "$starter.old")) 'nothing of the old starter stays'
 Write-Host '---- damage'
@@ -51,5 +53,5 @@ Write-Host '---- removing'
 $p = Start-Process $starter -ArgumentList '-remove' -PassThru; Start-Sleep 3; See 'remove'; $null = [Windows]::Press('RS Rider', 2); $null = $p.WaitForExit(10000); Must (Test-Path $starter) 'Cancel keeps it'
 $null = Run $starter '-remove', '-quiet'; Must (Until 60 { !(Test-Path $home_) }) 'its folder is gone'; if (Test-Path $home_) { Get-ChildItem $home_ -Recurse | Select-Object -First 10 FullName }
 Must (!(Test-Path $key) -and !(Test-Path $links[0]) -and !(Test-Path $links[1]) -and !(Test-Path 'HKCU:\Software\Classes\.rider')) 'Windows forgot it'
-foreach ($f in $mine.Keys) { if ($f -like '*Saved Games*' -or !$Drawer) { Must ((Get-Content -Raw $f) -eq $mine[$f]) "untouched: $f" } else { Must (Test-Path $f) "still there: $f" } }
+foreach ($f in $mine.Keys) { Must ([IO.File]::ReadAllText($f) -eq $mine[$f]) "untouched: $f" }; foreach ($f in $all) { Must ((Get-FileHash $f.Path).Hash -eq $f.Hash) "untouched: $($f.Path)" }
 Get-Content $log; Write-Host "$script:wrong wrong"; exit [Math]::Min($script:wrong, 1)
