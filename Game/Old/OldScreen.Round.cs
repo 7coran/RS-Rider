@@ -47,7 +47,8 @@ sealed partial class OldScreen
         }
         else
         {
-            for (int y = -Round1; y <= Round1; y++) { int half = (int)MathF.Sqrt(Round1 * Round1 + 20 - y * y); for (int x = -half; x <= half; x++) { float wx = me.X + (x * c - y * s) / _zoom, wz = me.Y + (-x * s - y * c) / _zoom; int g = ((int)MathF.Floor(wx) * 73 ^ (int)MathF.Floor(wz) * 151) & 7; C.Dot(mx + x, my + y, wz > P.Roads.WildFrom ? 0x5A4C34 + g * 0x010101 : 0x4F6B2C + g * 0x010201); } }
+            Eyes.Plainly = true; for (int y = -Round1; y <= Round1; y++) { int half = (int)MathF.Sqrt(Round1 * Round1 + 20 - y * y); for (int x = -half; x <= half; x++) { float wx = me.X + (x * c - y * s) / _zoom, wz = me.Y + (-x * s - y * c) / _zoom; int g = ((int)MathF.Floor(wx) * 73 ^ (int)MathF.Floor(wz) * 151) & 7; C.Dot(mx + x, my + y, wz > P.Roads.WildFrom ? 0x5A4C34 + g * 0x010101 : 0x4F6B2C + g * 0x010201); } }
+            Eyes.Plainly = false;
             foreach (var (a, b, wide, wild) in _roads) { Vector2 p = To(a), q = To(b), mid = (p + q) / 2; if (Vector2.Distance(mid, new(mx, my)) > Round1 + Vector2.Distance(p, q) / 2 + 4) continue; C.Line(p, q, MathF.Max(3, wide * _zoom), wild ? 0x7A6748 : 0x9A8C70, In); }
         }
         // who only rides sees where the way goes, and nothing that wants something

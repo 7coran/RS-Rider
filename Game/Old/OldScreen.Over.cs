@@ -116,7 +116,7 @@ sealed partial class OldScreen
 
         if (f != null && D.Place(mid - 122, 6, 244, 44, new Option("Drops", f.Foe.Name, () => { (_foe, _scroll) = (f.Foe.Id, 0); Pane = Pane.Loot; }, Tint.Person))) D.Tip("What it leaves, and how often");
         // how hard, against how hard it needs to be. Always there while somebody rides, larger when something is asked
-        bool begun = now.Effort > 0.02f || now.Cadence > 0 || P.Need.Must; if (begun && !P.Menu.Shown) top = PushBar(mid, top); _low = top + 6;
+        bool begun = now.Effort > 0.02f || now.Cadence > 0 || P.Need.Must; if (begun && !P.Menu.Shown) top = PushBar(mid, top); top = CoachSays(mid, top); _low = top + 6;
 
         var ways = r.Ways(); if (f == null && G.Doing is Doing.Riding or Doing.Hunted && ways.Length > 1 && r.ToNext < MathF.Max(r.Within, 45) && Pane == Pane.None) { Ways(mid, top + 4, ways); top += 40; }
         if (P.Steers is { Length: > 0 } steers) { Told2(mid, top + 4, steers); top += 26; }

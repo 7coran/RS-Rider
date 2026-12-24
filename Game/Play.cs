@@ -25,6 +25,8 @@ public sealed partial class Play
     /// <summary>Rays are sent though the light was worked out ahead: only to compare the two.</summary>
     public bool Rays { get; init; }
     public Hero Hero => Game.Hero;
+    /// <summary>The weather and the season.</summary>
+    public Sky Sky { get; } = new(); readonly double _played;
     public BikeNow Now; public float Speed, Turned, Wheel; public double Time;
     public readonly List<Note> Notes = [];
     public Line? Said { get; private set; }
@@ -58,7 +60,7 @@ public sealed partial class Play
         int at = Array.IndexOf(roads.Nodes, hero.At);
         Riding = new(roads, at >= 0 ? at : roads.Start);
         Routes = new(this, roads, RouteText.For(roads, roads.RouteFile), saveTo == null ? null : saveTo + ".routes", (int)(DateTime.Today - new DateTime(2026, 1, 1)).TotalDays, seed);
-        Menu = new(Routes); Training = new(this, rides); Tour = new(this, saveTo == null ? null : saveTo + ".trip");
+        Menu = new(Routes); Training = new(this, rides); Tour = new(this, saveTo == null ? null : saveTo + ".trip"); _played = hero.Seconds; Sky.Step(0, _played, null);
     }
     public readonly Training Training;
 
@@ -81,9 +83,12 @@ public sealed partial class Play
     void Shout(string text, float seconds = 2.5f) => (Big, BigUntil) = (text, Time + seconds);
     void Say(IEnumerable<Line> lines, Choice[]? after = null) { foreach (var l in _voices.Say(lines)) _lines.Enqueue(l); if (after is { Length: > 0 }) _after = after; }
 
+    /// <summary>The guided test of the trainer is open: time stands still here, and nothing is asked of the trainer but by the test.</summary>
+    public bool Testing;
     public void Step(float dt)
     {
-        Time += dt;
+        if (Testing) { Now = Bike.Now; while (Bike.TryPress(out var press)) Page?.Invoke(press); return; }
+        Time += dt; Sky.Step(dt, _played + Time, Daytime.Rains(this));
         Now = Bike.Now; Leads1(); Game.Held = Bike.Settings.Holds && !ByKeys && !Now.OnFoot;
         Presses();
         if (!JustRiding) { Talk(dt); if (_voices.Step(this, dt) is { } heard) Passing(heard); Reads(dt); }

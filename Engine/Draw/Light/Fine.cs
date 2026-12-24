@@ -30,6 +30,8 @@ sealed record Mood
     public float Contrast = 1.18f, Saturation = 1.12f, LampPower = 1;
     /// <summary>How much of the sky is clouded, 0 to 1, and the wind that carries them in metres a second; how soaked everything under the open sky is.</summary>
     public float Clouds = 0.45f, Wet; public Vector3 Wind = new(9, 0, 4);
+    /// <summary>How much snow lies under the open sky, 0 to 1; how far what grows has turned to spring, autumn and winter (all 0: summer, as it was made).</summary>
+    public float White; public Vector3 Season;
     /// <summary>How much of the light's own colour the eye gets used to, 0 to 1.</summary>
     public float Adapt = 0.3f;
 
@@ -97,6 +99,7 @@ unsafe struct FineFrame
     public Vector4 Beyond, AheadBox, AheadSize; public uint AheadHour, AheadWas; public float AheadPart, Dark;
     public Vector2 CloudGone0, CloudGone1; public Vector3 CloudLit0, CloudLit1; public uint CloudShows0, CloudShows1; public float CloudPart;
     public Vector2 CloudAt; public float CloudTime, CloudMany; public Vector3 CloudWay, CloudPower; public Vector2 WindNow;
+    public Vector3 Season; public float White;
 }
 
 /// <summary>
@@ -212,9 +215,9 @@ sealed unsafe class Fine
 
     /// <summary>Single ways of saving work or looking better, which a measured run can switch one by one (`pace -light still,still-calm`), so that one build tells what each costs: the soft edges of shadows,
     /// the river's mirror and ripples, bones read once a pixel, bikes and carts that know where they were, calm places that ask once for four pixels, steps side by side, the clouds' pictures made seldom and carried by the wind, and the land beyond the level's edges and the wind in leaves and grass (which the game shows and hides).</summary>
-    [Flags] public enum Ways : uint { None = 0, Soft = 1, River = 2, Bones = 4, Rides = 8, Calm = 16, Side = 32, Drift = 64, Beyond = 128, Wind = 256 }
+    [Flags] public enum Ways : uint { None = 0, Soft = 1, River = 2, Bones = 4, Rides = 8, Calm = 16, Side = 32, Drift = 64, Beyond = 128, Wind = 256, Season = 4096, Snow = 8192 }
     /// <summary>What the game does, by what was measured on an RTX 4060 (12-23): calm places cost a third of the light's time instead of saving any, bones read once a pixel a third of the surfaces', and steps side by side took longer than one after the other.</summary>
-    public const Ways Usual = Ways.Soft | Ways.River | Ways.Rides | Ways.Drift | Ways.Beyond | Ways.Wind;
+    public const Ways Usual = Ways.Soft | Ways.River | Ways.Rides | Ways.Drift | Ways.Beyond | Ways.Wind | Ways.Season | Ways.Snow;
     Ways _ways = Usual;
     /// <summary>Whoever changes it waits for the card first; a program made once is kept, so going to and fro costs nothing.</summary>
     public Ways Does { get => _ways; set { if (_ways == value) return; _ways = value; (_cloudShows, _cloudPart, _cloudMakes, _cloudDone) = ((0, 0), 1, 1, 0); Pick("surface"); Pick("light"); } }
@@ -366,7 +369,7 @@ sealed unsafe class Fine
             for (int k = 0; k < 3; k++) { _f.CornerBefore[g * 4 + k] = fresh ? corner[k] : _f.Corner[g * 4 + k]; _f.Corner[g * 4 + k] = corner[k]; }
         }
         (_f.SunWay, _f.Haze, _f.SunPower, _f.Stars, _f.MoonWay, _f.MoonPower) = (Vector3.Normalize(m.SunWay), m.Haze, m.SunPower, m.Stars * Math.Clamp((0.02f - m.SunWay.Y) / 0.15f, 0, 1), Vector3.Normalize(m.MoonWay), m.MoonPower);
-        _f.Adapt = m.Adapt; (_f.SureSun, _f.Clouds, _f.Wet, _f.Wind) = (m.SureSun ? 1u : 0, (options & Clouds) != 0 ? m.Clouds : 0, m.Wet, new(m.Wind.X, m.Wind.Z));
+        _f.Adapt = m.Adapt; (_f.SureSun, _f.Clouds, _f.Wet, _f.Wind) = (m.SureSun ? 1u : 0, (options & Clouds) != 0 ? m.Clouds : 0, m.Wet, new(m.Wind.X, m.Wind.Z)); (_f.Season, _f.White) = ((_ways & Ways.Season) != 0 ? m.Season : default, (_ways & Ways.Snow) != 0 ? m.White : 0);
         if (_f.Clouds > 0) Drift(m);
         (_f.SkyTint, _f.NightGlow, _f.SunSize, _f.FogThick, _f.FogHeight, _f.FogColour, _f.FogFar) = (m.SkyTint, m.NightGlow, m.SunSize, m.FogThick, m.FogHeight, m.FogColour, m.FogFar);
         (_f.Bloom, _f.Exposure, _f.ExposeLow, _f.ExposeHigh, _f.GlassGlow, _f.GlassSun, _f.FloorShine) = (m.Bloom, m.Exposure, m.ExposeLow, m.ExposeHigh, m.GlassGlow, m.GlassSun, m.FloorShine);
