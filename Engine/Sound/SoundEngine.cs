@@ -360,6 +360,9 @@ namespace Sapien.Sound
             else if (_pieces.TryGetValue(name, out string? path)) Mixer.Music.Play(name, path, loud, fade, inStep);
         }
 
+        /// <summary>A piece from anywhere on the disk, under a name <see cref="Music(string?, float, float, bool)"/> then knows.</summary>
+        public void Knows(string name, string path) => _pieces[name] = path;
+
         /// <summary>Everything soft steps back for a moment.</summary>
         public void Duck(float by) => _duck.Push(by);
 

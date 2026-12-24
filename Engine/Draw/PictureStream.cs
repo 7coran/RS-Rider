@@ -97,6 +97,7 @@ sealed unsafe class PictureStream : IDisposable
         foreach (var e in _all) e.Now = e.Small = Bring(e, e.Note.TailFrom) ?? throw new InvalidOperationException("No room for the smallest pictures");
         Await(_time);
         _thread = new(Work) { IsBackground = true, Name = "Pictures", Priority = ThreadPriority.BelowNormal };
+        gpu.Closing += Dispose;
     }
 
     /// <summary>Called by the renderer once its table of pictures stands.</summary>

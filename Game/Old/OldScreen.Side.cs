@@ -8,10 +8,10 @@ namespace Rider.Game.Old;
 /// <summary>The stone panel at the bottom right.</summary>
 sealed partial class OldScreen
 {
-    const int PanelW = 204, PanelH = 275, RowH = 36, TabW = 33; int PX => W - PanelW; int PY => Tall - RowH - PanelH; int IX => PX + 7; int IY => PY + 7; int RowX => W - s_row.Length * TabW;
-    static readonly Tab[] s_row = [Tab.Combat, Tab.Skills, Tab.Quests, Tab.Inventory, Tab.Worn, Tab.Prayer, Tab.Magic, Tab.Company, Tab.People, Tab.Rider, Tab.Settings, Tab.Emotes, Tab.Workouts];
-    static readonly string[] s_tabs = ["Combat Options", "Skills", "Quest List", "Inventory", "Worn Equipment", "Prayer", "Magic", "Company", "People", "Rider", "Logout", "Settings", "Emotes", "Workouts"];
-    static readonly string[] s_keys = ["F1", "F2", "F3", "Esc", "F4", "F5", "F6", "F7", "F8", "F9", "", "F10", "F11", "F12"];
+    const int PanelW = 204, PanelH = 275, RowH = 36; int TabW => Math.Min(33, (W - ChatW) / s_row.Length); int PX => W - PanelW; int PY => Tall - RowH - PanelH; int IX => PX + 7; int IY => PY + 7; int RowX => W - s_row.Length * TabW;
+    static readonly Tab[] s_row = [Tab.Combat, Tab.Skills, Tab.Quests, Tab.Inventory, Tab.Worn, Tab.Prayer, Tab.Magic, Tab.Company, Tab.People, Tab.Rider, Tab.Settings, Tab.Emotes, Tab.Workouts, Tab.Music];
+    static readonly string[] s_tabs = ["Combat Options", "Skills", "Quest List", "Inventory", "Worn Equipment", "Prayer", "Magic", "Company", "People", "Rider", "Logout", "Settings", "Emotes", "Workouts", "Music Player"];
+    static readonly string[] s_keys = ["F1", "F2", "F3", "Esc", "F4", "F5", "F6", "F7", "F8", "F9", "", "F10", "F11", "F12", "M"];
     int _scroll, _sub; string? _picked;
 
     void Side()
@@ -37,7 +37,7 @@ sealed partial class OldScreen
         {
             case Tab.Combat: Combat(ix, iy); break; case Tab.Skills: Skills(ix, iy); break; case Tab.Quests: Quests(ix, iy); break; case Tab.Inventory: Inventory(ix, iy); break; case Tab.Worn: Worn(ix, iy); break; case Tab.Prayer: Prays(ix, iy); break;
             case Tab.Magic: Magic(ix, iy); break; case Tab.Company: Company(ix, iy); break; case Tab.People: People(ix, iy); break; case Tab.Rider: Self(ix, iy); break; case Tab.Logout: Logout(ix, iy); break; case Tab.Settings: Settings(ix, iy); break;
-            case Tab.Emotes: Emotes(ix, iy); break; default: Workouts(ix, iy); break;
+            case Tab.Emotes: Emotes(ix, iy); break; case Tab.Music: MusicPlayer(ix, iy); break; default: Workouts(ix, iy); break;
         }
         C.Whole();
     }
@@ -385,6 +385,18 @@ sealed partial class OldScreen
         if (t.Run != null) D.Button(x + 2, y + 234, 186, 22, "Stop " + t.Run.Workout.Name, false, "Stop", t.Run.Workout.Name, t.Leave); else D.Middle(D.Small, "Yellow: today's idea for you", x, y + 240, 190, Tint.Yellow);
     }
     int _workout;
+
+    /// <summary>All the music, green once it was heard where it belongs and red until then; yellow is what the player brought.</summary>
+    public Jukebox? Music;
+    void MusicPlayer(int x, int y)
+    {
+        Title("Music Player", x, y); var m = Music; var all = m?.All ?? [];
+        if (all.Count == 0) { int ty = y + 40; foreach (string l in D.Plain.Break("There is no music here yet. Put .ogg or .mp3 files into " + Jukebox.Folder.Replace("\\", "\\ ").Replace("/", "/ ") + " and start the game again.", 176)) { D.Text(D.Plain, l, x + 8, ty, Tint.Orange); ty += 15; } return; }
+        D.Middle(D.Small, "PLAYING", x, y + 25, 190, Tint.Yellow); D.Middle(D.Plain, D.Plain.Break(m!.Now?.Name ?? "Nothing", 180)[0], x, y + 36, 190, Tint.Green);
+        Names(8, x, y + 54, 158, [.. all.Select(t => (t.Name, t == m.Now ? Tint.White : !m.Unlocked(t) ? 0xE03020 : t.Own ? Tint.Yellow : Tint.Green, m.Unlocked(t) ? new Option[] { new("Play", t.Name, () => m.Pick(t)) } : [new("Unlock hint", t.Name, () => P.Put($"{t.Name}: {(t.Hint == "" ? "heard somewhere out there." : t.Hint)}"))], (string?)null))]);
+        var ways = Enum.GetValues<Jukebox.Way>(); for (int i = 0; i < ways.Length; i++) { var w = ways[i]; D.Button(x + 2 + i * 63, y + 216, 60, 20, w.ToString(), m.How == w, "Select", w.ToString(), () => m.How = w); }
+        D.Middle(D.Small, $"{all.Count(m.Unlocked)} / {all.Count} unlocked", x, y + 243, 190, Tint.Yellow);
+    }
 
     void Deposit(string id, int n) { n = Math.Min(n, H.Bag.GetValueOrDefault(id)); if (n <= 0) return; if (Items.Of(id).Kind == Kind.Load) { P.Put("No bank takes planks. They have been asked."); return; } Hero.Add(H.Bag, id, -n); if (Items.Of(id).Kind == Kind.Loot) { int coins = Items.Of(id).Value * n; Hero.Add(H.Bank, "coins", coins); P.Put($"The bank sells it on for you: {N(coins)} coins.", Channel.Trade); } else Hero.Add(H.Bank, id, n); }
     void Withdraw(string id, int n)
