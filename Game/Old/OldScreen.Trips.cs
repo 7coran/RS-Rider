@@ -29,7 +29,7 @@ sealed partial class OldScreen
         if (P.Routes is not { Race: { } race, Track: { } t, Now: RouteRide.Stage.On } routes || G.Fight != null) return; List<(int X, int Y, int W)> taken = [];
         foreach (var r in race.Field.Where(r => r.Done == null && r.Metres > routes.Metres - 2 && r.Metres < routes.Metres + 45).OrderBy(r => r.Metres))
         {
-            if (!On(t.At(r.Metres, r.Across).At + Vector3.UnitY * 1.95f, out int x, out int y, out _)) continue; int w = D.Small.Wide(r.Who.Name); if (taken.Any(o => Math.Abs(o.X - x) < (o.W + w) / 2 + 4 && Math.Abs(o.Y - y) < 12)) continue;
+            if (!On(t.At(r.Metres, r.Across).At + Vector3.UnitY * 1.95f, out int x, out int y, out _)) continue; int w = D.Small.Wide(r.Who.Name); if (Chooses(x, y - 6, w / 2 + 2) || taken.Any(o => Math.Abs(o.X - x) < (o.W + w) / 2 + 4 && Math.Abs(o.Y - y) < 12)) continue;
             taken.Add((x, y, w)); D.Middle(D.Small, r.Who.Name, x - 80, y - 10, 160, Tint.Yellow); if (taken.Count == 5) return;
         }
     }

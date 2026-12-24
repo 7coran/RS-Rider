@@ -23,10 +23,12 @@ public sealed record Paused(string Route, float Share, int Met, double Clock, in
 /// </summary>
 public sealed class RouteBook
 {
-    public sealed record File1(int Version, Dictionary<string, Best> Bests, Paused? Waits, int TodayDone, Dictionary<string, List<Try>>? Tries = null);
+    public sealed record File1(int Version, Dictionary<string, Best> Bests, Paused? Waits, int TodayDone, Dictionary<string, List<Try>>? Tries = null, int Day = 0, string? DayRoute = null);
     public Dictionary<string, Best> Bests = []; public Paused? Waits;
     /// <summary>The day whose route was finished already.</summary>
     public int TodayDone;
+    /// <summary>The route that was drawn for a day: it stays the day's, whatever opens meanwhile.</summary>
+    public int Day; public string? DayRoute;
     /// <summary>The best clean times over each route, the best first.</summary>
     public Dictionary<string, List<Try>> Tries = []; public const int Kept = 5;
     readonly string? _file;
@@ -37,13 +39,13 @@ public sealed class RouteBook
     {
         _file = file;
         if (file == null || !File.Exists(file)) return;
-        try { var f = JsonSerializer.Deserialize<File1>(File.ReadAllText(file))!; (Bests, Waits, TodayDone, Tries) = (f.Bests ?? [], f.Waits, f.TodayDone, f.Tries ?? []); }
+        try { var f = JsonSerializer.Deserialize<File1>(File.ReadAllText(file))!; (Bests, Waits, TodayDone, Tries, Day, DayRoute) = (f.Bests ?? [], f.Waits, f.TodayDone, f.Tries ?? [], f.Day, f.DayRoute); }
         catch (Exception e) when (e is JsonException or NullReferenceException) { File.Move(file, file + ".damaged", true); }
     }
     public void Write()
     {
         if (_file == null) return;
-        Save.Put(_file, JsonSerializer.Serialize(new File1(1, Bests, Waits, TodayDone, Tries)));
+        Save.Put(_file, JsonSerializer.Serialize(new File1(1, Bests, Waits, TodayDone, Tries, Day, DayRoute)));
     }
     /// <summary>Times are only held against each other over the same hills: on foot and on wheels, and for each share of them, apart.</summary>
     static string Key(Track t, Gait gait) => t.Route.Id + (gait == Gait.Walk ? "/walk" : gait == Gait.Jog ? "/foot" : t.Share < 1 ? $"/{t.Share * 10:0}" : "");

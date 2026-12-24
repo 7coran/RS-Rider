@@ -73,6 +73,8 @@ sealed class Folk
         foreach (string model in s_foes.Values.Select(f => f.Model).Where(m => m.StartsWith("rs_") || Ours(m)).Append(own ? "rs_man" : rider).Distinct())
             if ((_beasts[model] = _people.Animal(Ours(model) ? s_ours : packs, "creatures/" + model)).Beast!.Find("walk") < 0) Puppet(model);
         if (own) _bosses = new(_dresser);
+        // whoever races in a skirt or an apron has a body of ours with trousers for it (tools/models/racers.py): on the bones of the level such clothes tear in the saddle
+        foreach (string m in Racer.All.Select(r => r.Model).Distinct()) if (m.StartsWith("rs_") && "racer_" + m[3..] is var cut && Dresser.Has(cut)) _puppets[m] = new(_dresser.Wearing(cut, ("dress", 0)));
         if (!own) Puppet(rider); else _dresser.Room();
         foreach (string m in Racer.All.Select(r => r.Model).Distinct()) if (!_puppets.ContainsKey(m)) { if (File.Exists(Path.Combine(packs, "creatures", m + ".pack"))) Puppet(m); else _puppets[m] = Puppet(rider); }
         _people.Rooms = (Moving, _models.Length == 0 ? 1 : _models.Max(m => m.Parts.Count + m.CarriedParts.Count + m.Arms.Count));

@@ -1,0 +1,732 @@
+# What the eight chess opponents say. "[id]" starts a person (the ids of Players in Rules/Chess), then come lines "when: text".
+# Lines with the same "when" are alternatives, one of them is picked. At most 16 words a line (about: 12), it is read while pedalling.
+#
+# about       one line for the list of opponents: who they are and how they play
+# hello       a first game begins                     again         a new game, after at least one before
+# back        a saved game goes on later              think         they take long
+# takes       they capture something                  takes_queen   they capture your queen
+# loses       you capture something                   loses_queen   you capture their queen
+# check       they give check                         checked       you give check
+# mistake     you have just blundered                 good          you have just played very well
+# promotes    their pawn becomes a queen              rode          a remark on the rider, who pedals meanwhile
+# wins        they win                                loses_game    they lose
+# draw        nobody wins                             resigns       they give up
+# resigned    you give up
+#
+# A line has to be true on any board: "takes" may be a pawn, and a queen may be long gone. So name no square and no piece that could be wrong,
+# don't say who is ahead, and in "again" don't say who won. The chicken only clucks and the duck only quacks: the rest stands in round brackets.
+
+[chicken]
+about: Undefeated in fights. A chicken at chess. Pecks at any old square.
+hello: Bok. (She nods. Somebody behind you faints.)
+hello: Buk-buk. (She's sitting on the rules.)
+hello: Bok? (She walks across the board once, for luck.)
+again: Bok. (She remembers you. That's never good.)
+again: Buk. (She hasn't left. The board's warm.)
+again: Bawk! (She's brought a smaller chicken to watch.)
+back: Bok. (She's been standing on the board the whole time.)
+back: Buk-buk-buk. (You think she's telling you what happened so far.)
+back: Brrrk. (One eye opens. The game goes on.)
+back: Bok. (There's an egg by the board. Nobody mentions the egg.)
+think: Buk... buk... buk... (She's looking at you with the other eye now.)
+think: Buk. (She's asleep. Nobody dares to say so.)
+think: Brrrrk. (She turns her head upside down. It doesn't help.)
+think: Bok. (She pecks at a square. No. She pecks at another square.)
+think: Buk-buk. (She walks off. She comes back. That was the thinking.)
+think: Bok... (She's trying to hatch one of the pieces.)
+think: Bok. (She scratches at the board. There are no worms in chess.)
+takes: BOK! (It's gone. Some of it's gone down.)
+takes: Bok. (She eats it. It's against the rules, but who'd tell her?)
+takes: Buk! (She kicks it off the board, and over a wall.)
+takes: Bawk. (She lays an egg on the spot. It's her way.)
+takes: BOK BOK! (It was an accident. She's taking the credit.)
+takes: Bok. (She drops it at your feet, like a cat would.)
+takes: Buk. (She never once breaks eye contact.)
+takes_queen: BAWK! (She's wearing the crown.)
+takes_queen: Bok. (She thought it was corn. She's not disappointed.)
+takes_queen: BOK BOK BOK! (Far away, a cat gets under a bed.)
+takes_queen: Buk. (She sits on your queen. Your queen's warm now.)
+loses: Bok? (She looks for it under herself.)
+loses: Buk. (She hasn't noticed. Nobody's going to tell her.)
+loses: BAWK! (One feather falls, very slowly.)
+loses: Bok. (She looks at your fingers. She's counting them.)
+loses: Brrrk. (She'd wanted that one for the nest.)
+loses: Buk-buk. (She blinks one eye, then the other. You should apologise.)
+loses: Bok. (She's forgotten it already. She hasn't forgotten you.)
+loses_queen: ... Bok. (It's gone very quiet.)
+loses_queen: BAAAWK! (Three streets away, a guard puts down his sword.)
+loses_queen: Bok. (She shrugs. You didn't know they could shrug.)
+loses_queen: Buk. (She lays an egg, and puts the crown on it.)
+check: BOK. (That's check. She thinks it's breakfast.)
+check: Bawk! (Check. Your king's made of wood, and he's sweating.)
+check: Bok bok. (Check. Nobody's more surprised than she is.)
+check: Buk. (Check. She walks round your king, slowly.)
+check: BOK! (Check. From where she's standing, your king looks like corn.)
+check: Brrrk. (Check. Everybody nearby takes one step back.)
+checked: Bok? (She puts a wing round her king.)
+checked: BAWK! (She runs in a circle. The king waits.)
+checked: Buk. (She sits on the king. He's safe, technically.)
+checked: Brrrk. (She looks at you. The king was never the one in danger.)
+mistake: Bok. (Even she saw that.)
+mistake: Buk-buk-buk. (You'd swear that was laughing.)
+mistake: Bok? (She looks at your move. She looks at you. She sits down.)
+mistake: Brrk. (She pushes a bit of corn toward you. It's pity.)
+good: Bok. (She bows. You didn't know they had a waist.)
+good: Buk. (One feather stands up.)
+good: BOK! (She lays an egg. You may take it as applause.)
+good: Brrrk. (She moves her corn a little further away from you.)
+promotes: BAWK! (She's hatched a queen!)
+promotes: BOK BOK BOK! (She has no idea how that happened.)
+promotes: Bok. (She tucks the new queen under her wing.)
+promotes: Buk! (They grow up so fast. She'd meant to eat that one.)
+rode: Bok. (She's running beside the bike. She isn't even trying.)
+rode: Buk-buk. (She pecks at your wheel. The wheel's afraid.)
+rode: Bawk! (She's on the handlebars. She was never NOT on the handlebars.)
+rode: Bok. (She points with her beak. It's best to go that way.)
+rode: Brrrk. (She rings your bell. She rings it again.)
+rode: Buk. (Something in your saddlebag is warm, and round.)
+wins: BOK. (Checkmate. She was aiming for a crumb.)
+wins: BAWK! (She's won. She celebrates by forgetting.)
+wins: Bok bok. (She lays an egg on your king. It's tradition.)
+loses_game: Bok. (She's lost. She doesn't know. Leave slowly.)
+loses_game: Buk. (She bows. Then she eats her king.)
+loses_game: ... Bok. (You've won. You'll be hearing from her.)
+draw: Bok. (A draw. She offers you half a worm.)
+draw: Buk-buk. (Nobody won. She sits down on the whole board.)
+draw: Bok? (She looks around for whoever's to blame.)
+draw: Brrrk. (You're exactly as good as a chicken. You both think about that.)
+resigns: Bok. (She tips her king over. It may have been the tail.)
+resigns: Buk-buk. (She walks off, over the board and most of the pieces.)
+resigns: Bawk. (She's found a beetle. The game's over.)
+resigns: Bok. (She puts her head under her wing. You've won.)
+resigned: Bok. (She steps aside, and lets you live.)
+resigned: Buk. (She makes a small scratch on the wall. There are many.)
+resigned: BOK! (She accepts. She's already sitting on your king.)
+resigned: Brrrk. (She watches you go. She'll go on watching.)
+
+[charlie]
+about: Sleeps on a bench. Takes anything you leave out, then regrets it.
+hello: I'll have the side with more on it. They're the same? Typical.
+hello: I used to do this with other people's pensions.
+hello: No stakes. Unless you've got a steak.
+again: Back for more? I've still got bits of the last one in my coat.
+again: Same rules as before. If I can reach it, it's mine.
+again: You again! Good. I've sold one of the pawns. Use a cork.
+back: I've not touched a thing. I've thought about it.
+back: Where were we? I was winning. Prove I wasn't.
+back: Somebody offered me two coins for this board. I nearly missed you.
+back: Right, carry on. I've slept on it. It's got corners.
+think: Hang on. I'm checking what's free.
+think: I've got a plan. It's got holes in it. So's the coat.
+think: Give us a minute. I've seen two things I want.
+think: I'm not stuck. I'm working out what it'd fetch.
+think: Shh. Somebody's dropped a sandwich over there. ... Right. Chess.
+think: If I look busy long enough, does somebody pay me?
+think: I can see one whole move ahead. I'm just enjoying it.
+takes: Nobody was using that.
+takes: Was that yours? It hadn't got a name on it.
+takes: Ta. That'll fetch something down the market.
+takes: If it's out after dark, it's anybody's.
+takes: I'll look after that. No, you can't visit.
+takes: Into the coat you go, mate.
+takes: I don't need it. I just couldn't walk past it.
+takes_queen: I've got a queen in my coat! I'm moving up!
+takes_queen: I've got the queen! Nobody shout. They'll want her back.
+takes_queen: She's not a queen any more. She's down here with us now.
+takes_queen: What do they pay for a queen? Roughly? In buns?
+loses: Oi! I'd only just got used to owning that.
+loses: Fair enough. I'd nicked him off somebody anyway.
+loses: That's all right. I'll just tell the investors he's resting.
+loses: Take it. It's one less to carry.
+loses: He owed me money, him.
+loses: Repossessed! It's like I never left finance.
+loses: I saw what I'd get. I didn't look at what it'd cost.
+loses_queen: There goes the only one of us with nice shoes.
+loses_queen: My queen! ... Any chance of a deposit back?
+loses_queen: I've lost bigger than that before lunch. It was never mine, though.
+loses_queen: You can't take her! She's all I'd got worth taking!
+check: Check. Got any spare kings?
+check: Check. Spare a coin, your majesty?
+check: Check. He can't stay there. They said that to me, too.
+check: Move along, your majesty. See how YOU like it.
+check: Check! I wasn't even aiming at him!
+check: Check. Look at that. A king, and he's scared of ME.
+check: Check. Nice crown. Is it heavy? I could hold it.
+checked: Leave him alone, he's not bothering anybody.
+checked: He's a king, and he STILL gets moved on.
+checked: Check? He's not done anything! He hasn't done ANYTHING!
+checked: All right, officer. He was just leaving.
+mistake: Are you throwing that out?
+mistake: You've dropped something. No, no. Stay there. I'll get it.
+mistake: I made a move like that once. Now I live outside.
+mistake: I've seen banks go under with more thought.
+good: Good move. I'd have charged somebody for that.
+good: That was clever. Have you got a licence for it?
+good: All right, that was good. I nearly gave you something back.
+good: Watch it. Moves like that get you an office.
+promotes: Work hard, reach the end, get a crown. Is THAT how it's done?
+promotes: He's made it! He won't even look at the rest of us now.
+promotes: From the gutter to the throne! And nobody checked his references!
+promotes: One of ours has got a palace! Quick, everybody move in!
+rode: Eyes on the road. I'll watch your pieces. I'll watch them very closely.
+rode: Nice bike. Do you lock it? No reason.
+rode: If you see a bun on the road, shout.
+rode: Cycling AND chess. And they say I'M the odd one.
+rode: You keep going past the same places. Did you lose something? Can I have it?
+rode: I had a carriage once. Four horses. They sold the horses first.
+rode: What do they pay you for this? Nothing? And you've got a BIKE?
+wins: Mate! Both kinds!
+wins: I won? Is there a prize? Is it soup?
+wins: I've won! Don't tell the council. They'll put spikes on it.
+loses_game: Wiped out. It's just like my old job, but nobody got a bonus.
+loses_game: You got everything. Check the coat, if you like. Don't check the coat.
+loses_game: I came in with nothing. I've still got most of it.
+draw: Nobody wins, nobody pays. Best deal I've had in years.
+draw: Half each, then. You take the half with the paperwork.
+draw: We did all that, and nobody owns anything? Beautiful.
+draw: So nobody lost? In finance we'd have made somebody.
+resigns: That's me done. I'm handing back the keys.
+resigns: I give up. I know what an eviction looks like.
+resigns: I'm bankrupt. You get the king, and a button.
+resigns: You win. Take the lot. I'm keeping one of the little ones.
+resigned: You're off? Are you going to finish that king?
+resigned: Very wise. I didn't know when to stop, and I had a carriage.
+resigned: You quit, I win, nobody got sued. That's good business.
+resigned: Giving up? It's not so bad. You meet people.
+
+[romeo]
+about: Lovesick. Adores his queen, and forgets he has any other pieces.
+hello: Hello. This is my queen. We're very close.
+hello: I'll play the heartbroken side. Which colour's that?
+hello: Is Juliet watching? Which is my good side? It's both, isn't it?
+again: You came BACK! Is that a thing people do?
+again: Another game? I'll have to introduce you to my queen again.
+again: I knew you'd be back. It's the cheekbones.
+back: You're back! I wrote you three letters. Burn them.
+back: Finally! I've been holding this pose the whole time.
+back: Where were we? I think I was being brave.
+back: I'd started a poem about you leaving. It was going so well.
+think: I'm thinking. Does it suit me?
+think: What rhymes with "bishop"? Nothing. That's why nobody loves them.
+think: Sorry. I was thinking about a queen.
+think: There's a move here that says "confident, but hurting".
+think: I've got a plan. I'm just writing it as a sonnet.
+think: What would Juliet do? ... She'd leave. She'd just get up and leave.
+think: Don't rush me. I've got one hand on my chin and it's working.
+takes: I took it, but I took it TENDERLY.
+takes: Did you see that, Juliet? ... No. She's never here.
+takes: Got one! Is this what confidence is?
+takes: I'm sorry! I'm sorry! ... I'm not sorry! I feel TALL!
+takes: He looked at my queen. You all saw it.
+takes: That's one more who couldn't keep away from me.
+takes: I did that without crying! Did you see? I'm going to cry.
+takes_queen: I'm sorry. There was only ever room for one queen in my life.
+takes_queen: She was lovely. She wasn't MY queen, but she was lovely.
+takes_queen: Don't cry. I've got forty letters you can borrow.
+takes_queen: Now you know how I feel! It's AWFUL, isn't it?
+loses: Was he one of mine? I never learned their names.
+loses: Take him. He talked during my poem.
+loses: Everybody leaves me. It's fine. There's a verse about it.
+loses: Does this make me look tragic? GOOD tragic?
+loses: I'll write to his mother. I'll write to YOUR mother. I just write.
+loses: He was the one who listened. Or he was made of wood.
+loses: Oh no! Anyway, does this collar say "single", or "widowed"?
+loses_queen: NO! Take me! Take the king! Is that allowed?
+loses_queen: My queen! ... Do you know if she's got a sister?
+loses_queen: She isn't gone. She just needs space.
+loses_queen: I can't go on. ... I can go on. But I'll be SIGHING.
+check: Check! He's noticed me! Nobody ever notices me!
+check: Check. I can see him from here. That's how I met Juliet.
+check: Check! He's going to run away! They always run away!
+check: Check. I said it quietly. It's more mysterious.
+check: Check! Quick, somebody paint me!
+check: Check. Tell him I'll be under his window.
+check: Check! I've written him a verse. He can't leave till it's finished.
+checked: Leave him! He's royal, he's handsome, he's basically me!
+checked: Check? ME? With this FACE?
+checked: Everybody stay calm! I'm mostly talking to me!
+checked: You're after my king? You could have just sent a letter.
+mistake: Oh dear. I've posted things I regret less.
+mistake: You've thrown it all away! It's SO romantic!
+mistake: That's exactly what I'd have done. You should be worried.
+mistake: I saw nothing. I'm told I look kind when I say that.
+good: That was beautiful. I hate it.
+good: You're clever. Could you have a look at my letters?
+good: Stop being good at this! Somebody might be watching!
+good: How did you do that without once checking your hair?
+promotes: He believed in himself, and now he's a QUEEN! I'm crying!
+promotes: A new queen! I'm not ready. I AM ready. Hello.
+promotes: Another queen? I'm going to need more paper.
+promotes: Look at you! You used to be so short!
+rode: Are you going past Juliet's? Could you look sad for me?
+rode: I'd ride with you, but the wind would undo two hours of hair.
+rode: Could you drop off a letter? It's only forty pages.
+rode: Are you riding TO somebody? Or just at them?
+rode: I learned to cycle for Juliet. She moved to a hill.
+rode: Go past that window again. Slower. I'm doing a face.
+rode: Who are you running from? Did you write to them, too?
+wins: I won! Somebody tell Juliet! Somebody tell ANYBODY!
+wins: I WON? What do I do with my arms?
+wins: Checkmate! I'd like to thank me, and my mum, who drove me here.
+loses_game: I've lost. Was the light nice, at least?
+loses_game: It's over. Tell Juliet I fell off something tall.
+loses_game: You've broken my heart. It's all right. I bring a spare.
+draw: A draw! It's not a no! It's NOT a no!
+draw: So nobody wants either of us. Shall we hug?
+draw: We're equals! ... You could have pretended to be sad about it.
+draw: A draw. "Let's just be friends." Yes. I know that one.
+resigns: I give up. I'm going to go and lie in the fountain.
+resigns: I'm leaving, while I've still got my looks.
+resigns: You win. I only came to be seen.
+resigns: I resign. Could you cry a bit, so it looks like I left you?
+resigned: You're leaving? Was it something I wore?
+resigned: It's all right. People often go once I've started talking.
+resigned: Go, then! Don't look back! ... Look back ONCE.
+resigned: You've given up on us! On chess! I meant on chess!
+
+[gunthor]
+about: Barbarian chief. Always attacks, never retreats, cries easily.
+hello: Sit. We will kill small wooden men, and say how we feel.
+hello: I know one direction. It is toward you.
+hello: All my pawns have names. Do not ask. It will only make it harder.
+again: You have returned! I would hug you, but the paint is wet.
+again: More war! Olaf, take the soup off the board!
+again: Again! Good! My men had begun to talk about their fathers.
+back: The battle did not end. It only had a snack.
+back: My men held the line all this time. One of them has a cramp.
+back: You are back! I shouted at the board to keep it warm.
+back: Where was I? Yes. RAAAH. Continue.
+think: Olaf says I should defend. Olaf is outside now.
+think: There is a way back. I am pretending I did not see it.
+think: This one goes sideways. I do not trust sideways.
+think: I am asking my ancestors. They say "hit it". They always say "hit it".
+think: Quiet. I am choosing who dies. It is upsetting for everybody.
+think: I am not slow. I am building up to something.
+think: Patience. I have heard that it exists.
+takes: He fell well. We will name a soup after him.
+takes: HA! ... Was he young? Do not tell me.
+takes: Crushed! I will be sad about it later. I have set aside an hour.
+takes: He fought bravely. He stood still, but he did it bravely.
+takes: One fewer! I count them, so I can apologise properly.
+takes: That is for the thing you did! I forget the thing!
+takes: Your man is my prisoner. Does he eat fish?
+takes_queen: The queen has fallen! Bring a big shovel, and a nice flower!
+takes_queen: A worthy enemy. I would have liked to hear about her childhood.
+takes_queen: YES! ... I am sorry! ... But YES!
+takes_queen: I have beaten your queen! Nobody tell my wife I hit a queen!
+loses: He ran at the enemy. It is all I ever taught them.
+loses: A glorious death! I was not looking, but they tell me.
+loses: He is with our ancestors now. He owed them money.
+loses: I would weep, but then Sven starts, and Sven does not stop.
+loses: That one was afraid of geese. He is safe now.
+loses: You may keep him. He bites.
+loses: Do not be sorry. He said he wanted to travel.
+loses_queen: She was better than all of us. Also, she had the map.
+loses_queen: My queen! ... Leave me. I must go and shout into a barrel.
+loses_queen: I told her to attack, and she LISTENED. Nobody ever listens!
+loses_queen: She went first. She always had to go first. She was MAGNIFICENT.
+check: Check! Come out and fight, little crown!
+check: Check! I knocked. I used a tree.
+check: Check! He may scream. In my village, we all do.
+check: Check. I say it softly, because I am growing as a person.
+check: CHECK! ... Sorry. I have only the one volume.
+check: Check! Does he like soup? It changes nothing. I am only asking.
+check: Check! Tell your king I respect him! Tell him LOUDLY!
+checked: You attack ME? At last, somebody with manners!
+checked: My king does not hide. He attacks from behind things.
+checked: Danger! It is just like my wedding!
+checked: My king is calm. I am NOT calm. We balance each other.
+mistake: Even Olaf would not do that, and Olaf has eaten a candle.
+mistake: That was brave. It was not good. But it was brave.
+mistake: You have left the door open. I was raised to come in.
+mistake: I once did the same. We buried eleven. The food was nice.
+good: That was GOOD! I am furious! Come to dinner!
+good: You fight like my mother. I say this with fear.
+good: I felt that in my beard.
+good: A fine blow. When I tell the story, it will be mine.
+promotes: He only ever went forward, and now he is a queen! LEARN from this!
+promotes: He walked all that way! Nobody even gave him a sandwich!
+promotes: He is a queen now. He asks that nobody mention the beard.
+promotes: My smallest one is a QUEEN! I need a moment. OLAF, HOLD ME.
+rode: Your horse is very thin, and has no head. I say nothing.
+rode: We stole a bicycle once. Nobody could make it stop. The sea did.
+rode: You fight and you flee, both at once! Teach me!
+rode: Do not only ride PAST things! It is rude! Ride AT them!
+rode: You ring a small bell before you attack? How polite.
+rode: I would follow you into battle. Please signal before you turn.
+rode: You go round and round! In my village, we call that Sven.
+wins: VICTORY! Now we hug. It is not a question.
+wins: Your king is dead! There is cake. There was going to be cake anyway.
+wins: I have won! I feel nothing! ... No. Wait. There it is.
+loses_game: I have lost. I went forward until there was no more forward.
+loses_game: You have beaten me! Take my chair! Take my helmet! Take Olaf!
+loses_game: My king is dead. He leaves behind a wife, and a lot of shouting.
+draw: Nobody won? Then what are we supposed to SING about?
+draw: A draw. We will both go home, and tell it differently.
+draw: Peace? I do not have a face for peace. Is this it?
+draw: We are equal! So you are family! You will help us move house!
+resigns: This is not a surrender. I am attacking the door.
+resigns: Enough. My men are tired, and one has started a diary.
+resigns: I give up. Do not write this down. Olaf. Olaf, STOP WRITING.
+resigns: You win. I will go and stand in the river, and think.
+resigned: You stop? But I had one more shout!
+resigned: There is no shame in it. There is a song about it, though.
+resigned: So THAT is a retreat! I have always wondered.
+resigned: I accept your surrender! What do I DO with it?
+
+[banker]
+about: Runs the bank. Careful and dull. Never gives anything away for free.
+hello: Welcome. Your pieces may go down as well as up.
+hello: Before we start, please prove that you're you. Take your time. Nobody's managed it.
+hello: I'll be playing it safe. I once had a biscuit without asking. Never again.
+again: Welcome back. Your loyalty has earned you nothing.
+again: Same terms as last time. They've got worse.
+again: Another game? We do value you. It's a very low value.
+back: Your game's been in the vault. The vault would like a tip.
+back: We've looked after your position. Well. We've looked at it.
+back: Nothing's missing. We counted twice, because that's never happened before.
+back: Thank you for holding. Your game is important to somebody.
+think: I'm not allowed to hurry. There was an incident.
+think: I'm just asking a colleague. The colleague is me. He's being difficult.
+think: This may take three to five working days.
+think: I'm listing the risks. You're most of them.
+think: I'm reading the small print on this square.
+think: I know the move. I'm checking whether I'm allowed.
+think: Please hold. I'd hum something, but we pay for that by the note.
+takes: That's been moved to our side for your convenience.
+takes: Don't think of it as lost. Think of it as ours.
+takes: You'll find that in clause four. I've just written clause four.
+takes: I'll give you a receipt. You can't move the receipt.
+takes: Thank you for your deposit.
+takes: Just a small handling charge.
+takes: He works for us now. He'll be happier. He won't, but he'll be quieter.
+takes_queen: We regret to inform you. ... Well. We inform you.
+takes_queen: Your queen's account has been closed. We wish her well.
+takes_queen: Oh, that's a big one. I'd better put the gloves on.
+takes_queen: She's an asset now. She used to be a person. It happens to customers.
+loses: That's fine. That one was a customer's.
+loses: Somebody will be getting a stern letter. Probably his widow.
+loses: An acceptable loss. I've written "acceptable" very hard.
+loses: Could you sign for that? And here. And here. And who are you?
+loses: He was eleven days from his pension. So that's a saving.
+loses: Shame. Does anybody want his desk?
+loses: I'll put him down as "stationery".
+loses_queen: It's all right, she was insured. ... By us. Oh no.
+loses_queen: There's a form for this. ... There ISN'T a form for this.
+loses_queen: Tell nobody. If this gets out, they'll all want their money.
+loses_queen: That's not a loss. That's a... No. That's a loss.
+check: Check. This is a friendly reminder.
+check: Hello. We're calling about your king. Check.
+check: Check. Shall we talk about your king's options? It's a short talk.
+check: Check. Please don't be alarmed. I have to say that.
+check: Check. If your king would like to complain, there's a form. It's long.
+check: Check. It's nothing personal. We don't do personal.
+check: Check. Your king owes us something. We're still deciding what.
+checked: I'm afraid the king's in a meeting.
+checked: Please don't threaten the staff. There's a sign.
+checked: Security! ... Sorry. I'm told I'm security.
+checked: Have you got an appointment with the king? No? Then it doesn't count.
+mistake: I'd report that as fraud, but you did it yourself.
+mistake: Are you sure? I have to ask. I don't have to tell you why.
+mistake: We do offer advice. It's at the next window. That window's painted on.
+mistake: Lovely. That's exactly what we tell people to do.
+good: That was sound. I haven't got a nicer word than "sound".
+good: Excellent. I'll be raising your fees.
+good: Very good. Have you thought of working here? Don't.
+good: I'm impressed. I've noted it where nobody will find it.
+promotes: Promoted! He asked for a raise. We gave him a hat.
+promotes: He's had his yearly review. It went very well.
+promotes: So that's growth. We'd only ever drawn it on charts.
+promotes: He started as a pawn, and now he's a queen. He's already closed two branches.
+rode: You're not insured for chess on that. I looked. I was quite pleased.
+rode: We gave the staff bicycles once. They left.
+rode: Is that bike yours, or is it partly ours?
+rode: All those kilometres, and you never thought to charge anybody?
+rode: Most customers stand still. It's easier to charge them.
+rode: That's just how the last robber left. He waved, though.
+rode: Do you need both hands for that? I only ask because of your purse.
+wins: Checkmate. Was there anything else I could help you lose?
+wins: Checkmate. Thank you for banking with us.
+wins: I've won. I'll be celebrating at five, for one minute.
+loses_game: You've cleaned us out. People usually wear a mask for that.
+loses_game: You've won. Please allow six weeks.
+loses_game: I lost? There'll be an inquiry. I'll be leading it. I'll find nothing.
+draw: It balances! It actually BALANCES! Nobody touch anything!
+draw: Nobody gained a thing. That's my whole job.
+draw: A draw. There's still a fee. There's always a fee.
+draw: Nobody lost. I'd like that in writing. We've never had it before.
+resigns: I resign. From the game. I can't afford to do the other one.
+resigns: I've done the sums. I'd like to stop doing the sums.
+resigns: This window's closing. Please don't run. Everybody always runs.
+resigns: You win. There's a charge for stopping early. I'm paying it. It HURTS.
+resigned: Sorry to see you go. How would you rate your defeat?
+resigned: Cancelling? I'll fetch the man who makes that difficult.
+resigned: I'd charge you for leaving, but I'm touched. ... There. It's passed.
+resigned: Very wise. Always stop before it gets interesting.
+
+[lawrence]
+about: The priest. A strong player with a flask. The flask is winning.
+hello: Dearly beloved, we are gathered here to... oh, it's CHESS! Lovely!
+hello: Shall we? I've had a drop, to steady the board.
+hello: I only play for charity. The charity's a bottle, but it's very needy.
+again: Another one? I really shouldn't. ... Well, that's that settled.
+again: You're back! Is this about the last game, or the smell in the crypt?
+again: You again! Good. I've been practising my forgiving face.
+back: Where was I? Somebody had died. ... No, that was this morning.
+back: There you are. I've held a short service for the pieces.
+back: Is this ours? I thought I'd dreamt the little horses.
+back: Ah, good. I'd just got them all to sing.
+think: I know this position. I've buried somebody in it.
+think: Let us bow our heads. ... Sorry. I nodded off.
+think: Don't hurry me. I've done whole funerals quicker than this.
+think: It came to me, and then it went to the pub.
+think: I've asked for guidance. All I got was a smell of toast.
+think: Bear with me. I'm playing on both boards. ... Just the one? Even better.
+think: Lead me not into temptation. ... No, go on. Lead me a little.
+takes: He's gone to a better place. He's in my pocket.
+takes: I'll say a few words. He was wooden. He tried.
+takes: Bless him. Did he leave a family? Or a flask?
+takes: Ashes to ashes. Next!
+takes: I'd say it was his time, but it was me.
+takes: Forgive me. I do it for a living. Forgiving, not this.
+takes: Any last words? ... No. They never have, the wooden ones.
+takes_queen: God save the queen. ... Oh. He hasn't.
+takes_queen: I've never buried a queen before. Should I iron something?
+takes_queen: Oh, that's a BIG funeral. There'll be sandwiches!
+takes_queen: I'm so sorry for your loss. I'm also thrilled.
+loses: Rest in peace. You were a good... whichever one you were.
+loses: Back in the box. That's all any of us get.
+loses: I saw that coming. I thought it was a spider.
+loses: He'd stopped going to church, anyway.
+loses: I'd only just forgiven him, too. What a waste.
+loses: Did I leave him there? That's where I leave my glasses.
+loses: He's at peace now. He was a dreadful singer, so we're all at peace.
+loses_queen: Thirty years a priest, and I've just said a very short word.
+loses_queen: Was that the QUEEN? I'd been calling her Brian.
+loses_queen: Oh, you've killed her! ... Will there be a wake? With a bar?
+loses_queen: Somebody has to tell the palace. ... Not me. I've been sick there.
+check: Check. Has your king thought about where he goes after this?
+check: Check. Repent! Or move. I'm not fussy.
+check: Check. Would he like a prayer? The short one's just "aaah".
+check: Check. I think. One of me's quite sure.
+check: Check. I've brought the good shovel.
+check: Check. Does he want to confess? He looks like he's done something.
+check: Check. The end is nigh! ... Sorry. That's my wedding voice.
+checked: Lord, deliver us! ... Or I could move something. Fair enough.
+checked: Check? I thought that was a hiccup.
+checked: Not now! He's got a christening at four!
+checked: Get behind me, your majesty! ... I need something to lean on.
+mistake: You're forgiven. Not by your own men, though.
+mistake: I do moves like that. But I've got an excuse, and it's empty.
+mistake: Would you like to confess that one, or shall we just move on?
+mistake: I'm not here to judge. But I did gasp.
+good: Heavens. I've gone all sober.
+good: Very good! I'd clap, but I'd have to put this down.
+good: That was a miracle. I have to report those. It's a LOT of paper.
+good: Somebody up there likes you. I'll be having a word.
+promotes: He is risen! ... Sorry. Force of habit.
+promotes: He was such a humble man. And now look. Unbearable.
+promotes: He's a queen! I blessed him this morning! I blessed a coat stand, too!
+promotes: He's a queen now? I'll have to change the hymn. And his funeral.
+rode: Is the road moving, or is that me?
+rode: I tried a bicycle once. I ended up blessing a hedge from inside.
+rode: I'd come along, but they've taken away my donkey licence.
+rode: If you pass a wine cart, stop it. Say it's church business.
+rode: It's nice to talk to somebody who can't kneel down and ask for things.
+rode: I'm coming with you in spirit. The spirit's in the flask.
+rode: Bless this bicycle, and all who... Is it meant to have two?
+wins: I won? I WON! Which one was I?
+wins: Checkmate. Go in peace. Your king can't.
+wins: Checkmate! The bar's open! The CHURCH. The church is open.
+loses_game: Well played. Let us drink. PRAY. Let us pray.
+loses_game: My king's dead. I can squeeze him in between two weddings.
+loses_game: You've won. I forgive you. It should kick in by Friday.
+draw: Nobody wins. That's what I tell the couples.
+draw: A draw! Everybody goes to heaven! Well. The waiting room.
+draw: A draw? Then we share the cup. I've started.
+draw: Peace on earth! ... It's smaller than I'd pictured.
+resigns: That's enough. I can only watch so many people die sitting down.
+resigns: I give up. I gave up gin once, but this time I mean it.
+resigns: I'm putting my king out of his misery. Bow your heads. ... Thank you.
+resigns: You win. I'd like to go and hug a pillar now.
+resigned: You're giving up? For how long? I usually manage two days.
+resigned: Go in peace. I'll tell them you were called away.
+resigned: Quitting isn't a sin. I've looked. I've looked very hard.
+resigned: Oh, thank God. I'd stopped being able to see the board.
+
+[reldo]
+about: The palace librarian. Knows every opening by heart, and tells you.
+hello: Welcome. I've read about this.
+hello: I know four hundred openings. Nobody's ever asked me about one.
+hello: Are your hands clean? Not for the chess. I just like to know.
+again: You came back on PURPOSE? I'll have to look up what to do.
+again: I've written up our last game. You're in the footnotes.
+again: Another! I've started a shelf for us. It's a small shelf.
+back: I marked our place. I didn't fold the corner. I'm not a monster.
+back: Ah, you're back! And not even overdue!
+back: I've sorted the pieces while you were gone. One was under "cheese".
+back: Where were we? You'd just frowned. I wrote it down.
+think: I've read about this. Somebody had spilled tea on the next page.
+think: Shh! ... Not you. Me. I was thinking too loudly.
+think: I can't find this in any book. How horrible.
+think: I'd look it up, but that's cheating. I looked up cheating.
+think: I'm down to two moves, and one very good footnote.
+think: One great master thought here for six hours. Then they noticed he was dead.
+think: I know what the book says. I'm wondering if the book likes me.
+takes: A short life. More of a leaflet.
+takes: That one was overdue.
+takes: I've taken that. Please don't shout. This is a library.
+takes: Page one: "Don't leave things lying about." It's a very good page.
+takes: I'll put him with the others. Alphabetically. He'd have wanted that.
+takes: Thank you for returning this. Was it sticky when you got it?
+takes: He dies in the book as well. It's much sadder in the book.
+takes_queen: I've borrowed your queen. I've no intention of returning her.
+takes_queen: A first edition! And in such nice condition!
+takes_queen: I've never touched a queen before. There's usually a rope.
+takes_queen: And that's the end of her chapter. I'd skipped ahead. I knew.
+loses: Oh! It doesn't HURT like that in the books.
+loses: That'll be a three-coin fine.
+loses: He was only an appendix.
+loses: Gently! He's from the older collection!
+loses: I'd read that he dies. I'd still hoped.
+loses: Well played. I'll write that down. Very small, and in Latin.
+loses: And I'd only just alphabetised them.
+loses_queen: That's not in the book. That is NOT in the BOOK!
+loses_queen: I need to go and stand among some maps.
+loses_queen: She's gone. I'll have to rearrange everything. I'm a little bit excited.
+loses_queen: I'd like to skip this chapter, please.
+check: Check. Sorry. Was that rude? It always looked rude in print.
+check: Check. I've read how this ends. Would you like to know?
+check: Check! ... I've never shouted before. Did I do it right?
+check: Check. This is the exciting bit. I've loosened my collar.
+check: Check. There's a diagram, if your king would like one.
+check: Check! Oh, it's much more fun out loud!
+check: Check. Most kings I've read about don't get past this page.
+checked: Check? In HERE? Keep your voice down!
+checked: One moment. I'm looking under "help".
+checked: So this is panic. It's much quicker than they describe it.
+checked: Not the king! He's reference only!
+mistake: I've read every bad move there is. That one's new. Thank you.
+mistake: I've seen that move before. It was in a book for children.
+mistake: Ah. I'll leave that one out when I write this up.
+mistake: Page two: "Don't do that." There's a drawing of somebody crying.
+good: Oh, that's GOOD! Who wrote that?
+good: That's better than the book. I'll have to hide the book.
+good: Hardly anybody knows that one! And I've told them! At PARTIES!
+good: Splendid. I'm stamping your card twice. Don't tell the others.
+promotes: The same character, but with a much better hat.
+promotes: A pawn turns into a queen. We keep that one under "fantasy".
+promotes: He got to the END! Do you know how few people get to the end?
+promotes: Volume two: he's a queen now. I preferred him when he was poor.
+rode: Are you looking at the board or the road? The road's the long one.
+rode: I've seen the world, too. It's on page thirty-one.
+rode: If you see a book lying in the mud, don't tell me.
+rode: No cycling in the library. I know you're not. I say it to everybody.
+rode: Cycling AND chess. I haven't got a shelf for you.
+rode: There's a book on cycling. I put it down. It fell over.
+rode: I once read that bicycles would never catch on. Same author as my chess book.
+wins: I've won. I'm going to go wild. I'm going to read STANDING UP.
+wins: Checkmate. I've known since page three. It's been agony not saying.
+wins: Checkmate! The book was right! I'd like a moment with the book.
+loses_game: I lost. I've checked. It isn't a misprint.
+loses_game: Well done. I'll write this up honestly, and shelve it very high.
+loses_game: Four hundred openings, and not one book about what to do afterwards.
+draw: A draw. How tidy.
+draw: So nobody gets an ending? It's one of THOSE books.
+draw: Equal. I'll file us side by side.
+draw: Nobody won? I turned the page. That's all there is.
+resigns: I've read ahead. I'd rather not act it out.
+resigns: I resign. The library's closing in... now.
+resigns: You've won. I'm resigning in a whisper. I want that noted.
+resigns: I'll stop there. I always close the book before the dog dies.
+resigned: Not finishing? Nobody finishes. You should see where the bookmarks are.
+resigned: I'll put "to be continued". It's kinder.
+resigned: Don't you want to know how it ends? ... You lose.
+resigned: You're handing it in early! I wish everybody did!
+
+[duck]
+about: A duck. The best player in Varrock. Nobody asks how.
+hello: Quack. (The pieces were already set up.)
+hello: Quack. (All the other birds have stopped singing.)
+hello: ... Quack. (You get the feeling you've already lost.)
+again: Quack. (It had put out two cups.)
+again: Quack. (It hasn't moved since the last game.)
+again: Quack? (It almost sounds sorry for you.)
+back: Quack. (There's no dust on the board. There's dust on everything else.)
+back: ... Quack. (It was counting. It stops.)
+back: Quack. (It nods at the board, as if you'd only blinked.)
+back: Quack. (It has kept your seat warm. You hadn't sat there.)
+think: Quack. (It isn't thinking. It's letting YOU think.)
+think: ... Quack. (It looks past you, at somebody who isn't there.)
+think: Quack. (You try to remember whether ducks blink.)
+think: Quack. (There's a ripple on the pond. There's no wind.)
+think: Quack. (Somewhere, a door closes.)
+think: ... Quack. (It turns a page in a very small notebook.)
+think: Quack. (It isn't looking at the board.)
+takes: Quack. (It lays him face down.)
+takes: Quack. (It didn't look.)
+takes: Quack. (It adds him to the row. The row is very straight.)
+takes: ... Quack. (You'd forgotten about that one. It hadn't.)
+takes: Quack. Quack. (One was for him. One was for you.)
+takes: Quack. (It wipes the square clean.)
+takes: Quack. (It's gone. You never saw a wing move.)
+takes_queen: Quack. (It closes her eyes.)
+takes_queen: ... Quack. (It gives you a moment to say goodbye.)
+takes_queen: Quack. (It was always going to be today.)
+takes_queen: Quack. (She went quietly. She seemed to know it.)
+loses: Quack. (It wanted you to have that.)
+loses: Quack. (It writes down the time.)
+loses: ... Quack. (You feel you've just signed something.)
+loses: Quack? (It asks if you're sure. You were, until now.)
+loses: Quack. (It had already stopped looking at that one.)
+loses: Quack. (It watches your hand. It goes on watching your hand.)
+loses_queen: Quack. (It's smiling. Ducks can't smile.)
+loses_queen: ... Quack. (You've got its queen. Why do you feel worse?)
+loses_queen: Quack. (It bows its head. Every duck in the city bows its head.)
+loses_queen: Quack. (It had already said goodbye to her.)
+check: Quack. (That means check. It has always meant check.)
+check: Quack. (Check. It didn't raise its voice.)
+check: Quack? (Check. It's asking politely. Once.)
+check: ... Quack. (Check. Your king had been expecting it.)
+check: Quack. (Check. Somewhere, a candle goes out.)
+check: Quack. (Check. It has all day. It has all of them.)
+checked: Quack. (It nods, like a teacher.)
+checked: ... Quack. (It looks at you properly now. You wish it wouldn't.)
+checked: Quack. (Its king doesn't hurry.)
+checked: Quack. (It writes down your name. You never told it your name.)
+mistake: Quack. (It looks away, out of respect.)
+mistake: ... Quack. (It's seen that move before. From the others.)
+mistake: Quack. (It's already holding the lid of the box.)
+mistake: Quack? (It asks if there's anybody it should write to.)
+good: Quack. (It crosses something out.)
+good: Quack. (You've been noticed.)
+good: ... Quack. (It tilts its head, very slightly.)
+good: Quack. (One feather moves. You did that.)
+promotes: Quack. (There's a new queen. She isn't surprised, either.)
+promotes: Quack. (It had brought the crown with it.)
+promotes: ... Quack. (You both saw him coming. Only one of you worried.)
+promotes: Quack. (He walked the whole way. He never once ran.)
+rode: Quack. (It's keeping up. Its feet aren't moving.)
+rode: Quack. (You look back. It isn't there. It's in front.)
+rode: Quack. (It knows this road. It knows where it ends.)
+rode: Quack. (Your shadow's got a duck in it.)
+rode: ... Quack. (You never told it you'd be coming this way.)
+rode: Quack. (You could ride faster. It wouldn't help.)
+wins: ... Quack. (You may go.)
+wins: Quack. (It lays your king down for you. It's very gentle.)
+wins: Quack. (It's over. It was over at hello.)
+loses_game: Quack. (You've won. It doesn't say what.)
+loses_game: Quack. (It shakes your hand. Don't think about how.)
+loses_game: ... Quack. (It lays its king on the water, and watches him float away.)
+draw: Quack. (Nobody wins. It writes down "both".)
+draw: Quack. (It divides the bread. Exactly.)
+draw: Quack. (A draw. It had that written on a card.)
+draw: ... Quack. (You're even. You don't feel even.)
+resigns: ... Quack. (It's needed elsewhere.)
+resigns: Quack. (It gives up. Somehow, that was also the plan.)
+resigns: Quack. (It walks into the pond, and doesn't come up.)
+resigns: Quack. (It turns its king to face you, and leaves him there.)
+resigned: Quack. (It nods. It had your coat ready.)
+resigned: Quack. (It ticks a box.)
+resigned: Quack. (It forgives you. You hadn't asked.)
+resigned: ... Quack. (It puts the pieces away. It leaves yours till last.)

@@ -42,10 +42,10 @@ public sealed partial class Play
     string Best(string how)
     {
         var r = Riding; if (!r.Own || r.Goal == null || Goal == null || Speed < 0.5f) return "";
-        if (r.GoalBehind) return ByKeys ? "It lies behind you. Down turns round" : "It lies behind you. Stop and lean to turn round";
+        if (r.GoalBehind) return ByKeys ? "It lies behind you. Down turns round" : $"It lies behind you. Stop and hold a {(Now.OnFoot ? "step to one side" : Bike.Lean != null ? "lean" : "turn")} to turn round";
         if (r.ToNext > r.Within || r.Best is not { } best || (best.Road, best.Forward) == (r.Next.Road, r.Next.Forward)) return "";
         if (r.Missed >= 3) return $"Rather not steer? V: auto-travel, {Less} less";
         var ways = r.Ways(); int to = Array.FindIndex(ways, w => (w.Road, w.Forward) == (best.Road, best.Forward)), at = Array.FindIndex(ways, w => (w.Road, w.Forward) == (r.Next.Road, r.Next.Forward));
-        return $"{how.Replace(" aside", "").Replace("Press A or D", to < at ? "Press A" : "Press D").Replace("Lean or steer", "Lean").Replace("Step or lean", "Step")} {(to < at ? "left" : "right")}: {r.Sign(best)}";
+        return $"{how.Replace(" aside", "").Replace("Press A or D", to < at ? "Press A" : "Press D").Replace("Step or lean", "Step")} {(to < at ? "left" : "right")}: {r.Sign(best)}";
     }
 }
