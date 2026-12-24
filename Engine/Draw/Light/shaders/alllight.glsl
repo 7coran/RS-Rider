@@ -291,7 +291,7 @@ void main()
             {
                 mirrored = OnWater(at, r, p);
                 // small waves blur a bright cloud: as a mirror each ripple would show it whole or not at all, one white patch with a hard end
-                if (!WITHOUT_SHORE) { vec3 most_ = 1.5 * soft; mirrored = mix(mirrored, min(mirrored, most_), 0.8) * (1 - 0.45 * g.dark); }
+                if (!WITHOUT_SHORE) { vec3 most_ = 1.2 * soft; mirrored = mix(mirrored, min(mirrored, most_), 0.85) * (1 - 0.45 * g.dark); }
             }
             // rain: puddles mirror like the river, wet stone a little
             else if (AHEAD && g.wet > 0 && face.y > 0.8 && rough < 0.5) mirrored = mix(mirrored, OnWater(at, r, p), smoothstep(0.5, 0.1, rough));

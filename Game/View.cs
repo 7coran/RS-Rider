@@ -77,6 +77,8 @@ sealed class View
     public float Closer = 1;
     /// <summary>For trials: degrees the view widens by in every frame, as it does while a rider speeds up.</summary>
     public float Swells; float _swollen;
+    /// <summary>For trials: stands here and looks there instead of following the rider.</summary>
+    public (Vector3 At, Vector3 To)? Eye;
 
     public Timing? Frame(float dt, IShow? to)
     {
@@ -158,6 +160,7 @@ sealed class View
             bool face = _begin!.Face; _near += ((face ? 1 : 0) - _near) * (_pose == 0 ? 1 : MathF.Min(1, dt * 4)); _pose += dt; var (stand, front) = _stand; front = Vector3.Normalize(front + new Vector3(-front.Z, 0, front.X) * 0.12f); stand.Y = _land.Height(stand.X, stand.Z);
             _look = stand + Vector3.UnitY * (1.0f + 0.4f * _near) + new Vector3(front.Z, 0, -front.X) * (0.85f - 0.43f * _near); _at = stand + front * (3.1f - 1.5f * _near) + Vector3.UnitY * (1.35f + 0.25f * _near) + (_look - stand) with { Y = 0 } * 0.6f; _round = 0;
         }
+        if (Eye is { } trial) (_at, _look, _round) = (trial.At, trial.To, 0);
         if (_things != null) _things.Eye = _at; var camera = _eye = Renderer.Camera(_at, Vector3.Lerp(_look, r.At + Vector3.UnitY, MathF.Min(1, MathF.Abs(_round))) - _at, 58 + Math.Clamp(p.Speed - 6, 0, 8) + (_swollen = (_swollen + Swells) % 8), 0.15f, (float)p.Time); camera.Fx *= Closer; camera.Fy *= Closer; _eye = camera;
         _hours.Rains = Wet ?? (p.Routes.Now == RouteRide.Stage.None ? Showers(p.Time) : p.Routes.Track!.Now(p.Routes.Metres).What == Luck.Rain); _hours.Frame(At ?? (p.Routes.Now == RouteRide.Stage.None ? Clock(p.Time) : p.Routes.Track!.Route.HourAt(p.Routes.Metres / p.Routes.Track.Length)), r.At, ahead, dt, _cut); _cut = false;
         _way.Effects = _town != null && _hours.Wetness > 0.05f; if (_way.Effects) Rainfall.Fall(_renderer, _at, _look - _at, (float)p.Time, _hours.Wetness, _hours.Gleam, _town!.Top);

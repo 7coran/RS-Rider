@@ -49,20 +49,21 @@ static class Views
         var play = Start.Game(args, new KeyLegs(), null); var view = new View(gpu, play, 0) { Bare = !args.Contains("-interface"), Closer = float.Parse(Start.Option(args, "-closer") ?? "1"), Swells = float.Parse(Start.Option(args, "-swell") ?? "0") }; Console.WriteLine($"begun after {clock.Elapsed.TotalSeconds:0} s"); string at = "";
         // and "fork8>lake": near the end of the road from one to the other, looking on: for the edges of the map
         foreach (var p in Places.Where(p => only == null || only.Contains(p.Name)).Concat((only ?? []).Where(o => o.Contains('>')).Select(o => (Name: o.Replace('>', '-'), From: o.Split('>')[0], To: o.Split('>')[1])))) { Go(p); foreach (string light in lights) Take(p.Name, light, $"{p.Name}-{light.Replace('=', '_').Replace(':', '_')}"); }
-        // then whatever is asked for in a file, line by line, until it says "end": "square still+Exposure=1.2 NAME", or "shader finish.comp FILE.spv" to try one that was compiled anew
+        // then whatever is asked for in a file, line by line, until it says "end": "square still+Exposure=1.2 NAME", "eye 1,2,3 4,5,6" to stand at the first and look at the second ("eye" alone: behind the rider again), "wait 1.5" to let that many seconds pass, for what moves, or "shader finish.comp FILE.spv" to try one that was compiled anew
         if (Start.Option(args, "-ask") is { } ask) for (int done = 0; ; Thread.Sleep(200))
         {
             if (!File.Exists(ask)) continue;
             foreach (string line in File.ReadAllLines(ask).Skip(done))
             {
                 done++; var w = line.Split(' ', StringSplitOptions.RemoveEmptyEntries); if (w.Length == 0) continue; if (w[0] == "end") return 0;
-                try { if (w[0] == "shader") { view.Reload(w[1], w[2]); continue; } if (w[0].Replace('>', '-') != at) Go(w[0].Contains('>') ? (w[0].Replace('>', '-'), w[0].Split('>')[0], w[0].Split('>')[1]) : Places.First(p => p.Name == w[0])); Take(at, w[1], w[2]); } catch (Exception e) { Console.WriteLine($"{line}: {e.Message}"); }
+                try { if (w[0] == "shader") { view.Reload(w[1], w[2]); continue; } if (w[0] == "eye") { view.Eye = w.Length > 2 ? (Point(w[1]), Point(w[2])) : null; view.Cut(); view.Frame(1e-4f, null); view.Load(); continue; } if (w[0] == "wait") { play.Time += double.Parse(w[1], CultureInfo.InvariantCulture); continue; } if (w[0].Replace('>', '-') != at) Go(w[0].Contains('>') ? (w[0].Replace('>', '-'), w[0].Split('>')[0], w[0].Split('>')[1]) : Places.First(p => p.Name == w[0])); Take(at, w[1], w[2]); } catch (Exception e) { Console.WriteLine($"{line}: {e.Message}"); }
             }
         }
 
+        static Vector3 Point(string s) { var p = s.Split(',').Select(v => float.Parse(v, CultureInfo.InvariantCulture)).ToArray(); return new(p[0], p[1], p[2]); }
         void Go((string Name, string From, string To) p)
         {
-            Stand(play, p.From, p.To); if (!Places.Contains(p)) { var r = play.Riding; float long_ = play.Roads.All[r.Road].Length, off = MathF.Min(6, long_ / 2); r.Along = r.Forward ? long_ - off : off; r.Move(0.01f, 0, 1 / 60f); } play.Step(1 / 60f); clock.Restart(); at = p.Name;
+            Stand(play, p.From, p.To); if (!Places.Contains(p)) { var r = play.Riding; float long_ = play.Roads.All[r.Road].Length, off = MathF.Min(6, long_ / 2); r.Along = r.Forward ? long_ - off : off; r.Move(0.01f, 0, 1 / 60f); } play.Step(1 / 60f); clock.Restart(); at = p.Name; view.Eye = null;
             Light(view, "plain"); view.Cut(); for (int i = 0; i < 3; i++) view.Frame(0.3f, null);
             view.Load(); Console.WriteLine($"{p.Name}: there after {clock.Elapsed.TotalSeconds:0} s; {view.Work}");
         }

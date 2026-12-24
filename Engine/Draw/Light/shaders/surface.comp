@@ -273,8 +273,11 @@ void main()
         vec2 far = textureLod(cloud[C_SHORE], OnShore(inland), 0).rg;
         if (far.x > -1.3 && inland.y - far.y < 0.6)
         {
-            float laps = 0.03 * sin(g.now.time * 0.8 + dot(world.xz, vec2(1.3, 0.9))) + 0.3 * (textureLod(cloud[C_NOISE], vec3(world.xz * 0.07, 0.3), 0).g - 0.5);
-            float soaked = smoothstep(0.95, 0.2, laps - far.x) * smoothstep(0.42, 0.10, inland.y - far.y + laps * 0.3); albedo *= mix(1, 0.42, soaked); rough = mix(rough, min(rough, 0.66), soaked);
+            // it soaks a metre up a flat bank and a few hands up a steep one, unevenly; what the last wave has just left still shines
+            float laps = 0.03 * sin(g.now.time * 0.8 + dot(world.xz, vec2(1.3, 0.9))), uneven = textureLod(cloud[C_NOISE], vec3(world.xz * 0.07, 0.3), 0).g - 0.5, high = inland.y - far.y;
+            float soaked = smoothstep(0.95, 0.5, uneven * 1.1 - far.x) * smoothstep(0.45, 0.22, high + uneven * 0.4), film = smoothstep(0.42, 0.10, -far.x - laps) * smoothstep(0.17, 0.05, high - laps);
+            // most of what a grey bank shows at a flat angle is the sky's sheen, not its paint: wet pores swallow both, and only the film gives it back
+            albedo *= mix(1, 0.42, soaked); open *= mix(1, 0.62, soaked * (1 - film)); rough = mix(mix(rough, max(rough, 0.8), soaked), 0.3, film); normal = normalize(mix(normal, face, 0.5 * film));
         }
     }
     if ((KINDS & 64) != 0 && kind == K_WATER && !WITHOUT_RIVER && abs(face.y) > 0.7)
@@ -296,10 +299,17 @@ void main()
     {
         // foam: a thin line that breathes at the edge, and one that comes in from the open every ten seconds or so and thins out, sharp in front and trailing behind. Finer than a pixel they fade instead of flickering
         float d = shore.x + (lump.g - 0.5) * 0.35, t_ = g.now.time, soft = 0.05 + grain_ * 0.7, seen = 0.09 / max(soft, 0.09);
-        float edge = 0.10 + 0.05 * sin(t_ * 0.8 + lump.r * 12), line = smoothstep(edge + soft, edge - 0.02, d) * smoothstep(-0.03, 0.05, shore.x) * mix(0.45, 1, smoothstep(0.3, 0.6, lump.r));
+        float edge = 0.08 + 0.05 * sin(t_ * 0.8 + lump.r * 12), line = smoothstep(edge + soft, edge - 0.02, d) * smoothstep(-0.03, 0.05, shore.x) * mix(0.25, 1, smoothstep(0.3, 0.6, lump.r));
         float k = fract(t_ * 0.09 + lump.b * 0.7), from = 0.08 + 0.7 * (1 - k), comes = smoothstep(-soft, 0.02, d - from) * smoothstep(0.30 + soft, 0.02, d - from) * sin(k * PI) * smoothstep(0.42, 0.68, lump.r) * smoothstep(0.05, 0.3, shore.x);
-        float foam = clamp(line * 0.75 + comes * 0.4, 0, 1) * min(seen, 1) * (1 - 0.4 * g.dark);
-        albedo = mix(albedo, mix(vec3(0.50, 0.56, 0.56), vec3(0.30, 0.31, 0.29), smoothstep(75, 105, inland.z)), foam);
+        float foam = clamp(line * 0.75 + comes * 0.5, 0, 1);
+        // close by it is lace: small bubbles with holes between them, the more holes the thinner it gets
+        if (foam > 0 && grain_ < 0.04)
+        {
+            float holes = textureLod(cloud[C_NOISE], vec3(world.xz * 1.1 + (lump.rg - 0.5) * 0.3, t_ * 0.03), 0).g;
+            foam = mix(foam * smoothstep(-0.12, 0.16, foam * 0.9 - holes), foam * 0.7, smoothstep(0.01, 0.04, grain_));
+        }
+        foam *= min(seen, 1) * (1 - 0.4 * g.dark);
+        albedo = mix(albedo, mix(vec3(0.50, 0.56, 0.56), vec3(0.24, 0.25, 0.23), smoothstep(75, 105, inland.z)), foam);
         rough = mix(mix(0.42, rough, smoothstep(0, 0.35, shore.x)), 0.6, foam); normal = normalize(mix(normal, vec3(0, 1, 0), foam));
     }
     if (kind == M_PAINTED)
