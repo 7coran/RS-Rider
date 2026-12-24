@@ -170,6 +170,20 @@ public static class StatisticsTests
         Check.That(f[all[6].Start] is [{ Span: 5, Much: 240, Stands: true }], "still the best"); Check.That(f[all[2].Start] is [{ Span: -2, Stands: false }] && f[all[7].Start] is [{ Span: -2, Much: 580, Stands: true }], "a route's times"); Check.That(f[all[8].Start] is [{ Span: -3, Stands: true }], "a race won stays won"); Check.That(Statistics.Feats([]).Count == 0, "none");
     }
 
+    /// <summary>A group keeps the wind off: its metres and its speed are held against those of other groups only, the watts against everybody's.</summary>
+    public static void AGroupIsHeldAgainstGroups()
+    {
+        Outing Went(int day, double metres, bool group = false, float five = 200, int with = 600) => Ridden(At(2026, 12, day), 600, metres, power: Watts(five, 100)) with { Physics = group ? 2 : 1, Group = group ? new(with, with / 2, .3f) : null };
+        Outing[] all = [Went(1, 5000), Went(2, 5000), Went(3, 5000), Went(4, 9000, true), Went(5, 5500), Went(6, 9000, true, 250), Went(7, 9000, true), Went(8, 9500, true), Went(9, 6000, true, with: 59)]; var f = Statistics.Feats(all);
+        Check.That(!f.ContainsKey(all[3].Start), "the first group ride breaks nobody's distance"); Check.That(f[all[4].Start] is [{ Span: -1, Much: 5500, Route: "", Stands: false }], "alone it is still a best after it"); Check.That(f[all[5].Start] is [{ Span: 5, Much: 250 }], "watts count wherever they are ridden"); Check.That(f[all[7].Start] is [{ Span: -1, Much: 9500, Route: "in a group", Stands: true }], "the farthest in a group"); Check.That(!all[8].Grouped && f[all[8].Start] is [{ Much: 6000, Route: "" }], "less than a tenth of it makes no group ride");
+        Check.Near(Statistics.Similar(all, all[4]).Speed, 5000 / 600.0, 1e-6, "alone against alone"); Check.Near(Statistics.Similar(all, all[7]).Speed, 15, 1e-6, "groups against groups"); Check.That(Statistics.Similar(all, all[5]) is { Count: 5, Speed: 0, Watts: > 0 }, "one group ride is no usual speed yet, the watts are compared as ever");
+    }
+    public static void OldLinesWereRiddenByTheFirstRules()
+    {
+        var o = System.Text.Json.JsonSerializer.Deserialize<Outing>("{\"Start\":\"2026-12-01T10:00:00Z\",\"Bike\":{\"Seconds\":600,\"Metres\":5000,\"Climbed\":3}}")!; Check.That(o is { Physics: 1, Group: null, Grouped: false }, "an old line");
+        var back = System.Text.Json.JsonSerializer.Deserialize<Outing>(System.Text.Json.JsonSerializer.Serialize(o with { Physics = 2, Group = new(500, 400, .31f) }))!; Check.That(back is { Physics: 2, Grouped: true, Group: { Seconds: 500, Sheltered: 400, Saved: .31f } }, "a new one");
+    }
+
     // ---------- the page of progress
     public static void AheadOnlyWhenItIsFair()
     {

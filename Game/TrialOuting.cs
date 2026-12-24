@@ -43,7 +43,7 @@ public static class TrialOuting
     public static int Run(string[] args)
     {
         string root = Path.Combine(Path.GetTempPath(), $"rider-outing-{Environment.ProcessId}"); bool good = true; void Good(string what, bool ok) { good &= ok; Console.WriteLine((ok ? "ok     " : "WRONG  ") + what); }
-        try { Whole(Path.Combine(root, "whole"), args, Good); Short(Path.Combine(root, "short"), args, Good); Crash(Path.Combine(root, "crash"), args, Good); Refused(Path.Combine(root, "refused"), args, Good); }
+        try { Whole(Path.Combine(root, "whole"), args, Good); Grouped(Path.Combine(root, "group"), args, Good); Short(Path.Combine(root, "short"), args, Good); Crash(Path.Combine(root, "crash"), args, Good); Refused(Path.Combine(root, "refused"), args, Good); }
         finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
         return good ? 0 : 1;
     }
@@ -82,6 +82,16 @@ public static class TrialOuting
         // the records are damaged, and then the line too: the ride's own file has it all
         File.WriteAllText(Path.Combine(dir, "records.json"), "{\"Rides\":[{\"Day\""); var again = new Training(play, dir); Good("damaged records come back from the files", again.Records.Rides.Count == 1 && again.Ledger.Outings.All is [{ Foot: not null }]); File.WriteAllText(Path.Combine(dir, "records.json"), "{\"Rides\":null}"); Good("empty ones too", new Training(play, dir).Records.Rides.Count == 1);
         File.WriteAllText(Path.Combine(dir, "outings.jsonl"), "{\"Start\":"); Good("a damaged line leaves the ride", new Training(play, dir).Ledger.Outings.All is [{ Bike: { } leg }] && Math.Abs(leg.Metres - o.Bike!.Metres) < 0.1);
+    }
+
+    /// <summary>Part of a ride in a group: it says so, and by which rules, also after a crash; the next one is ridden alone again.</summary>
+    static void Grouped(string dir, string[] args, Action<string, bool> Good)
+    {
+        var s = new Somebody(args, dir); var t = s.Play.Training; s.Go(Way.Bike, 150); Good("alone: the first rules, no group", t.Now is { Physics: 1, Group: null }); s.Play.Automatic(Bike.Pack.Level.Steady); double with = 0, saved = 0;
+        for (int i = 0; i < 400 * 10; i++) { s.Go(Way.Bike, 0.1); if (s.Play.Company is { } c) { with += 0.1; saved += 0.1 * (1 - c.You.Share); } }
+        t.End(); var o = t.Last; int now = Bike.Pack.Physics.Version; Good($"in a group: rules {o?.Physics}, {o?.Group?.Seconds} s of {with:0}, {o?.Group?.Sheltered} s sheltered, {o?.Group?.Saved:P1} less wind, here {saved / with:P1}", o is { Group: { } g, Grouped: true } && o.Physics == now && Math.Abs(g.Seconds - with) < 10 && g.Sheltered <= g.Seconds && g.Sheltered > 60 && Math.Abs(g.Saved - saved / with) < 0.02);
+        Good("and on the disk", new Training(s.Play, dir).Ledger.Outings.All is [{ } kept] && kept.Physics == now && kept.Group == o!.Group);
+        s.Play.Routes.Leave(); s.Go(Way.Bike, 150); Good("the next one alone is under the first rules again", s.Play.Company == null && t.Now is { Physics: 1, Group: null });
     }
 
     static void Short(string dir, string[] args, Action<string, bool> Good)
