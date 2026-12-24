@@ -12,7 +12,7 @@ sealed partial class OldScreen
     readonly Dictionary<Spot, Vector3> _stand = []; readonly HashSet<string> _gives = []; double _gave = -10;
     const int Brown = 0x463D32;
     /// <summary>The brown see-through box that everything about the ride stands in.</summary>
-    void Box(int x, int y, int w, int h) { C.Fill(x, y, w, h, Brown, 175); C.Edge(x, y, w, h, 0x2A231B, 220); C.Edge(x + 1, y + 1, w - 2, h - 2, 0x5F5342, 160); }
+    void Box(int x, int y, int w, int h) { Boxed(x, y, w, h); C.Fill(x, y, w, h, Brown, 175); C.Edge(x, y, w, h, 0x2A231B, 220); C.Edge(x + 1, y + 1, w - 2, h - 2, 0x5F5342, 160); }
 
     /// <summary>A point of the world on the canvas.</summary>
     bool On(Vector3 at, out int x, out int y, out float far) { bool there = Hud.Find(_eye, at, out var p, out far); (x, y) = ((int)(p.X / Renderer.Width * W), (int)(p.Y / Renderer.Height * Tall)); return there && x > -40 && y > -40 && x < W + 40 && y < Tall + 40; }

@@ -25,8 +25,8 @@ sealed partial class OldScreen
         }
         C.Whole();
     }
-    /// <summary>Shuts the window. The trainer's goes back to the options when it was opened there.</summary>
-    void Shut() { if (Pane == Pane.Test && TestStays()) return; if (Pane == Pane.Statistics && _ride != null) { _ride = null; _stands = true; return; } if (Pane == Pane.Next) P.Sheet = false; (Pane, _fromAll) = (_fromAll && Pane is Pane.Trainer or Pane.Try or Pane.Test ? Pane.Options : Pane.None, false); D.Forget(); }
+    /// <summary>Shuts the window. Whatever was opened from the options goes back to them.</summary>
+    void Shut() { if (Pane == Pane.Test && TestStays()) return; if (Pane == Pane.Statistics && _ride != null) { _ride = null; _stands = true; return; } if (Pane == Pane.Next) P.Sheet = false; (Pane, _fromAll) = (_fromAll && Pane is Pane.Trainer or Pane.Try or Pane.Test or Pane.Own ? Pane.Options : Pane.None, false); D.Forget(); }
     /// <summary>A paper to read: parchment with rolled edges.</summary>
     void Paper(int x, int y, int w, int h, Action shut)
     {

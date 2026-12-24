@@ -137,7 +137,7 @@ sealed partial class OldScreen
     /// <returns>False when there was nothing left to shut.</returns>
     public bool Escape()
     {
-        if (P.Testing) Shut(); else if (D.MenuOpen) D.Dismiss(); else if (_spell != null) _spell = null; else if (P.Menu.Shown) P.Menu.Close(); else if (Pane != Pane.None) Shut(); else if (P.Sheet) P.Sheet = false; else if (P.Hush()) { } else if (P.JustRiding && !_away) _away = true; else if (Tab != Tab.Inventory && !_away) Open(Tab.Inventory); else return P.JustRiding && AsksRide();
+        if (P.Testing) Shut(); else if (Voice?.Cancel() == true) { } else if (D.MenuOpen) D.Dismiss(); else if (_spell != null) _spell = null; else if (P.Menu.Shown) P.Menu.Close(); else if (Pane != Pane.None) Shut(); else if (P.Sheet) P.Sheet = false; else if (P.Hush()) { } else if (P.JustRiding && !_away) _away = true; else if (Tab != Tab.Inventory && !_away) Open(Tab.Inventory); else return P.JustRiding && AsksRide();
         return true;
     }
 
@@ -160,7 +160,7 @@ sealed partial class OldScreen
         if (Pane is Pane.Bank or Pane.Shop && P.Here?.Kind is not ("bank" or "exchange") && Vector3.Distance(P.Riding.At, _counter) > 30 && !_posed) Pane = Pane.None;
         // a window that is gone gives the bars back to the road; Tab gives them to the panel, until the mouse moves
         if (_had != Pane.None && Pane == Pane.None) P.Sheet = false; if (P.Sheet && !_sheeted) _walksFirst = true; (_had, _sheeted) = (Pane, P.Sheet);
-        P.Reading = Pane is Pane.Statistics or Pane.Summary || ChessUp;
+        P.Reading = Pane is Pane.Statistics or Pane.Summary || ChessUp || Pane == Pane.Own && !ChessWanted;
         D.Walks = P.Reading ? _walksFirst && (!ChessUp || _chessList || _chessMenu) : P.Sheet && _walksFirst && G.Doing is Doing.Riding or Doing.Working && !P.Menu.Shown;
         if (Pane == Pane.Next && !P.Sheet) Shut();
         if (P.Sheet && !P.JustRiding && Pane != Pane.Next || Pane is Pane.Bank or Pane.Shop) { if (_away) Open(Tab); }
@@ -172,6 +172,7 @@ sealed partial class OldScreen
         if (Pane != Pane.None) Panes();
         D.Aside = true; Done(); RideCard(); EndCard(); D.Aside = false;
         if (Camera is { } eyes) { if (eyes.Now != OnFoot.Page.None) CameraPage(eyes); else CameraSign(eyes); }
+        VoiceSign();
         if (_spell != null) { D.C.Show(Art["spell_" + _spell.Id], D.X - 12, D.Y - 12); }
         D.End();
         if (D.Clicked) _painted = -1;

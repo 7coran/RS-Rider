@@ -12,7 +12,7 @@ It is not made or endorsed by Jagex, Wahoo, Zwift or anyone else named here, and
 ## Voices
 
 - Every voice is made up. Nobody real was copied, and no recording from RuneScape was used. The voices were designed with Breeze TTS 2 (BreezeBlue) and act through Drama 3 by Fish Audio. Built with Fish Audio.
-- Commands by voice are understood on your own computer. Speech recognition by [Kroko.ai](https://kroko.ai): the English community model of [Kroko ASR](https://huggingface.co/Banafo/Kroko-ASR) by Banafo, [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/), unpacked and otherwise unchanged.
+- Commands by voice are understood on your own computer. Speech recognition by [Kroko.ai](https://kroko.ai): [Kroko ASR](https://huggingface.co/Banafo/Kroko-ASR) by Banafo, free for non-commercial use. It is not part of this download: the game fetches it from its makers' page when you first switch voice on.
 
 ## Seeing you move
 
