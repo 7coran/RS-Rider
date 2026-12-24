@@ -66,7 +66,7 @@ void GrassSurface(ivec2 p, vec2 uvp, vec3 ray, uint piece, uint t)
         Pebble s = PebbleOf(patch_, first * GRASS_STONES + t / 10); uvec3 k = PebbleTriangle(t % 10); spot = s.spot;
         for (int i = 0; i < 3; i++) { old[i] = PebbleCorner(s, k[i]); at[i] = old[i] - g.now.eye; up[i] = float(k[i] > 3); }
         // light stone, a little of the ground's colour; no two alike
-        float tone = GrassUnit(s.hash, 1); albedo = mix(vec3(0.075, 0.064, 0.056), vec3(0.165, 0.142, 0.125), tone * tone) * mix(vec3(1), spot.tint / max(Lum(spot.tint), 1e-3), 0.18);
+        float tone = GrassUnit(s.hash, 1); albedo = mix(vec3(0.085, 0.073, 0.064), vec3(0.18, 0.156, 0.137), tone * tone) * mix(vec3(1), spot.tint / max(Lum(spot.tint), 1e-3), 0.18);
         // on ash they are pieces of the ash: its colour, some a bit lighter and some darker, with its dust at their feet
         if (Barren(spot)) albedo = mix(spot.tint, vec3(Lum(spot.tint)), 0.2) * mix(1, mix(0.6, 1.3, tone), 0.35 + 0.65 * smoothstep(0.1, 0.7, dot(vec3(up[0], up[1], up[2]), vec3(1.0 / 3))));
     }
@@ -88,7 +88,7 @@ void GrassSurface(ivec2 p, vec2 uvp, vec3 ray, uint piece, uint t)
         // It is lit as the ground it stands on, or every blade would be a splinter of light or dark; further off it is the ground's colour and nothing else
         normal = normalize(land + face * (0.35 * near)); face = land; albedo *= mix(1.05, mix(0.6, 1.6, high), mix(0.6, 1, near)); open = mix(1, mix(0.75, 1, high), near); rough = 0.85;
     }
-    if (g.wet > 0) { float soak = g.wet * Rained(place + g.now.eye + vec3(0, 0.3, 0)); albedo *= mix(1, 0.6, soak); rough = mix(rough, 0.42, soak); }
+    if (g.wet > 0) { float soak = g.wet * Rained(place + g.now.eye + vec3(0, 0.3, 0)); albedo *= mix(1, what == 2 ? 0.75 : 0.6, soak); rough = mix(rough, 0.42, soak); }
     float z; vec2 was = Seen(g.before, old[0] * w.x + old[1] * w.y + old[2] * w.z, z);
     imageStore(paper[S_ALBEDO], p, vec4(sqrt(clamp(albedo, 0, 1)), open));
     imageStore(paper[S_FACING], p, vec4(Octa(normal), Octa(face)));
