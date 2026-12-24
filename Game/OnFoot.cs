@@ -8,11 +8,13 @@ using FootFeel = Rider.Body.Gait.Feel;
 
 /// <summary>
 /// The camera in the game, for jogging in place of the bike and for steering by leaning on it: turns the camera on and off, keeps what was measured, runs the setup and looks after the player. The camera never goes on by itself:
-/// a player who has said yes before still presses the key each time.
+/// it is asked for once after every start of the game, also of a player who said yes another day, and it goes off when the bike takes over.
 /// </summary>
 public sealed class OnFoot : IDisposable
 {
-    public enum Page : byte { None, Ask, Setup, LeanAsk, LeanTry }
+    public enum Page : byte { None, Ask, Setup, LeanAsk, LeanTry, Light }
+    /// <summary>Somebody said yes to the camera since the game was started. Kept nowhere: another day it is asked again.</summary>
+    bool _agreed;
     readonly BikeLink _bike; readonly string _file, _nets; readonly Func<string, ICamera> _open; readonly Care _care = new();
     public readonly Jogger Jogger; public Page Now { get; private set; }
     /// <summary>A quiet word about water, breaks and an easy start.</summary>
@@ -25,7 +27,7 @@ public sealed class OnFoot : IDisposable
     public void Rest() { if (_bike.Body == Jogger) { _bike.Body = null; _waits = _rests = true; } }
     public bool Rests => _rests;
     /// <summary>On foot, or on the way there: the question or the setup is open.</summary>
-    public bool Busy => On || Now == Page.Ask;
+    public bool Busy => On || Now is Page.Ask or Page.Light;
 
     /// <param name="open">Makes the camera of this name; tests and pictures give a made-up one.</param>
     public OnFoot(BikeLink bike, string file, Func<string, ICamera>? open = null)
@@ -39,12 +41,12 @@ public sealed class OnFoot : IDisposable
     /// <summary>Steering by leaning is on, or its try is running: the switch in the settings shows this.</summary>
     public bool Leans => _bike.Lean == Leaner || Now is Page.LeanAsk or Page.LeanTry;
     /// <summary>A page that waits for yes or no; Enter means yes there and nothing else.</summary>
-    public bool Asks => Now is Page.Ask or Page.LeanAsk || Now == Page.LeanTry && Leaner.Try is { Unclear: true };
+    public bool Asks => Now is Page.Ask or Page.Light or Page.LeanAsk || Now == Page.LeanTry && Leaner.Try is { Unclear: true };
     /// <summary>The switch: asks, or starts the short try, or turns the camera off. Whoever jogs steers with a side step already.</summary>
     public void ToggleLean()
     {
         if (Leans) { StopLean(); return; } if (On || Now != Page.None) { Tell("You steer by stepping aside or leaning over already", 6); return; }
-        if (Jogger.Who.Leans) TryLean(true); else Now = Page.LeanAsk;
+        if (Jogger.Who.Leans && _agreed) TryLean(true); else Now = Page.LeanAsk;
     }
     /// <param name="camera">False for somebody made up: see <see cref="Leaner.Pretend"/>.</param>
     public void TryLean(bool camera) { Leaner.Try = new(); Now = Page.LeanTry; if (!camera) return; var name = Jogger.Who.Camera; Leaner.Watch(() => _open(name), _nets); }
@@ -62,14 +64,15 @@ public sealed class OnFoot : IDisposable
     public void Toggle()
     {
         if (Leans) StopLean(); if (On || Now != Page.None) { Leave(); return; }
-        if (Jogger.Who.Ready) Begin(); else Now = Page.Ask;
+        if (!Jogger.Who.Ready) Now = Page.Ask; else if (_agreed) Begin(); else Now = Page.Light;
     }
     /// <summary>Yes on the asking page.</summary>
     public void Yes(bool gentle)
     {
-        if (Now == Page.LeanAsk) { Jogger.Who = Jogger.Who with { Leans = true }; JogStore.Save(_file, Jogger.Who); TryLean(true); return; }
+        if (Now == Page.Light) { (Now, _agreed) = (Page.None, true); Begin(); return; }
+        if (Now == Page.LeanAsk) { _agreed = true; Jogger.Who = Jogger.Who with { Leans = true }; JogStore.Save(_file, Jogger.Who); TryLean(true); return; }
         if (Now == Page.LeanTry) { if (Leaner.Try is { Unclear: true } t) t.Again(); return; }
-        if (Now != Page.Ask) return; Now = Page.Setup; Jogger.Setup = new(gentle); Watch();
+        if (Now != Page.Ask) return; (Now, _agreed) = (Page.Setup, true); Jogger.Setup = new(gentle); Watch();
     }
     /// <summary>Yes, with somebody made up instead of the camera: see <see cref="Jogger.Pretend"/>.</summary>
     public void Pretend(bool gentle = false) { Now = Page.Setup; Jogger.Setup = new(gentle); }

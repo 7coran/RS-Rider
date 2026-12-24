@@ -57,7 +57,7 @@ public sealed class Desk
 
     public void Begin(in Hand hand, double time)
     {
-        (Hand, Time) = (hand, time); C.Whole(); _tip = null; _does = null; _over = -1; _drop = null;
+        TipSize = 1; (Hand, Time) = (hand, time); C.Whole(); _tip = null; _does = null; _over = -1; _drop = null;
         (X, Y) = ((int)(hand.At.X * C.W), (int)(hand.At.Y * C.H));
         if (Walks)
         {
@@ -118,6 +118,8 @@ public sealed class Desk
     public (int X, int Y)? Carried(int id) => _armed is { } a && a.Id == id && Hand.Down && Math.Abs(X - a.X) + Math.Abs(Y - a.Y) > 5 ? (X - a.X, Y - a.Y) : null;
     public void Also(Option o) => _now.Add(o);
     public void Tip(string text) => _tip = text;
+    /// <summary>In which size the yellow notes are written: windows with doubled words want 2.</summary>
+    public int TipSize = 1;
 
     /// <summary>Paints what lies over everything and does what was clicked. True when the mouse was on something of ours.</summary>
     public void End()
@@ -155,8 +157,8 @@ public sealed class Desk
     void Told(Option o, int x, int y, int ink) { Text(Bold, o.Verb, x, y, ink); if (o.What.Length > 0) Text(Bold, " " + o.What, x + Bold.Wide(o.Verb), y, o.Colour); }
     void Paper(string text)
     {
-        var lines = text.Split('\n'); int w = lines.Max(l => Plain.Wide(l)) + 7, h = lines.Length * 13 + 6, x = Math.Clamp(X - 5, 2, C.W - w - 2), y = Y + 20; if (y + h > C.H - 2) y = Y - h - 6; if (Walks) y = Math.Max(2, Y - h - 20);
-        C.Fill(x, y, w, h, 0xFFFFA0); C.Edge(x, y, w, h, 0); for (int i = 0; i < lines.Length; i++) Text(Plain, lines[i], x + 4, y + 2 + i * 13, 0, false);
+        var lines = text.Split('\n'); int s = TipSize, w = lines.Max(l => Plain.Wide(l)) * s + 7, h = lines.Length * 13 * s + 6, x = Math.Clamp(X - 5, 2, C.W - w - 2), y = Y + 20; if (y + h > C.H - 2) y = Y - h - 6; if (Walks) y = Math.Max(2, Y - h - 20);
+        C.Fill(x, y, w, h, 0xFFFFA0); C.Edge(x, y, w, h, 0); for (int i = 0; i < lines.Length; i++) Text(Plain, lines[i], x + 4, y + 2 + i * 13 * s, 0, false, s);
     }
 
     // ---- words

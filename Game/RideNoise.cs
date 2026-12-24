@@ -10,7 +10,7 @@ namespace Rider.Game;
 /// </summary>
 sealed class RideNoise(Play play, SoundEngine sound)
 {
-    public static readonly string[] Names = [.. StepSound.Names, "RollCobble", "GrainCobble", "RollEarth", "GrainEarth", "RollGrass", "GrainGrass", "RollWood", "WindLow", "WindHigh", "ChainRun", "FreeSlow", "FreeWheel", "FreeFast", "BrakeRub", "Squeak", "Shift", "Thump", "Pebble", "Leaf", "Push"];
+    public static readonly string[] Names = [.. StepSound.Names, "RollCobble", "GrainCobble", "RollEarth", "GrainEarth", "RollGrass", "GrainGrass", "RollWood", "RollSnow", "RollWet", "WindLow", "WindHigh", "ChainRun", "FreeSlow", "FreeWheel", "FreeFast", "BrakeRub", "Squeak", "Shift", "Thump", "Pebble", "Leaf", "Push"];
     enum Floor : byte { Cobble, Earth, Grass, Wood }
     /// <summary>Under the wheels: the loop of the frame, the loop of the rubber, and how loud both are at 25 km/h.</summary>
     static readonly (string Roll, float Low, string Grain, float High)[] s_floors = [("RollCobble", 0.30f, "GrainCobble", 0.15f), ("RollEarth", 0.23f, "GrainEarth", 0.13f), ("RollGrass", 0.24f, "GrainGrass", 0.10f), ("RollWood", 0.36f, "GrainCobble", 0.07f)];
@@ -46,18 +46,21 @@ sealed class RideNoise(Play play, SoundEngine sound)
         // tyres. Quicker is brighter and denser, not only louder: the rubber gains on the frame
         var floor = Under() switch { Surface.Cobbles or Surface.Paved => Floor.Cobble, Surface.Grass or Surface.Mud => Floor.Grass, Surface.Wood => Floor.Wood, _ => Floor.Earth };
         float pitch = Math.Clamp(MathF.Sqrt(fast), 0.55f, 1.5f), low = MathF.Min(MathF.Pow(fast, 1.1f), 1.9f), high = MathF.Min(MathF.Pow(fast, 1.6f), 2.4f);
+        // snow lies over all of it, takes most of its voice and crunches; on a wet road the rubber hisses
+        float snow = Snow(play.Sky), bare = 1 - 0.75f * snow;
         for (int i = 0; i < 4; i++)
         {
-            _on[i] = Near(_on[i], i == (int)floor ? 1 : 0, 0.12f); if (_on[i] < 0.01f) continue; var f = s_floors[i]; float share = MathF.Sqrt(_on[i]) * loud;
-            Bed(f.Roll, f.Low * low * share, pitch); if (i != (int)Floor.Wood) Bed(f.Grain, f.High * high * MathF.Sqrt(MathF.Min(1, _on[i] + (i == 0 ? _on[3] * 0.4f : 0))) * loud, pitch);
+            _on[i] = Near(_on[i], i == (int)floor ? 1 : 0, 0.12f); if (_on[i] < 0.01f) continue; var f = s_floors[i]; float share = MathF.Sqrt(_on[i]) * loud * bare;
+            Bed(f.Roll, f.Low * low * share, pitch); if (i != (int)Floor.Wood) Bed(f.Grain, f.High * high * MathF.Sqrt(MathF.Min(1, _on[i] + (i == 0 ? _on[3] * 0.4f : 0))) * loud * bare, pitch);
         }
+        Bed("RollSnow", 0.45f * snow * low * loud, pitch); Bed("RollWet", 0.32f * play.Sky.Wet * (1 - snow) * (1 - 0.6f * _on[(int)Floor.Grass]) * high * loud, pitch);
         // a proud stone, now and then: the front wheel, then the back one
         if (v > 2.5f && (_thump -= v * dt) < 0)
         {
-            _thump = 4 + 14 * _dice.NextSingle(); bool stones = floor is Floor.Cobble or Floor.Wood; float hard = _dice.NextSingle(); hard = (0.10f + 0.34f * hard * hard) * MathF.Min(1.3f, fast) * (stones ? 1 : 0.55f) * loud;
+            _thump = 4 + 14 * _dice.NextSingle(); bool stones = floor is Floor.Cobble or Floor.Wood; float hard = _dice.NextSingle(); hard = (0.10f + 0.34f * hard * hard) * MathF.Min(1.3f, fast) * (stones ? 1 : 0.55f) * bare * loud;
             if (stones || floor == Floor.Earth) { float tone = 0.92f + 0.2f * _dice.NextSingle(); Own("Thump", hard, tone); Own("Thump", hard * 0.75f, tone * 0.93f, 1.05f / v); }
         }
-        if (v > 3 && (_seldom -= v * dt) < 0) { _seldom = 60 + 220 * _dice.NextSingle(); if (floor is Floor.Earth or Floor.Grass) Own(floor == Floor.Grass || _dice.Next(3) == 0 ? "Leaf" : "Pebble", (0.10f + 0.12f * _dice.NextSingle()) * loud); }
+        if (v > 3 && (_seldom -= v * dt) < 0) { _seldom = 60 + 220 * _dice.NextSingle(); if (floor is Floor.Earth or Floor.Grass) Own(floor == Floor.Grass || _dice.Next(3) == 0 ? "Leaf" : "Pebble", (0.10f + 0.12f * _dice.NextSingle()) * bare * loud); }
 
         // the chain, or the hub instead of it. Without a sensor for cadence the legs still turn somehow
         bool legs = now.Pedalling && now.Cadence is 0 or > 12; if (legs) _turn = Near(_turn, now.Cadence > 0 ? now.Cadence : 80, 0.22f);
@@ -93,6 +96,8 @@ sealed class RideNoise(Play play, SoundEngine sound)
         Bed("WindLow", MathF.Min(0.42f * x * x, 0.75f) * loud, pitch); Bed("WindHigh", MathF.Min(0.26f * MathF.Pow(x, 2.6f), 0.55f) * loud, pitch);
     }
 
+    /// <summary>How much of the way is under snow: a dusting is not heard yet.</summary>
+    public static float Snow(Sky sky) { float x = Math.Clamp((sky.White - 0.2f) / 0.6f, 0, 1); return x * x * (3 - 2 * x); }
     static float Near(float a, float b, float x) => a + (b - a) * (1 - MathF.Exp(-x));
     /// <summary>What can't be heard takes no voice.</summary>
     void Bed(string name, float loud, float pitch) { if (loud > 0.003f) sound.Bed(name, loud, pitch); }

@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><AssemblyName>Fetch</AssemblyName><RootNamespace>Rider.Tests</RootNamespace></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../../Fetch/Rider.Fetch.csproj" /></ItemGroup>
+</Project>

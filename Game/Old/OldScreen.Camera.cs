@@ -20,6 +20,7 @@ sealed partial class OldScreen
         switch (f.Now)
         {
             case OnFoot.Page.Ask: Question(x, y, "Walk or jog with your camera?", Setup.Promise, "Before you start", Setup.Safety, f); break;
+            case OnFoot.Page.Light: Question(x, y, Setup.AskAgain, Setup.Promise, "Good to know", Setup.Again, f); break;
             case OnFoot.Page.LeanAsk: Question(x, y, LeanTry.Ask, LeanTry.Promise, "How it works", LeanTry.Tips, f); break;
             case OnFoot.Page.Setup when j.Setup is { } u: Follow(x, y, "Walk or jog on the spot", u.Gentle ? s_walk : s_run, (int)u.Part, u.Title, j.Trouble ?? u.Help, j.Trouble != null, u.Progress, j.Shown, j.Who.Mirrored); Large(lx + w - 220, y + AllH - 62, 220, "Not now", f.Leave); Cross(x, y); break;
             case OnFoot.Page.LeanTry when f.Leaner.Try is { } t:
@@ -38,7 +39,7 @@ sealed partial class OldScreen
         foreach (string s in about) { C.Fill(lx + 14, ly + 13, 6, 6, Tint.Orange); foreach (string l in D.Plain.Break(s, (w - 48) / 2)) { D.Text(D.Plain, l, lx + 30, ly, 0xD8D0B0, true, 2); ly += 27; } ly += 3; }
         // the keys that do the same stand on the buttons
         if (f.Now == OnFoot.Page.Ask) { Large(lx, by, 270, "Enter: jogging", () => f.Yes(false)); Large(lx + 280, by, 270, "M: walking", () => f.Yes(true)); }
-        else Large(lx, by, 550, "Enter: yes, watch me lean", () => f.Yes(false));
+        else Large(lx, by, 550, f.Now == OnFoot.Page.Light ? "Enter: yes, camera on" : "Enter: yes, watch me lean", () => f.Yes(false));
         Large(lx + w - 292, by, 292, "Esc: not now", f.Leave);
     }
 

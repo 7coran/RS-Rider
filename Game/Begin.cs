@@ -128,7 +128,7 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, KeyLegs legs, Mode mode)
 
     public void Show() { Open = true; Waiting = false; Let(); (_rides, _todo, _go, _pedals, Page) = (null, null, null, 0, Page.Home); bike.Look(At == Mode.Bike); }
 
-    public void Choose(Mode mode) { if (mode == At) return; At = mode; Waiting = false; bike.Look(At == Mode.Bike); }
+    public void Choose(Mode mode) { if (mode == At) return; At = mode; Waiting = false; bike.Look(At == Mode.Bike); if (mode == Mode.Bike && foot is { Busy: true }) foot.Leave(); }
     /// <summary>Yes, that one is mine. Or not, and the next one is shown.</summary>
     public void Mine(bool yes)
     {
@@ -160,7 +160,7 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, KeyLegs legs, Mode mode)
 
     public void Step(float dt = 1 / 60f)
     {
-        Guess(dt);
+        Guess(dt); Mount(dt);
         // whoever sits on the bike already need not get off to press a key: three seconds of pedalling open the door of the last time
         _pedals = Open && !Covered && Page == Page.Home && !New && !Waiting && Ready && HasBike && At == Mode.Bike && bike.Now.Cadence > 40 ? _pedals + dt : 0; if (_pedals > 3) Go(Wants.Adventures);
         if (!Open || !Waiting || !Ready) return; var go = _go;
@@ -174,6 +174,13 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, KeyLegs legs, Mode mode)
     public bool HasFoot => foot != null;
     /// <summary>Another way of moving from now on.</summary>
     public Action<Mode>? Swapped;
+    /// <summary>Whoever got on the bike and pedals plays by bike, and the camera that watched their feet goes off.</summary>
+    void Mount(float dt)
+    {
+        _mounted = At == Mode.Foot && foot is { On: true, Now: OnFoot.Page.None } && bike.Turning > 25 && bike.Devices.Any(d => d.Stage == DeviceStage.Ready && (d.Can & Parts.Power) != 0) ? _mounted + dt : 0;
+        if (_mounted > 3) { _mounted = 0; To(Mode.Bike); if (Keys) Let(); }
+    }
+    float _mounted;
     void Take() { legs.Take(0, 0); bike.Pretend = legs; Keys = true; }
     void Let() { bike.Pretend = null; Keys = false; }
 
