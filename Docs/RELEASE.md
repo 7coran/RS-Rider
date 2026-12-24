@@ -3,7 +3,7 @@
 You can play it three ways, and change between them at any moment:
 - **On a bike** on a smart trainer. Hills get heavy, fights ask you to sprint or ease off.
 - **On foot**, walking or jogging on the spot in front of a webcam.
-- **With mouse and keyboard.** That works too, slowly. It is a cycling game.
+- **With mouse and keyboard**, as fast as walking, with Shift to sprint. It earns less than riding does.
 
 ## What is in it
 
