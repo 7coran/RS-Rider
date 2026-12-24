@@ -3,6 +3,7 @@ using Rider.Rules;
 using Rider.Tests;
 
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+if (args is ["keeping-crash", var how, var where]) return Keeping.Crash(how, where);
 string root = AppContext.BaseDirectory; while (!Directory.Exists(Path.Combine(root, "Content"))) root = Path.GetDirectoryName(root)!;
 var quests = QuestText.Folder(Path.Combine(root, "Content/quests"));
 // the places of any world will do: the riddles are asked by their ids, and nothing here knows a map
@@ -57,4 +58,5 @@ if (args.Contains("unlocks"))
     foreach (var s in Enum.GetValues<Skill>()) for (int l = 2; l <= Levels.Most; l++) Console.WriteLine($"{s} {l}: {string.Join("; ", Unlocks.At(s, l))}");
     return 0;
 }
+if (args.Contains("keeping")) { int lost = 0; Keeping.Run((good, what) => { if (!good) { lost++; Console.WriteLine("WRONG  " + what); } }, File.ReadAllText(Path.Combine(root, "Tests/Rules/old.rider"))); return lost; }
 return Checks.Run(quests, clues, riddles, diaries, Path.Combine(root, "Content/diary"), File.ReadAllText(Path.Combine(root, "Tests/Rules/old.rider")), File.ReadAllText(Path.Combine(root, "Content/lines/passers.txt")));

@@ -32,7 +32,12 @@ public static class Save
         if (line < 0 || Sum(text[(line + 1)..]) != text[..line]) throw new InvalidDataException("The save is damaged");
         var f = JsonSerializer.Deserialize<File1>(text[(line + 1)..]) ?? throw new InvalidDataException("The save is empty");
         if (f.Version > Version) throw new NewerSave();
-        var h = new Hero { Name = f.Name, Style = f.Style, Seals = f.Seals, Contract = f.Contract, ContractLeft = f.ContractLeft, Metres = f.Metres, Climbed = f.Climbed, Seconds = f.Seconds, At = f.At,
+        // the sum says nobody damaged it, not that this game wrote it
+        try { return Read(f); } catch (Exception e) when (e is NullReferenceException or IndexOutOfRangeException or ArgumentException) { throw new InvalidDataException("The save is damaged", e); }
+    }
+    static Hero Read(File1 f)
+    {
+        var h = new Hero { Name = f.Name ?? "Rider", Style = f.Style, Seals = f.Seals, Contract = f.Contract, ContractLeft = f.ContractLeft, Metres = f.Metres, Climbed = f.Climbed, Seconds = f.Seconds, At = f.At,
             Stance = f.Stance, Warm = f.Warm, BoostLeft = f.BoostLeft, Boost = f.Boost, Scroll = f.Scroll, BoughtIn = f.BoughtIn, Called = f.Called, HomeAt = f.HomeAt };
         h.Bag.Clear();
         // a skill or thing this game no longer knows is left out rather than losing the rider

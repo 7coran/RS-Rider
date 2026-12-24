@@ -31,7 +31,7 @@ public sealed class Keepsafe
     /// <param name="far">A second folder for backups, out of reach of whoever tidies up the first. Null for none.</param>
     public Keepsafe(string save, string? far = null, Action<string>? log = null) => (_save, _home, _dir, _far, _log) = (Path.GetFullPath(save), Path.GetDirectoryName(Path.GetFullPath(save))!, Path.Combine(Path.GetDirectoryName(Path.GetFullPath(save))!, "Backups"), far, log ?? (_ => { }));
 
-    string Coming => Path.Combine(_dir, "coming.next"); string Rides => Path.Combine(_home, "Rides");
+    string Coming => Path.Combine(_dir, "coming.next"); string Begun => Path.Combine(_dir, "coming.begun"); string Rides => Path.Combine(_home, "Rides");
     /// <summary>Where a name inside a rider's file lies here, or null for a name that has no business there: these files are passed from hand to hand.</summary>
     string? Place(string name)
     {
@@ -44,20 +44,23 @@ public sealed class Keepsafe
     IEnumerable<(string Name, string Path)> Here(bool whole)
     {
         if (File.Exists(_save)) yield return ("rider.save", _save);
-        if (Directory.Exists(_home)) foreach (string f in Directory.GetFiles(_home, Path.GetFileName(_save) + ".*").Order(StringComparer.Ordinal)) if ("rider.save" + f[_save.Length..] is var name && Place(name) != null) yield return (name, f);
+        foreach (string f in In(_home, Path.GetFileName(_save) + ".*")) if (f.Length > _save.Length && "rider.save" + f[_save.Length..] is var name && Place(name) != null) yield return (name, f);        // the pattern finds the save itself too
         foreach (string own in s_own) if (Path.Combine(_home, own) is var f && File.Exists(f)) yield return (own, f);
-        if (Directory.Exists(Rides)) foreach (string f in Directory.GetFiles(Rides).Order(StringComparer.Ordinal)) if ("Rides/" + Path.GetFileName(f) is var name && Place(name) != null && (whole || s_lists.Contains(Path.GetFileName(f)))) yield return (name, f);
+        foreach (string f in In(Rides, "*")) if ("Rides/" + Path.GetFileName(f) is var name && Place(name) != null && (whole || s_lists.Contains(Path.GetFileName(f)))) yield return (name, f);
     }
+
+    /// <summary>A folder that can't be read must not keep the save itself from being kept.</summary>
+    string[] In(string dir, string which) { try { return Directory.Exists(dir) ? [.. Directory.GetFiles(dir, which).Order(StringComparer.Ordinal)] : []; } catch (Exception e) when (Disk(e)) { _log($"{dir} is left out: {e.Message}"); return []; } }
 
     // ---------- making one ----------
 
     /// <summary>Keeps the rider as they are now, among the backups. What is small is read at once; the rest happens beside the game. Nothing is written when nothing changed.</summary>
     public void Keep(string why = "") { if (Read(false) is { } all) Later(() => Add(_dir, all, false, why)); }
     /// <summary>The same, and once more with all rides in the second folder.</summary>
-    public void KeepBoth(string why = "") { if (Read(false) is { } all) Later(() => { Add(_dir, all, false, why); if (_far != null) Add(_far, With(all), true, why); }); }
+    public void KeepBoth(string why = "") { if (Read(false) is { } all) { Later(() => Add(_dir, all, false, why)); if (_far != null) Later(() => Add(_far, With(all), true, why)); } }
     /// <summary>Waits until everything is written: before the game ends.</summary>
     public bool Wait(int milliseconds = 20000) { lock (_one) try { return _writes.Wait(milliseconds); } catch (AggregateException) { return true; } }
-    void Later(Action does) { lock (_one) _writes = _writes.ContinueWith(_ => { try { does(); } catch (Exception e) when (Disk(e)) { _log("No backup this time: " + e.Message); } }, TaskScheduler.Default); }
+    void Later(Action does) { lock (_one) _writes = _writes.ContinueWith(_ => { try { does(); } catch (Exception e) { _log($"No backup this time: {(Disk(e) ? e.Message : e)}"); } }, TaskScheduler.Default); }
     static bool Disk(Exception e) => e is IOException or UnauthorizedAccessException or InvalidDataException or JsonException or NotSupportedException or NewerSave;
 
     /// <summary>One file with the whole rider, for another computer or a drawer. Throws when it can't be written; what lies in the folder afterwards was read back and is whole.</summary>
@@ -82,8 +85,8 @@ public sealed class Keepsafe
         var all = new List<(string, byte[])>(small); foreach (var (name, path) in Here(true)) if (name.StartsWith("Rides/") && !small.Exists(s => s.Name == name)) try { all.Add((name, Bytes(path))); } catch (Exception e) when (Disk(e)) { _log($"{name} is left out: {e.Message}"); }
         return all;
     }
-    /// <summary>Also of a file that is being written.</summary>
-    static byte[] Bytes(string path) { using var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); var all = new MemoryStream(); f.CopyTo(all); return all.ToArray(); }
+    /// <summary>Also of a file that is being written. One that no backup could be read back with is refused.</summary>
+    static byte[] Bytes(string path) { using var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); if (f.Length > Largest) throw new InvalidDataException("The file is too large"); var all = new MemoryStream(); f.CopyTo(all); return all.ToArray(); }
     static Hero Hero(byte[] save) => Save.Read(System.Text.Encoding.UTF8.GetString(save));
     static string Sum(byte[] all) => Convert.ToHexString(SHA256.HashData(all));
 
@@ -103,35 +106,40 @@ public sealed class Keepsafe
         }
         catch { try { File.Delete(fresh); } catch (Exception e) when (Disk(e)) { } throw; }
     }
-    static string Plain(string name) => Regex.Replace(name, "[^A-Za-z0-9 _-]", "").Trim() is { Length: > 0 } n ? n : "Rider";
+    static string Plain(string name) => Regex.Replace(name, "[^A-Za-z0-9 _-]", "").Trim() is { Length: > 0 } n ? n[..Math.Min(n.Length, 40)].Trim() : "Rider";
+    static string Marked(IEnumerable<(string Name, byte[] All)> all) => Marked(all.ToDictionary(a => a.Name, a => Sum(a.All)));
     static string Marked(Dictionary<string, string> sums) => Sum(System.Text.Encoding.UTF8.GetBytes(string.Join("\n", sums.OrderBy(s => s.Key, StringComparer.Ordinal).Select(s => s.Key + s.Value))))[..16];
 
     void Add(string dir, List<(string Name, byte[] All)> all, bool whole, string why)
     {
-        string mark = Marked(all.ToDictionary(a => a.Name, a => Sum(a.All))); if (List(dir).FirstOrDefault() is { } last && last.Mark == mark) return;
+        string mark = Marked(all); if (List(dir).FirstOrDefault() is { } last && last.Mark == mark) return;
         Pack(all, whole, why, name => Free(dir, $"{DateTime.UtcNow:yyyy-MM-dd HHmmss} {name}")); Tidy(dir, dir != _dir);
     }
     /// <summary>The last few, one for each of the last days, one for each of the last weeks, the last ones from before another rider came in, and always the furthest.</summary>
     void Tidy(string dir, bool far)
     {
-        var all = List(dir); var stay = new HashSet<Kept>(all.Where(k => k.Why != "before").Take(far ? Afar : Newest)); if (all.MaxBy(k => (k.Total, k.Hours)) is { } best) stay.Add(best);
+        var all = List(dir); var stay = new HashSet<Kept>(all.Where(k => k.Why != "before").Take(far ? Afar : Newest)); if (all.OrderByDescending(k => (k.Total, k.Hours)).FirstOrDefault(k => Whole(k) != null) is { } best) stay.Add(best);
         if (!far)
         {
             stay.UnionWith(all.Where(k => k.Why == "before").Take(Befores)); var each = all.Where(k => k.Why != "before");
             stay.UnionWith(each.GroupBy(k => k.When.Date).Take(Days).Select(d => d.First())); stay.UnionWith(each.GroupBy(k => (int)(k.When.Date - DateTime.UnixEpoch).TotalDays / 7).Take(Weeks).Select(w => w.First()));
         }
+        // what a crash left half written
+        foreach (string f in Directory.GetFiles(dir, "*.new")) if (File.GetLastWriteTimeUtc(f) < DateTime.UtcNow.AddDays(-1)) try { File.Delete(f); } catch (Exception e) when (Disk(e)) { }
         foreach (var k in all) if (!stay.Contains(k)) try { File.Delete(k.File); } catch (Exception e) when (Disk(e)) { _log($"{Path.GetFileName(k.File)} stays: {e.Message}"); }
     }
 
     // ---------- looking at them ----------
 
     /// <summary>The backups on this computer, the newest first.</summary>
-    public Kept[] List() => [.. List(_dir).Concat(_far != null ? List(_far) : []).OrderByDescending(k => k.When)];
+    public Kept[] List() => Sorted(List(_dir).Concat(_far != null ? List(_far) : []));
+    /// <summary>The newest first. One from the future was made while the clock was wrong, and is nobody's newest.</summary>
+    static Kept[] Sorted(IEnumerable<Kept> all) { var most = DateTime.UtcNow.AddDays(1); return [.. all.OrderBy(k => k.When > most).ThenByDescending(k => k.When)]; }
     /// <summary>Riders' files in folders where a download or a stick would put them.</summary>
     public static Kept[] Around(params string[] folders) => [.. folders.Where(f => f != "").Distinct().SelectMany(List)];
     static Kept[] List(string dir)
     {
-        try { return Directory.Exists(dir) ? [.. Directory.GetFiles(dir, "*" + Ending).Where(f => f.EndsWith(Ending)).Select(Quick).OfType<Kept>().OrderByDescending(k => k.When)] : []; } catch (Exception e) when (Disk(e)) { return []; }
+        try { return Directory.Exists(dir) ? Sorted(Directory.GetFiles(dir, "*" + Ending).Where(f => f.EndsWith(Ending)).Select(Quick).OfType<Kept>()) : []; } catch (Exception e) when (Disk(e)) { return []; }
     }
     /// <summary>What the file says, without looking whether all of it is whole.</summary>
     static Kept? Quick(string file) { try { using var zip = Zip(file); return Said(file, Told(zip)); } catch (Exception e) when (Disk(e)) { return null; } }
@@ -160,7 +168,7 @@ public sealed class Keepsafe
 
     /// <summary>This rider takes the place of the one who plays here, at the next start of the game: until then nothing changes. Throws as <see cref="Look"/> does.</summary>
     public Kept Stage(string file) { var k = Look(file); Save.Put(Coming, File.ReadAllBytes(file)); Look(Coming); return k; }
-    public void Unstage() => File.Delete(Coming);
+    public void Unstage() { if (File.Exists(Coming)) File.Delete(Coming); }
 
     /// <summary>
     /// Before anything reads the save: brings in the rider that was chosen last time, and mends what is damaged or missing. What there is to tell the player, or null.
@@ -168,26 +176,45 @@ public sealed class Keepsafe
     /// </summary>
     public string? Open()
     {
-        string? told = null; Directory.CreateDirectory(_home); bool other = File.Exists(Coming);
-        if (other) told = Bring();
-        return Mend(!other) ?? told;
-    }
-    string? Bring()
-    {
-        Dictionary<string, byte[]> all; Kept who;
-        try { all = Unpack(Coming); who = Quick(Coming)!; } catch (Exception e) when (Disk(e)) { _log("The chosen rider can't be read: " + e.Message); Aside(Coming); return "The other rider couldn't be brought in: their file is damaged. Yours is as it was."; }
+        string? told = null; bool came = false; Directory.CreateDirectory(_home);
         try
         {
-            // whoever played here so far is kept with everything, and if they can't be read any more, their files are laid aside
-            if (Read(true) is { } mine) { if (Marked(mine.ToDictionary(a => a.Name, a => Sum(a.All))) != who.Mark) { Pack(mine, true, "before", name => Free(_dir, $"{DateTime.UtcNow:yyyy-MM-dd HHmmss} {name}")); Tidy(_dir, false); } }
-            else foreach (var (_, path) in Here(true)) Aside(path);
+            if (File.Exists(Begun)) (told, came) = Bring(Begun);
+            // whoever played here so far is mended first, or they couldn't be kept
+            if (File.Exists(Coming)) { Mend(!came); (told, came) = Bring(Coming); }
+            return Mend(!came) ?? told;
         }
-        catch (Exception e) when (Disk(e)) { _log("No room to keep the rider of before: " + e.Message); File.Delete(Coming); return "The other rider couldn't be brought in, because yours couldn't be kept first. Is the disk full?"; }
-        // from here on a power cut only means that the next start does it once more: the chosen file goes last
-        bool rides = who.Whole; foreach (var (name, path) in Here(rides).ToArray()) if (name is not ("rider.save" or "person.json") && !all.ContainsKey(name)) File.Delete(path);
+        catch (Exception e) when (Disk(e) && e is not NewerSave) { _log("The rider's folder can't be mended: " + e); return "Something is wrong with your rider's folder: " + e.Message; }
+    }
+    /// <param name="from">The chosen file, or the same once the rider of before has been kept: after a power cut the rest is done once more, and what lies here then is a mixture that nobody wants to keep.</param>
+    (string Told, bool Came) Bring(string from)
+    {
+        Dictionary<string, byte[]> all; Kept who; List<(string Name, byte[] All)>? mine = null;
+        try { all = Unpack(from); who = Quick(from)!; } catch (Exception e) when (Disk(e)) { _log("The chosen rider can't be read: " + e.Message); Aside(from); return ("The other rider couldn't be brought in: their file is damaged. Yours is as it was.", false); }
+        if (from == Coming)
+            try
+            {
+                // whoever played here so far is kept with everything, and what can't be read any more is laid aside
+                mine = Read(true); if (mine != null && Marked(mine) != Marked(all.Select(a => (a.Key, a.Value)))) { Pack(mine, true, "before", name => Free(_dir, $"{DateTime.UtcNow:yyyy-MM-dd HHmmss} {name}")); Tidy(_dir, false); }
+                foreach (var (name, path) in Here(true).ToArray()) if (mine?.Exists(m => m.Name == name) != true) Aside(path);
+                File.Move(Coming, Begun, true);
+            }
+            catch (Exception e) when (Disk(e)) { _log("No room to keep the rider of before: " + e.Message); File.Delete(Coming); return ("The other rider couldn't be brought in, because yours couldn't be kept first. Is the disk full?", false); }
+        try { Lay(all, who.Whole); }
+        catch (Exception e) when (Disk(e))
+        {
+            // back to the rider of before; without one at hand the next start tries again, and keeps what is played until then
+            _log("The other rider can't be laid down: " + e.Message); if (mine != null) Lay(mine.ToDictionary(m => m.Name, m => m.All), true); if (mine != null || File.Exists(Coming)) File.Delete(Begun); else File.Move(Begun, Coming);
+            return ("The other rider couldn't be brought in: " + e.Message, false);
+        }
         for (int i = 1; i <= 3; i++) File.Delete($"{_save}.{i}");
+        File.Delete(Begun); return ($"{who.Name} is here, as they were on {who.When.ToLocalTime():d MMMM, HH:mm}.", true);
+    }
+    /// <summary>These files instead of those that are here, the save last.</summary>
+    void Lay(Dictionary<string, byte[]> all, bool rides)
+    {
+        foreach (var (name, path) in Here(rides).ToArray()) if (name is not ("rider.save" or "person.json") && !all.ContainsKey(name)) File.Delete(path);
         foreach (var (name, b) in all.OrderBy(a => a.Key == "rider.save")) if (Place(name) is { } to) Save.Put(to, name == "person.json" && File.Exists(to) ? Person(b, to) : b);
-        File.Delete(Coming); return $"{who.Name} is here, as they were on {who.When.ToLocalTime():d MMMM, HH:mm}.";
     }
     /// <summary>Somebody's settings, with the picture as it was set on this computer.</summary>
     byte[] Person(byte[] theirs, string mine)
@@ -195,14 +222,15 @@ public sealed class Keepsafe
         try
         {
             if (JsonNode.Parse(theirs) is not JsonObject a || JsonNode.Parse(Bytes(mine)) is not JsonObject b || a["Wants"] is not JsonObject to || b["Wants"] is not JsonObject from) return theirs;
-            foreach (string s in s_here) { to.Remove(s); if (from[s] is { } v) to[s] = v.DeepClone(); } return JsonSerializer.SerializeToUtf8Bytes(a);
+            foreach (string s in s_here) if (from[s] is { } v) to[s] = v.DeepClone(); else to.Remove(s); return JsonSerializer.SerializeToUtf8Bytes(a);
         }
-        catch (Exception e) when (Disk(e) || e is InvalidOperationException) { return theirs; }
+        catch (Exception e) when (Disk(e) || e is InvalidOperationException or ArgumentException) { return theirs; }
     }
     /// <summary>Damaged things are never thrown away: somebody may still read something out of them.</summary>
     void Aside(string path)
     {
-        if (!File.Exists(path)) return; string dir = Path.Combine(_dir, "Damaged"); Directory.CreateDirectory(dir); File.Move(path, Path.Combine(dir, $"{DateTime.UtcNow:yyyyMMdd-HHmmss-fff} {Path.GetFileName(path)}"), true);
+        if (!File.Exists(path)) return; string dir = Path.Combine(_dir, "Damaged"), now = $"{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}";
+        try { Directory.CreateDirectory(dir); File.Move(path, Path.Combine(dir, $"{now} {Path.GetFileName(path)}"), true); } catch (Exception e) when (Disk(e)) { File.Move(path, $"{path}.{now}.damaged", true); }
     }
 
     /// <param name="same">The rider of last time: what is missing now was there then. Whoever was just brought in never had it.</param>
@@ -211,11 +239,10 @@ public sealed class Keepsafe
         string? told = null; var backups = new Lazy<Kept[]>(List); bool there = File.Exists(_save);
         if (!Sound(_save))
         {
-            // the last three saves first: they are minutes old
-            byte[]? found = null; string when = "";
-            for (int i = 1; i <= 3 && found == null; i++) if (Sound($"{_save}.{i}")) (found, when) = (Bytes($"{_save}.{i}"), $"{File.GetLastWriteTime($"{_save}.{i}"):d MMMM, HH:mm}");
-            Dictionary<string, byte[]>? all = null;
-            for (int i = 0; i < backups.Value.Length && found == null; i++) if (Whole(backups.Value[i]) is { } b) (all, found, when) = (b, b["rider.save"], $"{backups.Value[i].When.ToLocalTime():d MMMM, HH:mm}");
+            // the last three saves are minutes old, but the backup of the last evening may be newer still
+            byte[]? found = null; DateTime at = default; Dictionary<string, byte[]>? all = null;
+            for (int i = 1; i <= 3 && found == null; i++) if (Sound($"{_save}.{i}")) (found, at) = (Bytes($"{_save}.{i}"), File.GetLastWriteTimeUtc($"{_save}.{i}"));
+            foreach (var k in backups.Value) if (found == null || k.When > at && k.Why != "before") if (Whole(k, true) is { } b && (found == null || Hero(b["rider.save"]).Seconds >= Hero(found).Seconds)) { (all, found, at) = (b, b["rider.save"], k.When); break; }
             if (there) Aside(_save);
             if (found == null)
             {
@@ -224,18 +251,23 @@ public sealed class Keepsafe
             }
             // everything is gone: whatever the backup has comes back with the rider
             if (all != null) foreach (var (name, b) in all) if (name != "rider.save" && Place(name) is { } to && !File.Exists(to)) Save.Put(to, b);
-            Save.Put(_save, found); told = $"Your rider's file was {(there ? "damaged" : "missing")}. A backup from {when} took its place."; _log(told);
+            Save.Put(_save, found); told = $"Your rider's file was {(there ? "damaged" : "missing")}. A backup from {at.ToLocalTime():d MMMM, HH:mm} took its place."; _log(told);
         }
         // the rest: less than a rider, but nobody wants to tell their trainer and their weight again, or lose their best times
         foreach (string name in (string[])["person.json", "jog.json", "rider.save.routes", "rider.save.trip", "Rides/records.json", "Rides/outings.jsonl"])
         {
-            string path = Place(name)!; bool here = File.Exists(path); if (here ? Reads(name, Bytes(path)) : !same || name is "jog.json" or "rider.save.trip" || backups.Value.Length == 0) continue;
-            byte[]? good = null; foreach (var k in backups.Value) if (Whole(k) is { } b) { if (b.TryGetValue(name, out var was) && Reads(name, was)) { good = was; break; } if (!here) break; }
-            if (good == null && !here) continue; if (here) Aside(path); if (good != null) Save.Put(path, good); _log($"{name} was {(here ? "damaged" : "missing")}{(good != null ? " and came back from a backup" : "")}");
+            try
+            {
+                string path = Place(name)!; bool here = File.Exists(path); if (here ? Reads(name, Bytes(path)) : !same || name is "jog.json" or "rider.save.trip" || backups.Value.Length == 0) continue;
+                byte[]? good = null; foreach (var k in backups.Value) if (Whole(k) is { } b) { if (b.TryGetValue(name, out var was) && Reads(name, was)) { good = was; break; } if (!here) break; }
+                if (good == null && !here) continue; if (here) Aside(path); if (good != null) Save.Put(path, good); _log($"{name} was {(here ? "damaged" : "missing")}{(good != null ? " and came back from a backup" : "")}");
+            }
+            catch (Exception e) when (Disk(e)) { _log($"{name} stays as it is: {e.Message}"); }
         }
         return told;
     }
-    Dictionary<string, byte[]>? Whole(Kept k) { try { return Unpack(k.File); } catch (Exception e) when (Disk(e)) { _log($"{Path.GetFileName(k.File)}: {e.Message}"); return null; } }
+    /// <param name="stop">A rider from a newer game stops everything, rather than being passed over for an older one.</param>
+    Dictionary<string, byte[]>? Whole(Kept k, bool stop = false) { try { return Unpack(k.File); } catch (Exception e) when (Disk(e) && !(stop && e is NewerSave)) { _log($"{Path.GetFileName(k.File)}: {e.Message}"); return null; } }
     /// <summary>A save that can be read. One from a newer game is no damage, and stops everything.</summary>
     bool Sound(string path)
     {
