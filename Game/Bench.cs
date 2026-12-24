@@ -18,7 +18,7 @@ sealed class Bench
     readonly BikeSettings _set; readonly RiderProfile _who; readonly BikeLink _link; readonly Jogger _feet; readonly MadeUp _body = new(5) { Middle = new(320, 262) };
     readonly double _mine; double _t; float _x; string _does = "";
     /// <summary>The length of the made-up person's round, in seconds.</summary>
-    public const double Round = 51;
+    public const double Round = 55;
 
     public Bench(BikeSettings mine, RiderProfile who)
     {
@@ -67,9 +67,9 @@ sealed class Bench
                 float aside = 0, over = 0; (_body.Rate, _body.Lift, _body.Bounce, _body.Feet, _body.Knees, _does) = at switch
                 {
                     < 9 => (104, 0.22f, 0.03f, 0.8f, 0.8f, "walks"), < 22 => (152, 0.3f, 0.25f, 0.8f, 0.8f, "jogs"), < 27 => (182, 0.22f, 0.16f, 0.8f, 0.8f, "takes quick steps"), < 32 => (150, 0.72f, 0.2f, 0.8f, 0.8f, "lifts the knees"),
-                    < 36 => (152, 0.3f, 0.25f, 0.8f, 0.8f, "steps to the right"), < 40 => (152, 0.3f, 0.25f, 0.8f, 0.8f, "comes back"), < 44 => (152, 0.3f, 0.25f, 0.8f, 0.8f, "leans to the left"), _ => (0f, 0.3f, 0.1f, 0.8f, 0.8f, "stands and sways"),
+                    < 36 => (152, 0.3f, 0.25f, 0.8f, 0.8f, "steps to the right"), < 40 => (152, 0.3f, 0.25f, 0.8f, 0.8f, "comes back"), < 44 => (152, 0.3f, 0.25f, 0.8f, 0.8f, "leans to the left"), < 48 => (152, 0.3f, 0.25f, 0.8f, 0.8f, "lifts the right arm"), _ => (0f, 0.3f, 0.1f, 0.8f, 0.8f, "stands and sways"),
                 };
-                if (at is >= 32 and < 36) aside = 0.35f; if (at is >= 40 and < 44) over = -0.45f; if (at >= 44) aside = 0.05f * MathF.Sin((float)at * 4);
+                if (at is >= 32 and < 36) aside = 0.35f; if (at is >= 40 and < 44) over = -0.45f; _body.Hands = at is >= 45 and < 48 ? MadeUp.Arms.RightOut : MadeUp.Arms.Swing; if (at >= 48) aside = 0.05f * MathF.Sin((float)at * 4);
                 _body.Aside += Math.Clamp(aside - _body.Aside, -dt, dt); _body.Over += Math.Clamp(over - _body.Over, -dt * 1.2f, dt * 1.2f);
                 if (_feet.Feel != feel) _feet.Feel = feel; if (at < dt && _feet.Walks != true || at is >= 9 and < 32 && !feel.Follows && _feet.Walks) _feet.Swap();
                 _feet.Pretend(_body.Step(_mine + _t, Math.Min(dt, 0.1f)), 640, 480); (Now, Shown, Pace) = (From(_feet.Step(0)), _feet.Shown, _feet.Pace);

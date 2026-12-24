@@ -147,6 +147,19 @@ public static class MovementTests
     {
         var t = new Try(); t.Body.Rate = 160; t.For(4); for (var i = 0; i < 1800; i++) { t.Body.Aside += .6f / 1800; t.For(1 / 30.0); } Near(t.Jogger.Step(0).Steer, 0, .12, "steering after drifting 60 cm in a minute");
     }
+    public static void ALiftedArmTurns()
+    {
+        foreach (var mirrored in new[] { false, true })
+        {
+            var t = new Try(); t.Jogger.Who = t.Jogger.Who with { Mirrored = mirrored }; t.Jogger.Road = true; t.Body.Rate = 150; t.For(6); var k = mirrored ? -1 : 1;
+            t.Body.Hands = MadeUp.Arms.RightOut; var from = t.Time; while (t.For(1 / 30.0).Steer * k < .4f && t.Time < from + 2) { } That(t.Time - from < .4, $"an arm took {t.Time - from:0.00} s"); That(t.For(2).Steer * k > .4f, "for as long as it is up");
+            t.Body.Hands = MadeUp.Arms.Swing; Near(t.For(.3).Steer, 0, .1, "down again"); t.Body.Hands = MadeUp.Arms.LeftOut; That(t.For(.6).Steer * k < -.4f, "to the left"); t.Body.Hands = MadeUp.Arms.Swing; t.For(1);
+            t.Body.Hands = MadeUp.Arms.OneUp; That(t.For(1).Steer * k > .8f && t.Presses.Count == 0, "over the head under way: more, and no yes"); t.Body.Hands = MadeUp.Arms.Swing; t.For(1);
+            t.Body.Hands = MadeUp.Arms.BothUp; Near(t.For(1).Steer, 0, .1, "both turn nobody"); That(t.Presses is [Press.Back], "both are Back"); t.Body.Hands = MadeUp.Arms.Swing; t.For(1);
+            t.Body.Hands = MadeUp.Arms.Drink; Near(t.For(1.5).Steer, 0, .1, "a drink turns nobody"); t.Body.Hands = MadeUp.Arms.Swing; t.For(1); t.Jogger.Road = false; t.Body.Hands = MadeUp.Arms.OneUp; Near(t.For(1).Steer, 0, .1, "asked, a hand is yes"); That(t.Presses is [Press.Back, Press.Ok], "and pressed");
+            t.Body.Hands = MadeUp.Arms.Swing; t.For(1); t.Jogger.Feel = new() { Arms = 0 }; t.Body.Hands = MadeUp.Arms.RightOut; Near(t.For(1).Steer, 0, .1, "switched off");
+        }
+    }
     public static void HandsPress()
     {
         var t = new Try(); t.Body.Rate = 150; t.For(4); t.Body.Hands = MadeUp.Arms.OneUp; t.For(1.5); That(t.Presses is [Press.Ok], "one hand is Ok, once: " + string.Join(",", t.Presses));

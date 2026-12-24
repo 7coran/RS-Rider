@@ -16,9 +16,11 @@ public sealed record Feel
     public int Middle { get; init; } = 1;
     /// <summary>Walking and jogging change over by simply doing the other.</summary>
     public bool Follows { get; init; } = true;
+    /// <summary>A lifted arm steers to its side: 0 never, 1 gently, 2 as built, 3 strongly.</summary>
+    public int Arms { get; init; } = 2;
     /// <summary>A raised hand is yes, two are back.</summary>
     public bool Hands { get; init; } = true;
 
     /// <summary>Whatever a file says, as something that works.</summary>
-    public Feel Clean() => this with { Steps = Math.Clamp(Steps, 0, 2), Worth = float.IsFinite(Worth) ? Math.Clamp(Worth, .5f, 1.5f) : 1, Quick = Math.Clamp(Quick, 0, 2), High = Math.Clamp(High, 0, 2), Steers = Math.Clamp(Steers, 0, 3), Middle = Math.Clamp(Middle, 0, 2) };
+    public Feel Clean() => this with { Steps = Math.Clamp(Steps, 0, 2), Worth = float.IsFinite(Worth) ? Math.Clamp(Worth, .5f, 1.5f) : 1, Quick = Math.Clamp(Quick, 0, 2), High = Math.Clamp(High, 0, 2), Steers = Math.Clamp(Steers, 0, 3), Middle = Math.Clamp(Middle, 0, 2), Arms = Math.Clamp(Arms, 0, 3) };
 }
