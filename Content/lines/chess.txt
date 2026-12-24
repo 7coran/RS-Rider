@@ -285,7 +285,7 @@ resigned: Go, then! Don't look back! ... Look back ONCE.
 resigned: You've given up on us! On chess! I meant on chess!
 
 [gunthor]
-about: Barbarian chief. Always attacks, never retreats, and gets emotional about it.
+about: Barbarian chief. Always attacks, never retreats, cries easily.
 hello: Sit. We will kill small wooden men, and say how we feel.
 hello: I know one direction. It is toward you.
 hello: All my pawns have names. Do not ask. It will only make it harder.

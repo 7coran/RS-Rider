@@ -51,6 +51,10 @@ public sealed class ChessTable
     public void Show() => Shows?.Invoke(); public void Shut() => Shuts?.Invoke();
 
     public bool Going => Other != null && Match.Outcome == Outcome.Open;
+    /// <summary>How it ended, as the end of a sentence.</summary>
+    public string Why => Match.Why == "resigned" ? Won ? ", who gave up" : ". You gave up" : Match.Outcome == Outcome.Draw ? $": {Match.Why}" : $" by {Match.Why}";
+    // what they say about the bike is for whoever has one under them
+    bool Riding => _play.Speed > 1 && !_play.Now.OnFoot;
     public bool MyTurn => Open && Going && Match.Now.WhiteMoves == White;
     /// <summary>Goes up whenever the men stand differently.</summary>
     public int Turn { get; private set; }
@@ -119,7 +123,7 @@ public sealed class ChessTable
         double m = _play.Hero.Metres; if (_metres >= 0 && m > _metres && LegsHelp && Going) { _rode += m - _metres; while (_rode >= HintEvery) { _rode -= HintEvery; if (Hints < MostHints) Hints++; } if (Hints == MostHints) _rode = 0; } _metres = m;
         if (!Open || Other == null) return;
         if (_hint is { IsCompleted: true } h) { _hint = null; if (h.IsCompletedSuccessfully && MyTurn) { Hinted = h.Result.Move; Hints--; Write(); } }
-        if (!Going || Match.Now.WhiteMoves == White) { if (Going && !_wondered && Time - Math.Max(Last?.At ?? 0, SaidAt) > 45) { _wondered = true; if (_play.Speed > 1) Speak("rode", 0.7f); } return; }
+        if (!Going || Match.Now.WhiteMoves == White) { if (Going && !_wondered && Time - Math.Max(Last?.At ?? 0, SaidAt) > 45) { _wondered = true; if (Riding) Speak("rode", 0.7f); } return; }
         if (_think == null && _answer == null) { Ask(); return; }
         if (_think is { IsCompleted: true } t)
         {
@@ -131,7 +135,7 @@ public sealed class ChessTable
         if (_answer is { } move && Time >= _answerAt && Time - (Last?.At ?? 0) > 0.8)
         {
             _answer = null; bool takes = Match.Now.Takes(move); var taken = Match.Now[move.To].Man; Match.Play(move); _wondered = false; Moved(move); if (Over()) return;
-            if (move.Promotes == Man.Queen) Speak("promotes", 1); else if (takes && taken == Man.Queen) Speak("takes_queen", 1); else if (Match.Now.Check) Speak("check", 0.8f); else if (takes) Speak("takes", 0.45f); else if (_play.Speed > 1) Speak("rode", 0.05f);
+            if (move.Promotes == Man.Queen) Speak("promotes", 1); else if (takes && taken == Man.Queen) Speak("takes_queen", 1); else if (Match.Now.Check) Speak("check", 0.8f); else if (takes) Speak("takes", 0.45f); else if (Riding) Speak("rode", 0.05f);
         }
     }
     /// <summary>What the rider's move was worth, as the other one sees it. Somebody who hardly looks ahead has no opinion.</summary>
@@ -147,7 +151,7 @@ public sealed class ChessTable
     {
         Forget(); var t = Against(Other!); _tallies[Other!.Id] = Match.Outcome == Outcome.Draw ? t with { Drawn = t.Drawn + 1 } : Won ? t with { Won = t.Won + 1 } : t with { Lost = t.Lost + 1 }; Turn++; Shown = null; Hinted = null; Speak(says, 1); Write();
         // told where the ride tells its news, too: the board may be shut a moment later
-        _play.Put($"Chess: {(Match.Outcome == Outcome.Draw ? $"a draw with {Other.Name}" : Won ? $"you beat {Other.Name}" : $"{Other.Name} won")}, {Match.Why}.");
+        _play.Put($"Chess: {(Match.Outcome == Outcome.Draw ? $"a draw with {Other.Name}" : Won ? $"you beat {Other.Name}" : $"{Other.Name} won")}{Why}.");
     }
 
     /// <summary>A new game, against the same person when nobody else is named.</summary>

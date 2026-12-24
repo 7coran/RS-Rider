@@ -155,11 +155,15 @@ sealed partial class OldScreen
     void Mine(int x, int top, bool buttons)
     {
         int lx = x + 14, w = ChessW - 28, line = 14 * Big2; var match = T.Match; top += Big2 > 1 ? 3 : 1;
-        string how = P.ByKeys ? "Arrows and Enter" : "Left, right, OK", state = !T.Going ? T.Match.Outcome == Outcome.Draw ? $"A draw: {match.Why}" : $"{(T.Won ? "You win" : T.Other!.Name + " wins")}: {match.Why}"
+        string how = P.ByKeys ? "Arrows and Enter" : "Left, right, OK", state = !T.Going ? T.Match.Outcome == Outcome.Draw ? $"A draw: {match.Why}" : match.Why == "resigned" ? T.Won ? "They gave up. You win!" : "You gave up" : $"{(T.Won ? "You win" : T.Other!.Name + " wins")}: {match.Why}"
             : T.Shown is { } s ? $"{Move.Name(s.From)} to {Move.Name(s.To)}?" : !T.MyTurn ? $"{T.Other!.Name} thinks" : now1() ? "Check! Your move" : _held1 >= 0 ? "Where to?" : T.Searching ? "Looking for a hint" : "Your move"; bool now1() => match.Now.Check;
         D.Text(D.Bold, state, lx, top, !T.Going ? T.Won ? Tint.Green : Tint.Orange : T.MyTurn ? Tint.Yellow : 0xC8C0B0, true, Big2);
         // the last moves, as many as there is room for
-        if (match.Moves.Count > 0) { string last = ""; for (int i = match.Moves.Count - 1; i >= 0; i--) { string one = (i % 2 == 0 ? $"{i / 2 + 1}. " : last == "" ? $"{i / 2 + 1}... " : "") + match.Moves[i].San, longer = last == "" ? one : one + " " + (last.StartsWith($"{i / 2 + 1}... ") ? last[$"{i / 2 + 1}... ".Length..] : last); if (D.Plain.Wide(longer) > w - D.Bold.Wide(state) * Big2 - 20) break; last = longer; } D.Right(D.Plain, last, x + ChessW - 14, top + (Big2 > 1 ? 9 : 1), 0xE0D4B4); }
+        for (int from = Math.Max(0, (match.Moves.Count - 1) / 2 * 2 - 8); from < match.Moves.Count; from += 2)
+        {
+            string last = string.Join(' ', Enumerable.Range(from, match.Moves.Count - from).Select(i => (i % 2 == 0 ? $"{i / 2 + 1}. " : "") + match.Moves[i].San)); if (D.Plain.Wide(last) > w - D.Bold.Wide(state) * Big2 - 20) continue;
+            D.Right(D.Plain, last, x + ChessW - 14, top + (Big2 > 1 ? 9 : 1), 0xE0D4B4); break;
+        }
         int y = top + line + 2;
         if (!buttons)
         {
@@ -171,7 +175,7 @@ sealed partial class OldScreen
         if (T.Going) { all.Add(("Go on", "Back to the men", true, Back1)); all.Add(("Take back", "Your last move, and the answer to it", T.Match.Moves.Count > (T.White ? 1 : 2) || !T.MyTurn && T.Match.Moves.Count > 0, () => { if (T.Undo()) Back1(); })); if (_wants.ChessLegs) all.Add(($"Hint ({T.Hints})", "One for every kilometre you ride", T.Hints > 0 && T.MyTurn, () => { if (T.Hint()) Back1(); })); all.Add((_chessSure ? "Really?" : "Give up", "The game is lost then", true, () => { if (_chessSure) T.Resign(); else _chessSure = true; })); }
         else all.Add(("Again", "Another game against the same", true, () => { T.New(); Back1(); }));
         all.Add(("Others", "Choose somebody else to play", true, () => { _chessList = true; _chessMenu = false; D.Forget(); })); all.Add(("Close", "Everything stays as it stands", true, Shut));
-        int each = (w + 4) / all.Count, high = Math.Min(Tall - y - 10, 40); for (int i = 0; i < all.Count; i++) { var (name, tip, may, does) = all[i]; if (D.Button(lx + i * each, y, each - 4, high, name, false, name, "", does, D.Bold, may)) D.Tip(tip); }
+        int each = (w + 4) / all.Count, high = Math.Min(Tall - y - 10, 40); for (int i = 0; i < all.Count; i++) { var (name, tip, may, does) = all[i]; if (D.Button(lx + i * each, y, each - 4, high, name, false, name, "", does, D.Bold, may) && !D.Walks) D.Tip(tip); }
     }
 
     /// <summary>Everybody who plays, the easiest on top, each with a word about them and the score so far.</summary>
@@ -182,7 +186,7 @@ sealed partial class OldScreen
         {
             var p = Players.All[i]; int y = head + i * line; bool goes = T.Going && T.Other == p && T.Match.Moves.Count > 0, on = D.Place(x + 10, y, ChessW - 20, line - 3, new Option(goes ? "Go on" : "Play", p.Name, () => { if (goes) { _chessList = false; D.Forget(); T.GoesOn(); } else Sits(p); })); if (p == T.Other || T.Other == null && i == 1) D.Prefer2(x + 10, y, ChessW - 20, line - 3);
             D.Raised(x + 10, y, ChessW - 20, line - 3, on); Portrait(p.Who, x + 18 + r, y + (line - 3) / 2, r); int tx = x + 30 + 2 * r, ty = y + (line - 3 - 14 * Big2 - 2 * 13) / 2; if (Big2 == 1) ty = y + (line - 3 - 40) / 2;
-            D.Text(D.Bold, p.Name, tx, ty, on ? Tint.White : Tint.Orange, true, Big2); var t = T.Against(p); D.Right(D.Bold, goes ? "Game under way" : s_strength[i], x + ChessW - 20, ty + (Big2 > 1 ? 7 : 0), goes ? Tint.Green : Tint.Yellow);
+            D.Text(D.Bold, p.Name, tx, ty, on ? Tint.White : Tint.Orange, true, Big2); var t = T.Against(p); D.Right(D.Plain, goes ? "Go on" : s_strength[i], x + ChessW - 20, ty, goes ? Tint.Green : Tint.Yellow, true, Big2);
             var about = D.Plain.Break(_about.TryGetValue(p.Id, out var known) ? known : _about[p.Id] = T.Says(p, "about"), ChessW - 44 - 2 * r); for (int k = 0; k < Math.Min(2, about.Count); k++) D.Text(D.Plain, about[k], tx, ty + 14 * Big2 + k * 13, 0xE0D4B4);
             if (t.All > 0) D.Right(D.Small, $"won {t.Won}, drawn {t.Drawn}, lost {t.Lost}", x + ChessW - 20, y + line - 18, 0xC8C0B0);
         }
