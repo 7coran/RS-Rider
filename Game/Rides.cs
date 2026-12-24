@@ -50,6 +50,12 @@ static class Rides
             if (play.Level != null) Console.WriteLine($"  there after {loaded:0} s, at rest after {clock.Elapsed.TotalSeconds - loaded:0} s more");
             Save(Path.Combine(dir, name + ".png"), view.Picture());
             Console.WriteLine($"{(int)play.Time / 60}:{(int)play.Time % 60:00} {name}");
+            // -worn 0-3,2-7: the same moment again in each of these, way of fighting and tier, for armour side by side
+            foreach (string worn in (Start.Option(args, "-worn") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var style = (Style)(worn[0] - '0'); int tier = worn[^1] - '0'; foreach (var s in new[] { Slot.Weapon, Slot.Helm, Slot.Body }) play.Hero.Worn[(int)style, (int)s] = new(s, tier, style); play.Hero.Style = style;
+                view.Cut(); for (int i = 0; i < view.Settles + 4; i++) view.Frame(1e-4f, null); Save(Path.Combine(dir, $"{name}-{worn}.png"), view.Picture());
+            }
             play.Sheet = false; view.Screen.Pane = Old.Pane.None; view.Hand = default; play.Menu.Close();
         }
         foreach (string w in when) Console.WriteLine($"Never came: {w}");
