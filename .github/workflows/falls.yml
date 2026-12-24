@@ -32,8 +32,7 @@ jobs:
             foreach ($e in $set.Keys) { Remove-Item "env:$e" }
           }
           $usual = '-silent', '-window', '-drawn', '0.3'
-          Go 'debugger' $usual @{} 100
-          Go 'debugger' ($usual + '-no-rays' + '-no-mesh') @{} 100
-          Go 'little memory' ($usual + '-memory' + '3000') @{} 60
-          Go 'less memory' ($usual + '-memory' + '1500') @{} 60
+          Go 'little memory' ($usual + '-memory' + '3') @{} 60
+          Go 'less memory' ($usual + '-memory' + '1.5') @{} 60
+          Go 'no rays, less memory' ($usual + '-memory' + '1.5' + '-no-rays') @{} 60
           exit 0
