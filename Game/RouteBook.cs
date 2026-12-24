@@ -15,7 +15,7 @@ public sealed record Best(float Seconds, float Lap, float[] Way, DateTime Day, f
 /// <summary>One finish, for the table of times. <paramref name="Place"/> is 0 outside races.</summary>
 public sealed record Try(float Seconds, DateTime Day, int Place);
 /// <summary>A route that waits. Its clock is gone, what was met and found stays.</summary>
-public sealed record Paused(string Route, float Share, int Met, double Clock, int Found, bool OnFoot);
+public sealed record Paused(string Route, float Share, int Met, double Clock, int Found, bool OnFoot, bool Company = false, DateTime When = default);
 
 /// <summary>
 /// Times, ghosts and the route that waits, in a file beside the save. Losing it costs a record, never a rider: finishes, medals and pay are in the save itself
@@ -23,7 +23,12 @@ public sealed record Paused(string Route, float Share, int Met, double Clock, in
 /// </summary>
 public sealed class RouteBook
 {
-    public sealed record File1(int Version, Dictionary<string, Best> Bests, Paused? Waits, int TodayDone, Dictionary<string, List<Try>>? Tries = null, int Day = 0, string? DayRoute = null);
+    public sealed record File1(int Version, Dictionary<string, Best> Bests, Paused? Waits, int TodayDone, Dictionary<string, List<Try>>? Tries = null, int Day = 0, string? DayRoute = null, Dictionary<string, Paused>? Halves = null, string? Chosen = null);
+    /// <summary>Outings that were left on the way, by their id. Each waits for itself, for as long as it takes.</summary>
+    public Dictionary<string, Paused> Halves = []; /// <summary>The outing that was chosen last and isn't done.</summary>
+    public string? Chosen;
+    /// <summary>Where a route or an outing waits, or null.</summary>
+    public Paused? Left(string id) => Halves.GetValueOrDefault(id) ?? (Waits?.Route == id ? Waits : null);
     public Dictionary<string, Best> Bests = []; public Paused? Waits;
     /// <summary>The day whose route was finished already.</summary>
     public int TodayDone;
@@ -39,13 +44,13 @@ public sealed class RouteBook
     {
         _file = file;
         if (file == null || !File.Exists(file)) return;
-        try { var f = JsonSerializer.Deserialize<File1>(File.ReadAllText(file))!; (Bests, Waits, TodayDone, Tries, Day, DayRoute) = (f.Bests ?? [], f.Waits, f.TodayDone, f.Tries ?? [], f.Day, f.DayRoute); }
+        try { var f = JsonSerializer.Deserialize<File1>(File.ReadAllText(file))!; (Bests, Waits, TodayDone, Tries, Day, DayRoute, Halves, Chosen) = (f.Bests ?? [], f.Waits, f.TodayDone, f.Tries ?? [], f.Day, f.DayRoute, f.Halves ?? [], f.Chosen); }
         catch (Exception e) when (e is JsonException or NullReferenceException) { File.Move(file, file + ".damaged", true); }
     }
     public void Write()
     {
         if (_file == null) return;
-        Save.Put(_file, JsonSerializer.Serialize(new File1(1, Bests, Waits, TodayDone, Tries, Day, DayRoute)));
+        Save.Put(_file, JsonSerializer.Serialize(new File1(1, Bests, Waits, TodayDone, Tries, Day, DayRoute, Halves, Chosen)));
     }
     /// <summary>Times are only held against each other over the same hills: on foot and on wheels, and for each share of them, apart.</summary>
     static string Key(Track t, Gait gait) => t.Route.Id + (gait == Gait.Walk ? "/walk" : gait == Gait.Jog ? "/foot" : t.Share < 1 ? $"/{t.Share * 10:0}" : "");

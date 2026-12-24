@@ -15,7 +15,7 @@ public sealed class RouteRobot : IBody
     public bool Detours; public readonly Queue<double> Turns = []; public readonly Queue<double> Strays = []; double _strayUntil;
     public RouteRobot(Play play, KeyLegs legs, Somebody who, int seed) { (_play, _legs, _who, _dice, _effort) = (play, legs, who, new(seed), who.Usual); _fights = new(play, legs); if (who.Feet) play.Bike.Body = this; }
 
-    public BodyNow Step(float dt) => new() { Seen = true, Effort = _effort, Cadence = _strides, Knees = _knees, Steer = _steer, Delay = 0.15f };
+    public BodyNow Step(float dt) => new() { Seen = true, Effort = _effort, Cadence = _strides, Knees = _knees, Steer = _steer, Delay = 0.15f, Walks = _who.Feet && _who.Usual < 0.4f };
 
     public void Step()
     {

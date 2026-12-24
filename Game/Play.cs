@@ -60,7 +60,7 @@ public sealed partial class Play
         int at = Array.IndexOf(roads.Nodes, hero.At);
         Riding = new(roads, at >= 0 ? at : roads.Start);
         Routes = new(this, roads, RouteText.For(roads, roads.RouteFile), saveTo == null ? null : saveTo + ".routes", (int)(DateTime.Today - new DateTime(2026, 1, 1)).TotalDays, seed);
-        Menu = new(Routes); Training = new(this, rides); Tour = new(this, saveTo == null ? null : saveTo + ".trip"); _played = hero.Seconds; Sky.Step(0, _played, null);
+        Menu = new(Routes, this); Training = new(this, rides); Tour = new(this, saveTo == null ? null : saveTo + ".trip"); _played = hero.Seconds; Sky.Step(0, _played, null);
     }
     public readonly Training Training;
 

@@ -39,8 +39,8 @@ sealed partial class OldScreen
     /// <summary>Before every picture: the game goes on, whether or not the board can be seen.</summary>
     void ChessFrame()
     {
-        if (T.Sit == null) { T.Sit = Sits; T.Shows = () => { if (!ChessWanted) Chess(); }; T.Shuts = () => { if (ChessWanted) Shut(); }; }
-        (T.Colour, T.LegsHelp) = (_wants.ChessColour, _wants.ChessLegs); ChessTimes(); (T.Open, T.Wanted) = (ChessUp && !_chessList, ChessWanted); T.Step(); if (!ChessWanted) return;
+        if (T.Sit == null) { T.Sit = Sits; T.Shows = () => { if (!ChessWanted) Chess(); }; T.Shuts = () => { if (ChessWanted) Shut(); }; T.Turns = ChessTurns; }
+        (T.Colour, T.LegsHelp) = (_wants.ChessColour, _wants.ChessLegs); ChessTimes(); (T.Open, T.Wanted) = (ChessUp && !_chessList, ChessWanted); T.Page = ChessUp && _chessList ? ChessOpen : null; T.Step(); if (!ChessWanted) return;
         if (T.Mode == ChessMode.Game && T.Other == null && _chessAt == null) _chessAt = ChessFirst;
         // puzzles may be begun from outside, by a voice or a quest: then no page stays before them
         if (_turned != T.Turn) { _turned = T.Turn; _held1 = -1; _at1 = -1; _chessSure = false; _marked = _clock; if (T.Mode == ChessMode.Puzzles) { if (_chessAt != null) ChessOpens(null); } else if (!T.Going && _chessAt == null && !_chessMenu) { _chessMenu = true; D.Forget(); } }

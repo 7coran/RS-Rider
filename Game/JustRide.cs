@@ -101,15 +101,16 @@ public sealed partial class Play
     public Quick[] QuickRides()
     {
         // the page asks for every picture; the times on it are worked out once
-        var key = (Routes.Legs, Routes.Book.Waits?.Route, Routes.Book.Waits?.Share ?? 0, Routes.Book.TodayDone, Quick, Hero[Skill.Agility], Hero.Seals, Hero.Counts.GetValueOrDefault("race form"));
+        var key = (Routes.Legs, Routes.Book.Waits?.Route, Routes.Book.Waits?.Share ?? 0, Routes.Book.TodayDone + 7 * Routes.Outings.IndexOf(Routes.Ready!) + 77 * (Routes.Ready is { } ready ? Routes.Book.Halves.GetValueOrDefault(ready.Id)?.Clock.GetHashCode() ?? 0 : 0), Quick, Hero[Skill.Agility], Hero.Seals, Hero.Counts.GetValueOrDefault("race form"));
         if (_quick is { } had && had.Key.Equals(key)) return had.All;
         List<Quick> all = []; HashSet<string> told = [];
         var open = Routes.All.Where(r => Routes.Open(r) && r.Of == null).ToArray(); (Route Route, float Minutes)[] roads = [.. open.Where(r => r.Riders == 0).Select(r => (r, Minutes(r)))];
         if (Routes.Book.Waits is { } w && open.FirstOrDefault(r => r.Id == w.Route) is { } left) { float share = 1 - w.Share; Add(left, "Go on", true, share); }
-        if (Routes.Today is { } today && !told.Contains(today.Id)) Add(today, today.Riders > 0 ? "Today's race" : "Today's");
-        if (!Now.OnFoot) { told.Add(Tour1); all.Add(new("Automatic ride", $"With {Race.Others} others. You only pedal", "icon_bike", () => Automatic(Group))); }
+        if (Outing1() is { } two) all.Add(two with { Go = () => { JustRide(); two.Go(); JustRide(); } });
+        if (!Now.OnFoot) { told.Add(Tour1); all.Add(new("Automatic ride", Outing1() != null ? $"The same with {Race.Others} others" : $"With {Race.Others} others. You only pedal", "icon_bike", () => Automatic(Group))); }
         // one that fits before the shower and one that doesn't, those ridden least first
         if (roads.Where(r => r.Minutes is > 8 and < 26 && !told.Contains(r.Route.Id)).OrderBy(r => Routes.Finishes(r.Route.Id)).ThenBy(r => Math.Abs(r.Minutes - 18)).Select(r => r.Route).FirstOrDefault() is { } quick) Add(quick, "Short");
+        if (Routes.Today is { } today && !told.Contains(today.Id)) Add(today, today.Riders > 0 ? "Today's race" : "Today's");
         if (open.Where(r => r.Riders > 0 && !told.Contains(r.Id)).OrderBy(r => Routes.Won(r.Id) > 0).ThenBy(Minutes).FirstOrDefault() is { } race) Add(race, $"Race of {race.Riders + 1}");
         if (roads.Where(r => r.Minutes > 35 && !told.Contains(r.Route.Id)).OrderBy(r => Routes.Finishes(r.Route.Id)).ThenBy(r => r.Minutes).Select(r => r.Route).FirstOrDefault() is { } far) Add(far, "Long");
         foreach (var (r, _) in roads.OrderBy(r => r.Minutes)) if (all.Count < 3 && !told.Contains(r.Id)) Add(r, "Route");
