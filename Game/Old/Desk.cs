@@ -68,7 +68,8 @@ public sealed class Desk
                 foreach (var s in _steps)
                 {
                     if (s.X != 0) at = (at + s.X + _cells.Count) % _cells.Count;
-                    else { var me = Mid(_cells[at]); int best = -1; float least = float.MaxValue; for (int i = 0; i < _cells.Count; i++) { var d = Mid(_cells[i]) - me; if (d.Y * s.Y <= 3) continue; float far = MathF.Abs(d.Y) + MathF.Abs(d.X) * 2; if (far < least) (best, least) = (i, far); } if (best >= 0) at = best; }
+                    // up and down go to what lies nearest above or below; how far aside counts only for what isn't above or below at all
+                    else { var me = Mid(_cells[at]); int best = -1; float least = float.MaxValue; for (int i = 0; i < _cells.Count; i++) { var d = Mid(_cells[i]) - me; if (d.Y * s.Y <= 3) continue; var (c, on) = (_cells[i], _cells[at]); float gap = MathF.Max(0, MathF.Max(c.X - on.X - on.W, on.X - c.X - c.W)), far = MathF.Abs(d.Y) + gap * 2 + MathF.Abs(d.X) * 0.1f; if (far < least) (best, least) = (i, far); } if (best >= 0) at = best; }
                 }
                 _walker = Mid(_cells[at]);
             }

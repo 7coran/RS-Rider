@@ -137,12 +137,12 @@ public sealed partial class Play
     float Way(Spot to) => Far(to)[Riding.Node] / Pace / 7 / 60;
     static float Takes(Foe f) => (f.Seconds + 12) / 60;
     /// <summary>Minutes a quest still takes, roughly: what each step asks, and a little road between two of them.</summary>
-    float Lasts(Quest q, int from) => q.Steps.Skip(Math.Max(0, from)).Sum(s => 2 + s.Aim switch
+    float Lasts(Quest q, int from) => 0.7f * q.Steps.Skip(Math.Max(0, from)).Sum(s => 1 + s.Aim switch
     {
         Aim.Kill => s.Count * (Foes.List.FirstOrDefault(f => f.Id == s.What) is { } f ? Takes(f) : 1), Aim.Hold or Aim.Chase => s.Count / 60f, Aim.Climb => s.Count / 15f, Aim.Make => s.Count * Jobs.List.First(j => j.Out.Item == s.What).Each / 60, Aim.Bring => Math.Max(0, s.Count - Hero.Has(s.What)) * 0.4f,
         Aim.Ride => Routes.All.FirstOrDefault(r => r.Id == s.What) is { } r ? Routes.Lay(r).Length / 420 : 1, _ => 0.3f,
     });
-    static string Mins(float m) => m < 1.5f ? "1 min" : m < 10 ? $"{m:0} min" : m < 57 ? $"{MathF.Round(m / 5) * 5:0} min" : $"{MathF.Round(m / 30) / 2:0.#} h".Replace(',', '.');
+    public static string Mins(float m) => m < 1.5f ? "1 min" : m < 10 ? $"{m:0} min" : m < 57 ? $"{MathF.Round(m / 5) * 5:0} min" : $"{MathF.Round(m / 30) / 2:0.#} h".Replace(',', '.');
     /// <summary>As many whole words as there is room for.</summary>
     static string Fits(string s, int most = 48)
     {

@@ -15,7 +15,7 @@ sealed partial class OldScreen
         if (!_rode) return false;
         // a click on the ground leads there, and the ride goes on from there
         { float px = D.X / (float)W * 2 - 1, py = 1 - D.Y / (float)Tall * 2; var ray = Vector3.Normalize(_eye.Ahead + _eye.Right * (px / _eye.Fx) + _eye.Up * (py / _eye.Fy)); if (ray.Y < -0.03f) { var to = _eye.At + ray * MathF.Min(90, (P.Riding.At.Y - _eye.At.Y) / ray.Y); D.Place(0, 0, W, Tall, new Option("Ride here", "", () => P.Lead(to))); } else D.Place(0, 0, W, Tall); }
-        RaceNames(); int y = Figures(); if (P.Routes is { Race: not null, Now: RouteRide.Stage.On or RouteRide.Stage.Waits }) RaceBoard(y);
+        RaceNames(); int y = Figures(); if (P.Routes is { Race: not null, Now: RouteRide.Stage.On or RouteRide.Stage.Waits }) { RaceBoard(y); y += 134; } Reached(y);
         int mid = Mid, top = 6; var r = P.Riding; var now = P.Now;
         if (P.Routes.Now == RouteRide.Stage.On) { if (!P.Menu.Shown) top = Strip(mid); } else if (!P.Menu.Shown) top = Land(mid);
         if (P.Need.Must && !P.Menu.Shown) top = PushBar(mid, top); top = CoachSays(mid, top); _low = top + 6;
@@ -30,6 +30,14 @@ sealed partial class OldScreen
         // real news, one line for a few seconds: a race won, a trainer that has to be calibrated, a ride that couldn't be saved
         if (P.Chat.Count > 0 && P.Chat[^1] is { In: Channel.Game } l && l.At > P.RidesSince && P.Time - l.At < 6 + l.Text.Length * 0.04) { var lines = D.Bold.Break(l.Text, 460); int w = lines.Max(t => D.Bold.Wide(t)) + 28, h = lines.Count * 16 + 14, x = mid - w / 2, ny = Tall - h - 40; Box(x, ny, w, h); for (int i = 0; i < lines.Count; i++) D.Middle(D.Bold, lines[i], x, ny + 8 + i * 16, w, Tint.White); }
         return true;
+    }
+    int _reached; double _reachedAt = -100; bool _reaches;
+    /// <summary>A level while just riding: one small line for five seconds, no sound and nothing to press. Several wait for each other.</summary>
+    void Reached(int y)
+    {
+        var all = P.Outing.Levels; if (_reached > all.Length) (_reached, _reaches) = (all.Length, false);
+        if (_reaches && _clock - _reachedAt > 5) { _reached++; _reaches = false; } if (_reached >= all.Length) return; if (!_reaches) (_reaches, _reachedAt) = (true, _clock);
+        var (s, l) = all[_reached]; Box(6, y, RideW, 24); C.Mid(Art[Small1(s)], 13, y + 4, 16, 16); D.Text(D.Bold, $"{s} {l}", 36, y + 6, Tint.Yellow);
     }
     /// <summary>Who takes the turns, and how strongly left and right count.</summary>
     void SteerOptions(int x)
@@ -87,12 +95,15 @@ sealed partial class OldScreen
         if (!_asksRide && (P.Card == null || P.Time > P.CardUntil) || G.Fight != null || P.Said != null || Pane != Pane.None && !_asksRide) return;
         var s = _asksRide ? P.Outing : P.Card!; void Close() { _asksRide = false; P.Card = null; }
         bool foot = s.OnFoot; List<(string, string)> rows = [(foot ? "Average steps" : "Average", foot ? "" : $"{s.Watts:0} W"), ("Climbed", $"{s.Climb:0} m"), ("Energy", $"{s.Kilojoules:0} kJ")]; if (foot) rows.RemoveAll(r => r.Item1 is "Average steps" or "Energy");
-        var learnt = s.Learnt.Take(3).ToArray(); var levels = s.Levels.GroupBy(l => l.Skill).Select(g => g.Last()).Take(3).ToArray(); int w = 380, h = 116 + rows.Count * 17 + (learnt.Length + levels.Length > 0 ? 26 + (learnt.Length + levels.Length) * 16 : 0) + (_asksRide ? 40 : 6), x = Mid - w / 2, y = 108;
+        var learnt = s.Learnt.Take(8).ToArray(); int w = 380, h = 116 + rows.Count * 17 + (learnt.Length > 0 ? 26 + learnt.Length * 16 : 0) + (_asksRide ? 40 : 6), x = Mid - w / 2, y = 108;
         Paper(x, y, w, h, Close); D.Middle(D.Large, _asksRide ? "Your ride so far" : "Your ride", x, y + 14, w, Tint.Name, false); int ly = y + 44;
         D.Middle(D.Bold, $"{Play.Far(s.Metres, foot)} in {RouteRide.Time(Math.Floor(s.Seconds))}", x, ly, w, 0x000080, false, 2); ly += 36;
         foreach (var (a, b) in rows) { D.Text(D.Plain, a, x + 90, ly, 0, false); D.Right(D.Bold, b, x + w - 90, ly, 0x5A3A10, false); ly += 17; }
-        if (learnt.Length + levels.Length > 0) { ly += 6; D.Middle(D.Bold, "Learnt by the way", x, ly, w, 0x000080, false); ly += 18; }
-        foreach (var (k, n) in learnt) { D.Text(D.Plain, $"{k}", x + 90, ly, 0, false); D.Right(D.Bold, $"+{n:N0} XP", x + w - 90, ly, 0x5A3A10, false); ly += 16; } foreach (var (k, n) in levels) { D.Middle(D.Bold, $"{k} level {n}!", x, ly, w, 0x7F0000, false); ly += 16; }
+        if (learnt.Length > 0) { ly += 6; D.Middle(D.Bold, "Learnt by the way", x, ly, w, 0x000080, false); ly += 18; }
+        foreach (var (k, n) in learnt)
+        {
+            int up = s.Levels.LastOrDefault(l => l.Skill == k).Level; C.Mid(Art[Small1(k)], x + 52, ly - 2, 16, 16); D.Text(D.Plain, $"{k}", x + 74, ly, 0, false); D.Right(D.Bold, $"+{n:N0} XP", x + 236, ly, 0x5A3A10, false); if (up > 0) D.Right(D.Bold, $"level {up}!", x + w - 52, ly, 0x7F0000, false); ly += 16;
+        }
         if (!_asksRide) { D.Place(x, y + 30, w, h - 30, new Option("Close", "", Close)); return; }
         ly = y + h - 38; D.Button(x + 16, ly, 112, 26, "Ride on", false, "Close", "", Close); D.Button(x + 134, ly, 112, 26, "Adventure", false, "Switch", "to the adventure", () => { Close(); P.Change(); P.Card = null; }); D.Button(x + 252, ly, 112, 26, "First page", false, "Leave", "to the first page", () => { Close(); (Finished ?? Leaves)?.Invoke(); });
     }

@@ -205,6 +205,7 @@ namespace Sapien.Sound
             // RS Rider's places (Content/sound/places, Content/world/*.sounds): single sounds, how far they carry from the saddle. Their loops need no line but one: the file says it all.
             Add(SoundGroup.World, 1f, 1f, 1f, 0f, 60, 1, "AirWaste", "AirUnease", "AirWood", "AirDawn", "Fountain", "Lapping", "Frogs", "Crickets", "LavaFlow", "LavaBubble", "Kitchen", "Campfire", "Hall", "Mead", "Murmur", "Creaks", "Mill", "Temple", "Stones");
             Add(SoundGroup.World, 0.80f, 40f, 200f, 0.03f, 15, 2, "Wolf", "ThunderFar");
+            Add(SoundGroup.World, 1f, 60f, 400f, 0.03f, 40, 2, "Thunder");
             Add(SoundGroup.World, 0.80f, 20f, 95f, 0.04f, 15, 2, "Growl");
             Add(SoundGroup.World, 0.70f, 6f, 60f, 0.05f, 16, 2, "Ghost", "Bear", "Drums", "HandBell", "Pickaxe", "Cheers", "Flag", "SailSnap");
             Add(SoundGroup.World, 0.65f, 5f, 42f, 0.06f, 15, 2, "BirdSong", "Coo", "Duck", "Snort", "RockFall", "DryCreak", "Squeal", "LaughFew", "LaughMan", "Armour");

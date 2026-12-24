@@ -14,6 +14,9 @@ public sealed class Setup
 {
     /// <summary>Shown before the camera is turned on, with the button that turns it on.</summary>
     public const string Ask = "Run with your camera?", Promise = "Your camera watches how you move. The picture stays on this computer, is never saved and never sent. The camera is off until you press yes, and a red dot shows whenever it's on.";
+    /// <summary>Asked of a player who was measured before, once after every start of the game.</summary>
+    public const string AskAgain = "Switch your camera on?";
+    public static readonly string[] Again = ["It sees how you move and finds you by itself. Only a stick figure is ever shown.", "J switches it off at any moment. It also goes off when you pedal, or go back to the bike.", "Without it you ride by bike or with the keyboard."];
     /// <summary>Shown once, before the first run.</summary>
     public static readonly string[] Safety =
     [

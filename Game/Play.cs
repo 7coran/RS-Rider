@@ -141,6 +141,7 @@ public sealed partial class Play
             if (Menu.Shown && press is Press.Action3) { if (JustRiding) { Change(); continue; } Menu.Close(); Sheet = true; Opens?.Invoke("trip"); continue; }
             if (Choices.Length == 0 && Menu.Press(press)) continue;
             if (JustRiding) { Pressed(press); continue; }
+            if (Closes(press)) continue;
             if (Choices.Length > 0 && press is Press.Left or Press.Right or Press.Ok) { Pick(press == Press.Right ? Choices.Length - 1 : 0); continue; }
             if (Sheet && Game.Doing is Doing.Riding or Doing.Working && Page?.Invoke(press) == true) continue;
             switch (press)
@@ -346,7 +347,8 @@ public sealed partial class Play
     void Aims()
     {
         if (JustRiding) { (Goal, GoalName, GoalText) = (Wish, Wish == null ? "" : "Way to", Wish?.Say ?? ""); if (Routes.Now == RouteRide.Stage.None) Riding.Lead(Goal?.At); return; }
-        var was = Goal; Goal = null; _want = null; _at = was?.What; (GoalName, GoalText) = ("", "");
+        _want = null; if (Roaming) { Aimless(); return; }
+        var was = Goal; Goal = null; _at = was?.What; (GoalName, GoalText) = ("", "");
         Spot? Find(string kind, string what) => Roads.Spots.Where(s => s.Kind == kind && s.What == what).MinBy(s => Vector3.Distance(s.At, Riding.At));
         // where something missing comes from: made by hand if the rider can, or left by the weakest foe that has it on it
         Spot? Source(string item) => Jobs.List.Where(j => j.Out.Item == item && Hero[j.Skill] >= j.Level && j.In.All(i => Hero.Has(i.Item) >= i.Count)).Select(j => Find("job", j.Id.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7'))).FirstOrDefault(at => at != null)
