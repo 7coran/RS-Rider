@@ -156,7 +156,14 @@ sealed class Folk
     public void Gone(int who) => _people.Hide(who);
 
     /// <summary>Whether the level has one of these standing about here already.</summary>
-    public bool Stands(string foe, Vector3 at, float within) => s_foes.TryGetValue(foe, out var f) && _all.Any(p => p.Model.StartsWith("creatures/" + f.Model) && Vector3.DistanceSquared(p.At, at) < within * within);
+    public bool Stands(string foe, Vector3 at, float within)
+    {
+        // asked for many places every frame, so nothing here may take memory
+        const string creatures = "creatures/";
+        if (!s_foes.TryGetValue(foe, out var f)) return false;
+        foreach (var p in _all) if (Vector3.DistanceSquared(p.At, at) < within * within && p.Model.StartsWith(creatures, StringComparison.Ordinal) && p.Model.AsSpan(creatures.Length).StartsWith(f.Model, StringComparison.Ordinal)) return true;
+        return false;
+    }
 
     /// <summary>The rider on their own feet, at the pace of the ground under them.</summary>
     public bool Runs(Vector3 at, float yaw, float speed)
