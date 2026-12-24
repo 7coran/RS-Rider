@@ -75,12 +75,15 @@ public sealed partial class RouteRide
     public bool TodayPays => Book.TodayDone != Day;
 
     /// <summary>Off to the start of a route, or back to where it waits.</summary>
-    public bool Begin(Route r, bool again = false)
+    /// <param name="company">Whoever rides along, for a ride with a bunch.</param>
+    public bool Begin(Route r, bool again = false, Func<Track, Race>? company = null)
     {
         if (!Open(r)) return false;
         if (Now != Stage.None) Leave();
+        if (company != null) _tracks.Remove(r.Id); // another way every time
         Track = Lay(r); _legs = Legs; _foot = _play.Now.OnFoot; _walks = _play.Now.Walks; _finishes = Finishes(r.Id); _today = r == Today && TodayPays;
-        var (usual, silver, gold) = Times(Track, _legs);
+        // nobody takes the time of a ride in company
+        var (usual, silver, gold) = company != null ? (Forecast.None, Forecast.None, Forecast.None) : Times(Track, _legs);
         Pay = Paid(r, usual.Seconds);
         (Gold, Silver) = (gold.Seconds, silver.Seconds);
         Mine = Book.Ghost(Track, Way);
@@ -88,7 +91,8 @@ public sealed partial class RouteRide
         (Pacer, PacerName) = (new(pace.Way), name);
         (Metres, Clock, Clean, Met, Asking, _askDone, _leg, _lap, _lapFrom, _bestLap, _lost, _hill, _nextFind, Found, _before) = (0, 0, true, 0, -1, 0, 0, 0, 0, float.MaxValue, 0, -1, 0, 0, -1);
         Race = null; _going = false; Hold = Forecast.Gold(gold.Seconds) * _play.Game.Grade.Asks;
-        if (r.Riders > 0)
+        if (company != null) { Race = company(Track); (Pacer, Mine) = (null, null); }
+        else if (r.Riders > 0)
         {
             Race = new(Track, _roads, _legs, r.Riders, Hold, _play.Hero.Counts.GetValueOrDefault("race form"), _seed * 7919 + (ulong)r.Id.Sum(c => c) * 104729 + (ulong)_play.Hero.Counts.GetValueOrDefault("starts " + r.Id));
             Race.Passed = Calls; (Pacer, Mine) = (null, null);
@@ -101,7 +105,7 @@ public sealed partial class RouteRide
             (Metres, Clock, Clean, Met, Found, Now) = (w.Share * Track.Length, w.Clock, false, w.Met, w.Found, Stage.Waits);
             _leg = Track.LegAt(Metres); _lap = Track.LapAt(Metres); Skip();
         }
-        else Book.Waits = null;
+        else if (company == null) Book.Waits = null;
         // whoever only wants to ride is not sent across the town to begin
         if (_play.JustRiding) { _play.Lead((Spot?)null); var leg = Track.Legs[_leg]; float from = Now == Stage.ToStart ? 0 : Metres - leg.Start; _play.Riding.Put(leg.Road, leg.Forward, from * Play.Pace); _play.Jumped(); }
         return true;
@@ -164,7 +168,7 @@ public sealed partial class RouteRide
     public void Feel(float dt)
     {
         var r = _play.Riding; float on = _play.Speed * _play.Hero.Roll * Comes, most = Rider.Game.Track.Most; var to = BikeAsk.Road(_play.Loose ? _play.Free.Level(on) : Math.Clamp(r.Rise(on * Play.Pace, Road.Few), -most, most));
-        if (Now == Stage.On) { float at = MathF.Min(Metres + on, Track!.Length - 0.1f); to = Track.Feels(at, Track.Level(at), r.Ahead, Surface.Paved, _play.Speed, _legs.Mass, 0); }
+        if (Now == Stage.On) { float at = MathF.Min(Metres + on, Track!.Length - 0.1f); to = Track.Feels(at, Track.Level(at), r.Ahead, Surface.Paved, _play.Speed, _legs.Mass, 0); if (Race?.Pack != null) to = to with { ExtraSlope = MathF.Min(Race.Eases, MathF.Max(0, most * Track.Share - to.Slope)) }; }
         if (!_felt) (_felt, _slope, _extra) = (true, to.Slope, to.ExtraSlope);
         Course.Settle(ref _slope, ref _slopes, to.Slope, Comes, dt); Course.Settle(ref _extra, ref _extras, to.ExtraSlope, Comes, dt);
     }
@@ -215,7 +219,7 @@ public sealed partial class RouteRide
     void Resume(float local)
     {
         bool start = Now == Stage.ToStart; Now = Stage.On; Metres = Track!.Legs[_leg].Start + local; _before = -1; _hill = -1;
-        if (start && Race != null) { _going = true; Race.Go(_play.Speed); Hero.Add(_play.Hero.Counts, "starts " + Track.Route.Id, 1); }
+        if (start && Race != null) { _going = true; Race.Go(_play.Speed); if (Race.Pack == null) Hero.Add(_play.Hero.Counts, "starts " + Track.Route.Id, 1); }
         if (start) { _play.Loud(Track.Route.Name, 3); if (Track.Route.Parts.Any(p => p.What == Lies.Hill)) Say(_foot ? "The land is flat. The hills are in your legs" : "The land is flat. The hills are in your pedals", 7); }
         else { Skip(); Say($"Back on {Track.Route.Name}", 3); }
     }
@@ -245,6 +249,7 @@ public sealed partial class RouteRide
         while (_lap < ends.Length && Metres >= ends[_lap] - 0.01f)
         {
             float took = (float)(Clock - _lapFrom); _lapFrom = Clock; _lap++;
+            if (Race?.Pack != null) { if (_lap < ends.Length && Track.Happens[_lap].What is Luck.Wind or Luck.Rain) Say(Track.Happens[_lap].Says); continue; }
             if (ends.Length == 1) continue;
             string more = _bestLap < float.MaxValue && Clean && Track.SameLaps ? took < _bestLap ? $", {_bestLap - took:0.0} s faster" : $", {took - _bestLap:0.0} s slower" : "";
             if (Track.Route.Laps.Length > 1) more = "";
@@ -375,6 +380,7 @@ public sealed partial class RouteRide
 
     void Finish()
     {
+        if (Race?.Pack != null) { _play.Onward(); return; }
         if (Asking >= 0) Asked();
         var t = Track!; var r = t.Route; var h = _play.Hero; int asked = t.Asks.Count(a => a.Part.What != Lies.Foe), met = BitOperations.PopCount((uint)Met), was = Medal(r.Id);
         int place = 0; if (Race != null) { Race.Finish(); place = Race.Place; }

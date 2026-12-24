@@ -102,7 +102,7 @@ public sealed partial class Play
         if (Bike.WantsCalibration && !_reminded) { _reminded = true; Put("Your trainer is warm and wasn't calibrated for a while. Rider tab, Devices, Calibrate: it takes a minute.", Channel.Game, "", 0x0000B0); }
         Bike.Ask(ask with { Speed = Speed });
         var from = Riding.At; float metres = Moves(dt, stands), y = from.Y;
-        bool reads = Answers; Riding.Move(metres * Pace, reads ? 0 : Now.Steer, dt, reads || Game.Fight != null ? Now.Steer : null); Learns();
+        bool reads = Answers; Riding.Seat = Company?.You.Across; Riding.Move(metres * Pace, reads || Riding.Seat != null ? 0 : Now.Steer, dt, Riding.Seat != null ? 0 : reads || Game.Fight != null ? Now.Steer : null); Learns();
         Turns(dt, MathF.Min(Vector3.Distance(from, Riding.At), metres * Pace * 1.5f), stands);
         Menu.Lean(Now.Steer);
         if ((Sheet || Reading) && MathF.Abs(Now.Steer) > 0.6f) { if ((_leant -= dt) <= 0) { _leant = 0.28f; Page?.Invoke(Now.Steer < 0 ? Press.Left : Press.Right); } } else _leant = 0;
@@ -140,6 +140,7 @@ public sealed partial class Play
         while (Bike.TryPress(out var press))
         {
             if (First?.Invoke(press) == true) continue;
+            if (Side?.Press(press) == true) continue;
             // the derailleur is heard, and may choose in windows for whoever wants that; on the road it only changes gear
             if (press is Press.ShiftUp or Press.ShiftDown) { if (!Bike.Settings.LeversChoose || !(Choices.Length > 0 || Sheet || Reading || Menu.Shown)) continue; press = press == Press.ShiftUp ? Press.Right : Press.Left; }
             if (Reading && Page?.Invoke(press) == true) continue;

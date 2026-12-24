@@ -66,6 +66,8 @@ sealed class RouteDolls(Scene scene, Dolls dolls, Ground land, Moved moved, Folk
     bool Hides(Rival o, Race race)
     {
         float behind = race.Metres - o.Metres, aside = MathF.Abs(o.Across - race.Across), more = Array.IndexOf(_on, o) >= 0 ? 0 : 0.15f;
+        // among many others some are always beside the eye itself, and one of those would fill a quarter of the picture
+        if (race.Pack != null && behind * Play.Pace > 2.9f - more * 2) return true;
         // in a narrow alley there is not always room to get out of the way: nobody rides through the rider either
         return behind > 0.9f ? aside < 0.55f + more : behind > -1.2f && aside < 0.35f + more;
     }

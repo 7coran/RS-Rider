@@ -27,6 +27,7 @@ public sealed partial class Play
     /// <returns>Metres ridden in this step.</returns>
     float Moves(float dt, bool stands)
     {
+        if (Company is { } with && !stands) return Along(with, dt);
         bool pedals = Now.Pedalling && Now.Brake < 0.1f; Glide(ref _brake, ref _brakes, Now.Brake, 0.15f, dt); if (_brake < 0.001f) _brake = 0;
         var road = Routes.Feels(Track.Under(Roads, Riding.At), Game.Fight != null ? 0.5f : 0, 0); float push = Now.Watts / Bike.Rider.FtpInUse, metres = 0, still = -1; var legs = Routes.Legs; if (ByKeys) (legs, push) = (legs with { OnFoot = true, Walks = !Runs }, pedals ? Strolls : 0);
         // other ground comes under one wheel after the other

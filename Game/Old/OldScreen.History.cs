@@ -93,7 +93,7 @@ sealed partial class OldScreen
 
     /// <summary>Which outings were better than any before: found out by walking through them all.</summary>
     Dictionary<DateTime, List<Feat>> Feats => Known("feats", () => Statistics.Feats(Every));
-    static string FeatWords(Feat f) { string then = f.Stands ? "" : " until then"; return f.Span switch { -1 => $"Farthest{(f.Stands ? " of all" : then)}: {Km(f.Much)}", -2 => $"Best time{then}: {f.Route}, {Clock(f.Much)}", -3 => $"Race won: {f.Route}", var s => $"Best {s_spans[s]}{then}: {f.Much:0} watts" }; }
+    static string FeatWords(Feat f) { string then = f.Stands ? "" : " until then"; return f.Span switch { -1 => $"Farthest{(f.Route != "" ? " " + f.Route : f.Stands ? " of all" : "")}{then}: {Km(f.Much)}", -2 => $"Best time{then}: {f.Route}, {Clock(f.Much)}", -3 => $"Race won: {f.Route}", var s => $"Best {s_spans[s]}{then}: {f.Much:0} watts" }; }
 
     /// <summary>What a row shows at its end: a medal, a quest, levels with their number, finds; and the same in words.</summary>
     ((string Icon, string Number)[] Icons, string Words) Story(Outing o) => Known("story" + o.Start.Ticks, () =>
