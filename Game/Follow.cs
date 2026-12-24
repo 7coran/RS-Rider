@@ -42,8 +42,8 @@ sealed class Follow(Play play, Ground land, bool town, Old.Wants wants)
         var p = play; _dt = dt; var at = p.Riding.At; if (Vector3.Distance(at, _near2) > 25) _cut = true; Settle(ref _near2.X, ref _nearPace.X, at.X, 0.06f); Settle(ref _near2.Y, ref _nearPace.Y, at.Y, 0.15f); Settle(ref _near2.Z, ref _nearPace.Z, at.Z, 0.06f);
         // a foe is to be seen beside them, not behind them
         if (p.Game.Fight != null) p.EyeYaw += Between(p.EyeYaw, p.Riding.Yaw) * (1 - MathF.Exp(-dt * 3));
-        float yaw = p.EyeYaw, usual = p.Game.Fight != null ? 6.2f : 5.2f, c = MathF.Cos(p.EyeDown), s = MathF.Sin(p.EyeDown), room = Room(_near2, yaw, usual * c); room = MathF.Min(usual, room / MathF.Max(c, 0.3f)); Settle(ref _far, ref _farPace, room, room < _far ? 0.08f : 0.45f);
-        var head = _near2 + Vector3.UnitY * 1.45f; var eye = head + (Way(yaw) * -c + Vector3.UnitY * s) * _far; float floor = land.Height(eye.X, eye.Z); if (floor - at.Y < 3) eye.Y = MathF.Max(eye.Y, floor + 0.4f);
+        float yaw = p.EyeYaw, usual = p.Game.Fight != null ? 6.2f : 5.2f, c = MathF.Cos(p.EyeDown), s = MathF.Sin(p.EyeDown), room = Clear(_near2 + Vector3.UnitY * 1.45f, Way(yaw) * -c + Vector3.UnitY * s, new Vector3(MathF.Cos(yaw), 0, -MathF.Sin(yaw)) * 0.3f, usual); Settle(ref _far, ref _farPace, room, room < _far ? 0.08f : 0.45f);
+        var head = _near2 + Vector3.UnitY * 1.45f; var eye = head + (Way(yaw) * -c + Vector3.UnitY * s) * _far; float floor = land.Height(eye.X, eye.Z); if (floor - at.Y < 1.5f) eye.Y = MathF.Max(eye.Y, floor + 0.4f);
         (At, Look, Up) = (eye, head + Way(yaw) * 0.6f, Vector3.UnitY); Settle(ref _wide, ref _widePace, Usual, 0.7f); (_slow, _begun, _cut) = (p.Speed, false, false);
     }
     void Road(float dt)
@@ -93,6 +93,12 @@ sealed class Follow(Play play, Ground land, bool town, Old.Wants wants)
         _fast = speed > (_fast ? 8 : 10); _pushes = speed > 4 && p.Now.Effort > (_pushes ? 1.1f : 1.4f); float wide = Usual + sway * ((_fast ? 2.5f : 0) + (_pushes ? 3.5f : 0));
         Settle(ref _wide, ref _widePace, wide, 0.7f); if (MathF.Abs(_wide - wide) < 0.02f && MathF.Abs(_widePace) < 0.1f) (_wide, _widePace) = (wide, 0);
         _cut = false;
+    }
+
+    /// <summary>How far from their head the eye can be along a line of its own, also under a ceiling.</summary>
+    float Clear(Vector3 head, Vector3 back, Vector3 side, float far)
+    {
+        float free = far; for (int i = -1; i <= 1; i++) { var from = head; var to = head + back * (far + 0.25f) + side * i; float f = land.Free(from, to); if (f < 1) free = MathF.Min(free, f * (far + 0.25f) - 0.25f); } return MathF.Max(0.9f, free);
     }
 
     /// <summary>How far behind somebody there the eye can be: straight, and on one side of that at least, so that it doesn't just slip through between two things.</summary>
