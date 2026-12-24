@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- RS Rider, the program: ride, bake, show, pictures. README.md says what is where. -->
   <PropertyGroup>
+    <ApplicationIcon>Fetch/Setup/rider.ico</ApplicationIcon>
     <OutputType>Exe</OutputType>
     <!-- without a black window beside the game: tools/windows.sh -->
     <OutputType Condition="'$(Quiet)' == '1'">WinExe</OutputType>
