@@ -30,7 +30,7 @@ sealed partial class OldScreen
     void PaintSections(int x, int low)
     {
         string page = s_all[_all].Name; var all = s_sections[page]; int at = Math.Min(_section.GetValueOrDefault(page), all.Length - 1);
-        if (all.Length > 1) Pick(x, page, s_all[_all].About, [.. all.Select(s => s.Name)], at, Math.Min(150, (AllW - 208 - 120) / all.Length), i => { _section[page] = i; D.Forget(); });
+        if (all.Length > 1) Pick(x, page, s_all[_all].About, [.. all.Select(s => s.Name)], at, Math.Min(150, (AllW - 208 - 120) / all.Length), i => { _section[page] = i; });
         all[at].Paint(this, x); TooLong = _ay > low + 4;
     }
 
