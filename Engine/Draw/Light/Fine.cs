@@ -21,7 +21,7 @@ sealed record Mood
     public float SunSize = 0.014f;
     public float FogThick = 0.0012f, FogHeight = 14; public Vector3 FogColour = new(1, 0.98f, 0.95f);
     public float FogFar = 100;
-    /// <summary>Mist that hangs on the ground where <see cref="Fine.Mists"/> says: how thick it is at its thickest, how many metres it stands, and how strongly the sun's shafts show between trees and houses: light that thick air a metre deep would throw, without its veil.</summary>
+    /// <summary>Mist that hangs on the ground where <see cref="Fine.Mists"/> says: how thick it is at its thickest, how many metres it stands, and how strongly the sun's shafts show between trees and houses: as if the air there were so thick, but without its veil.</summary>
     public float Mist, MistHigh = 1.2f, Beams;
     /// <summary>Brightness aimed for, and the limits the eye adapts within.</summary>
     public float Exposure = 1, ExposeLow = 0.05f, ExposeHigh = 4, Bloom = 0.045f;
