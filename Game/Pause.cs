@@ -57,7 +57,7 @@ public sealed partial class RouteRide
     /// <summary>The rider stands still on purpose. As with a lost signal a moment is forgiven, and more is a rest that no clock can count; in a race the others ride on.</summary>
     public void Rest(float dt)
     {
-        if (_going) { Race!.Step(dt * _play.Quick, Metres, 0, _play.Riding.Across); Clock += dt; }
+        if (_going) { Race!.Step(dt, Metres, 0, _play.Riding.Across, _play.Raced); Clock += dt; }
         else if (Now == Stage.On && (_lost += dt) > 10 && Clean) (Clean, Why) = (false, "A rest of more than ten seconds");
     }
 }

@@ -41,7 +41,7 @@ public sealed class Race
     public const float Weakest = 0.80f, Strongest = 1.038f;
     /// <summary>A win makes the next field this much stronger, a bad day weaker; never more than so many steps.</summary>
     public const float Step1 = 0.008f; public const int MostUp = 6, MostDown = 8;
-    readonly Track _track; readonly Roads _roads; readonly Mover _legs; float _left; readonly float _together;
+    readonly Track _track; readonly Roads _roads; readonly Mover _legs; float _left, _pace = 1; readonly float _together;
     public readonly Rival[] Field; public double Clock { get; private set; }
     /// <summary>Those who are not made up: the rider.</summary>
     public float Metres { get; private set; } public float Speed { get; private set; } public float Across { get; private set; } public double? Done { get; private set; }
@@ -82,14 +82,14 @@ public sealed class Race
         return e;
     }
 
-    /// <param name="metres">Where the rider is on the route.</param>
-    public void Step(float dt, float metres, float speed, float across)
+    /// <param name="metres">Where the rider is on the route.</param><param name="pace">How far all of them get in a second, as a share of what their legs give: less than 1 against mouse and keyboard. The clock is everybody's own.</param>
+    public void Step(float dt, float metres, float speed, float across, float pace = 1)
     {
-        (Metres, Speed, Across) = (metres, speed, across);
+        (Metres, Speed, Across, _pace) = (metres, speed / pace, across, pace);
         for (_left += dt; _left >= Dt - 1e-5f; _left -= Dt) Once();
     }
     /// <summary>Where one of them is just now: the race goes on in tenths of a second, the picture doesn't.</summary>
-    public (float Metres, float Turned) Seen(Rival r) => r.Done == null ? (MathF.Min(r.Metres + r.Speed * _legs.Roll * _left, _track.Length), r.Turned + _left * Spins(r)) : (r.Metres, r.Turned);
+    public (float Metres, float Turned) Seen(Rival r) => r.Done == null ? (MathF.Min(r.Metres + r.Speed * _legs.Roll * _pace * _left, _track.Length), r.Turned + _left * Spins(r)) : (r.Metres, r.Turned);
     /// <summary>Radians a second, of the cranks or of the stride.</summary>
     float Spins(Rival r) => r.Effort > 0.2f ? _legs.OnFoot ? 16.5f : 8.6f + r.Who.Strength : 0;
     /// <summary>All of them set off at the pace of whoever rolls over the line.</summary>
@@ -123,8 +123,8 @@ public sealed class Race
             if (wheel < 1.7f && rolls > 1) v = MathF.Min(v, rolls - (1.7f - wheel) * 1.2f);
             r.Speed = MathF.Max(v, 0.8f);
             r.Across = Math.Clamp(r.Across + Math.Clamp(push * 1.1f + (push == 0 ? (r.Lane - r.Across) * 0.3f : 0), -1.4f, 1.4f) * Dt, -MathF.Min(left, 2.4f), MathF.Min(right, 2.4f));
-            r.Metres += r.Speed * Dt * _legs.Roll; r.Turned += Dt * Spins(r);
-            if (r.Metres >= _track.Length) { r.Done = Clock - (r.Metres - _track.Length) / (r.Speed * _legs.Roll); r.Metres = _track.Length; }
+            r.Metres += r.Speed * Dt * _legs.Roll * _pace; r.Turned += Dt * Spins(r);
+            if (r.Metres >= _track.Length) { r.Done = Clock - (r.Metres - _track.Length) / (r.Speed * _legs.Roll * _pace); r.Metres = _track.Length; }
             if (Done != null) continue;
             bool behind = r.Metres < Metres - 0.7f || r.Behind && r.Metres < Metres + 0.7f; if (behind == r.Behind) continue; r.Behind = behind;
             if (Clock > 15 && Clock - r.SaidAt > 60) { r.SaidAt = Clock; Passed?.Invoke(r, behind); }
@@ -141,7 +141,7 @@ public sealed class Race
     /// <summary>Everybody in the order of the road: null is the rider, and the seconds they are in front of the rider, below 0 behind.</summary>
     public List<(Rival? Who, float Ahead)> Order()
     {
-        float v = MathF.Max(3, Speed); var all = Field.Select(r => (Who: (Rival?)r, Ahead: r.Done is { } d ? (float)((Done ?? Clock) - d) + (Done == null ? (_track.Length - Metres) / v : 0) : (r.Metres - Metres) / v)).Append((null, 0)).ToList();
+        float v = MathF.Max(3, Speed) * _pace; var all = Field.Select(r => (Who: (Rival?)r, Ahead: r.Done is { } d ? (float)((Done ?? Clock) - d) + (Done == null ? (_track.Length - Metres) / v : 0) : (r.Metres - Metres) / v)).Append((null, 0)).ToList();
         all.Sort((a, b) => b.Ahead.CompareTo(a.Ahead)); return all;
     }
     /// <summary>The rider is there. The others ride on, on paper, so that the table has everybody in it.</summary>

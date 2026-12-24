@@ -188,7 +188,7 @@ public sealed partial class RouteRide
         // the others don't wait for whoever turns off, only for a lost signal
         if (_walks && _play.Now is { OnFoot: true, Walks: false, Effort: > 0.1f }) _walks = false;        // and some of it jogged is no time for a walk
         if (_going && _foot && !_play.Now.OnFoot) _foot = false;        // whoever takes the bike on the way has no time on foot
-        if (_going && _play.Now.Connected) { Race!.Step(dt * _play.Quick, Metres, _play.Speed, riding.Across); if (Now == Stage.Waits) Clock += dt; }
+        if (_going && _play.Now.Connected) { Race!.Step(dt, Metres, _play.Speed, riding.Across, _play.Raced); if (Now == Stage.Waits) Clock += dt; }
         if (Now == Stage.On)
         {
             if (g.Doing == Doing.Working) { Halt("The route waits while you work"); return; }
