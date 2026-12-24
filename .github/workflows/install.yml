@@ -56,7 +56,7 @@ jobs:
       - run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq glslang-tools && pip install --break-system-packages -q zstandard
           python3 level-in-pieces/join.py ../level && rm -rf level-in-pieces; curl -sSfL -o ../old.list "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/RS-Rider.list"
-          LEVEL=$(realpath ../level) bash tools/release.sh ../out 9999.1.1 ../old.list; mv ../out/give newer
+          LEVEL=$(realpath ../level) bash tools/release.sh ../out "$(date +%Y.%m.%d).1" ../old.list; mv ../out/give newer
       - uses: actions/cache/save@v4
         with: { path: newer, key: "newer-${{ github.run_id }}-${{ github.run_attempt }}", enableCrossOsArchive: true }
   updates:
@@ -71,6 +71,7 @@ jobs:
         with: { path: newer, key: "newer-${{ github.run_id }}-${{ github.run_attempt }}", enableCrossOsArchive: true, fail-on-cache-miss: true }
       - run: tools/clean/update.ps1 "$pwd\newer"
         shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}" }
   pack:
     if: ${{ !contains(github.event.head_commit.message, 'same package') }}
     runs-on: ubuntu-latest

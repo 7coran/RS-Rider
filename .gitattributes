@@ -1,2 +1,3 @@
 # a save has a checksum: not a byte of it may change on the way to a Windows machine
 *.rider -text
+*.save binary
