@@ -12,7 +12,18 @@ static class More
     public static void Run(Action<bool, string> check, IReadOnlyDictionary<string, Quest> quests, Diaries diaries, string folder, string old)
     {
         Is = check;
-        Levels_(); Perks_(); Patches(); Prey(); House(); Luck(); Clerk(); Books(quests, diaries, folder); Saves(old); Bags();
+        Levels_(); Perks_(); Patches(); Prey(); House(); Luck(); Clerk(); Books(quests, diaries, folder); Saves(old); Bags(); Long();
+    }
+
+    /// <summary>What only shows after many evenings: a full purse and the last levels.</summary>
+    static void Long()
+    {
+        var rich = new Hero(); Hero.Add(rich.Bank, "coins", Hero.Pile); Hero.Add(rich.Bank, "coins", 2_000_000_000); Is(rich.Has("coins") == Hero.Pile && rich.Take("coins", 5), "a purse that is too full bursts");
+        foreach (var style in Enum.GetValues<Style>())
+        {
+            var h = new Hero { Style = style }; foreach (var s in new[] { Skill.Attack, Skill.Strength, Skill.Ranged, Skill.Magic }) h.Points[(int)s] = Levels.Total(99);
+            h.Points[(int)Skill.Defence] = Levels.Total(98); Is(h.Learns(style) == Stance.Defensive, $"{style} at 99 never learns the last of Defence");
+        }
     }
 
     /// <summary>Every perk is told in few words, does what it says, and the later one of a kind is never the smaller.</summary>
