@@ -22,6 +22,10 @@ static class Growing
         beaaeebaf6289429 5bb49f97fb5e1386 2ea1190969822556 10c8da27ce4a07e9 666e23fbaffe4070 c522285ee01f9efe c8db16da8cead41e d0fdc5a1eca93765
         """;
 
+    static readonly HashSet<string> s_all = [.. (Leaves + " " + Plants).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)];
+    /// <summary>Whether something painted with this picture is a leaf or a plant.</summary>
+    public static bool Is(string? picture) => picture != null && s_all.Contains(picture);
+
     /// <summary>Before the level's materials are made.</summary>
     public static void Tell(Scene scene)
     {

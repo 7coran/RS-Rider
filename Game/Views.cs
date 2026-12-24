@@ -39,11 +39,11 @@ static class Views
         var on = play.Roads.All[road]; (r.Road, r.Forward) = (road, on.From == a); float along = MathF.Min(12, on.Length * 0.4f); r.Along = r.Forward ? along : on.Length - along; r.Move(0.01f, 0, 1 / 60f);
     }
 
-    /// <summary>`-only square,gate`, `-light plain,fine+Hour=8`, `-size 960x540`, `-interface`, `-frames N` to let the finer light settle, `-drawn 0.75` as on a finer screen, `-closer 2` the middle alone, twice as large, `-ride 8` metres a second at 120 FPS instead of standing still, `-swell 0.05` degrees a frame that the view widens by, as while speeding up.</summary>
+    /// <summary>`-only square,gate`, `-light plain,fine+Hour=8`, `-size 960x540`, `-interface`, `-frames N` to let the finer light settle, `-drawn 0.75` as on a finer screen, `-closer 2` the middle alone, twice as large, `-ride 8` metres a second at 120 FPS instead of standing still, `-last 5` also the four frames before the last, to see whether something pops or flickers while riding, `-swell 0.05` degrees a frame that the view widens by, as while speeding up.</summary>
     public static int Pictures(string[] args)
     {
         string dir = args[1]; Directory.CreateDirectory(dir); var only = Start.Option(args, "-only")?.Split(','); string[] lights = (Start.Option(args, "-light") ?? "fine").Split(',');
-        var size = (Start.Option(args, "-size") ?? "960x540").Split('x').Select(uint.Parse).ToArray(); (Renderer.Width, Renderer.Height) = (size[0], size[1]); if (Start.Option(args, "-drawn") is { } drawn) Renderer.Drawn = View.Share(drawn); float ride = float.Parse(Start.Option(args, "-ride") ?? "0");
+        var size = (Start.Option(args, "-size") ?? "960x540").Split('x').Select(uint.Parse).ToArray(); (Renderer.Width, Renderer.Height) = (size[0], size[1]); if (Start.Option(args, "-drawn") is { } drawn) Renderer.Drawn = View.Share(drawn); float ride = float.Parse(Start.Option(args, "-ride") ?? "0"); int last = int.Parse(Start.Option(args, "-last") ?? "1");
         Nvidia.Ask(Start.Option(args, "-nvidia"));
         using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0); var clock = Stopwatch.StartNew();
         var play = Start.Game(args, new KeyLegs(), null); var view = new View(gpu, play, 0) { Bare = !args.Contains("-interface"), Closer = float.Parse(Start.Option(args, "-closer") ?? "1"), Swells = float.Parse(Start.Option(args, "-swell") ?? "0") }; Console.WriteLine($"begun after {clock.Elapsed.TotalSeconds:0} s"); string at = "";
@@ -69,7 +69,7 @@ static class Views
         void Take(string place, string light, string name)
         {
             double sent = 0; int timed = 0; var looks = new double[Renderer.Looks]; clock.Restart(); Light(view, light); if (ride > 0) { var p = Places.First(p => p.Name == place); Stand(play, p.From, p.To); play.Step(1 / 60f); view.Cut(); } view.Fresh(); int frames = light.StartsWith("plain") ? 3 : light.StartsWith("exact") ? 1 : int.Parse(Start.Option(args, "-frames") ?? "30");
-            for (int i = 0; i < frames; i++) { if (ride > 0) { play.Riding.Along += (play.Riding.Forward ? ride : -ride) / 120; play.Riding.Move(1e-4f, 0, 1e-3f); } if (view.Frame(ride > 0 ? 1 / 120f : 1e-4f, null) is { } k && i > 5) { sent += k.Counts.Triangles; timed++; Add(looks, k.Counts); } }
+            for (int i = 0; i < frames; i++) { if (ride > 0) { play.Riding.Along += (play.Riding.Forward ? ride : -ride) / 120; play.Riding.Move(1e-4f, 0, 1e-3f); } if (view.Frame(ride > 0 ? 1 / 120f : 1e-4f, null) is { } k && i > 5) { sent += k.Counts.Triangles; timed++; Add(looks, k.Counts); } if (i < frames - 1 && i >= frames - last) Rides.Save(Path.Combine(dir, $"{name}-{i}.png"), view.Picture()); }
             Rides.Save(Path.Combine(dir, name + ".png"), view.Picture()); Console.WriteLine($"{name}: {frames} frames in {clock.Elapsed.TotalSeconds:0} s, {sent / Math.Max(timed, 1):0} triangles each and {view.Blades} of grass; pieces of about a hundred: {Pieces(looks, timed)}");
         }
         return 0;
