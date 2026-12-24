@@ -36,7 +36,7 @@ static class FilmStatistics
                 // the oldest ones are from before outings were kept
                 if (day < 100) kept.Add(new() { Start = at, Bike = leg, Power = power, Lines = lines, File = file, Keys = r.Next(3) == 0 ? new(240, 1400, 12) : null, Earned = new() { Points = new() { ["Strength"] = 900 + r.Next(3000), ["Agility"] = 400 + r.Next(900), ["Hitpoints"] = 300 + r.Next(500), ["Mining"] = r.Next(800) }, Levels = new() { ["Strength"] = [20, 21] }, Beaten = new() { [foes[r.Next(4)]] = 1 + r.Next(6) }, Coins = r.Next(4000), Made = r.Next(20), Routes = [new("walls", "Once round the walls", 640 + r.Next(90), 2, 0, false, true, false)] } });
             }
-            else if (what < 0.44) kept.Add(new() { Start = at, Foot = new(600 + r.Next(900), 1600 + r.Next(2500), 20 + r.Next(40), 158, 0), Earned = new() { Points = new() { ["Agility"] = 500 } } });
+            else if (what < 0.44) kept.Add(new() { Start = at, Foot = new(600 + r.Next(900), 1600 + r.Next(2500), 20 + r.Next(40), 79, 0), Earned = new() { Points = new() { ["Agility"] = 500 } } });
             else if (what < 0.5) kept.Add(new() { Start = at, Keys = new(900 + r.Next(900), 2600 + r.Next(2500), 20), Earned = new() { Points = new() { ["Cooking"] = 700 }, Coins = 300 } });
         }
         // what an adventure brings now and then, so that the pages have a story to tell

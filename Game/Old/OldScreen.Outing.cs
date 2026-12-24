@@ -69,7 +69,7 @@ sealed partial class OldScreen
         int end = y + h, big = low ? 62 : 84; var m = o.Main; var p = o.Power is { Watts: > 0 } && o.Chief == Way.Bike ? o.Power : null; string about = p is { Estimated: true } ? "about " : "", speed = m.Seconds > 0 ? $"{m.Metres / m.Seconds * 3.6:0.0} km/h" : ""; bool drawn = p != null && o.Lines is { Watts.Length: > 1 };
         (string Name, string Value)[] main = [("Time", Clock(m.Seconds)), ("Distance", Km(m.Metres)), p != null ? ("Average", $"{about}{p.Watts:0} W") : ("Speed", speed)];
         for (int i = 0; i < 3; i++) { int a = x + i * (w + 6) / 3, b = x + (i + 1) * (w + 6) / 3 - 6; Plate(a, y, b - a, big, main[i].Name, main[i].Value); } y += big + 6;
-        List<(string Name, string Value)> all = []; if (m.Climbed >= 1) all.Add(("Climbed", $"{m.Climbed:N0} m")); if (m.Heart > 0) all.Add(("Heart", $"{m.Heart:0} bpm")); if (m.Cadence > 0) all.Add(o.Chief == Way.Foot ? ("Steps", $"{m.Cadence:0}/min") : ("Cadence", $"{m.Cadence:0} rpm"));
+        List<(string Name, string Value)> all = []; if (m.Climbed >= 1) all.Add(("Climbed", $"{m.Climbed:N0} m")); if (m.Heart > 0) all.Add(("Heart", $"{m.Heart:0} bpm")); if (m.Cadence > 0) all.Add(o.Chief == Way.Foot ? ("Steps", $"{m.Cadence * 2:0}/min") : ("Cadence", $"{m.Cadence:0} rpm"));
         // a kilojoule at the pedals takes about one kilocalorie of food: legs are a quarter good
         if (p is { Kilojoules: >= 1 }) all.Add(("Calories", $"{p.Kilojoules:N0}")); if (p is { Top: > 0 }) all.Add(("Highest", $"{p.Top} W"));
         // on a low screen the line of the ride is worth more than these
