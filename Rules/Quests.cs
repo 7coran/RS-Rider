@@ -182,6 +182,8 @@ public sealed class Journal(Hero hero, IReadOnlyDictionary<string, Quest> all)
         return ended;
     }
     public void Choose(Choice c) { if (c.Mark.Length > 0) hero.Marks.Add(c.Mark); }
+    /// <summary>Somebody would rather have said something else. What comes later goes by the new answer.</summary>
+    public void Rather(Step s, Choice c) { foreach (var o in s.Choices) hero.Marks.Remove(o.Mark); Choose(c); }
 
     /// <summary>Lessons are written in minutes of riding, so a quest is worth the same whenever it is done.</summary>
     void Reward(Quest q)

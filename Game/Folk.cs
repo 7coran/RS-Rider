@@ -250,10 +250,10 @@ sealed class Folk
     public static float Tall(string id) => Bosses.Tall(id) is > 0 and var tall && Dresser.Has(id == "gate7" ? "gate7a" : id) ? tall : s_foes.TryGetValue(id, out var f) ? f.Size * (f.Model.Contains("rat") || f.Model.Contains("imp") ? 0.75f : f.Model.Contains("giant") ? 2.6f : f.Model.Contains("dragon") ? 2.2f : f.Model.Contains("hound") ? 1.25f : f.Model.Contains("bear") ? 1.45f : 1.75f) : 1.7f;
 
     /// <summary>Ends the frame: whoever stands near the eye is drawn.</summary>
-    public void End(Vector3 eye, float dt, bool all = false)
+    public void End(Vector3 eye, float dt, bool all = false, Func<Vector3, float, bool>? covers = null)
     {
         _dt = dt;
-        if (!all) foreach (var p in _all) if (!p.Gone && Vector3.DistanceSquared(p.At, eye) < Far * Far) Stand(p); else _people.Hide(p.Number);
+        if (!all) foreach (var p in _all) if (!p.Gone && covers?.Invoke(p.At, 1.7f) != true && Vector3.DistanceSquared(p.At, eye) < Far * Far) Stand(p); else _people.Hide(p.Number);
         for (int i = Players; i < Moving; i++) if (!_slots[i].Used) { _slots[i] = default; _people.Hide(i); }
         _people.Update(eye, dt);
     }

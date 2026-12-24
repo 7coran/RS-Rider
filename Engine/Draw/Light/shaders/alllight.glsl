@@ -366,11 +366,12 @@ void main()
                         if (fall >= 1) continue;
                         vec3 to = d * inversesqrt(d2), h = normalize(to + v); float ln = dot(n, to);
                         if (ln <= 0) continue;
+                        if (AHEAD && q.closest < 0) { float gets = LampGets(uint(-1 - q.closest), at + face * 0.04, q.at); if (gets <= 0) continue; ln *= gets; }
                         fall = 1 - fall * fall;
                         vec3 glint = q.colour * (fall * fall / max(d2, 0.05) * ln * open) * (spec + (1 - spec) * pow(1 - max(dot(h, v), 0), 5)) * Sheen(a3, max(dot(n, h), 0), nv, ln) * PI;
                         if (own) glint *= 2.5;       // a warm edge from the street's lamps: glove and gun belong in the same light
                         if (!AHEAD) if (which < g.steady || which >= g.steadyFrom) { colour += glint; continue; }
-                        vec3 c = diffuse * q.colour * (fall * fall / max(d2, max(q.closest, 0.01)) * ln) + glint;
+                        vec3 c = diffuse * q.colour * (fall * fall / max(d2, max(ClosestOf(q), 0.01)) * ln) + glint;
                         flash += c;
                         if (Lum(c) > most) { most = Lum(c); strongest = d; }
                     }

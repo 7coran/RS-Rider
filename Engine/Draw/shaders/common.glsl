@@ -33,7 +33,8 @@ struct Job { uint object, first, count; };
 struct View { vec3 eye; float near; vec3 right; float fx; vec3 up; float fy; vec3 ahead; float time; };
 struct Cascade { vec4 x, y, z, sphere; float push, shrink, perMetre, pad; };      // sphere: what it covers; push and shrink: metres of bias
 struct Region { vec4 box; vec2 turn, pad; };         // a piece of a sun map: its edges on the endless map, and what to take off to land on the real one
-struct Lamp { vec3 at; float range; vec3 colour; float closest; };       // closest: no brighter than at this distance, squared
+struct Lamp { vec3 at; float range; vec3 colour; float closest; };       // closest: no brighter than at this distance, squared; below nothing it is the number of a lamp that never moves (LampShades.cs)
+float ClosestOf(Lamp l) { return l.closest < 0 ? 0.7 : l.closest; }
 struct Corner { u8vec4 what; uint halfSlab; };     // a building's vertex besides Vertex: number of its stone, kind, which way a board lies; half the size of a floor slab
 struct Paint { uint colours, shapes, flags; float size, shine, bump, weather, colourful, tone, worn; };       // how a building's material is made up: building.glsl
 struct AirBox { vec3 lo; float cell; vec3 perMetre; float pad; };
