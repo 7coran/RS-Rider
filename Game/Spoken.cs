@@ -189,7 +189,7 @@ public sealed partial class Spoken : IDisposable
             case "on":
                 if (p.Paused) { Says("On we go"); p.Continue(); return true; }
                 if (window == "summary") { Shut(); return true; } if (p.Said != null || p.Grown != null) { Says("Go on"); p.Next(); return true; }
-                if (!p.Tour.Held || !riding || route) return false; Says("On with your trip"); p.Tour.GoOn(); Undoes(p.Tour.Hold); return true;
+                if (!p.Tour.Held || !riding || route) return false; Says("On with your trip"); p.Tour.GoOn(); Undoes(() => p.Tour.Hold()); return true;
             case "map" or "statistics" or "say": if (window == id) return true; Says(s_by[id].Shown); Open(id); Undoes(() => Shut()); return true;
             case "routes": if (!riding) return false; Says("Routes"); Clear(); p.Menu.Open(); Undoes(p.Menu.Close); return true;
             // the list, and not at once the first thing on it: one more word starts it, that word needs no name, and nobody finds themselves in a fight they never saw coming

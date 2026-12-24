@@ -13,7 +13,7 @@ public sealed partial class Play
     /// <summary>Whether the rider wants it so (the options).</summary>
     public bool Progress = true;
     /// <summary>The adventure is going on by itself now.</summary>
-    public bool Goes => Progress && !Tour.On && (Routes.Outing != null || Company != null);
+    public bool Goes => Progress && !Tour.On && !Rambles && (Routes.Outing != null || Company != null);
     Sidelines? _meanwhile; public Sidelines Meanwhile => _meanwhile ??= new(this);
     /// <summary>What goes on beside the ride, in words for the screen: what, how much of it, and how far (0 to 1).</summary>
     public (string Name, string Text, float Part, bool Fight)? Beside => !Goes ? null : Meanwhile.Tells();

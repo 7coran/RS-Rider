@@ -124,8 +124,8 @@ sealed class View
         if (g.Doing == Doing.Hunted && g.Chase is { } c) { var at = r.At - ahead * MathF.Min(c.Gap, 30); at.Y = OnRoad(at); Foe("black_knight", 1, at, yaw, (float)p.Time * 12, 5, 0, false); }
         Prey(g.Hunt, dt);
         _route.Frame(_boxes, p);
-        if (p.Goal != null && r.Goal != null && p.Routes.Now == RouteRide.Stage.None && g.Doing == Doing.Riding && !r.GoalBehind || r.Picked && g.Doing == Doing.Riding) Trail(r);
-        if (p.Goal != null && (p.Routes.Now == RouteRide.Stage.None || p.Routes.Detour != null) && g.Doing == Doing.Riding && Vector3.Distance(p.Goal.At, r.At) < 120) _dolls.Beacon(_boxes, p.Goal.At, (float)p.Time);
+        if (!r.Stray && !p.Unguided && p.Goal != null && r.Goal != null && p.Routes.Now == RouteRide.Stage.None && g.Doing == Doing.Riding && !r.GoalBehind || r.Picked && !p.Unguided && g.Doing == Doing.Riding) Trail(r);
+        if (!p.Unguided && p.Goal != null && (p.Routes.Now == RouteRide.Stage.None || p.Routes.Detour != null) && g.Doing == Doing.Riding && Vector3.Distance(p.Goal.At, r.At) < 120) _dolls.Beacon(_boxes, p.Goal.At, (float)p.Time);
         _boxes.End();
 
         _follow.Step(dt); (_at, _look) = (_follow.At, _follow.Look); var up = _follow.Up; _first = false;

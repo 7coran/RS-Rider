@@ -24,6 +24,16 @@ public sealed partial class Play
     void Mark(int by) { int n = Choices.Length, at = Marked + by; (_markedIn, _marked, _chooseFor) = (Choices, (at + n) % n, 10); }
 
     static readonly SDL_Scancode[] s_ups = [SDL_Scancode.SDL_SCANCODE_UP, SDL_Scancode.SDL_SCANCODE_LEFT], s_downs = [SDL_Scancode.SDL_SCANCODE_DOWN, SDL_Scancode.SDL_SCANCODE_RIGHT];
+    /// <summary>The first ride by keyboard asks once how somebody wants to get about; <see cref="KeysChosen"/> hears whether freely, and whether the way is shown.</summary>
+    public bool AsksKeys; /// <summary>And later ones begin on one's own feet, not led off at once.</summary>
+    public bool StartsFree; public Action<bool, bool>? KeysChosen;
+    void AskKeys()
+    {
+        if (StartsFree && ByKeys) { StartsFree = false; if (KeysFree) Routes.Leave(); Ramble(); }
+        if (!AsksKeys || !ByKeys || JustRiding || Said != null || Choices.Length > 0 || _lines.Count > 0 || Game.Doing != Doing.Riding || Company != null || Routes.Now == RouteRide.Stage.On || Walk1 == null) return; AsksKeys = false; Ramble();
+        (Choices, _chooseFor) = ([new("Walk freely with W, A, S and D", "", []), new("Walk freely, and nobody shows me the way", "", []), new("Follow the roads", "", [])], 30);
+        _picks = i => { (KeysFree, Unguided) = (i < 2, i == 1); KeysChosen?.Invoke(KeysFree, Unguided); if (KeysFree) { Routes.Leave(); Ramble(); } else { if (Tour.Held) Tour.GoOn(); } Put(KeysFree ? "W, A, S and D walk, Shift runs, the arrows or the middle mouse button turn the view. A click leads you there. Options, Game changes it." : "W goes, A and D steer, Shift runs. Options, Game changes it.", Channel.Game, "", 0x0000B0); };
+    }
     /// <summary>A question from outside the quests, for trials.</summary>
     public void Asks(Choice[] answers) { Hush(); (Said, Choices, _chooseFor) = (null, answers, 10); }
     bool _spaced;

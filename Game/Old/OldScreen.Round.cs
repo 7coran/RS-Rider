@@ -30,7 +30,7 @@ sealed partial class OldScreen
 
     void Round()
     {
-        int mx = MX, my = MY; var r = P.Riding; float yaw = r.Yaw, c = MathF.Cos(yaw), s = MathF.Sin(yaw); Vector2 me = new(r.At.X, r.At.Z);
+        int mx = MX, my = MY; var r = P.Riding; float yaw = P.Rambles ? P.EyeYaw : r.Yaw, c = MathF.Cos(yaw), s = MathF.Sin(yaw); Vector2 me = new(r.At.X, r.At.Z);
         bool on = (D.X - mx) * (D.X - mx) + (D.Y - my) * (D.Y - my) < Round1 * Round1; if (on) { D.Cover(mx - Round1, my - Round1, Round1 * 2, Round1 * 2); if (D.Hand.Wheel != 0) _zoom = Math.Clamp(_zoom * MathF.Pow(1.2f, D.Hand.Wheel), 0.8f, 5); }
         // ahead is up, and up is less on a screen
         Vector2 To(Vector2 at) { var d = at - me; return new(mx + (d.X * c - d.Y * s) * _zoom, my - (d.X * s + d.Y * c) * _zoom); }
@@ -59,7 +59,7 @@ sealed partial class OldScreen
             if (gives) Icon("map_quest", x, y); else if (Sign(spot) is { } sign) Icon(sign, x, y); else if (spot.Kind is "talk" or "foe") { var dot = Art["dot_npc"]; C.Show(dot, x - 2, y - 2); }
         }
         void Icon(string sign, int x, int y) { if (Art[sign] is { } a && (x - mx) * (x - mx) + (y - my) * (y - my) < (Round1 - 6) * (Round1 - 6)) C.Show(a, x - a.W / 2, y - a.H / 2); }
-        if (P.Goal is { } goal)
+        if (P.Goal is { } goal && (!P.Unguided || P.Wish != null))
         {
             var at = To(new(goal.At.X, goal.At.Z)); var d = at - new Vector2(mx, my); bool far = d.Length() > Round1 - 6; if (far) at = new Vector2(mx, my) + Vector2.Normalize(d) * (Round1 - 6);
             if (!far) { if (P.Wish != null) C.Show(Art["map_flag"], (int)at.X - 1, (int)at.Y - 13); else if ((int)(_clock * 2) % 4 != 0) C.Show(Art["hint_arrow"], (int)at.X - 7, (int)at.Y - 21); }
@@ -77,7 +77,7 @@ sealed partial class OldScreen
 
         // the compass
         int cx = mx - 78, cy = 20; C.Disc(cx, cy, 19, 0x0E0E0C); C.Disc(cx, cy, 18, 0x6E6250); if (Art["compass"] is { } rose) C.Turned(rose, cx, cy, 16, rose.W / 2f, rose.H / 2f, s, c, rose.W / 35f, 0x3E3529);
-        if (D.Over(cx - 18, cy - 18, 36, 36)) { D.Cover(cx - 18, cy - 18, 36, 36); D.Place(cx - 18, cy - 18, 36, 36, new Option("Turn round", "", r.Around)); }
+        if (D.Over(cx - 18, cy - 18, 36, 36)) { D.Cover(cx - 18, cy - 18, 36, 36); D.Place(cx - 18, cy - 18, 36, 36, new Option("Turn round", "", P.Round)); }
 
         if (P.JustRiding) return;
         int ox = mx - 134; var f = G.Fight; int most = H[Skill.Hitpoints];
