@@ -5,6 +5,8 @@ namespace Rider.Game;
 
 /// <summary>Which tab of the chatbox a line belongs to.</summary>
 public enum Channel : byte { Game, Public, Private, Route, Clan, Trade }
+/// <summary>Not said aloud (or cut off), being said, or said to its end.</summary>
+public enum Aloud : byte { Unheard, Speaking, Finished }
 /// <param name="Who">Whoever says it, or nothing for the game itself.</param><param name="Colour">0xRRGGBB, or -1 for the channel's own.</param>
 public sealed record Told1(Channel In, string Who, string Text, int Colour, double At);
 /// <summary>Something for the chatbox to stop for: a level, told until somebody clicks it away or it has been read.</summary>
@@ -50,8 +52,10 @@ public sealed partial class Play
         if (!Hero.Bag.ContainsKey(item)) return;
         Hero.Add(Hero.Bag, item, -1); Put($"You eat the {Items.Of(item).Name.ToLowerInvariant()}. It heals nothing, since nothing hurts."); Heard?.Invoke(new(What.Blow, "", 0, Told.Ate));
     }
+    /// <summary>What was done by hand last, for the sounds: a kind of spell, "bury" or "lamp".</summary>
+    public (string What, double When) ByHand { get; private set; } = ("", -1);
     public void Drink() { bool did = false; Hears(() => did = Game.Drink()); if (!did) Put(Hero.BoostLeft > 0 ? "The last one still works. The team doctor would be proud." : "You have nothing to drink."); }
-    public void Bury(string bone) { Put("You dig a hole in the ground..."); Hears(() => { if (Game.Bury(bone)) Put("You bury the bones."); }); }
+    public void Bury(string bone) { Put("You dig a hole in the ground..."); Hears(() => { if (Game.Bury(bone)) { Put("You bury the bones."); ByHand = ("bury", Time); } }); }
     public void Drop(string item, int n) { n = Math.Min(n, Hero.Bag.GetValueOrDefault(item)); if (n > 0) { Hero.Add(Hero.Bag, item, -n); Put($"You drop {(n > 1 ? $"{n:N0} x " : "")}{Items.Of(item).Name}. Somebody else's problem now."); } }
     public void Open(string item)
     {
@@ -59,7 +63,7 @@ public sealed partial class Play
         Put($"You open the {Items.Of(item).Name.ToLowerInvariant()}."); Hears(() => Game.Open(item));
     }
     /// <summary>Lamps are rubbed for one skill of one's own choice.</summary>
-    public bool Rub(int lamp, Skill skill) { bool did = false; Hears(() => did = Game.Rub(lamp, skill)); if (did) { Put($"You rub the lamp: {Lamps.Names[lamp]}, for {skill}."); Keep(); } return did; }
+    public bool Rub(int lamp, Skill skill) { bool did = false; Hears(() => did = Game.Rub(lamp, skill)); if (did) { ByHand = ("lamp", Time); Put($"You rub the lamp: {Lamps.Names[lamp]}, for {skill}."); Keep(); } return did; }
     public void Pray(string id)
     {
         var p = Prayers.Of(id);
@@ -86,7 +90,7 @@ public sealed partial class Play
             if (Routes.Now == RouteRide.Stage.On) { Put("Not in the middle of a route. That would be a taxi."); return; }
         }
         (string Item, int Count)? made = null; Hears(() => made = Game.Cast(s, on));
-        if (made is not { } got) { Put("Nothing interesting happens."); return; }
+        if (made is not { } got) { Put("Nothing interesting happens."); return; } ByHand = (s.Kind.ToString(), Time);
         switch (s.Kind)
         {
             case Casts.Teleport:
@@ -103,7 +107,7 @@ public sealed partial class Play
     public void Lead(Vector3 to) { int node = Roads.Nearest(to); Lead(new Spot("flag", "place", "", Roads.At[node], 0, Roads.Signs[node])); }
     /// <summary>The offer, a line or a level: whatever a click or Enter on it means.</summary>
     public void Go() { if (Offer != null) Use(); }
-    public void Next() { if (Said != null) _saidFor = 0; else if (Grown != null) Read(); }
+    public void Next() { if (Said != null) Skip(); else if (Grown != null) Read(); }
     public void Choose(int i) { if (i >= 0 && i < Choices.Length) Pick(i); }
     public void Special() { if (Game.Fight?.Spirit >= 1) _special = true; }
 }

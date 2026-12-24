@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Silk.NET.Core;
 using Silk.NET.Core.Native;
@@ -35,6 +36,8 @@ sealed unsafe partial class Gpu : IDisposable
     /// <summary>Held by whoever uses the main queue: loading may do so from its own thread.</summary>
     public readonly Lock QueueLock = new();
     long _used;
+    /// <summary>What the driver made of the shaders, from the last start on.</summary>
+    public readonly Programs Programs;
     /// <summary>How much memory the card has of its own.</summary>
     public long Whole { get { long most = 0; for (int i = 0; i < _memory.MemoryHeapCount; i++) if (_memory.MemoryHeaps[i].Flags.HasFlag(MemoryHeapFlags.DeviceLocalBit)) most = Math.Max(most, (long)_memory.MemoryHeaps[i].Size); return s_asked.Memory > 0 ? Math.Min(most, s_asked.Memory) : most; } }
     /// <summary>To try what an older card gets, whatever the program: `-no-rays`, `-no-mesh`, `-memory 4` (GB).</summary>
@@ -144,6 +147,7 @@ sealed unsafe partial class Gpu : IDisposable
         if (mesh && Vk.TryGetDeviceExtension(Instance, Device, out ExtMeshShader m)) Mesh = m;
         var pool = new CommandPoolCreateInfo { SType = StructureType.CommandPoolCreateInfo, QueueFamilyIndex = Family, Flags = CommandPoolCreateFlags.ResetCommandBufferBit };
         Check(Vk.CreateCommandPool(Device, &pool, null, out _pool));
+        Programs = new(this);
     }
 
     /// <summary>Every send to the main queue goes through here: loading may use the same one from its own thread.</summary>
@@ -176,6 +180,7 @@ sealed unsafe partial class Gpu : IDisposable
         var info = new MemoryAllocateInfo { SType = StructureType.MemoryAllocateInfo, PNext = address ? &flags : _ranks ? &ranked : null, AllocationSize = r.Size, MemoryTypeIndex = Kind(r.MemoryTypeBits, need) };
         Check(Vk.AllocateMemory(Device, &info, null, out var m));
         if (need == MemoryPropertyFlags.DeviceLocalBit) Interlocked.Add(ref _used, (long)r.Size);
+        _given[m.Handle] = need == MemoryPropertyFlags.DeviceLocalBit ? (long)r.Size : 0;
         return m;
     }
 
@@ -208,11 +213,13 @@ sealed unsafe partial class Gpu : IDisposable
     public static bool Dirty;
 
     readonly Dictionary<ulong, DeviceMemory> _owned = [];
+    /// <summary>What each piece of memory that <see cref="Allocate"/> gave and nobody returned counts among the used.</summary>
+    readonly System.Collections.Concurrent.ConcurrentDictionary<ulong, long> _given = [];
     /// <summary>Gives a buffer's memory back, for what is only needed while loading.</summary>
     public void Free(Memory m)
     {
         Vk.DestroyBuffer(Device, m.Buffer, null);
-        if (_owned.Remove(m.Buffer.Handle, out var memory)) Vk.FreeMemory(Device, memory, null);
+        if (_owned.Remove(m.Buffer.Handle, out var memory)) { if (_given.TryRemove(memory.Handle, out long was)) Interlocked.Add(ref _used, -was); Vk.FreeMemory(Device, memory, null); }
     }
 
     public Memory Put<T>(List<T> data, uint more = 0) where T : unmanaged => Put<T>(CollectionsMarshal.AsSpan(data), more);
@@ -246,8 +253,9 @@ sealed unsafe partial class Gpu : IDisposable
     }
 
     /// <summary>Records, runs and waits: for loading and saving only.</summary>
-    public void Once(Action<CommandBuffer> record)
+    public void Once(Action<CommandBuffer> record, [CallerMemberName] string who = "")
     {
+        Halted(who);
         var c = Commands();
         var begin = new CommandBufferBeginInfo { SType = StructureType.CommandBufferBeginInfo, Flags = CommandBufferUsageFlags.OneTimeSubmitBit };
         Check(Vk.BeginCommandBuffer(c, &begin));
@@ -257,6 +265,14 @@ sealed unsafe partial class Gpu : IDisposable
         lock (QueueLock) { Check(Vk.QueueSubmit(Queue, 1, &s, default)); Check(Vk.QueueWaitIdle(Queue)); }
         Vk.FreeCommandBuffers(Device, _pool, 1, &c);
     }
+
+    /// <summary>Waits until the card has done everything that was sent. A picture hangs meanwhile, so only while loading.</summary>
+    public void Idle([CallerMemberName] string who = "") { Halted(who); lock (QueueLock) lock (_copyLock) Check(Vk.DeviceWaitIdle(Device)); }
+
+    /// <summary>Set while somebody plays: whatever stands still for the card then is a hitch, and is written down.</summary>
+    public bool Playing;
+    public int Halts { get; private set; }
+    void Halted(string who) { if (Playing && Halts++ < 8) Core.Log.Warn($"The game stood still for the card ({who}): this belongs in loading"); }
 
     /// <summary>Everything before is finished and visible to everything after.</summary>
     public void Wait(CommandBuffer c)
@@ -444,9 +460,13 @@ sealed unsafe partial class Gpu : IDisposable
         }
     }
 
+    /// <summary>What still works beside the frames stops here, before the card goes.</summary>
+    public event Action? Closing;
+
     public void Dispose()
     {
-        // the process ends right after, and the driver takes everything back
+        // threads that still load would write into memory that is going; the process ends right after, and the driver takes the rest back
+        Closing?.Invoke();
         Vk.DeviceWaitIdle(Device);
         Nvidia.Close();
     }

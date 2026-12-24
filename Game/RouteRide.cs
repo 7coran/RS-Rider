@@ -149,12 +149,23 @@ public sealed class RouteRide
     float Local { get { var r = _play.Riding; return (r.Forward ? r.Along : _roads.All[r.Road].Length - r.Along) / Play.Pace; } }
     bool OnLeg(int i) => i < Track!.Legs.Length && _play.Riding.Road == Track.Legs[i].Road && _play.Riding.Forward == Track.Legs[i].Forward;
 
+    float _slope, _slopes, _extra, _extras; bool _felt;
+    /// <summary>Seconds over which another slope comes into the legs. It begins as much earlier, so that half of it is there where it begins on the road.</summary>
+    const float Comes = 0.9f;
+    /// <summary>Hills, mud, carts and wind begin and end somewhere, but under wheels nothing does at once.</summary>
+    public void Feel(float dt)
+    {
+        var r = _play.Riding; float on = _play.Speed * _play.Hero.Roll * _play.Quick * Comes, most = Rider.Game.Track.Most; var to = BikeAsk.Road(_play.Loose ? _play.Free.Level(on) : Math.Clamp(r.Rise(on * Play.Pace, Road.Few), -most, most));
+        if (Now == Stage.On) { float at = MathF.Min(Metres + on, Track!.Length - 0.1f); to = Track.Feels(at, Track.Level(at), r.Ahead, Surface.Paved, _play.Speed, _legs.Mass, 0); }
+        if (!_felt) (_felt, _slope, _extra) = (true, to.Slope, to.ExtraSlope);
+        Course.Settle(ref _slope, ref _slopes, to.Slope, Comes, dt); Course.Settle(ref _extra, ref _extras, to.ExtraSlope, Comes, dt);
+    }
     /// <summary>What the wheels and the pedals feel. Off a route it is the road as it lies.</summary>
+    /// <param name="load">Share of the rider's weight that a hill weighs more.</param>
     public BikeAsk Feels(Surface surface, float draft, float load)
     {
-        var r = _play.Riding; float mass = _legs.Mass; if (Race != null && Now == Stage.On) draft = MathF.Max(draft, Race.Shelter);
-        var ask = Now == Stage.On ? Track!.Feels(Metres, r.Slope, r.Ahead, surface, _play.Speed, mass, draft) : BikeAsk.Road(_play.Loose ? _play.Free.Slope : Math.Clamp(r.Slope, -Rider.Game.Track.Most, Rider.Game.Track.Most), surface, draft);
-        return load > 0 ? ask with { ExtraSlope = ask.ExtraSlope + load } : ask;
+        if (Now == Stage.On) { if (Race != null) draft = MathF.Max(draft, Race.Shelter); if (Track!.On(Lies.Mud, Metres) != null) surface = Surface.Gravel; }
+        return BikeAsk.Road(_slope, surface, draft, _extra + load * MathF.Max(0, _slope));
     }
     /// <summary>What the slope here is more than the land shows: the part that is only in the legs.</summary>
     public float Hill => Now == Stage.On ? Track!.Slope(Metres) - Track.Ground(Metres) : _play.Loose ? _play.Free.Hill : 0;

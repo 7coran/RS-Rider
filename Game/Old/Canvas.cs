@@ -38,15 +38,30 @@ public sealed class Face
     public void Draw(Canvas on, ReadOnlySpan<char> s, int x, int y, int colour, bool shadow, int big = 1)
     {
         if (Canvas.Heard is { } heard) heard(s.ToString(), x, y);
+        colour = Eyes.Letter(colour, shadow); if (shadow && Eyes.Contrast) { Rim(on, s, x, y, big); Letters(on, s, x, y, colour, false, true, big); } else Letters(on, s, x, y, colour, shadow, shadow, big);
+    }
+    /// <summary>Black all round the letters, before any of them is painted.</summary>
+    void Rim(Canvas on, ReadOnlySpan<char> s, int x, int y, int big)
+    {
+        for (int i = 0; i < s.Length; i++)
+        {
+            if (Mark(s, i) is > 0 and var skip) { i += skip - 1; continue; } ref readonly var l = ref Of(s[i]);
+            if (l.Dots != null) for (int v = 0; v < l.H; v++) for (int u = 0; u < l.W; u++) if (l.Dots[v * l.W + u]) on.Fill(x + (l.Left + u) * big - 1, y + (l.Top + v) * big - 1, big + 2, big + 2, 0);
+            x += l.Moves * big;
+        }
+    }
+    /// <param name="lit">The letters stand on something dark.</param>
+    void Letters(Canvas on, ReadOnlySpan<char> s, int x, int y, int colour, bool shadow, bool lit, int big)
+    {
         int ink = colour;
         for (int i = 0; i < s.Length; i++)
         {
-            if (Mark(s, i) is > 0 and var skip) { ink = skip == 3 ? colour : Convert.ToInt32(s.Slice(i + 1, 6).ToString(), 16); i += skip - 1; continue; }
+            if (Mark(s, i) is > 0 and var skip) { ink = skip == 3 ? colour : Eyes.Letter(Convert.ToInt32(s.Slice(i + 1, 6).ToString(), 16), lit); i += skip - 1; continue; }
             ref readonly var l = ref Of(s[i]);
             if (l.Dots != null)
                 for (int pass = shadow ? 0 : 1; pass < 2; pass++)
                     for (int v = 0; v < l.H; v++) for (int u = 0; u < l.W; u++)
-                        if (l.Dots[v * l.W + u]) { int px = x + (l.Left + u) * big, py = y + (l.Top + v) * big, d = pass == 0 ? 1 : 0; if (big == 1) on.Dot(px + d, py + d, pass == 0 ? 0 : ink); else on.Fill(px + d * big, py + d * big, big, big, pass == 0 ? 0 : ink); }
+                        if (l.Dots[v * l.W + u]) { int px = x + (l.Left + u) * big, py = y + (l.Top + v) * big, d = pass == 0 ? 1 : 0; on.Square(px + d * big, py + d * big, big, pass == 0 ? 0 : ink); }
             x += l.Moves * big;
         }
     }
@@ -87,7 +102,15 @@ public sealed class Sprites
         return (to, got.Width, got.Height);
     }
     public static Sprite Whole(string file) { var (p, w, h) = Picture(file); return new(p, w, 0, 0, w, h); }
-    public Sprite? this[string name] => _all.GetValueOrDefault(name);
+    public Sprite? this[string name] { get { var s = _all.GetValueOrDefault(name); return s != null && Eyes.Sight != Sight.Usual && name.StartsWith("dot_") ? Seen(name, s) : s; } }
+    // the dots of the map say with their colour alone who somebody is
+    readonly Dictionary<string, Sprite> _seen = []; int _changes = -1;
+    Sprite Seen(string name, Sprite s)
+    {
+        if (_changes != Eyes.Changes) { _seen.Clear(); _changes = Eyes.Changes; } if (_seen.TryGetValue(name, out var to)) return to; var all = new uint[s.W * s.H];
+        for (int y = 0; y < s.H; y++) for (int x = 0; x < s.W; x++) { uint p = s[x, y]; all[y * s.W + x] = p >> 24 < 255 ? p : Canvas.Ink(Eyes.See((int)((p & 255) << 16 | p & 0xFF00 | p >> 16 & 255))); }
+        return _seen[name] = new(all, s.W, 0, 0, s.W, s.H);
+    }
 }
 
 /// <summary>
@@ -111,17 +134,19 @@ public sealed class Canvas(int w, int h)
     public void Whole() => (_x0, _y0, _x1, _y1) = (0, 0, W, H);
 
     public static uint Ink(int c) => 0xFF000000 | (uint)(c & 255) << 16 | (uint)(c & 0xFF00) | (uint)(c >> 16 & 255);
-    public void Dot(int x, int y, int colour) { if (x >= _x0 && x < _x1 && y >= _y0 && y < _y1) Pixels[y * W + x] = Ink(colour); }
+    public void Dot(int x, int y, int colour) { if (x >= _x0 && x < _x1 && y >= _y0 && y < _y1) Pixels[y * W + x] = Ink(Eyes.See(colour)); }
+    /// <summary>A part of a letter, in exactly this colour.</summary>
+    public void Square(int x, int y, int side, int colour) { uint ink = Ink(colour); for (int v = Math.Max(y, _y0); v < Math.Min(y + side, _y1); v++) for (int u = Math.Max(x, _x0); u < Math.Min(x + side, _x1); u++) Pixels[v * W + u] = ink; }
     static uint Over(uint under, uint ink, int cover)
     {
         uint left = (uint)(255 - cover), c = (uint)cover;
         return ((ink & 255) * c + (under & 255) * left) / 255 | ((ink >> 8 & 255) * c + (under >> 8 & 255) * left) / 255 << 8 | ((ink >> 16 & 255) * c + (under >> 16 & 255) * left) / 255 << 16 | (255 * c + (under >> 24) * left) / 255 << 24;
     }
-    public void Blend(int x, int y, int colour, int cover) { if (x >= _x0 && x < _x1 && y >= _y0 && y < _y1) { ref uint p = ref Pixels[y * W + x]; p = Over(p, Ink(colour), cover); } }
+    public void Blend(int x, int y, int colour, int cover) { if (x >= _x0 && x < _x1 && y >= _y0 && y < _y1) { ref uint p = ref Pixels[y * W + x]; p = Over(p, Ink(Eyes.See(colour)), cover); } }
 
     public void Fill(int x, int y, int w, int h, int colour, int cover = 255)
     {
-        int a = Math.Max(x, _x0), b = Math.Min(x + w, _x1), c = Math.Max(y, _y0), d = Math.Min(y + h, _y1); uint ink = Ink(colour); if (a >= b) return;
+        int a = Math.Max(x, _x0), b = Math.Min(x + w, _x1), c = Math.Max(y, _y0), d = Math.Min(y + h, _y1); if (a >= b) return; Eyes.Shut(ref colour, ref cover); uint ink = Ink(Eyes.See(colour));
         for (int v = c; v < d; v++)
         {
             var row = Pixels.AsSpan(v * W + a, b - a);

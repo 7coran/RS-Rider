@@ -10,20 +10,21 @@ static class Checks
     public static int Prayers;
     public static (float Won, double Seconds, float Left) Try(Foe f, int level, int tier, Style style, Person who, int times = 40, int lost = 0, bool all = false, Grade? grade = null, bool superior = false)
     {
-        int won = 0; double time = 0; float left = 0;
-        for (int i = 0; i < times; i++)
+        var ends = new (bool Fought, bool Won, double Time, float Left)[times];
+        Parallel.For(0, times, i =>
         {
-            var h = Equal(level, tier, style); h.Seals = f.Needs; h.Counts["grudge " + f.Id] = lost;
+            var one = who.Again(i); var h = Equal(level, tier, style); h.Seals = f.Needs; h.Counts["grudge " + f.Id] = lost;
             if (all) { h.Warm = 1800; Hero.Add(h.Bank, "potion" + tier, 1); }
             var a = new Adventure(h, new Dictionary<string, Quest>(), (ulong)i * 77 + 5) { Grade = (grade ?? Grade.Elite) with { Superior = superior ? 1 : 0 } };
             a.Session.Seconds = 600;
-            if (!a.Begin(f)) return (0, 0, 0);
+            if (!a.Begin(f)) return;
             var fight = a.Fight!;
-            while (a.Doing == Doing.Fighting && a.Session.Seconds < 6000) a.Step(who.Next(a));
-            if (fight.Won) { won++; left += fight.Health / fight.MaxHealth; }
-            time += fight.Time; if (fight.Prayed) Prayers++;
-        }
-        return (won / (float)times, time / times, left / Math.Max(1, won));
+            while (a.Doing == Doing.Fighting && a.Session.Seconds < 6000) a.Step(one.Next(a));
+            ends[i] = (true, fight.Won, fight.Time, fight.Won ? fight.Health / fight.MaxHealth : 0); if (fight.Prayed) Interlocked.Increment(ref Prayers);
+        });
+        if (!ends.All(e => e.Fought)) return (0, 0, 0);
+        int won = ends.Count(e => e.Won);
+        return (won / (float)times, ends.Sum(e => e.Time) / times, ends.Sum(e => e.Left) / Math.Max(1, won));
     }
 
     public static Hero Equal(int level, int tier, Style style)
@@ -135,6 +136,13 @@ static class Checks
         }
         var points = QuestText.Read("a", "giver Cook\ntier 4\nteaches Fishing 10\n\ntalk Cook Hello\n"); Is(points.Points == 3 && QuestText.Read("b", "points 5\n\ntalk Cook Hello\n").Points == 5, "quest points");
         var done = new Hero(); done.Quests["a"] = -1; Is(new Journal(done, new Dictionary<string, Quest> { ["a"] = points }).Points == 3, "finished quests give no points");
+        // the recordings are filed under the same names by tools/voices; a rewritten line has none until it is recorded again, and is only read
+        var lines = quests.Values.SelectMany(q => q.Steps).SelectMany(s => s.Lines.Concat(s.Choices.SelectMany(c => c.After.Prepend(new Line("You", c.Says))))).Where(l => l.Says.Any(char.IsLetter)).ToArray();
+        string speech = Path.Combine(folder, "../sound/speech"); if (Directory.Exists(speech))
+        {
+            var silent = lines.Where(l => !File.Exists(Path.Combine(speech, Speech.Name(l.Who == "You" ? Speech.HisYou : l.Who, l.Says.Replace("{gap}", "2").Replace("{away}", "2")) + ".ogg"))).ToArray();
+            Is(silent.Length * 10 < lines.Length, "the names of the recordings"); Console.WriteLine($"Of {lines.Length} spoken lines {silent.Length} have no recording{(silent.Length > 0 ? ", for one: " + silent[0].Who + ": " + silent[0].Says : "")}");
+        }
         Console.WriteLine(s_bad == 0 ? $"All good, {quests.Count} quests" : $"{s_bad} wrong");
         return s_bad == 0 ? 0 : 1;
     }

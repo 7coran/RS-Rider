@@ -74,6 +74,11 @@ public static class MovementTests
                 t.Body.Aside = .4f; That(t.For(.5).Steer > .5f, "a side step steers"); t.Body.Aside = 0; t.For(3); t.Body.Rate = 0; t.For(1.2); That(t.For(.1).Effort < .1f, "standing again");
             }
     }
+    public static void QuickFeetShowInTheShoulders()
+    {
+        // more than four steps a second, and noticed within two seconds
+        var t = new Try(5); t.Body.Feet = t.Body.Knees = t.Body.Hips = .1f; t.For(4); (t.Body.Rate, t.Body.Bounce, t.Body.Sway) = (290, .05f, .01f); t.For(2); That(t.Jogger.Count > 0, "noticed after two seconds"); t.For(20); Near(t.Jogger.Count, t.Body.Taken, t.Body.Taken * .1, "quick steps");
+    }
     public static void HeadAndShouldersAloneAreNotFooled()
     {
         foreach (var arms in new[] { MadeUp.Arms.Down, MadeUp.Arms.Wave, MadeUp.Arms.Jacks }) { var t = new Try(6); t.Body.Hands = arms; t.Body.Feet = t.Body.Knees = t.Body.Hips = .1f; t.For(60); That(t.Jogger.Count == 0, $"{arms} counted {t.Jogger.Count}"); }
@@ -124,7 +129,7 @@ public static class MovementTests
         // a runner, a walker with sore knees: each at their own chatting pace and their own sprint
         foreach (var (gentle, rate, lift, bounce, fast, high) in new[] { (false, 165f, .45f, .1f, 215f, .75f), (false, 145, .25f, .07f, 190, .4f), (true, 95, .25f, .02f, 130, .45f) })
         {
-            var t = new Try(5, 30, new JogProfile { Gentle = gentle }); t.Jogger.Follows = false; (t.Body.Rate, t.Body.Lift, t.Body.Bounce) = (rate, lift, bounce);
+            var t = new Try(5, 30, new JogProfile { Gentle = gentle }); t.Jogger.Feel = new() { Follows = false }; (t.Body.Rate, t.Body.Lift, t.Body.Bounce) = (rate, lift, bounce);
             t.For(15); t.Jogger.Who = t.Jogger.Who with { Chat = t.Jogger.Working }; t.For(5); Near(t.Mean, .65, .07, "chatting");
             (t.Body.Rate, t.Body.Lift) = (fast, high); t.For(3); if (!gentle) { t.Jogger.Who = t.Jogger.Who with { Sprint = t.Jogger.Working }; } t.For(4); That(t.Mean > 1.4f, $"a sprint reads {t.Mean:0.00} (gentle {gentle})");
             t.Body.Rate = rate * .6f; t.Body.Lift = lift * .7f; t.For(3); t.For(4); That(t.Mean < .45f, $"slowing down reads {t.Mean:0.00}");
@@ -182,5 +187,39 @@ public static class MovementTests
     public static void CareSpeaksUp()
     {
         var c = new Care(); var said = new List<string>(); for (var i = 0; i < 27 * 60; i++) { c.Step(1, .7f); if (c.TryAdvice(out var a)) said.Add(a); } That(said.Count == 2, "an easy start and a break: " + string.Join(" / ", said)); That(c.Ceiling > 1.6f, "warm by now"); That(new Care().Ceiling < .8f, "cold at first");
+    }
+
+    /// <summary>What the player can set, each against how it is built.</summary>
+    public static void EachSettingDoesWhatItSays()
+    {
+        Try With(Feel f, bool gentle = false) => new(4, 30, new JogProfile { Rate = 150, Lift = .3f, Gentle = gentle, Feel = f });
+        int Shuffled(int set) { var t = With(new() { Steps = set, Follows = false }); t.Body.Rate = 110; t.Body.Lift = .07f; t.Body.Bounce = .01f; t.Body.Sway = .004f; t.For(40); return t.Jogger.Count; }
+        int strict = Shuffled(0), normal = Shuffled(1), generous = Shuffled(2); That(strict <= normal && normal <= generous && generous > strict + 10, $"steps of a tiny shuffle: {strict}, {normal}, {generous}");
+        float Hard(float worth) { var t = With(new() { Worth = worth }); (t.Body.Rate, t.Body.Bounce) = (150, .1f); t.For(12); t.For(6); return t.Mean; } That(Hard(1.4f) > Hard(1) * 1.2f && Hard(.7f) < Hard(1) * .8f, "worth");
+        var who = new JogProfile { Rate = 150, Lift = .3f }; JogProfile Q(int i) => who with { Feel = new() { Quick = i, High = i } };
+        That(Own.QuickFor(Q(0)) < Own.QuickFor(Q(1)) && Own.QuickFor(Q(1)) < Own.QuickFor(Q(2)) && Own.HighFor(Q(0)) < Own.HighFor(Q(1)) && Own.HighFor(Q(1)) < Own.HighFor(Q(2)), "easy, normal and hard marks");
+        foreach (var i in new[] { 0, 1, 2 }) { Near(Own.Steps(Own.QuickFor(Q(i)), Q(i)), Own.Quick, .5, "the own mark is the game's"); Near(Own.Knees(Own.HighFor(Q(i)), Q(i)), Own.High, .01, "the same for knees"); Near(Own.Steps(150, Q(i)), 150, .1, "the easy pace stays"); }
+        (float Step, float Lean) Turns(Feel f, float aside = .35f, float over = .35f) { var t = With(f); t.Body.Rate = 150; t.For(8); t.Body.Aside = aside; var step = t.For(1).Steer; t.Body.Aside = 0; t.For(4); t.Body.Over = over; t.For(2); return (step, t.For(1).Steer); }
+        var both = Turns(new()); That(both.Step > .3f && both.Lean > .3f, $"both steer, a lean as long as it is held: {both}"); var steps = Turns(new() { Steers = 1 }); That(steps.Step > .3f && MathF.Abs(steps.Lean) < .15f, $"steps alone: {steps}");
+        var lean = Turns(new() { Steers = 2 }); That(MathF.Abs(lean.Step) < .15f && lean.Lean > .3f, $"leaning alone: {lean}"); That(Turns(new() { Steers = 3 }) == (0, 0), "neither");
+        That(Turns(new() { Middle = 0 }, .1f).Step > .02f && Turns(new(), .1f).Step == 0 && Turns(new() { Middle = 2 }, .15f).Step == 0 && Turns(new(), .15f).Step > .02f, "soon, normal and late");
+        foreach (var on in new[] { true, false })
+        {
+            var t = With(new() { Follows = on, Hands = on }, true); (t.Body.Rate, t.Body.Bounce) = (160, .25f); t.For(12); That(t.Jogger.Walks != on, "a change by doing it"); t.Body.Rate = 0; t.For(3); t.Body.Hands = MadeUp.Arms.OneUp; t.For(1); That(t.Presses.Count == (on ? 1 : 0), "a raised hand");
+        }
+    }
+    public static void SettingsAreKeptAndStayClean()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"rider-feel-{Environment.ProcessId}.json");
+        try
+        {
+            File.WriteAllText(file, "{ \"Chat\": 1.2, \"Rate\": 151 }"); That(JogStore.Load(file) is { Chat: 1.2f, Rate: 151 } old && old.Feel == new Feel(), "a file from before has everything as built");
+            File.WriteAllText(file, "{ \"Feel\": { \"Steps\": 9, \"Worth\": 70, \"Middle\": -3 } }"); That(JogStore.Load(file).Feel is { Steps: 2, Worth: 1.5f, Middle: 0 }, "nonsense is brought into range"); File.WriteAllText(file, "{ \"Feel\": null }"); That(JogStore.Load(file).Feel == new Feel(), "nothing is as built");
+            var j = new Jogger(new() { Chat = 1.1f, Sprint = 2, Rate = 149, Mirrored = true }); j.Feel = new() { Worth = 1.2f, Hands = false }; That(j.Who is { Chat: 1.1f, Sprint: 2, Rate: 149, Mirrored: true }, "what was measured stays"); j.Swap(); That(j.Feel is { Worth: 1.2f, Hands: false }, "and the settings outlive a change to walking");
+            JogStore.Save(file, j.Who); That(JogStore.Load(file) == j.Who, "kept and read again");
+        }
+        finally { File.Delete(file); }
+        var t = new Try(6, 30, new JogProfile { Feel = new() { Steps = 2, Worth = .9f } }); t.Jogger.Setup = new(); foreach (var part in new[] { Part.Place, Part.Stand }) for (var i = 0; i < 900 && t.Jogger.Setup!.Part == part; i++) { t.Jogger.Pretend(t.Body.Step(t.Time += 1 / 30.0, 1 / 30f), 640, 480); }
+        t.Body.Rate = 155; for (var i = 0; i < 1800 && t.Jogger.Setup!.Part == Part.Jog; i++) t.Jogger.Pretend(t.Body.Step(t.Time += 1 / 30.0, 1 / 30f), 640, 480); That(t.Jogger.Who.Chat > 0 && t.Jogger.Feel is { Steps: 2, Worth: .9f }, "measuring again leaves the settings alone");
     }
 }

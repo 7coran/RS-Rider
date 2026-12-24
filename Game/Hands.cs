@@ -37,9 +37,10 @@ public sealed partial class Play
     void TurnsRound(float dt)
     {
         bool may = Speed < 0.4f && Game.Doing == Doing.Riding && Choices.Length == 0 && Said == null && !Menu.Shown && !Sheet && Rounding >= 0 && MathF.Abs(Now.Steer) > 0.27f;
-        if (!may) { if (MathF.Abs(Now.Steer) < 0.14f || Rounding > 0) Rounding = 0; return; }
+        if (!may) { if (MathF.Abs(Now.Steer) < 0.14f || Rounding > 0) Rounding = 0; Riding.Rounds = 0; return; }
         // below 0: done, and the hand has to come back first
         if ((Rounding += dt / 1.2f) >= 1) { Rounding = -1; Riding.Around(); if (Riding.Goal != null && Riding.GoalBehind && Follows) Tour.Hold(); }
+        Riding.Rounds = MathF.Max(0, Rounding) * MathF.Sign(Now.Steer);
     }
     /// <summary>The one thing to know about left and right at this moment, or nothing. Whoever has chosen a few roads knows how, and isn't told again.</summary>
     public string Steers
@@ -77,7 +78,7 @@ public sealed partial class Play
         // whoever was only led there decides for themselves; the wish goes once they have. A bank has just one thing to decide, and without legs the ride ends here instead of circling
         bool counter = to.Kind is "bank" or "exchange"; if (!_does && !counter) { if (ByKeys) Lead((Spot?)null); return; }
         Lead((Spot?)null); Goal = to;
-        if (counter) { Speed = MathF.Min(Speed, 1); Opens?.Invoke(to.Kind); } else if (Offer != null && !_detour) { _again = null; if (_back is { } b && b.At == to) { _back = null; if (b.Job is { } j && Game.Begin(j)) { Bench = to; Shout(j.Name, 1.5f); return; } } Use(); } else Put(Refuses(to));
+        if (counter) { _slows = true; Opens?.Invoke(to.Kind); } else if (Offer != null && !_detour) { _again = null; if (_back is { } b && b.At == to) { _back = null; if (b.Job is { } j && Game.Begin(j)) { Bench = to; Shout(j.Name, 1.5f); return; } } Use(); } else Put(Refuses(to));
     }
     /// <summary>Full bags are ridden to the nearest bank and the work goes on afterwards, all by itself.</summary>
     public bool BanksAlone;

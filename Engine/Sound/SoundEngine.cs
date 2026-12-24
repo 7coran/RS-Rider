@@ -31,7 +31,7 @@ namespace Sapien.Sound
         {
             public string? Name;
             public Vector3 At;
-            public float Asked, Loud, Blocked, Spread;
+            public float Asked, Loud, Blocked, Spread, Pitch;
             public bool Flat, Told;
         }
 
@@ -313,14 +313,15 @@ namespace Sapien.Sound
         /// <summary>A loop that lasts while this is called every frame.</summary>
         public void Hold(string name, Vector3 at, float loud = 1f) => Hold(name, at, loud, false, 0.35f, -1f, false);
         /// <summary>A room's bed or music: a loop from no direction, in both channels as it was made. Steps back while a gun speaks.</summary>
-        public void Bed(string name, float loud) => Hold(name, default, loud * _duck.Gain, true, 1f, 0f, false);
+        /// <param name="pitch">May be another every frame: a chain that turns quicker.</param>
+        public void Bed(string name, float loud, float pitch = 1f) => Hold(name, default, loud * _duck.Gain, true, 1f, 0f, false, false, pitch);
         /// <summary>A bed that has a place: somebody else has worked out how loud it arrives. Steps back while a gun speaks.</summary>
         /// <param name="around">0 from its place, 1 from all around: the listener stands in the middle of it.</param>
         /// <param name="blocked">1 behind a door; -1: the walls between here and there decide.</param>
         /// <param name="only">There is one of it, and it may be somewhere else in the next frame (the nearest bank of a river).</param>
         public void Place(string name, Vector3 at, float loud, float around, float blocked = -1f, bool only = false) => Hold(name, at, loud * _duck.Gain, false, around, blocked, true, only);
 
-        void Hold(string name, Vector3 at, float loud, bool flat, float spread, float blocked, bool arrived, bool only = false)
+        void Hold(string name, Vector3 at, float loud, bool flat, float spread, float blocked, bool arrived, bool only = false, float pitch = 1f)
         {
             if (!_open || Find(name) is not { } t) return;
             int use = -1;
@@ -340,15 +341,15 @@ namespace Sapien.Sound
                 Mixer.Start(Voices + use, new Play
                 {
                     Clip = t.Clips[0], At = at, Flat = flat, Loop = true, Loud = full, Near = arrived ? 1e4f : t.Spec.Near, Heard = arrived ? 2e4f : t.Spec.Heard,
-                    Pitch = 1f, Spread = spread, Blocked = blocked, Send = flat ? 0f : 0.4f, From = from,
+                    Pitch = pitch, Spread = spread, Blocked = blocked, Send = flat ? 0f : 0.4f, From = from,
                 });
             }
             else
             {
                 if (!told) blocked = h.Blocked;
-                if (h.At != at || Math.Abs(h.Loud - full) > 0.002f || Math.Abs(h.Spread - spread) > 0.01f || told || blocked > 0f || h.Blocked != blocked) Mixer.Tell(Voices + use, at, full, blocked, spread);
+                if (h.At != at || Math.Abs(h.Loud - full) > 0.002f || Math.Abs(h.Spread - spread) > 0.01f || told || blocked > 0f || h.Blocked != blocked || h.Pitch != pitch) Mixer.Tell(Voices + use, at, full, blocked, spread, pitch);
             }
-            h = new Held { Name = name, At = at, Asked = _now, Loud = full, Flat = flat, Blocked = blocked, Spread = spread, Told = told };
+            h = new Held { Name = name, At = at, Asked = _now, Loud = full, Flat = flat, Blocked = blocked, Spread = spread, Told = told, Pitch = pitch };
         }
 
         /// <summary>Changes softly to this piece of the folder "music", which then goes round; null fades out. Harmless to ask for every frame.</summary>
@@ -359,6 +360,9 @@ namespace Sapien.Sound
             if (name == null) Mixer.Music.Stop(fade);
             else if (_pieces.TryGetValue(name, out string? path)) Mixer.Music.Play(name, path, loud, fade, inStep);
         }
+
+        /// <summary>A piece from anywhere on the disk, under a name <see cref="Music(string?, float, float, bool)"/> then knows.</summary>
+        public void Knows(string name, string path) => _pieces[name] = path;
 
         /// <summary>Everything soft steps back for a moment.</summary>
         public void Duck(float by) => _duck.Push(by);

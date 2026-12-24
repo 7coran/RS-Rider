@@ -6,7 +6,7 @@ using Sapien.Interface;
 namespace Rider.Game.Old;
 
 /// <summary>What the rider set in the settings tab. Kept with the person, not with the character.</summary>
-public sealed class Wants
+public sealed partial class Wants
 {
     public float Volume { get; set; } = 1; /// <summary>And of that, how much each kind of sound gets.</summary>
     public float CityLoud { get; set; } = 1; public float BikeLoud { get; set; } = 1; public float DeedsLoud { get; set; } = 1; public float WarnLoud { get; set; } = 1; public float MusicLoud { get; set; } = 0.6f; public float VoiceLoud { get; set; } = 1; public float CoachLoud { get; set; } = 1; /// <summary>How hard the whole game is.</summary>
@@ -16,6 +16,8 @@ public sealed class Wants
     public int Size { get; set; } = 1; public bool Numbers { get; set; } = true; public bool Whole { get; set; } = true;
     /// <summary>The most frames a second, 0 for as many as the screen shows. On a screen with 240 a laptop would run hot for the whole ride.</summary>
     public int Frames { get; set; } = 120;
+    /// <summary>How much the picture moves with the ride: the eye that falls behind in a sprint, the horizon that leans along, a wider view at speed. 0 none, 1 all of it, which is modest.</summary>
+    public float Sway { get; set; } = 1;
     /// <summary>Off: a screen finer than 1080 lines gets as many pixels as those have, and the frames before fill in the rest. For the next start.</summary>
     public bool EveryPixel { get; set; } = true;
     /// <summary>How much of the picture's width a slow card draws, found out once for each card and screen (<see cref="Fit"/>).</summary>
@@ -31,6 +33,8 @@ public sealed class Wants
     public bool AutoTravel { get; set; }
     /// <summary>How strongly a lean, a step and a key steer.</summary>
     public float SteerBike { get; set; } = 1; public float SteerFoot { get; set; } = 1; public float SteerKeys { get; set; } = 1;
+    /// <summary>The weather and the season that always are; null: they change by themselves. And whether storms flash.</summary>
+    public Weather? Weather { get; set; } public Season? Season { get; set; } public bool Lightning { get; set; } = true;
     /// <summary>How far somebody got with the first pages who then closed the game.</summary>
     public string HalfName { get; set; } = ""; public Page HalfPage { get; set; }
     /// <summary>The door taken last: to the adventure, or else to a ride. And whether they were asked who they are, which happens once.</summary>
@@ -40,9 +44,9 @@ public sealed class Wants
     [System.Text.Json.Serialization.JsonIgnore] public Guise Who => Guise.Of(Body); [System.Text.Json.Serialization.JsonIgnore] public string Rider => Who.Id;
 }
 
-/// <summary>The tabs of the side panel, thirteen in a row; Logout hides behind the cross beside the minimap.</summary>
-public enum Tab { Combat, Skills, Quests, Inventory, Worn, Prayer, Magic, Company, People, Rider, Logout, Settings, Emotes, Workouts }
-public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, Prices, Routes, Bounties, Map, Workout, Times, Trip, Lamp, Trainer, Loot, Options, Next, Statistics, Summary }
+/// <summary>The tabs of the side panel, fourteen in a row; Logout hides behind the cross beside the minimap.</summary>
+public enum Tab { Combat, Skills, Quests, Inventory, Worn, Prayer, Magic, Company, People, Rider, Logout, Settings, Emotes, Workouts, Music }
+public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, Prices, Routes, Bounties, Map, Workout, Times, Trip, Lamp, Trainer, Loot, Options, Next, Statistics, Summary, Try, Own, Test }
 
 /// <summary>
 /// The whole interface over the ride, built and working as Old School RuneScape's today, in its "Resizable, modern" shape: one row of tabs at the bottom right with
@@ -72,7 +76,7 @@ sealed partial class OldScreen
         ((D, _glass), C, _lines) = (other, other.Desk.C, Lines); _glass.Shown = true; _painted = -1;
     }
 
-    public Tab Tab = Tab.Inventory; public Pane Pane; Hand _hand; double _clock, _painted = -1; Eye _eye;
+    public Tab Tab = Tab.Inventory; public Pane Pane; Hand _hand; double _clock, _painted = -1; int _changes; Eye _eye;
     /// <summary>Where the foe of a fight stands and how tall they are, told by whoever draws them.</summary>
     public (Vector3 At, float Tall)? Foe;
 
@@ -94,7 +98,7 @@ sealed partial class OldScreen
     /// <summary>What the bars and the buttons of the bike do while they are in the panel instead of on the road.</summary>
     bool Press(Bike.Press press)
     {
-        _walksFirst = true;
+        _walksFirst = true; if (Pane == Pane.Test && TestTakes(ref press)) { _painted = -1; return true; }
         switch (press)
         {
             case Bike.Press.Left: D.Step(-1, 0); break;
@@ -103,9 +107,10 @@ sealed partial class OldScreen
             case Bike.Press.Down or Bike.Press.UTurn: D.Step(0, 1); break;
             case Bike.Press.Ok: D.Take(); break;
             case Bike.Press.Map when Pane == Pane.Options: _all = (_all + 1) % s_all.Length; D.Forget(); break;
+            case Bike.Press.Map when Pane == Pane.Try: _tries = (Bench.With)(((int)_tries + 1) % 3); D.Forget(); break;
             case Bike.Press.Map when Pane == Pane.Next: Shut(); break;
             case Bike.Press.Map when Pane == Pane.Statistics: (_stat, _ride, _brought, _listAt) = ((_stat + 1) % s_pages.Length, null, false, 0); _known.Clear(); _stands = true; break;
-            case Bike.Press.Map when OverFirst || Pane == Pane.Summary: break;
+            case Bike.Press.Map when OverFirst || Pane is Pane.Summary or Pane.Own: break;
             case Bike.Press.Map: Pane = Pane.None; Open(s_row[(Array.IndexOf(s_row, Tab) + 1) % s_row.Length]); break;
             case Bike.Press.Back: if (Pane == Pane.None) return false; Shut(); break;
             default: return false;
@@ -128,13 +133,14 @@ sealed partial class OldScreen
     /// <returns>False when there was nothing left to shut.</returns>
     public bool Escape()
     {
-        if (D.MenuOpen) D.Dismiss(); else if (_spell != null) _spell = null; else if (P.Menu.Shown) P.Menu.Close(); else if (Pane != Pane.None) Shut(); else if (P.Sheet) P.Sheet = false; else if (P.JustRiding && !_away) _away = true; else if (Tab != Tab.Inventory && !_away) Open(Tab.Inventory); else return P.JustRiding && AsksRide();
+        if (P.Testing) Shut(); else if (D.MenuOpen) D.Dismiss(); else if (_spell != null) _spell = null; else if (P.Menu.Shown) P.Menu.Close(); else if (Pane != Pane.None) Shut(); else if (P.Sheet) P.Sheet = false; else if (P.JustRiding && !_away) _away = true; else if (Tab != Tab.Inventory && !_away) Open(Tab.Inventory); else return P.JustRiding && AsksRide();
         return true;
     }
 
     public void Frame(in Eye eye, float dt, in Hand hand)
     {
-        Resize(); if (hand.At != _hand.At) _walksFirst = false; _eye = eye; _clock += dt; _hand = _hand.With(hand); bool first = First is { Open: true }; if (!first) { Learn(dt); Meet(dt); }
+        Eyes.Set(_wants.Sight, _wants.Contrast); if (_changes != Eyes.Changes) (_changes, _painted) = (Eyes.Changes, -1);
+        Resize(); if (hand.At != _hand.At) _walksFirst = false; _eye = eye; _clock += dt; _hand = _hand.With(hand); bool first = First is { Open: true }; if (first) First!.Covered = OverFirst; else { Learn(dt); Meet(dt); } StepTest(dt);
         bool now = _hand.Pressed || _hand.Released || _hand.Right || _hand.Wheel != 0 || _hand.Down;
         if (_glass.Busy || _painted >= 0 && _clock - _painted < 1 / 50.0 && !now) return;
         _painted = _clock; if (OverFirst) PaintOverFirst(); else if (first) FirstPage(First!); else Paint(); _hand = new() { At = _hand.At, Down = _hand.Down }; _glass.Changed();
@@ -142,6 +148,7 @@ sealed partial class OldScreen
 
     void Paint()
     {
+        if (Pane == Pane.Test) { PaintTest(); return; }
         if (P.Menu.Shown) Pane = Pane.Routes; else if (Pane == Pane.Routes) Pane = Pane.None;
         if (Pane is Pane.Bank or Pane.Shop && P.Here?.Kind is not ("bank" or "exchange") && P.Speed > 1 && !_posed) Pane = Pane.None;
         P.Reading = Pane is Pane.Statistics or Pane.Summary;

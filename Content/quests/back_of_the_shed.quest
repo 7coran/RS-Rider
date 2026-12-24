@@ -3,7 +3,7 @@ kind job
 giver Cleaner
 tier 6
 seals 5
-needs Smithing 60
+total 1180
 after your_mess
 teaches Slayer 20
 teaches Strength 16

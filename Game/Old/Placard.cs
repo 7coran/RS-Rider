@@ -19,7 +19,7 @@ sealed class Placard
 
     public Placard(Face face)
     {
-        _face = face; _first = Board(First, 1, false, true); _second = Board(Second, 2, true, true); _last = Board(Last, 3, true, false);
+        _face = face; Eyes.Plainly = true; _first = Board(First, 1, false, true); _second = Board(Second, 2, true, true); _last = Board(Last, 3, true, false); Eyes.Plainly = false;
     }
 
     /// <summary>A plank with letters on it, broken off at one end or both.</summary>

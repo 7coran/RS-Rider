@@ -18,7 +18,7 @@ void main()
     if (b == 1)
     {
         uint n = gl_WorkGroupID.x * 64 + gl_LocalInvocationIndex;
-        if (n >= f.counts.laterClusters) return;
+        if (n >= min(f.counts.laterClusters, f.room / 2)) return;
         i = f.laterClusters.v[n].x; c = f.laterClusters.v[n].y;
     }
     else
@@ -63,7 +63,7 @@ void main()
     vec3 axes = vec3(length(vec3(o.x.x, o.y.x, o.z.x)), length(vec3(o.x.y, o.y.y, o.z.y)), length(vec3(o.x.z, o.y.z, o.z.z)));
     float radius = reach * max(axes.x, max(axes.y, axes.z)) * ((o.flags & LEANS) != 0 ? 1.25 : 1) + ((o.flags & (SWAYS | STIRS)) != 0 ? 0.1 : 0);
     // what grows between the eye and whoever must be seen; only small pieces, and leaves farther to the side than wood
-    if (a < 2 && f.keep > 0 && o.bones == NONE)
+    if (a < 2 && f.keep > 0 && o.bones == NONE && (o.flags & STAYS) == 0)
     {
         vec3 line = f.kept - f.now.eye; float t = clamp(dot(centre - f.now.eye, line) / dot(line, line), 0, 0.85);
         bool leaf = f.materials.v[o.material].kind == MADE_FOLIAGE; float room = leaf ? f.keep : f.keep * 0.5;
@@ -99,6 +99,7 @@ void main()
             if (a == 0 && f.occlusion != 0 && Hidden(f.before, ToView(f.before, centre), radius))
             {
                 uint later = atomicAdd(f.counts.laterClusters, 1);
+                atomicMax(f.counts.runLaterClusters.x, min(later, f.room / 2 - 1) / 64 + 1);
                 if (later < f.room / 2) f.laterClusters.v[later] = uvec2(i, c); else atomicOr(f.counts.overflow, 4);
                 return;
             }
