@@ -56,7 +56,7 @@ sealed partial class OldScreen
         // names of what is near; whoever has something to say has a yellow arrow
         int tags = 0; _tags.Clear(); List<(int X, int Y, int W)> taken = []; foreach (var (s, at) in _stand.OrderBy(q => Vector3.DistanceSquared(q.Value, P.Riding.At)))
         {
-            float d = Vector3.Distance(at, P.Riding.At); if (d > 46 || tags >= 6) break; if (!On(at + Vector3.UnitY * 0.25f, out int x, out int y, out _)) continue; bool goal = s == P.Goal; if (!goal && d > 6 && _land.Free(P.Riding.At, at) < 0.85f) continue; string name = s.Kind == "foe" ? Foes.Of(s.What).Name : Called(s);
+            float d = Vector3.Distance(at, P.Riding.At); if (d > 46 || tags >= 6) break; if (!On(at + Vector3.UnitY * 0.25f, out int x, out int y, out _) || Chooses(x, y)) continue; bool goal = s == P.Goal; if (!goal && d > 6 && _land.Free(P.Riding.At, at) < 0.85f) continue; string name = s.Kind == "foe" ? Foes.Of(s.What).Name : Called(s);
             int wide = Math.Max(20, D.Small.Wide(name)); if (Under(x, y, wide) || taken.Any(t => Math.Abs(t.X - x) < (t.W + wide) / 2 + 4 && Math.Abs(t.Y - y) < 24)) continue; tags++; taken.Add((x, y, wide)); _tags.Add((s, x, y, wide)); string sign = Sign(s) ?? ""; if (sign != "" && s.Kind != "foe") C.Show(Art[sign], x - 8, y - 28, 255); D.Middle(D.Small, name, x - 80, y - 11, 160, s.Kind is "talk" or "contract" or "foe" ? Tint.Yellow : Tint.Object);
             if (goal || _gives.Contains(s.What) && s.Kind == "talk") C.Show(Art["hint_arrow"], x - 7, y - (sign != "" ? 50 : 34) + (int)(MathF.Sin((float)_clock * 5) * 3));
         }
@@ -207,10 +207,13 @@ sealed partial class OldScreen
         D.Middle(D.Plain, said, x, 77, w, slope > 0.045f && ink == Tint.White ? 0xFFB060 : ink); return 96;
     }
 
+    /// <summary>Whether a name in the world would lie on the choice of the next road, as it stood in the last picture.</summary>
+    bool Chooses(int x, int y, int half = 40) => _clock - _choice.At < 0.2 && y > _choice.Y - 14 && y < _choice.Y + 46 && x + half > _choice.Left && x - half < _choice.Right;
+    (int Left, int Right, int Y, double At) _choice = (0, 0, 0, -9);
     void Ways(int mid, int y, Turn[] ways)
     {
         int n = Math.Min(4, ways.Length); int[] wide = new int[n]; int all = 0; for (int i = 0; i < n; i++) { wide[i] = Math.Max(54, D.Plain.Wide(P.Riding.Sign(ways[i])) + 14); all += wide[i] + 4; }
-        int x = mid - all / 2; for (int i = 0; i < n; i++)
+        int x = mid - all / 2; _choice = (x, x + all, y, _clock); for (int i = 0; i < n; i++)
         {
             // green is the way to the goal, for whoever takes the turns
             var w = ways[i]; bool best = P.Riding.Own && P.Riding.Best is { } b && (b.Road, b.Forward) == (w.Road, w.Forward), next = (w.Road, w.Forward) == (P.Riding.Next.Road, P.Riding.Next.Forward); bool over = D.Over(x, y, wide[i], 32); Box(x, y, wide[i], 32); if (next) { if (P.Riding.Picked) C.Fill(x + 2, y + 2, wide[i] - 4, 28, 0x8A6A10, 150); C.Edge(x, y, wide[i], 32, Tint.Yellow); } else if (over) C.Edge(x, y, wide[i], 32, 0xC8B890);
