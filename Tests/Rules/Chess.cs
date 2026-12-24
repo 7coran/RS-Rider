@@ -16,7 +16,7 @@ static class ChessChecks
 
     public static void Run(Action<bool, string> Is)
     {
-        Rules(Is); Games(Is);
+        Rules(Is); Games(Is); Thinking(Is); People(Is);
     }
 
     static void Rules(Action<bool, string> Is)
@@ -130,6 +130,153 @@ static class ChessChecks
         });
         Is(ends.Keys.Count(k => k is "checkmate" or "stalemate" or "repetition" or "fifty moves" or "too few pieces") == 5 && ends.Count == 5, "games by lot end only so: " + string.Join(", ", ends));
     }
+
+    static string Turned(string fen)
+    {
+        var part = fen.Split(' '); string rows = string.Join('/', part[0].Split('/').Reverse()); string Swap(string x) => string.Concat(x.Select(c => char.IsUpper(c) ? char.ToLowerInvariant(c) : char.ToUpperInvariant(c)));
+        return $"{Swap(rows)} {(part[1] == "w" ? "b" : "w")} {(part[2] == "-" ? "-" : string.Concat(Swap(part[2]).Order()))} {(part[3] == "-" ? "-" : $"{part[3][0]}{(char)('1' + '8' - part[3][1])}")} {part[4]} {part[5]}";
+    }
+    /// <summary>Two play one game to its end.</summary>
+    public static Match Between(Manner white, Manner black, ulong seed, string fen = Position.First, int most = 400)
+    {
+        var m = new Match(Position.Fen(fen)); while (m.Outcome == Outcome.Open && m.Moves.Count < most) m.Play(Mind.Think(m, m.Now.WhiteMoves ? white : black, seed).Move); return m;
+    }
+    static Manner Of(int level) => Players.All[level - 1].Manner;
+
+    static void Thinking(Action<bool, string> Is)
+    {
+        Is(Openings.Count > 300, "few openings: " + Openings.Count);
+        // black judges as white does
+        var judge = new Judge(); var luck = new Random(3); var some = new List<string>();
+        for (int i = 0; i < 300; i++)
+        {
+            var m = new Match(); int n = luck.Next(6, 90); while (n-- > 0 && m.Outcome == Outcome.Open) m.Play(m.Legal()[luck.Next(m.Legal().Count)]); if (m.Outcome == Outcome.Open) some.Add(m.Now.Fen());
+        }
+        foreach (string fen in some) for (int i = 1; i < 9; i++)
+        {
+            var p = Position.Fen(fen); var q = Position.Fen(Turned(fen)); var manner = Of(i) with { Luck = 0 }; judge.Is(p.Side, manner, 0); int a = judge.Of(p); judge.Is(q.Side, manner, 0); int b = judge.Of(q); Is(a == b, $"{Players.All[i - 1].Name} judges {fen} as {a}, turned round as {b}"); if (a != b) break;
+        }
+        // exchanges
+        foreach (var (fen, move, worth) in new[] { ("4k3/8/3p4/4p3/8/8/4R3/4K3 w - - 0 1", "e2e5", -400), ("4k3/8/8/4p3/8/8/4R3/4K3 w - - 0 1", "e2e5", 100), ("4k3/4r3/8/4p3/8/8/4R3/4R1K1 w - - 0 1", "e2e5", 100), ("4k3/8/3p4/4r3/8/2N5/1B6/4K3 w - - 0 1", "c3e4", -325), ("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1", "e5d6", 100) })
+        { int got = Judge.Exchange(Position.Fen(fen), M(move)); Is(got == worth, $"the exchange {move} in {fen} is worth {got}, not {worth}"); }
+
+        // mates further on: seen, told in the right number of moves, and carried through against the best answers
+        foreach (var (fen, moves) in new[] { ("kbK5/pp6/1P6/8/8/8/8/R7 w - - 0 1", 2), ("r5rk/5p1p/5R2/4B3/8/8/7P/7K w - - 0 1", 3), ("7k/8/8/8/8/8/R7/1R2K3 w - - 0 1", 2) })
+            foreach (var manner in new[] { Of(7), Of(8), Players.Helper })
+            {
+                var t = Mind.Think(Of(fen), manner, 1); Is(t.Mate == moves, $"{fen}: mate in {t.Mate}, not {moves} ({t.Move}, {t.Score}, {t.Depth} deep)");
+                var m = Between(manner, Players.Helper, 1, fen, 60); Is(m.Why == "checkmate" && m.Moves.Count == moves * 2 - 1, $"{fen}: {m.Why} after {m.Moves.Count} half moves");
+            }
+        Is(Mind.Think(Of("k7/8/2K5/8/8/8/8/1Q6 b - - 0 1"), Of(8), 1).Mate < 0, "nobody sees their own mate coming");
+        Is(Mind.Think(Of("6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1"), Of(8), 1) is { Mate: 1 }, "mate in one");
+        // a draw is better than losing: the last chance is to give check for ever
+        var ever = Mind.Think(Of("6k1/5ppp/8/8/4Q3/7P/1q3PP1/1r4K1 w - - 0 1"), Of(8), 1); Is(ever.Move == M("g1h2") || ever.Mate > 0, $"in check: {ever.Move}");
+
+        // the same again, wherever it is asked; nothing is changed by thinking; whoever is stopped answers at once
+        foreach (var player in Players.All)
+        {
+            var m = Match.Read("e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6 h2h3 e7e5 d4b3 h7h6 f1d3 b8c6 e1g1")!; string text = m.Text(), fen = m.Now.Fen(); var one = Mind.Think(m, player.Manner, 77); for (int i = 0; i < 3; i++) Mind.Think(m, Of(8 - i), 5);
+            Is(m.Text() == text && m.Now.Fen() == fen, $"{player.Name} moves the men while thinking"); var two = Mind.Think(m.Copy(), player.Manner, 77); Is(one == two, $"{player.Name} plays {one.Move} and then {two.Move}"); Is(m.Legal().Contains(one.Move), $"{player.Name} plays {one.Move}");
+            using var stop = new CancellationTokenSource(); stop.Cancel(); Is(m.Legal().Contains(Mind.Think(m, player.Manner with { Mates = false }, 9, stop.Token).Move), $"{player.Name} has no move when stopped");
+        }
+        var endless = new Manner(60, int.MaxValue); using (var stop = new CancellationTokenSource())
+        {
+            var t = Task.Run(() => Mind.Think(new Match(), endless, 1, stop.Token)); Thread.Sleep(150); var clock = System.Diagnostics.Stopwatch.StartNew(); stop.Cancel(); t.Wait(); Is(clock.ElapsedMilliseconds < 60, $"stopped only after {clock.ElapsedMilliseconds} ms");
+        }
+        var quiet = Match.Read("d2d4 g8f6 c2c4 e7e6 h2h3 b8c6 a2a3 a7a6")!; Mind.Think(quiet, Of(8), 3); long before = GC.GetAllocatedBytesForCurrentThread(); var long1 = Mind.Think(quiet, Of(8), 4); long used = GC.GetAllocatedBytesForCurrentThread() - before; Is(used < 20000 && long1.Nodes > 50000, $"{used} bytes for {long1.Nodes} positions");
+    }
+
+    static void People(Action<bool, string> Is)
+    {
+        Is(Players.All.Length == 8 && Players.All.Select(p => p.Id).Distinct().Count() == 8 && Players.All.Select((p, i) => p.Level == i + 1 && p.Line.Length is > 0 and < 90 && Players.Of(p.Id) == p).All(x => x), "the list of players");
+        // a mate in one is given by everybody but the chicken, whatever else hangs
+        var luck = new Random(11); int asked = 0;
+        while (asked < 60)
+        {
+            var m = new Match(); while (m.Outcome == Outcome.Open)
+            {
+                var mates = m.Legal().Where(x => { var p = m.Now.Copy(); p.Play(x); return p.Check && p.Legal().Count == 0; }).ToList();
+                if (mates.Count > 0) { asked++; for (int i = 2; i < 9; i++) for (ulong seed = 0; seed < 3; seed++) { var t = Mind.Think(m, Of(i), seed); Is(mates.Contains(t.Move) && t.Mate == 1, $"{Players.All[i - 1].Name} misses mate in {m.Now}"); } break; }
+                m.Play(m.Legal()[luck.Next(m.Legal().Count)]);
+            }
+        }
+        // queen or rook and king against a king that is defended as well as can be
+        var wrong = new System.Collections.Concurrent.ConcurrentBag<string>();
+        Parallel.For(0, 4 * 2 * 12, new ParallelOptions { MaxDegreeOfParallelism = 3 }, k =>
+        {
+            int level = 5 + k % 4; string man = k / 4 % 2 == 0 ? "Q" : "R"; var where = new Random(k / 4); string fen;
+            while (true)
+            {
+                var board = new char[64]; int Put(char c) { int s; do s = where.Next(64); while (board[s] != 0); board[s] = c; return s; } Put('K'); Put(man[0]); Put('k');
+                fen = string.Join('/', Enumerable.Range(0, 8).Select(r => string.Concat(Enumerable.Range(0, 8).Select(f => board[(7 - r) * 8 + f] == 0 ? "1" : board[(7 - r) * 8 + f].ToString())))) + " w - - 0 1";
+                try { var p = Position.Fen(fen); fen = p.Fen(); if (new Match(p).Outcome == Outcome.Open) break; } catch (FormatException) { }
+            }
+            var m = Between(Of(level) with { }, Players.Helper with { Nodes = 20000 }, (ulong)k, fen); if (m.Outcome != Outcome.White) wrong.Add($"{Players.All[level - 1].Name} doesn't win {fen}: {m.Why} after {m.Moves.Count / 2} moves");
+        });
+        foreach (string w in wrong) Is(false, w);
+        // somebody who learnt it today: sees one move ahead, most of the time
+        var beginner = new Manner(1) { Plain = true, Blind = 0.25f, Luck = 80 }; double points = 0; object door = new();
+        Parallel.For(0, 40, new ParallelOptions { MaxDegreeOfParallelism = 3 }, i => { var m = i % 2 == 0 ? Between(beginner, Of(1), (ulong)i) : Between(Of(1), beginner, (ulong)i); double p = m.Outcome == Outcome.Draw ? 0.5 : (m.Outcome == Outcome.White) == (i % 2 == 0) ? 1 : 0; lock (door) points += p; });
+        Is(points > 32, $"a beginner has only {points} of 40 against the chicken"); Console.WriteLine($"A beginner has {points} of 40 against the chicken");
+    }
 }
 
-static class Ladder { public static int Run(string[] args) => 0; }
+/// <summary>Everybody against the next one: "chess ladder [games] [first and last player] [how far apart]".</summary>
+static class Ladder
+{
+    sealed class Tally { public int Games, Won, Drawn, Moves; public double Seconds, Worst; public long Nodes; public Dictionary<string, int> Ends = []; public double Points => (Won + Drawn / 2.0) / Math.Max(1, Games); }
+
+    public static int Run(string[] args)
+    {
+        var numbers = args.Where(a => int.TryParse(a, out _)).Select(int.Parse).ToArray(); int games = numbers.Length > 0 ? numbers[0] : 60, from = numbers.Length > 1 ? numbers[1] : 1, to = numbers.Length > 2 ? numbers[2] : 8, step = numbers.Length > 3 ? numbers[3] : 1;
+        var all = Players.All; var pairs = new List<(int Low, int High)>(); for (int i = from; i + step <= to; i++) pairs.Add((i - 1, i + step - 1));
+        var tally = pairs.Select(_ => new Tally()).ToArray(); var by = all.Select(_ => new Tally()).ToArray();
+        Parallel.For(0, pairs.Count * games, new ParallelOptions { MaxDegreeOfParallelism = 3 }, k =>
+        {
+            int pair = k % pairs.Count, game = k / pairs.Count; var (low, high) = pairs[pair]; bool highWhite = game % 2 == 0; var m = new Match(); var spent = new Tally[] { new(), new() };
+            while (m.Outcome == Outcome.Open)
+            {
+                bool turn = m.Now.WhiteMoves == highWhite; int who = turn ? high : low; var t = System.Diagnostics.Stopwatch.StartNew(); var thought = Mind.Think(m, all[who].Manner, (ulong)(game * 7919 + pair * 31 + 1));
+                var s = spent[turn ? 1 : 0]; double sec = t.Elapsed.TotalSeconds; s.Seconds += sec; s.Worst = Math.Max(s.Worst, sec); s.Moves++; s.Nodes += thought.Nodes; if (!m.Play(thought.Move)) throw new InvalidOperationException($"{all[who].Name} plays {thought.Move} in {m.Now}");
+            }
+            lock (tally)
+            {
+                var r = tally[pair]; r.Games++; r.Moves += m.Moves.Count; if (m.Outcome == Outcome.Draw) r.Drawn++; else if ((m.Outcome == Outcome.White) == highWhite) r.Won++; r.Ends[m.Why] = r.Ends.GetValueOrDefault(m.Why) + 1;
+                for (int i = 0; i < 2; i++) { var p = by[i == 1 ? high : low]; p.Moves += spent[i].Moves; p.Seconds += spent[i].Seconds; p.Nodes += spent[i].Nodes; p.Worst = Math.Max(p.Worst, spent[i].Worst); }
+            }
+        });
+        for (int i = 0; i < pairs.Count; i++) { var r = tally[i]; Console.WriteLine($"{all[pairs[i].High].Name,-20} against {all[pairs[i].Low].Name,-20} {r.Points,4:P0}  won {r.Won,3}, drawn {r.Drawn,3}, lost {r.Games - r.Won - r.Drawn,3}; {r.Moves / 2.0 / r.Games:0} moves; {string.Join(", ", r.Ends.OrderByDescending(e => e.Value).Select(e => $"{e.Key} {e.Value}"))}"); }
+        for (int i = 0; i < all.Length; i++) if (by[i].Moves > 0) Console.WriteLine($"{all[i].Name,-20} thinks {by[i].Seconds / by[i].Moves * 1000:0.0} ms, at worst {by[i].Worst * 1000:0} ms, over {by[i].Nodes / by[i].Moves:N0} positions");
+        return 0;
+    }
+
+    /// <summary>How each one plays: 40 games against their neighbours, every move looked at by a strong head.</summary>
+    public static int Manners()
+    {
+        var rows = new string[8]; var games = new List<(int Who, int Game)>(); for (int i = 0; i < 8; i++) for (int g = 0; g < 40; g++) games.Add((i, g)); var sum = new double[8, 24]; object door = new(); var judge = new Manner(40, 12000) { Mates = false };
+        Parallel.ForEach(games, new ParallelOptions { MaxDegreeOfParallelism = 3 }, x =>
+        {
+            var (who, game) = x; int other = who == 0 ? 1 : who == 7 ? 6 : who + (game / 2 % 2 == 0 ? 1 : -1); bool white = game % 2 == 0; var me = Players.All[who].Manner; var them = Players.All[other].Manner; var m = new Match(); var n = new double[24]; int left = 0;
+            while (m.Outcome == Outcome.Open)
+            {
+                ulong seed = (ulong)(game * 104729 + who); if (m.Now.WhiteMoves != white) { m.Play(Mind.Think(m, them, seed).Move); continue; }
+                var move = Mind.Think(m, me, seed).Move; var now = m.Now; var man = now[move.From].Man; int turn = m.Moves.Count / 2 + 1, us = white ? 0 : 1, king = now.King(us ^ 1); n[0]++;
+                if (left == 0 && man == Man.Queen) left = turn;
+                int back = (move.From / 8 - move.To / 8) * (white ? 1 : -1); if (man != Man.King && man != Man.Pawn) { n[1]++; if (back > 0) n[2]++; }
+                if (man != Man.King && Math.Max(Math.Abs((move.To & 7) - (king & 7)), Math.Abs(move.To / 8 - king / 8)) <= 3) n[3]++;
+                if (m.Legal().Exists(now.Takes)) { n[4]++; if (now.Takes(move)) n[5]++; }
+                var even = m.Legal().FindAll(l => now[l.To].Man == now[l.From].Man && now.Takes(l) && now[l.From].Man > Man.Pawn); if (even.Count > 0) { n[6]++; if (even.Contains(move)) n[7]++; }
+                if (even.Exists(l => now[l.From].Man == Man.Queen)) { n[8]++; if (even.Contains(move) && man == Man.Queen) n[9]++; }
+                // what the move costs: the best there is against this one
+                if (m.Legal().Count > 1) { int best = Mind.Think(m, judge, 1).Score; var next = m.Copy(); next.Play(move); int got = next.Outcome == Outcome.Open ? -Mind.Think(next, judge, 1).Score : next.Outcome == Outcome.Draw ? 0 : 30000; int k = turn <= 20 ? 10 : 13; n[k]++; if (Math.Abs(best) < 1200) { n[k + 1]++; if (best - got >= 170) n[k + 2]++; } }
+                m.Play(move);
+            }
+            if (left > 0) { n[16] = 1; n[17] = left; if (left <= 5) n[18] = 1; } n[19] = 1; if (m.Moves.Where((_, i) => i % 2 == (white ? 0 : 1)).Any(y => y.San.StartsWith("O-O"))) n[21] = 1;
+            lock (door) for (int i = 0; i < 24; i++) sum[who, i] += n[i];
+        });
+        double S(int w, int i, int of) => sum[w, i] / Math.Max(1, sum[w, of]);
+        Console.WriteLine($"{"",-20} queen's first move | out by move 5 | castles | moves back | near the king | takes when it can | even exchange taken | queens exchanged | bad moves to 20 | after 20");
+        for (int w = 0; w < 8; w++) Console.WriteLine($"{Players.All[w].Name,-20} {S(w, 17, 16),18:0.0} | {S(w, 18, 19),13:P0} | {S(w, 21, 19),7:P0} | {S(w, 2, 1),10:P0} | {S(w, 3, 0),13:P0} | {S(w, 5, 4),17:P0} | {S(w, 7, 6),19:P0} | {S(w, 9, 8),16:P0} | {S(w, 12, 11),15:P1} | {S(w, 15, 14),8:P1}");
+        return 0;
+    }
+}
