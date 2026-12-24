@@ -66,7 +66,7 @@ sealed partial class OldScreen
         if (room >= 400) { room -= 104; D.Button(lx + room + 8, sy + 6, 96, 26, "Try it out", false, "Try", "how it feels, and set it", () => TryOut()); }
         var lines = said.Split('\n').SelectMany(l => D.Plain.Break(l, room - 20)).Take(2).ToArray(); for (int i = 0; i < lines.Length; i++) D.Text(D.Plain, lines[i], lx + 12, sy + (lines.Length == 1 ? 13 : 6) + i * 14, ink);
         Weight(b, lx + In - 196, sy + 6);
-        D.Middle(D.Plain, $"The keyboard always works as well: W rides at walking pace, Shift sprints. It earns {Play.Keyed * 100:0}% of what legs do.", x, y + 153, PageW, 0xB8AE96);
+        D.Middle(D.Plain, $"The keyboard always works as well: W, A, S and D walk, Shift runs. It earns {Play.Keyed * 100:0}% of what legs do.", x, y + 153, PageW, 0xB8AE96);
 
         // Adventure is the game, so it has the room. Just ride stands beside it, as near as ever: one press
         const int Wide = 448, Slim = In - 10 - Wide; int dy = y + 174; bool wait = b.Waiting || !b.Ready;

@@ -47,7 +47,7 @@ sealed partial class OldScreen
         // a name can be clicked like whoever it stands over
         if (!busy && _tags.FirstOrDefault(t => Math.Abs(D.X - t.X) <= t.W / 2 + 3 && D.Y >= t.Y - 13 && D.Y <= t.Y + 5) is { At: { } named }) { all.RemoveAll(o => o.What == Named(named) && o.Verb == Verb(named)); all.Insert(0, Clicked(named)); }
         // a click on the road rides there; what Enter would do has its own line at the bottom, and stands in the list
-        if (down < -0.03f) all.Add(new("Ride here", "", () => { P.Lead(ground); }));
+        if (down < -0.03f) all.Add(new(P.Afoot ? "Walk here" : "Ride here", "", () => { P.Lead(ground); }));
         if (P.Offer != null && P.Said == null) all.Add(P.Offer.StartsWith("Talk to ") ? new("Talk-to", Cap(P.Offer[8..]), P.Go, Tint.Person) : new(P.Offer, "", P.Go));
         if (all.Count > 0 && _spell == null) D.Place(0, 0, W, Tall, all.ToArray()); else D.Place(0, 0, W, Tall);
         if (D.Hand.Pressed && !D.MenuOpen) _click = (D.X, D.Y, _clock, all.Count > 1);
@@ -111,7 +111,7 @@ sealed partial class OldScreen
         if (_wants.Numbers)
         {
             // on foot nobody counts watts: the share of what this player can hold for an hour, steps, and the pace of the real run
-            (string, string)[] rows = P.ByKeys && P.Afoot ? [("Pace", P.Runs ? "running" : now.Effort < 0.05f ? "standing" : "walking")] : now.OnFoot ? [("Effort", $"{now.Effort * 100:0}%"), ("Steps", $"{Feet?.Pace ?? now.Cadence * 2:0}")] : [("Watts", $"{now.Effort * now.Ftp:0}"), ("Rpm", $"{now.Cadence:0}")]; List<(string, string)> all = [.. rows, ("Km/h", $"{P.Speed * (now.OnFoot ? 1 : P.Swift) * 3.6f / (now.OnFoot ? RunModel.Reach : 1):0}")]; if (now.Heart > 0) all.Add(("Pulse", $"{now.Heart:0}"));
+            (string, string)[] rows = P.ByKeys && P.Afoot ? [("Pace", P.Speed < 0.3f ? "standing" : P.Runs ? "running" : "walking")] : now.OnFoot ? [("Effort", $"{now.Effort * 100:0}%"), ("Steps", $"{Feet?.Pace ?? now.Cadence * 2:0}")] : [("Watts", $"{now.Effort * now.Ftp:0}"), ("Rpm", $"{now.Cadence:0}")]; List<(string, string)> all = [.. rows, ("Km/h", $"{P.Speed * (now.OnFoot ? 1 : P.Swift) * 3.6f / (now.OnFoot ? RunModel.Reach : 1):0}")]; if (now.Heart > 0) all.Add(("Pulse", $"{now.Heart:0}"));
             Box(4, y, 132, all.Count * 15 + 26); for (int i = 0; i < all.Count; i++) { D.Text(D.Plain, all[i].Item1, 10, y + 5 + i * 15, Tint.White); D.Right(i == 0 ? D.Bold : D.Plain, all[i].Item2, 130, y + 5 + i * 15, i == 0 ? Tint.Yellow : Tint.White); }
             int by = y + all.Count * 15 + 8; float e = now.Effort; int zone = e < 0.55f ? 0x8A8A8A : e < 0.76f ? 0x3E7BD0 : e < 0.91f ? 0x35A045 : e < 1.06f ? 0xE0C020 : e < 1.21f ? 0xE07A20 : 0xD02A20; D.Bar(9, by, 122, 10, e / 1.6f, zone, 0x23201B); C.Fill(9 + (int)(122 / 1.6f), by, 1, 10, Tint.White, 160); y += all.Count * 15 + 30;
         }

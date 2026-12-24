@@ -22,6 +22,8 @@ namespace Rider.Game;
 /// text                  every text on the screen           state                    where the rider stands
 /// near banker           set down at the crossing next to a place of the world file
 /// shot NAME             a picture beside FILE             robot on|off             the made-up rider of `try` plays, with real presses, and is led at every crossing
+/// wander SEED SECONDS   W, A, S, D, Shift and the arrows at random, for walking into everything         monkey SEED SECONDS   every key, and clicks anywhere
+/// to PLACE METRES SEC   walks freely and straight towards a place, feeling its way along walls         told    how the last wander went
 /// robot keys [sprint]   the same with a keyboard only: W on the road, A, D, W and S in a fight, and Shift all the time if told
 /// </code>
 /// </summary>
@@ -33,10 +35,10 @@ sealed class Driven
     readonly List<(string Text, int X, int Y)> _texts = []; readonly Dictionary<string, string> _was = []; int _chat; Vector2 _at = new(0.5f);
     public IRadio Radio => _radio; public bool Afoot => _afoot; public bool Draws { get; private set; } = true; public Play Play = null!; public OnFoot Foot = null!; public Begin Begin = null!; public View View = null!;
 
-    public Driven(string file, bool afoot)
+    public Driven(string file, bool afoot, bool alone = false)
     {
         (_file, _dir, _afoot) = (file, Path.GetDirectoryName(Path.GetFullPath(file))!, afoot); File.AppendAllText(file, ""); _out = new(file + ".out") { AutoFlush = true };
-        _trainer = new(SimKind.Kickr, "sim:1", new Uneven(_legs), 113 /* what the game takes for a new rider of 75 kg */) { Rolls = 75, Ratio = 2.27f }; _radio = afoot ? new() : new(_trainer); Old.Canvas.Heard = (s, x, y) => { if (s.Length > 1) _texts.Add((s, x, y)); };
+        _trainer = new(SimKind.Kickr, "sim:1", new Uneven(_legs), 113 /* what the game takes for a new rider of 75 kg */) { Rolls = 75, Ratio = 2.27f }; _radio = afoot || alone ? new() : new(_trainer); Old.Canvas.Heard = (s, x, y) => { if (s.Length > 1) _texts.Add((s, x, y)); };
     }
     /// <summary>A camera that never brings a picture: the joints come from somebody made up.</summary>
     public sealed class Blind : Rider.Body.Eyes.ICamera { public string Name => "Made up"; public string? Trouble => null; public double Now => 0; public bool Read(Rider.Body.Eyes.Picture into) { Thread.Sleep(5); return false; } public void Dispose() { } }
@@ -81,6 +83,12 @@ sealed class Driven
             case "shot": (_shoots, _shot, _drawn) = (true, rest, 0); break;
             case "free": Play.KeysFree = w[1] != "off"; Play.AsksKeys = w[1] == "asks"; Play.StartsFree = w[1] == "on"; break;
             case "robot": if (w[1] != "off") { Play.KeysFree = Play.AsksKeys = Play.StartsFree = false; } _byKeys = w[1] == "keys"; _sprints = w.Length > 2; if (_byKeys) _legs.Effort = 0; _robot = w[1] != "off" ? new Robot(Play, _byKeys ? _wish : _legs) { OnFoot = _afoot, Did = s => Say("robot: " + s) } : null; if (_robot == null) _legs.Effort = 0; if (_robot != null) (_legs.From, _legs.To) = (0, 0); Play.Guided = _robot != null; break;
+            case "wander": case "monkey": _dice = new((int)F(1)); _left = F(2, 60); _wild = w[0] == "monkey"; _walked = new(); (_nextKeys, _held) = (0, []); break;
+            case "to": _to = Play.Roads.Spots.FirstOrDefault(x => x.Id.StartsWith(w[1]))?.At ?? throw new FormatException("no such place"); _toFar = F(2, 4); _dice = new(3); _walked = new(); (_left, _nextKeys, _held, _path) = (F(3, 120), 0, [], null); break;
+            case "told": Told1(); break;
+            case "pane": View.Screen.Show(Enum.Parse<Old.Pane>(w[1], true), w.Length > 2 ? w[2] : null); _left = 0.3; break;
+            case "letters": Begin.Wants!.Letters = (Old.Letters)(int)F(1); break;
+            case "size": Begin.Wants!.Size = (int)F(1); break;
             default: throw new FormatException("unknown");
         }
     }
@@ -102,6 +110,47 @@ sealed class Driven
         "quest" => Play.Game.Journal.Finished(_until[1]), "route" => Play.Routes.Now.ToString().Equals(_until[1], StringComparison.OrdinalIgnoreCase), _ => throw new FormatException(_until[0]),
     };
 
+    // ---- hands that press at random
+
+    sealed class Walked { public float Metres, Least = 9, Jump, Stuck, MostStuck, Deep; public Vector3 At, StuckAt; public bool Knows; public string What = ""; public readonly HashSet<(int, int)> Places = []; public int Paged; }
+    Random? _dice; bool _wild; Walked _walked = new(); double _nextKeys; Vector3? _to; float _toFar; List<Vector2>? _path; Vector3 _toWas; readonly HashSet<SDL_Scancode> _taps = [];
+    static readonly SDL_Scancode[] s_any = [.. "RETURN E SPACE 1 2 3 4 5 9 N G Z K L J T R TAB O Q F B C BACKSPACE DOWN UP LEFT RIGHT X V M F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 ESCAPE MINUS EQUALS PAGEUP PAGEDOWN PERIOD H".Split(' ').Select(k => Enum.Parse<SDL_Scancode>("SDL_SCANCODE_" + k))];
+    void Random1(Window window)
+    {
+        SDL_Scancode K(string k) => Enum.Parse<SDL_Scancode>("SDL_SCANCODE_" + k); float R() => _dice!.NextSingle(); _taps.Clear(); if (_left <= Tick * 2) { _dice = null; _to = null; _held = []; window.Middle = false; return; }
+        if (_to is { } to && !Begin.Open)
+        {
+            var at = new Vector2(Play.Riding.At.X, Play.Riding.At.Z); if (Vector2.Distance(at, new(to.X, to.Z)) <= _toFar) { _out.WriteLine($"  there: {Play.Offer}"); _left = Tick; _to = null; _dice = null; _held = []; return; }
+            _path ??= Around1(at, new(to.X, to.Z)); if (_path.Count == 0) { _out.WriteLine("  NOT reachable on foot"); _left = Tick; _to = null; _dice = null; _held = []; return; }
+            while (_path.Count > 1 && Vector2.Distance(_path[0], at) < 0.7f) _path.RemoveAt(0); var way = _path[0] - at; Play.EyeYaw = MathF.Atan2(way.X, way.Y); _held = [K("W")]; if (_time >= _nextKeys) { _nextKeys = _time + 3; if (Vector3.Distance(_toWas, Play.Riding.At) < 1) _path = null; _toWas = Play.Riding.At; } return;
+        }
+        if (_time < _nextKeys) return; _nextKeys = _time + 0.1 + R() * (R() < 0.2f ? 4 : 0.8f); var keys = new List<SDL_Scancode>(); window.Middle = R() < 0.05f;
+        if (Begin.Open) { if (++_walked.Paged > 3) { _walked.Paged = 0; var open = _screen.Where(t => Clean(t.Text) is "Adventure" or "Just ride" or "Next" or "Ride" or "Done" or "Free-roam").ToArray(); if (open.Length > 0) { var o = open[_dice!.Next(open.Length)]; _at = new((o.X + 4.5f) / View.Screen.D.C.W, (o.Y + 7.5f) / View.Screen.D.C.H); _click = true; _held = []; return; } } }
+        if (!_wild || R() < 0.55f) { string[] ways = ["W", "W", "W", "W+A", "W+D", "S", "A", "D", "S+A", "", "W+LSHIFT", "W+D+LSHIFT", "A+LSHIFT"]; string way = ways[_dice!.Next(ways.Length)]; if (way != "") keys.AddRange(way.Split('+').Select(K)); if (R() < 0.35f) keys.Add(K(R() < 0.5f ? "LEFT" : "RIGHT")); if (R() < 0.1f) keys.Add(K(R() < 0.5f ? "UP" : "DOWN")); }
+        else if (R() < 0.6f) { var k = s_any[_dice!.Next(s_any.Length)]; if (!(Begin.Open && k == K("ESCAPE"))) { keys.Add(k); _taps.Add(k); Say("key " + k.ToString()[13..]); } _nextKeys = _time + 0.1 + R(); }
+        else { _at = new(R(), R()); if (R() < 0.8f) _click = true; else if (R() < 0.6f) _rclick = true; else _wheel = R() * 6 - 3; _nextKeys = _time + 0.1 + R(); }
+        _held = [.. keys]; _fresh = true;
+    }
+    /// <summary>The shortest walk over the map of free places, half a metre a step.</summary>
+    List<Vector2> Around1(Vector2 from, Vector2 to)
+    {
+        var w = Play.Walks1!; Vector2 At((int X, int Z) c) => from + new Vector2(c.X, c.Z) * 0.5f; var came = new Dictionary<(int X, int Z), (int X, int Z)> { [(0, 0)] = (0, 0) }; var next = new Queue<(int X, int Z)>(); next.Enqueue((0, 0));
+        while (next.TryDequeue(out var c))
+        {
+            if (Vector2.Distance(At(c), to) <= _toFar * 0.8f) { var path = new List<Vector2>(); for (; c != (0, 0); c = came[c]) path.Add(At(c)); path.Reverse(); if (path.Count == 0) path.Add(to); return path; }
+            foreach (var (dx, dz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { var o = (c.X + dx, c.Z + dz); var p = At(o); var half = (p + At(c)) / 2; if (came.ContainsKey(o) || w.Room(p.X, p.Y) < 0.33f || !w.Free(half.X, half.Y)) continue; came[o] = c; next.Enqueue(o); }
+        }
+        return [];
+    }
+    /// <summary>What must hold wherever somebody walks: never in a wall, never a jump, and never stuck while a key is held.</summary>
+    void Watch()
+    {
+        if (Begin.Open) { _walked.Knows = false; return; } var p = Play; var w = _walked; var at = p.Riding.At; if (!float.IsFinite(at.X + at.Y + at.Z + p.Speed)) throw new InvalidOperationException($"nowhere: {at}");
+        if (!p.Rambles) { w.Knows = false; w.Stuck = 0; return; } float far = w.Knows ? Vector2.Distance(new(at.X, at.Z), new(w.At.X, w.At.Z)) : 0; w.Metres += far; if (far > w.Jump) { w.Jump = far; if (far > 0.5f) _out.WriteLine($"JUMP {far:0.0} m from {w.At.X:0.0},{w.At.Z:0.0} to {at.X:0.0},{at.Z:0.0} {p.Game.Doing}"); } w.Least = MathF.Min(w.Least, p.Walks1!.Room(at.X, at.Z)); w.Deep = MathF.Max(w.Deep, MathF.Abs(at.Y - p.Walks1.Height(at.X, at.Z)));
+        (w.At, w.Knows) = (at, true); w.Places.Add(((int)MathF.Floor(at.X / 5), (int)MathF.Floor(at.Z / 5))); if (w.Stuck == 0 || Vector3.Distance(at, w.StuckAt) > 1) (w.StuckAt, w.Stuck) = (at, 0.001f); else if (_held.Length > 0) w.Stuck += Tick; if (w.Stuck > w.MostStuck) (w.MostStuck, w.What) = (w.Stuck, $"{p.Game.Doing} pane {View.Screen.Pane} sheet {p.Sheet} talk {p.Talks} at {at.X:0.0},{at.Z:0.0}");
+    }
+    void Told1() { var w = _walked; _out.WriteLine($"  walked {w.Metres:0} m in {w.Places.Count} places, room at least {w.Least:0.00} m, longest step {w.Jump * 100:0} cm, {w.Deep * 100:0} cm off the ground at most, one metre's stop at most {w.MostStuck:0} s ({w.What})"); }
+
     /// <summary>In place of the hand: puts the line's keys and clicks into the window.</summary>
     public void Hand(Window window)
     {
@@ -110,7 +159,7 @@ sealed class Driven
         if (_until != null && Met()) { _until = null; _out.WriteLine("done " + _n); } else if (_until != null && _time > _most) { _until = null; _out.WriteLine("NOT IN TIME\ndone " + _n); }
         if (_left > 0 && (_left -= Tick) <= 0) { _held = []; _left = 0; _out.WriteLine("done " + _n); }
         if (_shoots && ++_drawn > 4) { if (_shot == "") Texts(); else Rides.Save(Path.Combine(_dir, _shot + ".png"), View.Picture()); _shoots = false; _out.WriteLine("done " + _n); }
-        Next(); window.Point = _at;
+        Next(); if (_dice != null) Random1(window); if (_dice != null && Play != null!) Watch(); window.Point = _at;
         foreach (var key in _held) { window.Down.Add(key); if (_fresh) window.Pressed.Add(key); } _fresh = false;
         if (_byKeys && _robot != null && !Begin.Open)
         {

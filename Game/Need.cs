@@ -47,7 +47,7 @@ public readonly record struct Need
     public string Verdict(in BikeNow n)
     {
         if (Says != null) return Says;
-        if (!Must) return n.Effort < 0.05f ? "" : n.Effort < Low ? "Easy riding" : n.Effort <= High ? "A pace for all day" : n.Effort < 1 ? "A good push" : "That's hard";
+        if (!Must) return n.Effort < 0.05f ? "" : n.Effort < Low ? "An easy pace" : n.Effort <= High ? "A pace for all day" : n.Effort < 1 ? "A good push" : "That's hard";
         if (Steer != 0) return n.OnFoot ? "Move over" : "Steer";
         int push = Push(n), turn = Turn(n);
         // whoever has the power but not the legs, or can't find the power at these legs, is in the wrong gear

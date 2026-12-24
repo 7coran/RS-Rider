@@ -50,7 +50,7 @@ No quests, nobody wants anything. Watts, cadence, heart rate and the climb ahead
 
 ### Walk anywhere
 
-![Walking off the road beside the river, with trees, long grass and sun on the water](Docs/pictures/walk.jpg)
+![Walking off the path between old trees and long grass, with wood to chop close by](Docs/pictures/walk.jpg)
 
 With a mouse and keyboard you leave the roads and go wherever there is room, with W, A, S and D and a camera you turn yourself. Have the game show you the way, or work it out alone.
 
