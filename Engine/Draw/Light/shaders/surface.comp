@@ -68,7 +68,7 @@ void GrassSurface(ivec2 p, vec2 uvp, vec3 ray, uint piece, uint t)
         Pebble s = PebbleOf(patch_, first * GRASS_STONES + t / 10); uvec3 k = PebbleTriangle(t % 10); spot = s.spot;
         for (int i = 0; i < 3; i++) { old[i] = PebbleCorner(s, k[i]); at[i] = old[i] - g.now.eye; up[i] = float(k[i] > 3); }
         // light stone, a little of the ground's colour; no two alike
-        float tone = GrassUnit(s.hash, 1); albedo = mix(vec3(0.085, 0.075, 0.07), vec3(0.20, 0.185, 0.175), tone * tone) * mix(vec3(1), spot.tint / max(Lum(spot.tint), 1e-3), 0.18) * (Barren(spot) ? 0.75 : 1);
+        float tone = GrassUnit(s.hash, 1); albedo = mix(vec3(0.17, 0.145, 0.125), vec3(0.36, 0.325, 0.29), tone * tone) * mix(vec3(1), spot.tint / max(Lum(spot.tint), 1e-3), 0.18) * (Barren(spot) ? 0.55 : 1);
     }
     else
     {
@@ -80,7 +80,7 @@ void GrassSurface(ivec2 p, vec2 uvp, vec3 ray, uint piece, uint t)
     vec3 w = vec3(dot(ray, cross(at[1], at[2])), dot(ray, cross(at[2], at[0])), dot(ray, cross(at[0], at[1]))); w /= w.x + w.y + w.z; w = clamp(w, 0, 1);
     vec3 place = at[0] * w.x + at[1] * w.y + at[2] * w.z, land = normalize(vec3(-spot.slope.x, 1, -spot.slope.y)); float high = up[0] * w.x + up[1] * w.y + up[2] * w.z, far = length(place), near = smoothstep(30, 10, far);
     face = normalize(cross(at[1] - at[0], at[2] - at[0])); if (dot(face, place) > 0) face = -face;
-    if (what == 2) { normal = normalize(face + land * 0.35); open = mix(0.55, 1, high); rough = 0.8; }
+    if (what == 2) { normal = normalize(face + land * 0.8); open = mix(0.7, 1, high); rough = 0.8; }
     else
     {
         // It is lit as the ground it stands on, or every blade would be a splinter of light or dark; further off it is the ground's colour and nothing else
