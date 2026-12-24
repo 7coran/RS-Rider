@@ -246,14 +246,14 @@ static class Rides
         string? refused = args.FirstOrDefault(Report.Brought) is { } brought ? safe.Offer(brought) : null, mended = safe.Open() ?? refused; safe.KeepBoth("start"); double kept = 0;
         string self = Path.Combine(home, "person.json"); var person = Person.Load(self); bool whole = !args.Contains("-window") && (args.Contains("-full") || person.Wants.Whole);
         Nvidia.Ask(Start.Option(args, "-nvidia")); Gpu.Without = Start.Option(args, "-lacks"); float falls = Start.Number(args, "-falls", 0);        // both for trials: a card that can't, and a fault after so many seconds
-        var (wide, high) = Screens(); bool small = high < 1160; int across = Math.Min(small ? 1600 : 1920, wide > 0 ? (int)wide * 9 / 10 : 1600); using var window = new Window("RS Rider", across, across * 9 / 16, whole, !args.Contains("-free")) { OwnEscape = true, Free = true };
+        var (wide, high) = Screens(); bool small = high < 1160; int across = Math.Min(small ? 1600 : 1920, wide > 0 ? (int)wide * 9 / 10 : 1600); if (Start.Option(args, "-size") is { } sized) across = int.Parse(sized.Split('x')[0]); using var window = new Window("RS Rider", across, across * 9 / 16, whole, !args.Contains("-free")) { OwnEscape = true, Free = true };
         // the picture is as large as the screen, or half as large on a very fine one, so that the interface keeps whole pixels
         (Renderer.Width, Renderer.Height) = !whole || high < 700 ? (small ? 1600u : 1920u, small ? 900u : 1080u) : high > 1650 ? (wide / 2, high / 2) : (wide, high);
         void Share() => Renderer.Drawn = View.Share(Start.Option(args, "-drawn") ?? (Nvidia.Dlss ? "0.667" : person.Wants.EveryPixel ? person.Wants.Share.ToString() : null)); Share();
         var needs = Sapien.Engine.Window.Needs();
         using var gpu = new Gpu(false, Start.Option(args, "-card"), needs.names, needs.count); Share();        // again: this card may not take DLSS
         window.Attach(gpu); Report.Begin(gpu, person);
-        var driven = Start.Option(args, "-drive") is { } lines ? new Driven(lines, args.Contains("-body")) : null;
+        var driven = Start.Option(args, "-drive") is { } lines ? new Driven(lines, args.Contains("-body"), args.Contains("-alone")) : null;
         var legs = new KeyLegs(); var play = Start.Game(args, legs, save, person, null, driven?.Radio);
         Report.AtTheLast(() => play.Bike.DisposeAsync().AsTask().Wait(3000));        // the trainer goes light, whatever happened
         using var foot = new OnFoot(play.Bike, Path.Combine(home, "jog.json"), driven != null ? _ => new Driven.Blind() : null);
