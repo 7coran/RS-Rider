@@ -68,17 +68,25 @@ public static class TrainingTests
     }
     public static void ActivityFileIsWritten()
     {
-        var f = FitFile.Write(Hour(), true); Check.That(FitFile.Crc(f) == 0, "check sum over all is zero"); Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "rider")); File.WriteAllBytes(Path.Combine(Path.GetTempPath(), "rider", "hour.fit"), f);
+        var f = FitFile.Write(Hour()); Check.That(FitFile.Crc(f) == 0, "check sum over all is zero"); Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "rider")); File.WriteAllBytes(Path.Combine(Path.GetTempPath(), "rider", "hour.fit"), f);
+        // and some with pauses, for tools/ridefiles/check.py: other people's readers have the last word
+        foreach (var (name, pace, foot) in new[] { ("ride", 9f, false), ("run", 2.8f, true), ("walk", 1.4f, true) })
+        {
+            var log = new RideLog(new DateTime(2026, 12, 23, 18, 0, 0, DateTimeKind.Utc), foot ? 0 : 200); double d = 0;
+            for (var i = 0; i < 900; i++) { var v = pace + MathF.Sin(i / 40f) * .3f; d += v; log.Step(1, i + (i < 200 ? 0 : i < 600 ? 90 : 700), new() { Watts = foot ? 0 : 180 + i % 50, Cadence = 80 + i % 9, Heart = 130 + i / 60, Ftp = 200 }, v, d, 40 + 12 * MathF.Sin(i / 90f)); if (i is 199 or 450) log.Lap(); }
+            Check.That(log.Samples.Count == 900 && log.Laps.Count == 3, name); File.WriteAllBytes(Path.Combine(Path.GetTempPath(), "rider", name + ".fit"), FitFile.Write(log, foot));
+        }
     }
     public static void ActivityFileIsReadBack()
     {
-        foreach (var map in new[] { false, true })
+        foreach (var foot in new[] { false, true })
         {
-            var log = Hour(); var back = FitFile.Read(FitFile.Write(log, map))!; Check.That(back.Samples.Count == log.Samples.Count && back.Ftp == 200, $"{back.Samples.Count} of {log.Samples.Count}, ftp {back.Ftp}"); Check.That(RideLog.Seconds(back.Start) == log.Samples[0].Time, "start"); Check.That(back.Laps.SequenceEqual(log.Laps) && back.Laps.Count == 2, "laps");
+            var log = Hour(); var file = FitFile.Write(log, foot); if (foot) { var bare = new RideLog(log.Start, 0); bare.Samples.AddRange(log.Samples.Select(s => s with { Watts = 0 })); bare.Laps.AddRange(log.Laps.Skip(1)); log = bare; } // no watts on foot
+            var back = FitFile.Read(file)!; Check.That(back.Samples.Count == log.Samples.Count && back.Ftp == log.Ftp, $"{back.Samples.Count} of {log.Samples.Count}, ftp {back.Ftp}"); Check.That(RideLog.Seconds(back.Start) == log.Samples[0].Time, "start"); Check.That(back.Laps.SequenceEqual(log.Laps) && back.Laps.Count == 2, "laps");
             for (var i = 0; i < log.Samples.Count; i++)
             {
                 Sample a = log.Samples[i], b = back.Samples[i]; Check.That((a.Time, a.Watts, a.Cadence, a.Heart) == (b.Time, b.Watts, b.Cadence, b.Heart), $"{a} is not {b}"); Check.Near(b.Speed, a.Speed, .0011, "speed"); Check.Near(b.Distance, a.Distance, .0101, "distance"); Check.Near(b.Height, a.Height, .201, "height");
-                if (map) { Check.Near(b.North, a.North, .02, "north"); Check.Near(b.East, a.East, .02, "east"); } else Check.That(float.IsNaN(b.North) && float.IsNaN(b.East), "no place");
+                Check.That(float.IsNaN(b.North) && float.IsNaN(b.East), "no place");
             }
             RideSum s = log.Sum(), t = back.Sum(); Check.Near(t.Metres, s.Metres, .02, "metres"); Check.Near(t.Climbed, s.Climbed, 1.5, "climbed"); Check.That(t with { Metres = s.Metres, Climbed = s.Climbed } == s, $"{t} is not {s}"); Check.That(back.Bests().SequenceEqual(log.Bests()), "bests");
         }
@@ -104,7 +112,7 @@ public static class TrainingTests
     }
     public static void DamagedActivityFilesAreRefused()
     {
-        var f = FitFile.Write(Hour(null, 120), true); var dice = new Random(5); Check.That(FitFile.Read(f) != null && FitFile.Read([]) == null && FitFile.Read(null!) == null, "the whole file only");
+        var f = FitFile.Write(Hour(null, 120)); var dice = new Random(5); Check.That(FitFile.Read(f) != null && FitFile.Read([]) == null && FitFile.Read(null!) == null, "the whole file only");
         for (var n = 0; n < f.Length; n++) { Check.That(FitFile.Read(f[..n]) == null, $"cut at {n}"); if (n > 16) FitFile.Read(Fit(f[14..n])); } // the second is cut too, but its sums are right
         Check.That(FitFile.Read([.. f, 0]) == null, "something behind it");
         for (var i = 0; i < 600; i++)

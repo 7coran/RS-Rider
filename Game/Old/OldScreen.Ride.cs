@@ -18,7 +18,7 @@ sealed partial class OldScreen
         RaceNames(); int y = Figures(); if (P.Routes is { Race: not null, Now: RouteRide.Stage.On or RouteRide.Stage.Waits }) { RaceBoard(y); y += 134; } Reached(y);
         int mid = Mid, top = 6; var r = P.Riding; var now = P.Now;
         if (P.Routes.Now == RouteRide.Stage.On) { if (!P.Menu.Shown) top = Strip(mid); } else if (!P.Menu.Shown) top = Land(mid);
-        if (P.Need.Must && !P.Menu.Shown) top = PushBar(mid, top); _low = top + 6;
+        if (P.Need.Must && !P.Menu.Shown) top = PushBar(mid, top); top = CoachSays(mid, top); _low = top + 6;
         if (now.Easing is Easing.RiderStopped or Easing.LegsEmpty or Easing.LegsBogged or Easing.HeartHigh) { string easy = now.Easing switch { Easing.RiderStopped => "Pedals let go", Easing.HeartHigh => "Pulse high, easing", _ => "Lighter for a moment" }; int w = D.Plain.Wide(easy) + 20; Box(mid - w / 2, top, w, 20); D.Middle(D.Plain, easy, mid - w / 2, top + 4, w, Tint.Yellow); top += 24; }
         // the ways of a junction only for hands that want one: whoever holds still is never asked
         string steers = P.Steers; if (MathF.Abs(now.Steer) > 0.2f || steers != "") _leans = _clock; var ways = r.Ways(); if ((_clock - _leans < 2.5 || r.Picked) && ways.Length > 1 && r.ToNext < r.Within && Pane == Pane.None) { Ways(mid, top + 4, ways); top += 40; }

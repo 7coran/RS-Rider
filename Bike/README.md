@@ -45,6 +45,7 @@ await bike.DisposeAsync();
 | `Network/`, `Ant/`, `Windows/` | Trainers on the network; ANT+ sticks; Bluetooth |
 | `RideModel.cs`, `Feats.cs`, `Gears.cs` | Speed from power; what legs do, for skills and fights; gears for a bike with one cog |
 | `Training/` | Zones, learning one-hour power, workouts, plans, tests, recording, activity files, records |
+| `Guided.cs` | The guided test of a trainer nobody of us has: four minutes, told step by step, everything measured. A window steps it (`Step`), passes `Ask` on, and `Text()` is the file `trainer-test.txt` in the report. |
 | `Company/` | Wind shadow, pace partners, ghosts, keeping friends together |
 | `Sim/` | Make-believe riders and trainers with every mishap we could think of |
 
@@ -61,6 +62,8 @@ Two languages: Bluetooth's fitness machine standard, which nearly every trainer 
 (June 2021) and tells cadence and allows three connections at once from 3.4.69. It has no network connection.
 ANT+ needs a USB stick and the driver Windows fetches for it; it is tested on a make-believe stick only. Bluetooth devices are offered first.
 `Radios.All(FOLDER)` keeps what the devices said and were told in this ride and the one before (`bike.txt`, `bike before.txt`); the game keeps them in `%LOCALAPPDATA%\RS Rider\Bike`. `Rider look` says what Bluetooth sees; `Rider film-bike OUT` films the first ride with a trainer.
+**Somebody with a real trainer:** Options, Help, "Test your trainer" (`Game/Old/OldScreen.Test.cs`), then "Save a report" and send the zip from the desktop. `Rider film-test OUT -grey [-ui 0|1|2]` goes through it with a made-up one and checks the zip.
+Hills there never pass 6%, held power never passes half of FTP, and the game stands still meanwhile.
 Not in yet: the Elite Sterzo steering plate (needs a table of 65,536 answers); fans; the encrypted messages of the first Zwift Play controllers.
 
 **Nothing here has met a real trainer yet.** Messages were written from the standard and from what others found out about Wahoo's and Zwift's devices; no code was taken from anybody.

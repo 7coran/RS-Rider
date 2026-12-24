@@ -30,7 +30,7 @@ sealed partial class OldScreen
                 for (int i = 0; i < of; i++)
                 {
                     int n = i, step = Math.Min(31, 251 / of), sx = lx + Left + i * step, sw = step - 3; bool over = D.Place(sx, ly - 3, sw, 24, new Option("Choose", $"{name.ToLowerInvariant()} {i + 1}", () => Set(n)));
-                    C.Fill(sx, ly - 3, sw, 24, i == at ? Tint.White : over ? Tint.Orange : 0x0E0E0C); C.Fill(sx + 2, ly - 1, sw - 4, 20, (int)colours[i]); C.Fill(sx + 2, ly - 1, sw - 4, 2, Tint.White, 50);
+                    C.Fill(sx, ly - 3, sw, 24, i == at ? Tint.White : over ? Tint.Orange : 0x0E0E0C); Eyes.Plainly = true; C.Fill(sx + 2, ly - 1, sw - 4, 20, (int)colours[i]); Eyes.Plainly = false; C.Fill(sx + 2, ly - 1, sw - 4, 2, Tint.White, 50);
                 }
             else if (of == 2) for (int i = 0; i < 2; i++) { int n = i; D.Button(lx + Left + i * 124, ly - 4, 120, 26, names[i], i == at, "Choose", name.ToLowerInvariant(), () => Set(n), D.Bold); }
             else
