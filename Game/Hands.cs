@@ -63,20 +63,22 @@ public sealed partial class Play
     public void Do(Spot at) { if (Tour.Held && at == Goal) { Tour.GoOn(); return; } if (Tour.Goes && at == Goal) return; if (Here == at && Offer != null) { Use(); return; } Lead(at); _does = Wish == at; if (Game.Doing is Doing.Working or Doing.Hunting) { _left = Here; Game.Leave(); } }
 
     /// <summary>Whoever is led need not touch anything: the bike turns round by itself when the goal lies behind, and what they were led to begins when they are there.</summary>
+    Spot? _reached; double _reachedAt;
     void Led(float dt)
     {
         if (ByKeys && !_toldSlow) { _toldSlow = true; Put($"By keyboard you play at {Quick * 100:0}% speed. Click on anything to ride there and do it. Every level makes you faster, a bike gives you full speed at once.", Channel.Game, "", 0x0000B0); }
         if (MathF.Abs(Now.Steer) > 0.3f || Riding.Picked) _steered = Time; TurnsRound(dt);
         if (Game.Doing != Doing.Riding) { _behind = 0; return; }
         // a hand that took another way knows why; it isn't turned back for a while
-        bool turns = Follows && Routes.Now == RouteRide.Stage.None && Speed > 0.5f && Riding.GoalBehind && Time - _steered > (Wish != null ? 6 : 20) && Choices.Length == 0;
+        bool turns = Follows && _reached == null && Routes.Now == RouteRide.Stage.None && Speed > 0.5f && Riding.GoalBehind && Time - _steered > (Wish != null ? 6 : 20) && Choices.Length == 0;
         _behind = turns ? _behind + dt : 0; if (_behind > (Wish != null ? 1 : 4)) { _behind = 0; Riding.Around(); }
-        if (Wish is not { } to) { _does = false; return; }
+        if (Wish is not { } to) { _does = false; _reached = null; return; }
         if (JustRiding) { if (Vector3.Distance(to.At, Riding.At) < MathF.Max(7, to.Reach)) Lead((Spot?)null); return; }
         if (to.Kind == "place") { if (Vector3.Distance(to.At, Riding.At) < 7) { Lead((Spot?)null); } return; }
+        if (_reached == to && !_does && (Here != to || Time - _reachedAt > 12)) { _reached = null; Lead((Spot?)null); return; }
         if (Here != to || !_does && Tour.Goes) return;
-        // whoever was only led there decides for themselves; the wish goes once they have. A bank has just one thing to decide, and without legs the ride ends here instead of circling
-        bool counter = to.Kind is "bank" or "exchange"; if (!_does && !counter) { if (ByKeys) Lead((Spot?)null); return; }
+        // whoever was only led there decides for themselves; the wish goes once they have, and with auto-travel, after a halt, when they ride on: it would circle round the place for ever. A bank has just one thing to decide, and without legs the ride ends here instead of circling
+        bool counter = to.Kind is "bank" or "exchange"; if (!_does && !counter) { if (ByKeys) Lead((Spot?)null); else if (Travels && _reached != to) (_reached, _reachedAt, _slows) = (to, Time, true); return; }
         Lead((Spot?)null); Goal = to;
         if (counter) { _slows = true; Opens?.Invoke(to.Kind); } else if (Offer != null && !_detour) { _again = null; if (_back is { } b && b.At == to) { _back = null; if (b.Job is { } j && Game.Begin(j)) { Bench = to; Shout(j.Name, 1.5f); return; } } Use(); } else Put(Refuses(to));
     }

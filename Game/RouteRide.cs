@@ -63,7 +63,15 @@ public sealed class RouteRide
     public int Won(string id) => _play.Hero.Counts.GetValueOrDefault("won " + id);
     public int Medal(string id) => _play.Hero.Counts.GetValueOrDefault("medal " + id);
     /// <summary>One of the open ones, another every day. It pays half as much again, once.</summary>
-    public Route? Today { get { var open = All.Where(r => Open(r) && r.Of == null).ToArray(); return open.Length == 0 ? null : open[(int)((uint)(Day * 7919) % (uint)open.Length)]; } }
+    public Route? Today
+    {
+        get
+        {
+            if (Book.Day == Day && All.FirstOrDefault(r => r.Id == Book.DayRoute) is { } drawn && Open(drawn)) return drawn;
+            var open = All.Where(r => Open(r) && r.Of == null).ToArray(); if (open.Length == 0) return null;
+            var today = open[(int)((uint)(Day * 7919) % (uint)open.Length)]; (Book.Day, Book.DayRoute) = (Day, today.Id); Book.Write(); return today;
+        }
+    }
     public bool TodayPays => Book.TodayDone != Day;
 
     /// <summary>Off to the start of a route, or back to where it waits.</summary>
