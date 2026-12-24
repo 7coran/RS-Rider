@@ -286,7 +286,7 @@ static class Rides
             bool Hit(SDL_Scancode k) => window.Pressed.Contains(k);
             // every other key of the ride stands with the part it belongs to
             if (session.Rides && !play.Testing) foreach (var k in Extras.Keys) if (Hit(k.Key) && k.Shift == (Down(SDL_Scancode.SDL_SCANCODE_LSHIFT) || Down(SDL_Scancode.SDL_SCANCODE_RSHIFT)) && k.May?.Invoke() != false) k.Act();
-            foot.Jogger.Free = !play.Need.Must;
+            foot.Jogger.Free = !play.Need.Must; foot.Jogger.Road = play.OpenRoad && !begin.Open && screen.Pane == Old.Pane.None || screen.Pane == Old.Pane.Try;
             bool asks = foot.Asks;
             if (asks && Hit(SDL_Scancode.SDL_SCANCODE_RETURN)) foot.Yes(false); else if (foot.Now == OnFoot.Page.Ask && Hit(SDL_Scancode.SDL_SCANCODE_M)) foot.Yes(true);
             if (Hit(SDL_Scancode.SDL_SCANCODE_ESCAPE)) { if (foot.Now != OnFoot.Page.None) foot.Leave(); else if (begin.Open) { if (!screen.ShutFirst() && !begin.Back()) break; } else if (!screen.Escape()) Leave(); }
