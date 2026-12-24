@@ -18,7 +18,7 @@ The humour is for adults.
 
 ## Installing
 
-1. Download **RS Rider Setup.exe** below and open it. The other files are fetched by it, you don't need them.
+1. Download **RS.Rider.Setup.exe** below (12 MB) and open it. Leave the other files alone: the setup fetches what it needs from them, about 1.3 GB.
 2. Windows says "Windows protected your PC", because nobody paid for a signature. Choose **More info**, then **Run anyway**. Your browser may ask first whether to keep the file.
 3. It fetches the game, puts it on your desktop and keeps it up to date.
 
@@ -30,7 +30,7 @@ If **Smart App Control** is on (Windows 11, some computers only), Windows stops 
 ## What nobody has tried yet
 
 This is the first full version, and it was tested with made-up riders only. Nobody has used it with:
-- a real smart trainer,
+- a real smart trainer or bike sensor,
 - a real webcam,
 - a real microphone.
 
