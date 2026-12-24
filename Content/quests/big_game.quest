@@ -3,7 +3,7 @@ kind job
 giver Brugsen
 tier 7
 seals 7
-needs Defence 80
+total 1388
 after wages
 teaches Hunter 26
 teaches Farming 20

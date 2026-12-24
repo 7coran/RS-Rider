@@ -3,7 +3,7 @@ kind job
 giver Barman
 tier 7
 seals 7
-needs Defence 82
+total 1340
 after still_not_dead
 teaches Thieving 20
 teaches Agility 20

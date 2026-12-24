@@ -2,8 +2,8 @@ name First-Time Buyer
 kind job
 giver Banker
 tier 7
-seals 6
-needs Smithing 70
+seals 7
+total 1355
 after security_question
 teaches Slayer 20
 teaches Thieving 16

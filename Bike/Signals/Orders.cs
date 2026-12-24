@@ -45,6 +45,9 @@ public static class Machine
         if (!r.Good) return new() { Slope = true, Power = true }; // no word on it: try, the answers will tell
         return new() { Level = (can & 1 << 2) != 0, Power = (can & 1 << 3) != 0, Slope = (can & 1 << 13) != 0, SpinDown = (can & 1 << 15) != 0 };
     }
+    /// <summary>What a scan hears about the kind of machine: a treadmill, cross trainer, climber or rower that does not also call itself a bike is none. Whoever says it wrongly or not at all gets the benefit of the doubt.</summary>
+    /// <param name="call">The fitness machine's service data after its name: a byte whether it is free, then a bit for each kind.</param>
+    public static bool MayBeBike(ReadOnlySpan<byte> call) => call.Length < 3 || (call[1] & 0x1F) == 0 || (call[1] & 0x20) != 0;
     public static void PowerLimits(ReadOnlySpan<byte> d, ref Reach reach)
     {
         var r = new Reading(d); float lo = r.S16(), hi = r.S16();
@@ -53,7 +56,8 @@ public static class Machine
     public static void LevelLimits(ReadOnlySpan<byte> d, ref Reach reach)
     {
         var r = new Reading(d); float lo = r.S16() / 10f, hi = r.S16() / 10f;
-        if (r.Good && hi > lo && hi > 1 && lo < 20) { reach.LeastLevel = Math.Max(0, lo); reach.MostLevel = Math.Min(hi, 25.5f); }
+        // many machines count whole levels here, so eight of them come as 0.8, and are told the same way
+        if (r.Good && hi > lo && hi > 0 && lo < 20) { reach.LeastLevel = Math.Max(0, lo); reach.MostLevel = Math.Min(hi, 25.5f); }
     }
 }
 
@@ -88,8 +92,8 @@ public sealed class Buttons
 {
     ulong held; bool openLeft, openRight;
     /// <summary>-1 to 1 while a controller steers.</summary>
-    public float Steer { get; private set; }
-    public float Brake { get; private set; }
+    public float Steer { get; internal set; }
+    public float Brake { get; internal set; }
 
     /// <summary>The greeting that makes a clicker talk without a secret key.</summary>
     public static readonly byte[] Hello = "RideOn"u8.ToArray();
@@ -100,7 +104,26 @@ public sealed class Buttons
         (0x100, Press.ShiftDown), (0x200, Press.ShiftDown), (0x1000, Press.ShiftUp), (0x2000, Press.ShiftUp), (0x400, Press.Action3), (0x4000, Press.Action4), (0x800, Press.Map), (0x8000, Press.Map),
     ];
 
-    /// <summary>A message of one kind byte and numbered fields: 0x37 the small two-button clicker, 0x23 the ride bar and the second clicker.</summary>
+    // one controller for each hand; by the number of the field
+    static readonly (ulong bit, Press press)[]
+        LeftHand = [(1 << 2, Press.Up), (1 << 3, Press.Left), (1 << 4, Press.Right), (1 << 5, Press.Down), (1 << 6, Press.ShiftDown), (1 << 7, Press.Map)],
+        RightHand = [(1 << 2, Press.Action1), (1 << 3, Press.Action2), (1 << 4, Press.Ok), (1 << 5, Press.Back), (1 << 6, Press.ShiftUp), (1 << 7, Press.Map)];
+
+    internal bool Held => held != 0;
+    /// <summary>These are down now and all others are not. Told are those that weren't down before.</summary>
+    internal void Hold(ulong now, ReadOnlySpan<(ulong bit, Press press)> all, Action<Press> press)
+    {
+        foreach (var (bit, p) in all) if ((now & ~held & bit) != 0) press(p);
+        held = now;
+    }
+    /// <summary>Two paddles, 0 to 1 each way: pushed outwards they steer, pulled inwards they brake. A little is only a hand resting on them.</summary>
+    internal void Paddles(float outLeft, float outRight, float pulled)
+    {
+        Steer = Math.Clamp(outRight, 0, 1) - Math.Clamp(outLeft, 0, 1); if (Math.Abs(Steer) < .15f) Steer = 0;
+        Brake = Math.Clamp(pulled, 0, 1); if (Brake < .15f) Brake = 0;
+    }
+
+    /// <summary>A message of one kind byte and numbered fields: 0x37 the small two-button clicker, 0x07 one of the first pair of hand controllers, 0x23 the ride bar, the second clicker and hand controllers with firmware 2.</summary>
     public void Clicker(ReadOnlySpan<byte> d, Action<Press> press)
     {
         if (d.Length < 2) return;
@@ -110,9 +133,15 @@ public sealed class Buttons
             var plus = 1ul; var minus = 1ul; var any = false;
             if (!Fields(d[1..], (n, v, _) => { any = true; if (n == 1) plus = v; if (n == 2) minus = v; }) || !any) return;
             if (plus == 0) now |= 1; if (minus == 0) now |= 2;
-            if ((now & ~held & 1) != 0) press(Press.ShiftUp);
-            if ((now & ~held & 2) != 0) press(Press.ShiftDown);
-            held = now;
+            Hold(now, [(1, Press.ShiftUp), (2, Press.ShiftDown)], press);
+        }
+        else if (d[0] == 0x07)
+        {
+            ulong now = 0, told = 0; long pull = 0; var odd = false; // all of them are in every message, 0 pressed and 1 not; anything else is rubbish
+            if (!Fields(d[1..], (n, v, _) => { if (n is >= 1 and <= 7) { told |= 1ul << n; if (v == 0) now |= 1ul << n; else odd |= v != 1; } if (n == 8) pull = Signed(v); }) || odd || told != 0xFE) return;
+            var left = (now & 2) == 0; var p = pull / 100f; // field 1 is the hand: 0 right, 1 left
+            Hold(now & 0xFC, left ? LeftHand : RightHand, press);
+            if (left) Paddles(-p, 0, p); else Paddles(0, p, -p);
         }
         else if (d[0] == 0x23)
         {
@@ -120,20 +149,21 @@ public sealed class Buttons
             if (!Fields(d[1..], (n, v, sub) =>
             {
                 if (n == 1) map = v;
-                if (n != 3) return;
-                ulong side = 0; long pull = 0;
-                Fields(sub, (m, w, _) => { if (m == 1) side = w; if (m == 2) pull = (long)(w >> 1) ^ -(long)(w & 1); });
-                if (side == 0) left = pull / 100f; else if (side == 1) right = pull / 100f;
+                if (n == 3) Paddle(sub);
+                if (n == 2) Fields(sub, (m, _, one) => { if (m == 1) Paddle(one); }); // the first firmware packed both paddles into one field
             })) return;
-            var now = ~map & 0xFFFF;
-            foreach (var (bit, p) in Bar) if ((now & ~held & bit) != 0) press(p);
-            held = now;
-            // paddles pushed outwards steer, pulled inwards brake
-            Steer = Math.Clamp(Math.Max(right, 0) + Math.Min(left, 0), -1, 1); if (Math.Abs(Steer) < .15f) Steer = 0;
-            Brake = Math.Clamp(Math.Max(left, 0) + Math.Max(-right, 0), 0, 1); if (Brake < .15f) Brake = 0;
+            void Paddle(ReadOnlySpan<byte> one)
+            {
+                ulong side = 0; long pull = 0;
+                Fields(one, (m, w, _) => { if (m == 1) side = w; if (m == 2) pull = Signed(w); });
+                if (side == 0) left = pull / 100f; else if (side == 1) right = pull / 100f;
+            }
+            Hold(~map & 0xFFFF, Bar, press);
+            Paddles(-left, right, Math.Max(left, 0) + Math.Max(-right, 0));
         }
     }
 
+    static long Signed(ulong v) => (long)(v >> 1) ^ -(long)(v & 1);
     delegate void Field(int number, ulong value, ReadOnlySpan<byte> inside);
     static bool Fields(ReadOnlySpan<byte> d, Field f)
     {

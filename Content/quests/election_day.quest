@@ -3,7 +3,7 @@ kind job
 giver Crier
 tier 5
 seals 4
-needs Smithing 47
+total 860
 after good_boy bread
 teaches Agility 16
 teaches Slayer 14

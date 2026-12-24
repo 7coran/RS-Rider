@@ -12,7 +12,28 @@ static class More
     public static void Run(Action<bool, string> check, IReadOnlyDictionary<string, Quest> quests, Diaries diaries, string folder, string old)
     {
         Is = check;
-        Levels_(); Perks_(); Patches(); Prey(); House(); Luck(); Clerk(); Books(quests, diaries, folder); Saves(old); Bags(); Road_();
+        Levels_(); Perks_(); Patches(); Prey(); House(); Luck(); Clerk(); Books(quests, diaries, folder); Saves(old); Bags(); Road_(); Long(quests);
+    }
+
+    /// <summary>What only shows after many evenings: a full purse, the last levels, a long while without news, and quests that wait for the total level.</summary>
+    static void Long(IReadOnlyDictionary<string, Quest> quests)
+    {
+        var rich = new Hero(); Hero.Add(rich.Bank, "coins", Hero.Pile); Hero.Add(rich.Bank, "coins", 2_000_000_000); Is(rich.Has("coins") == Hero.Pile && rich.Take("coins", 5), "a purse that is too full bursts");
+        foreach (var style in Enum.GetValues<Style>())
+        {
+            var h = new Hero { Style = style }; foreach (var s in new[] { Skill.Attack, Skill.Strength, Skill.Ranged, Skill.Magic }) h.Points[(int)s] = Levels.Total(99);
+            h.Points[(int)Skill.Defence] = Levels.Total(98); Is(h.Learns(style) == Stance.Defensive, $"{style} at 99 never learns the last of Defence");
+        }
+        // whoever only rides on gets a parcel within the hour, also over several short evenings
+        var dull = new Hero(); foreach (var s in Enum.GetValues<Skill>()) dull.Points[(int)s] = Levels.Total(99);
+        int parcels = 0; for (int ride = 0; ride < 9; ride++) { var a = With(dull, null, (ulong)ride); a.Session.Seconds = 0; for (int i = 0; i < 20 * 60 * Ride.Ticks; i++) { a.Step(new(0.6f, 85)); parcels += a.News.Count(e => e.What == What.Sent); } }
+        Is(parcels is 3 or 4, $"three dull hours brought {parcels} parcels");
+        var late = quests.Values.Where(q => q.Total > 0).OrderBy(q => q.Total).ToArray();
+        Is(late.Length > 30 && late.Zip(late.Skip(1)).All(x => x.Second.Total - x.First.Total >= 5), "two quests wait for the same total level");
+        Is(Enumerable.Range(3, 5).All(s => late.Where(q => q.Seals == s).All(q => late.All(o => o.Seals <= s || o.Total > q.Total))), "a quest of a later seal opens at a lower total");
+        var one = late[0]; var can = new Hero { Seals = 8 }; foreach (string q in quests.Keys) if (q != one.Id) can.Quests[q] = -1; foreach (var s in Enum.GetValues<Skill>()) can.Points[(int)s] = Levels.Total(one.Total / Levels.Count - 1);
+        var j = new Journal(can, quests); Is(!j.Open(one) && j.Later == one, "a quest opens too early, or nobody says what it waits for");
+        foreach (var s in Enum.GetValues<Skill>()) can.Points[(int)s] = Levels.Total(60); Is(j.Open(one) && j.Later == null, "a quest stays shut");
     }
 
     /// <summary>Every perk is told in few words, does what it says, and the later one of a kind is never the smaller.</summary>

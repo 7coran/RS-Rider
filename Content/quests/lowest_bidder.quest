@@ -2,6 +2,7 @@ name The Lowest Bidder
 giver Rovin
 tier 4
 seals 3
+total 710
 after exact_change
 teaches Defence 18
 teaches Strength 16

@@ -3,7 +3,7 @@ kind job
 giver Banker
 tier 6
 seals 5
-needs Smithing 61
+total 1145
 after the_pen
 teaches Thieving 18
 teaches Hitpoints 14

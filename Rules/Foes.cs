@@ -69,13 +69,13 @@ public static class Foes
         new("ankou", "Ankou", 68, 78, 0.44f, 12, Mixed, Style.Melee),
         new("champion", "Skeleton champion", 70, 90, 0.45f, 12, All, Style.Melee),
         new("green_dragon", "Green dragon", 72, 95, 0.45f, 13, All, Style.Ranged),
-        new("gate6", "Bruin, Off His Meds", 74, 330, 0.95f, 12, [.. All, Blow.Spin, Blow.Grind], Style.Melee, 6, 5, "RAWR. Sorry. Reflex.", Blow.Spin, "Run. I don't want to, but I'll like it."),
+        new("gate6", "Bruin, Off His Meds", 73, 330, 0.95f, 12, [.. All, Blow.Spin, Blow.Grind], Style.Melee, 6, 5, "RAWR. Sorry. Reflex.", Blow.Spin, "Run. I don't want to, but I'll like it."),
         new("foreman", "Giant foreman", 76, 95, 0.45f, 12, All, Style.Ranged),
         new("hellhound", "Hellhound", 79, 85, 0.46f, 11, All, Style.Melee),
         new("gate7", "The Triplets", 82, 440, 1.62f, 11, [.. All, Blow.Spin, Blow.Grind, Blow.Brace], Style.Melee, 7, 6, "Mum says it's OUR turn on the bike.", Blow.Grind, "Everybody on the back!"),
         new("greater_demon", "Greater demon", 85, 100, 0.47f, 12, All, Style.Magic),
         new("black_dragon", "Black dragon", 90, 115, 0.48f, 12, All, Style.Ranged),
-        new("gate8", "The Headwind", 93, 440, 1.2f, 11, [.. All, Blow.Brace, Blow.Gust], Style.Magic, 8, 7, "I have been in your face since the day you started.", Blow.Gust, "Go home. It is warm there."),
+        new("gate8", "The Headwind", 92, 440, 1.2f, 11, [.. All, Blow.Brace, Blow.Gust], Style.Magic, 8, 7, "I have been in your face since the day you started.", Blow.Gust, "Go home. It is warm there."),
     ];
     /// <summary>Who turns round instead of the usual one, and what they are known for.</summary>
     static readonly Dictionary<string, (string Name, Blow Own, string Cry)> s_better = new()

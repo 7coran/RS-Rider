@@ -107,8 +107,9 @@ namespace Sapien.Sound
         public void Stop(int voice) => Put(new Order { What = Kind.Stop, Voice = voice });
         /// <summary>A new place, loudness or wall for something that plays.</summary>
         /// <param name="spread">-1: as it was.</param>
-        public void Tell(int voice, Vector3 at, float loud, float blocked, float spread = -1f) =>
-            Put(new Order { What = Kind.Tell, Voice = voice, Play = new Play { At = at, Loud = loud, Blocked = blocked, Spread = spread } });
+        /// <param name="pitch">0: as it was. Only loops glide to another.</param>
+        public void Tell(int voice, Vector3 at, float loud, float blocked, float spread = -1f, float pitch = 0f) =>
+            Put(new Order { What = Kind.Tell, Voice = voice, Play = new Play { At = at, Loud = loud, Blocked = blocked, Spread = spread, Pitch = pitch } });
         public void Listen(in Listener ear) => Put(new Order { What = Kind.Listen, Ear = ear });
         public void Room(in RoomEcho echo) => Put(new Order { What = Kind.Room, Echo = echo });
         public void Master(float loud) => Put(new Order { What = Kind.Master, Value = loud });
@@ -193,6 +194,7 @@ namespace Sapien.Sound
                     ref Play p = ref _voices[o.Voice].P;
                     p.At = o.Play.At; p.Loud = o.Play.Loud; p.Blocked = o.Play.Blocked;
                     if (o.Play.Spread >= 0f) p.Spread = o.Play.Spread;
+                    if (o.Play.Pitch > 0f) p.Pitch = o.Play.Pitch;
                     break;
                 case Kind.Listen: _ear = o.Ear; break;
                 case Kind.Room: _echo.Set(in o.Echo, _walls, in _ear); break;
@@ -208,6 +210,7 @@ namespace Sapien.Sound
             float want = v.Ending ? 0f : v.P.Loud;
             v.Loud = v.Ending || v.P.Loop || !v.Fresh ? Toward(v.Loud, want, toward * 0.5f) : want;
             v.Blocked = Toward(v.Blocked, v.P.Blocked, toward * 0.5f);
+            if (v.P.Loop) v.Step += (v.P.Pitch * clip.Rate / Rate - v.Step) * 0.2; // there within a few hundredths of a second
 
             // Where it is heard from now.
             EarView left, right;

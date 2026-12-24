@@ -3,6 +3,7 @@ kind job
 giver Jack
 tier 7
 seals 7
+total 1372
 after one_more_thing wages
 teaches Thieving 30
 teaches Hitpoints 20

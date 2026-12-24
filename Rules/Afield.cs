@@ -9,7 +9,7 @@ public sealed partial class Adventure
     string? _patch, _site;
     public string? Site => _site;
     readonly double[] _owed = new double[Levels.Count]; readonly int[] _wait = new int[Levels.Count];
-    int _tick, _seen = -1; double _grew, _way;
+    int _tick, _minute, _seen = -1; double _grew, _way;
     /// <summary>Chance of a seed with every foe, and every pocket.</summary>
     const float Seeds = 0.12f;
 
@@ -71,6 +71,7 @@ public sealed partial class Adventure
             if (++_wait[s] >= (s == (int)Skill.Agility || Doing == Doing.Riding ? 20 : Doing == Doing.Working && Work!.Job.Skill == (Skill)s ? 60 : 3)) Say(s);
         }
         Grow(_grew); _grew = 0;
+        if (p.Effort > 0.05f && ++_minute >= 60) { _minute = 0; Wait(); }
         if (_way >= 1000) { _way -= 1000; Turned(Skill.Agility, 0); }
         if (p.Effort > 0.05f && Doing == Doing.Riding) Pets1(Skill.Agility, 1);
         // new kinds of things show in how many kinds there are; the rest is caught by looking anyway now and then
@@ -84,6 +85,18 @@ public sealed partial class Adventure
         int rank = Log.RankOf(Hero), had = Hero.Counts.GetValueOrDefault("log rank");
         for (; had < rank; had++) { Hero.Lamps[Math.Min(3, (had + 1) / 4)]++; News.Add(new(What.Rank, Log.Ranks[had].Title, had + 1, Worth: true)); }
         if (rank > 0) Hero.Counts["log rank"] = Math.Max(had, rank);
+    }
+
+    // ---- never an hour without anything new ----
+
+    const string Dull = "dry news"; public const int DullMost = 45;
+    /// <summary>What was never there before: a boss, a quest, a room, a pet, a rank, a level that has a name. Plain levels and the tenth nest are not news.</summary>
+    static bool Fresh(in Event e) => e.What is What.Seal or What.QuestDone or What.Pet or What.Rank or What.Page or What.Built || e.What == What.Level && (Perks.Of(e.Skill, e.Count) != null || Unlocks.Milestone(e.Skill, e.Count) != null);
+    /// <summary>Counts the riding minutes since the last news, over as many evenings as it takes. After three quarters of an hour somebody turns up with a parcel.</summary>
+    void Wait()
+    {
+        if (Hero.Counts.GetValueOrDefault(Dull) + 1 is var minutes && minutes < DullMost) { Hero.Counts[Dull] = minutes; return; }
+        Hero.Counts.Remove(Dull); Hero.Add(Hero.Bag, "find_parcel", 1); News.Add(new(What.Sent, "find_parcel", 1, Worth: true)); Note("find_parcel");
     }
 
     // ---- luck ----

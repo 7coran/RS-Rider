@@ -2,6 +2,7 @@ name South-Facing Plank
 giver Charlie
 tier 5
 seals 4
+total 815
 after spikes cheese_sword
 teaches Strength 22
 teaches Mining 20

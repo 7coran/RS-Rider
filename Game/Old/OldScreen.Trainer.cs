@@ -61,14 +61,14 @@ sealed partial class OldScreen
         }
         void Head(string s) { D.Text(D.Bold, s, lx + 4, ly, Tint.Orange, true, 2); ly += 32; }
         Head("Yours"); if (paired.Length == 0) D.Text(D.Plain, "Nothing yet.", lx + 12, ly + 3, Tint.White, true, 2);
-        foreach (var d in paired.Take(4)) Row(d.Name, d.Stage == DeviceStage.Ready ? Does(d.Can) + (d.Battery >= 0 ? $", battery {d.Battery}%" : "") : d.Words, d.Stage == DeviceStage.Ready ? Tint.Green : Tint.Yellow, "Forget", () => b.Forget(d.Address));
-        ly = y + 50 + 32 + 4 * 37 + 4; Head("Around you");
+        int mine = Math.Clamp(paired.Length, 4, 6); foreach (var d in paired.Take(mine)) Row(d.Name, d.Stage == DeviceStage.Ready ? Does(d.Can) + (d.Battery >= 0 ? $", battery {d.Battery}%" : "") : d.Words, d.Stage == DeviceStage.Ready ? Tint.Green : Tint.Yellow, "Forget", () => b.Forget(d.Address));
+        ly = y + 50 + 32 + mine * 37 + 4; Head("Around you");
         if (around.Length == 0) Words(b.Trouble ?? "Looking. Put the strap on, or press a button on the controller, to wake it.", lx + 12, ly + 3, w - 24, b.Trouble != null ? 0xFF6040 : Tint.White);
-        foreach (var f in around.Take(3)) Row(f.Name, Kind(f), 0xD8D0B0, "Add", () => b.Pair(f));
+        foreach (var f in around.Take(7 - mine)) Row(f.Name, Kind(f), 0xD8D0B0, "Add", () => b.Pair(f));
         Large(lx + w / 2 - 140, y + AllH - 62, 280, _fromAll ? "Back" : "The trainer", () => { if (_fromAll) Shut(); else _others = false; }); Cross(x, y);
 
-        static string Does(Parts can) => string.Join(", ", new[] { (Parts.Slope, "hills"), (Parts.Power, "power"), (Parts.Cadence, "legs"), (Parts.Heart, "heart"), (Parts.Steering, "steering"), (Parts.Buttons, "buttons") }.Where(p => (can & p.Item1) != 0).Select(p => p.Item2));
-        static string Kind(Found f) => f.Services.Contains(Ids.FitnessMachine) ? "a trainer" : f.Services.Contains(Ids.CyclingPower) ? "tells power" : f.Services.Contains(Ids.HeartRate) ? "a heart strap or watch" : f.Services.Contains(Ids.SpeedCadence) ? "tells speed or legs" : "a controller with buttons";
+        static string Does(Parts can) => string.Join(", ", new[] { (Parts.Slope, "hills"), (Parts.Power, "power"), (Parts.Cadence, "legs"), (Parts.Heart, "heart"), (Parts.Steering, "steering"), (Parts.Buttons, "buttons"), (Parts.Fan, "wind"), (Parts.Tilt, "tilts") }.Where(p => (can & p.Item1) != 0).Select(p => p.Item2));
+        static string Kind(Found f) => Rider.Bike.Tongues.AllTongues.Kind(f.Name) is { } special ? special : f.Services.Contains(Ids.FitnessMachine) || Rider.Bike.Tongues.AllTongues.Brakes(f) ? "a trainer" : f.Services.Contains(Ids.CyclingPower) ? "tells power" : f.Services.Contains(Ids.HeartRate) ? "a heart strap or watch" : f.Services.Contains(Ids.SpeedCadence) ? "tells speed or legs" : "a controller with buttons";
     }
 
     // ---- what they leave

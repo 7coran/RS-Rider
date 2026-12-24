@@ -21,7 +21,9 @@ public enum What : byte { Made, Level, Ran_Out, Blow, Won, Lost, Seal, Drop, Hun
     /// <summary>Contract points came in (Count).</summary>
     Points,
     /// <summary>Something came along in passing (Who, Count of it), or a seed went into the ground (Count -1).</summary>
-    Passed }
+    Passed,
+    /// <summary>A parcel (Who) turned up because nothing new had happened for a long while.</summary>
+    Sent }
 /// <param name="Worth">Worth telling: a rare thing, not the tenth hide.</param>
 /// <summary>Something happened. The picture, the sound and the words over the road are made from these.</summary>
 public readonly record struct Event(What What, string Who = "", int Count = 0, Told Told = Told.Nothing, Quest? Quest = null, Step? Step = null, Skill Skill = default, bool Worth = false);
@@ -284,6 +286,7 @@ public sealed partial class Adventure
 
     public void Step(in Pedal legs, float metres = 0, float climbed = 0)
     {
+        foreach (var e in News) if (Fresh(e)) { Hero.Counts.Remove(Dull); break; }
         News.Clear();
         Session.Step(legs); var p = legs with { Effort = legs.Effort / Grade.Asks };
         Hero.Seconds += Ride.Dt; Hero.Metres += metres; Hero.Climbed += climbed;
@@ -294,7 +297,7 @@ public sealed partial class Adventure
         if (Session.Enough && !_toldEnough) { _toldEnough = true; News.Add(new(What.Enough)); }
         float worth = Session.Worth(p.Effort);
         // the road itself teaches Agility, hills twice over
-        if (Doing != Doing.Down) Learn(Skill.Agility, Levels.Rate(Hero[Skill.Agility]) / 60 * worth * Ride.Dt * (Doing == Doing.Riding ? 0.7f : 0) + climbed * Levels.Rate(Hero[Skill.Agility]) / 60 * 3);
+        if (Doing != Doing.Down) Learn(Skill.Agility, Levels.Rate(Hero[Skill.Agility]) / 60 * worth * Ride.Dt * (Doing == Doing.Riding ? 0.5f : 0) + climbed * Levels.Rate(Hero[Skill.Agility]) / 60 * 2);
         if (Doing == Doing.Riding) Rode(p, climbed, worth);
         _fromClimb += climbed;
         if (_fromClimb >= 1) { int m = (int)_fromClimb; _fromClimb -= m; Tell(Aim.Climb, "any", m); }
@@ -358,7 +361,7 @@ public sealed partial class Adventure
         // learn and a bow or a staff two, so those learn theirs at nine tenths of the pace
         double points = (f.Dealt - had) / f.Foe.Health * f.Foe.Seconds / 60 * Paid;
         void Teach(Skill s, double share) => Learn(s, points * share * Levels.Pays(f.Foe.Level, Hero[s]));
-        if (f.Style == Style.Melee) Teach(Hero.Learns(f.Style) switch { Stance.Accurate => Skill.Attack, Stance.Aggressive => Skill.Strength, _ => Skill.Defence }, 1);
+        if (f.Style == Style.Melee) Teach(Hero.Learns(f.Style) switch { Stance.Accurate => Skill.Attack, Stance.Aggressive => Skill.Strength, _ => Skill.Defence }, 1.06);
         else if (Hero.Learns(f.Style) != Stance.Defensive) Teach(Hero.Of(f.Style), 0.9);
         else { Teach(Hero.Of(f.Style), 0.45); Teach(Skill.Defence, 0.45); }
         Teach(Skill.Hitpoints, 1 / 3.0);
