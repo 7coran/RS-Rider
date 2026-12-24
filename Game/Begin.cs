@@ -13,7 +13,7 @@ public sealed record Person
 
     public static Person Load(string file)
     {
-        try { return File.Exists(file) ? JsonSerializer.Deserialize<Person>(File.ReadAllText(file)) is { } p ? p with { Mode = p.Mode == Mode.Foot ? Mode.Foot : Mode.Bike } : new() : new(); }
+        try { return File.Exists(file) ? JsonSerializer.Deserialize<Person>(File.ReadAllText(file)) is { } p ? p with { Wants = p.Wants ?? new(), Bike = p.Bike ?? new(), Mode = p.Mode == Mode.Foot ? Mode.Foot : Mode.Bike } : new() : new(); }
         catch (Exception e) when (e is JsonException or IOException) { return new(); }      // a broken file costs a pairing, never the game
     }
     public void Save(string file)
