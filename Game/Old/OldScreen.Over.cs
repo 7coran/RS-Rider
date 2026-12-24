@@ -138,8 +138,8 @@ sealed partial class OldScreen
 
     void Goal(int y)
     {
-        var p = P; string name = p.GoalName, text = p.GoalText, far = G.Doing != Doing.Riding || p.Goal == null || p.Riding.Goal == null ? "" : p.Riding.GoalBehind ? "Behind you: press Down" : $"{(int)p.Riding.GoalFar / 10 * 10} m";
-        if (p.Routes.Now is RouteRide.Stage.ToStart or RouteRide.Stage.Waits && p.Routes.Detour == null) (name, text, far) = (p.Routes.Now == RouteRide.Stage.ToStart ? "Way to the start" : "It waits for you", p.Routes.Track!.Route.Name, G.Doing != Doing.Riding ? "" : p.Riding.GoalBehind ? "Behind you: press Down" : $"{(int)p.Routes.ToGo / 10 * 10} m");
+        var p = P; string name = p.GoalName, text = p.GoalText, far = G.Doing != Doing.Riding || p.Goal == null || p.Riding.Goal == null ? "" : p.Riding.GoalBehind ? p.ByKeys ? "Behind you: press Down" : "Behind you: turn round" : $"{(int)p.Riding.GoalFar / 10 * 10} m";
+        if (p.Routes.Now is RouteRide.Stage.ToStart or RouteRide.Stage.Waits && p.Routes.Detour == null) (name, text, far) = (p.Routes.Now == RouteRide.Stage.ToStart ? "Way to the start" : "It waits for you", p.Routes.Track!.Route.Name, G.Doing != Doing.Riding ? "" : p.Riding.GoalBehind ? p.ByKeys ? "Behind you: press Down" : "Behind you: turn round" : $"{(int)p.Routes.ToGo / 10 * 10} m");
         else if (p.Routes.Now == RouteRide.Stage.On) far = "";
         if (name == "" || G.Fight != null || p.Routes.Now == RouteRide.Stage.On && name == "Get stronger") return; const int w = 168; var head = D.Bold.Break(name, w - 14); var body = D.Plain.Break(text, w - 14); var riddle = p.Scroll is { } s ? D.Plain.Break(s, w - 14) : []; int h = head.Count * 14 + body.Count * 14 + (far != "" ? 16 : 0) + (riddle.Count > 0 ? riddle.Count * 13 + 20 : 0) + 11;
         Box(4, y, w, h);
@@ -148,7 +148,7 @@ sealed partial class OldScreen
         int ly = y + 5; foreach (string l in head) { D.Text(D.Bold, l, 11, ly, Tint.Orange); ly += 14; } foreach (string l in body) { D.Text(D.Plain, l, 11, ly, Tint.White); ly += 14; } if (far != "") { D.Text(D.Plain, far, 11, ly + 1, p.Riding.GoalBehind ? 0xFF6040 : Tint.Green); ly += 16; }
         if (riddle.Count > 0) { D.Text(D.Bold, "Clue scroll", 11, ly + 4, Tint.Orange); ly += 19; foreach (string l in riddle) { D.Text(D.Plain, l, 11, ly, 0xE8DCB8); ly += 13; } }
         // and always, under it, what else there is
-        if (G.Doing != Doing.Riding || p.Routes.Now != RouteRide.Stage.None) return; bool on = D.Over(4, y + h + 3, w, 20); D.Cover(4, y + h + 3, w, 20); Box(4, y + h + 3, w, 20); if (on) C.Edge(4, y + h + 3, w, 20, Tint.Yellow); D.Text(D.Plain, "What next?", 11, y + h + 7, on ? Tint.White : Tint.Orange); D.Right(D.Plain, p.ByKeys ? "N" : "Back button", w - 3, y + h + 7, 0xB8B0A0); D.Place(4, y + h + 3, w, 20, new Option("Open", "What next?", Next));
+        bool works = G.Doing is Doing.Working or Doing.Hunting; if (!works && (G.Doing != Doing.Riding || p.Routes.Now != RouteRide.Stage.None)) return; bool on = D.Over(4, y + h + 3, w, 20); D.Cover(4, y + h + 3, w, 20); Box(4, y + h + 3, w, 20); if (on) C.Edge(4, y + h + 3, w, 20, Tint.Yellow); D.Text(D.Plain, works ? "Stop" : "What next?", 11, y + h + 7, on ? Tint.White : Tint.Orange); D.Right(D.Plain, works ? p.Now.OnFoot && !p.ByKeys ? "Both hands up" : "Backspace" : p.ByKeys ? "N" : "Back button", w - 3, y + h + 7, 0xB8B0A0); D.Place(4, y + h + 3, w, 20, works ? new Option("Stop", G.Work?.Job.Name ?? "the hunt", () => p.Bike.Press(Bike.Press.Back)) : new Option("Open", "What next?", Next));
     }
 
     int FoeBar(int mid, string name, float part, string numbers, string under)

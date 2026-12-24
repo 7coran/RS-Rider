@@ -12,7 +12,8 @@ public sealed partial class Play
     /// <summary>Twice a second: where this is, for diaries and scrolls, and a scroll to follow when there is none.</summary>
     void Places()
     {
-        int near = Roads.Nearest(Riding.At); string here = Vector3.Distance(Roads.At[near], Riding.At) < 16 ? Roads.Nodes[near] : "";
+        // whoever works is where the work is, on whichever side of it they stopped
+        var at = Game.Doing == Doing.Working && Bench is { } bench ? bench.At : Riding.At; int near = Roads.Nearest(at); string here = Vector3.Distance(Roads.At[near], at) < 16 ? Roads.Nodes[near] : "";
         Game.News.Clear(); Game.Arrive(here);
         if (Game.Doing == Doing.Riding && Speed > 1.5f) foreach (var s in Roads.Spots)
         {

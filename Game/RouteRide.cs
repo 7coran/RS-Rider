@@ -55,7 +55,7 @@ public sealed class RouteRide
 
     public Track Lay(Route r) { float share = Track.ShareFor(Legs); return _tracks.TryGetValue(r.Id, out var t) && t.Share == share ? t : _tracks[r.Id] = new(_roads, r, share); }
     Gait Way => !_foot ? Gait.Wheels : _walks ? Gait.Walk : Gait.Jog;
-    public Mover Legs { get { var b = _play.Bike; return new(b.Rider.FtpInUse, b.Rider.Mass + _play.Hero.Load, _play.Hero.Roll, _play.Now.OnFoot, _play.Now.Walks); } }
+    public Mover Legs { get { var b = _play.Bike; return new(b.Rider.FtpInUse, b.Rider.Mass + _play.Hero.Felt, _play.Hero.Roll, _play.Now.OnFoot, _play.Now.Walks); } }
     public bool Open(Route r) => _play.Hero.Seals >= r.Seals && _play.Hero[Skill.Agility] >= r.Agility && (r.Of == null || Finishes(r.Of) > 0);
     /// <summary>Why not, in few words.</summary>
     public string Shut(Route r) => _play.Hero.Seals < r.Seals ? $"Needs {r.Seals} {(r.Seals == 1 ? "seal" : "seals")}" : _play.Hero[Skill.Agility] < r.Agility ? $"Agility {r.Agility}" : r.Of != null && Finishes(r.Of) == 0 ? "Finish it forwards first" : "";

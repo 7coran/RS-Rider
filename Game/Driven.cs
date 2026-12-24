@@ -19,6 +19,7 @@ namespace Rider.Game;
 /// press Adventure       a click on the first text on the screen that begins so; "press 2 Take" the second; rpress the right button
 /// click 640 300, wheel -3, type Steve                     in the lines of the interface
 /// text                  every text on the screen           state                    where the rider stands
+/// near banker           set down at the crossing next to a place of the world file
 /// shot NAME             a picture beside FILE             robot on|off             the made-up rider of `try` plays, with real presses
 /// </code>
 /// </summary>
@@ -71,6 +72,7 @@ sealed class Driven
             case "type": _typed = rest; _left = 0.1; break;
             case "text": (_shoots, _shot, _drawn) = (true, "", 0); break;
             case "state": State(); break;
+            case "near": var spot = Play.Roads.Spots.First(x => x.Id.StartsWith(rest)); Play.Riding.Put(Enumerable.Range(0, Play.Roads.At.Length).MinBy(i => Vector3.Distance(Play.Roads.At[i], spot.At))); break;
             case "shot": (_shoots, _shot, _drawn) = (true, rest, 0); break;
             case "robot": _robot = w[1] == "on" ? new Robot(Play, _legs) { OnFoot = _afoot, Did = s => Say("robot: " + s) } : null; if (_robot == null) _legs.Effort = 0; break;
             default: throw new FormatException("unknown");
