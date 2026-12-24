@@ -16,7 +16,7 @@ static class ChessChecks
 
     public static void Run(Action<bool, string> Is)
     {
-        Rules(Is); Games(Is); Thinking(Is); People(Is);
+        Rules(Is); Games(Is); Thinking(Is); People(Is); ChessClocks.Run(Is);
     }
 
     static void Rules(Action<bool, string> Is)

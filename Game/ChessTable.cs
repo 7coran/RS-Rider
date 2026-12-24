@@ -54,7 +54,7 @@ public sealed partial class ChessTable
     /// <summary>A game goes on at the board. Not while there are puzzles on it.</summary>
     public bool Going => Mode == ChessMode.Game && Other != null && Match.Outcome == Outcome.Open;
     /// <summary>How it ended, as the end of a sentence.</summary>
-    public string Why => Match.Why == "resigned" ? Won ? ", who gave up" : ". You gave up" : Match.Outcome == Outcome.Draw ? $": {Match.Why}" : $" by {Match.Why}";
+    public string Why => Match.Why == "resigned" ? Won ? ", who gave up" : ". You gave up" : Match.Outcome == Outcome.Draw ? $": {Match.Why}" : Match.Why == "time" ? " on time" : $" by {Match.Why}";
     // what they say about the bike is for whoever has one under them
     bool Riding => _play.Speed > 1 && !_play.Now.OnFoot;
     public bool MyTurn => Open && (Going || Mode == ChessMode.Puzzles && Puzzle != null && PuzzleState == PuzzleState.Asks) && Match.Now.WhiteMoves == White;
@@ -68,7 +68,9 @@ public sealed partial class ChessTable
     public string Said { get; private set; } = ""; public double SaidAt { get; private set; } = -100;
     public bool Thinks => _think != null || _answer != null; public bool Searching => _hint != null;
     public Tally Against(Player p) => _tallies.GetValueOrDefault(p.Id);
-    double Time => _play.Time;
+    double Time => _play.Time; internal double Now => Time;
+    /// <summary>The rider has the board, from opening it until it is shut: also while a fight or a question puts it aside.</summary>
+    public bool Wanted;
 
     CancellationTokenSource? _stop; Task<Thought>? _think, _hint; Move? _answer; double _answerAt, _askedAt, _spokeAt = -100; int _before = Unknown, _lost; bool _wondered; const int Unknown = int.MinValue;
 
@@ -96,15 +98,15 @@ public sealed partial class ChessTable
         if (man == Man.None && Match.Legal().Exists(m => m.From == a && m.To == b && m.Promotes == Man.Queen)) move = move with { Promotes = Man.Queen };
         return Move(move);
     }
-    /// <summary>Marks a move without making it. Nulls take the mark away.</summary>
-    public void Propose(string? from, string? to) => Shown = from != null && to != null && Rules.Chess.Move.Square(from) is >= 0 and var a && Rules.Chess.Move.Square(to) is >= 0 and var b ? (a, b) : null;
+    /// <summary>Marks a move without making it. Nulls take the mark away. With no hand to say yes it is made at once, when it can be.</summary>
+    public void Propose(string? from, string? to) { Shown = from != null && to != null && Rules.Chess.Move.Square(from) is >= 0 and var a && Rules.Chess.Move.Square(to) is >= 0 and var b ? (a, b) : null; if (HandsFree && Shown != null) Move(from!, to!); }
 
     // ---- the game
 
     public bool Move(Move m)
     {
         if (!MyTurn) return false; if (Mode == ChessMode.Puzzles) return PuzzleMove(m); bool takes = Match.Now.Takes(m); var taken = Match.Now[m.To].Man; if (!Match.Play(m)) return false;
-        Moved(m); if (Over()) return true;
+        Presses(); Moved(m); if (Over()) return true;
         if (Match.Now.Check) Speak("checked", 0.6f); else if (takes) Speak(taken == Man.Queen ? "loses_queen" : "loses", taken is Man.Queen or Man.Rook ? 1 : 0.4f);
         Ask(); return true;
     }
@@ -113,8 +115,9 @@ public sealed partial class ChessTable
     /// <summary>The other one begins to think, on a copy and beside the ride. They never answer at once: nobody likes to play a machine.</summary>
     void Ask()
     {
-        Forget(); _stop = new(); var (match, manner, stop, seed) = (Match.Copy(), Other!.Manner, _stop.Token, Next()); _askedAt = Time; _wondered = false; _think = Task.Run(() => Mind.Think(match, manner, seed, stop));
+        Forget(); _stop = new(); var (match, stop, seed) = (Match.Copy(), _stop.Token, Next()); _askedAt = Time; _wondered = false;
         double quick = Match.Moves.Count < 8 ? 0.9 : 1.3; _answerAt = Time + quick + Next() % 1000 / 1000.0 * (Match.Moves.Count < 8 ? 0.8 : 2.2) + (Next() % 9 == 0 ? 2.5 : 0);
+        var manner = Hurries(ref _answerAt); _think = Task.Run(() => Mind.Think(match, manner, seed, stop));
     }
     void Forget() { _stop?.Cancel(); (_stop, _think, _answer, _hint) = (null, null, null, null); }
     ulong Next() { _luck ^= _luck << 13; _luck ^= _luck >> 7; _luck ^= _luck << 17; return _luck; }
@@ -124,7 +127,7 @@ public sealed partial class ChessTable
     {
         double m = _play.Hero.Metres; if (_metres >= 0 && m > _metres && LegsHelp && Going) { _rode += m - _metres; while (_rode >= HintEvery) { _rode -= HintEvery; if (Hints < MostHints) Hints++; } if (Hints == MostHints) _rode = 0; } _metres = m;
         if (Mode == ChessMode.Puzzles) { PuzzleStep(); return; }
-        if (!Open || Other == null) return;
+        if (!Open || Other == null) return; if (ClockStep()) return;
         if (_hint is { IsCompleted: true } h) { _hint = null; if (h.IsCompletedSuccessfully && MyTurn) { Hinted = h.Result.Move; Hints--; Write(); } }
         if (!Going || Match.Now.WhiteMoves == White) { if (Going && !_wondered && Time - Math.Max(Last?.At ?? 0, SaidAt) > 45) { _wondered = true; if (Riding) Speak("rode", 0.7f); } return; }
         if (_think == null && _answer == null) { Ask(); return; }
@@ -135,9 +138,9 @@ public sealed partial class ChessTable
             if (Other.Id is "banker" or "lawrence" or "reldo" && t.Result.Score < -1100) { if (++_lost >= 4) { Match.Resign(!White); Ended("resigns"); return; } } else _lost = 0;
         }
         if (!_wondered && Time - _askedAt > 2.6) { _wondered = true; Speak("think", 0.6f); }
-        if (_answer is { } move && Time >= _answerAt && Time - (Last?.At ?? 0) > 0.8)
+        if (_answer is { } move && Time >= _answerAt && Time - (Last?.At ?? 0) > (_clock == null ? 0.8 : 0.4))
         {
-            _answer = null; bool takes = Match.Now.Takes(move); var taken = Match.Now[move.To].Man; Match.Play(move); _wondered = false; Moved(move); if (Over()) return;
+            _answer = null; bool takes = Match.Now.Takes(move); var taken = Match.Now[move.To].Man; Match.Play(move); _wondered = false; _movedAt = Time; Moved(move); if (Over()) return;
             if (move.Promotes == Man.Queen) Speak("promotes", 1); else if (takes && taken == Man.Queen) Speak("takes_queen", 1); else if (Match.Now.Check) Speak("check", 0.8f); else if (takes) Speak("takes", 0.45f); else if (Riding) Speak("rode", 0.05f);
         }
     }
@@ -152,15 +155,16 @@ public sealed partial class ChessTable
     public bool Won => Match.Outcome == (White ? Outcome.White : Outcome.Black);
     void Ended(string says)
     {
-        Forget(); var t = Against(Other!); _tallies[Other!.Id] = Match.Outcome == Outcome.Draw ? t with { Drawn = t.Drawn + 1 } : Won ? t with { Won = t.Won + 1 } : t with { Lost = t.Lost + 1 }; Turn++; Shown = null; Hinted = null; Speak(says, 1); Write();
+        Forget(); var t = Against(Other!); _tallies[Other!.Id] = Match.Outcome == Outcome.Draw ? t with { Drawn = t.Drawn + 1 } : Won ? t with { Won = t.Won + 1 } : t with { Lost = t.Lost + 1 }; Turn++; Shown = null; Hinted = null; Speak(says, 1); Rests(); Write();
         // told where the ride tells its news, too: the board may be shut a moment later
         _play.Put($"Chess: {(Match.Outcome == Outcome.Draw ? $"a draw with {Other.Name}" : Won ? $"you beat {Other.Name}" : $"{Other.Name} won")}{Why}.");
+        if (Won) _play.Game.ChessBeat(Other.Id, Timed);
     }
 
     /// <summary>A new game, against the same person when nobody else is named.</summary>
     public void Begin(Player with)
     {
-        StopPuzzles(); Forget(); bool again = Against(with).All > 0 || Other == with && Match.Moves.Count > 0; White = Colour switch { 0 => true, 1 => false, _ => Other == null || !White }; Other = with; Match = new(); Last = null; Shown = null; Hinted = null; (_before, _lost, _wondered) = (Unknown, 0, false); Turn++; Speak(again ? "again" : "hello", 1); Write();
+        StopPuzzles(); Forget(); bool again = Against(with).All > 0 || Other == with && Match.Moves.Count > 0; White = Colour switch { 0 => true, 1 => false, _ => Other == null || !White }; Other = with; Match = new(); Winds(); Last = null; Shown = null; Hinted = null; (_before, _lost, _wondered) = (Unknown, 0, false); Turn++; Speak(again ? "again" : "hello", 1); Write();
     }
     public bool New() { if (Other == null) return false; Begin(Other); return true; }
     /// <summary>Takes the rider's last move back, and the answer to it.</summary>
@@ -207,7 +211,7 @@ public sealed partial class ChessTable
     void Write()
     {
         if (_file == null) return;
-        try { Save.Put(_file, string.Join('\n', [$"game {Other?.Id} {(_white ? "white" : "black")} {_game.Text()}", string.Create(CultureInfo.InvariantCulture, $"hints {Hints} {_rode:0}"), .. _tallies.Select(t => $"score {t.Key} {t.Value.Won} {t.Value.Drawn} {t.Value.Lost}"), .. PuzzleLines()]) + "\n"); }
+        try { Save.Put(_file, string.Join('\n', [$"game {Other?.Id} {(_white ? "white" : "black")} {_game.Text()}", string.Create(CultureInfo.InvariantCulture, $"hints {Hints} {_rode:0}"), .. _tallies.Select(t => $"score {t.Key} {t.Value.Won} {t.Value.Drawn} {t.Value.Lost}"), .. PuzzleLines(), .. ClockLines()]) + "\n"); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Sapien.Core.Log.Warn("The chess game couldn't be saved: " + e.Message); }
     }
     /// <summary>What was written when the ride ends, hints on the way included.</summary>
@@ -222,6 +226,7 @@ public sealed partial class ChessTable
                 if (line.StartsWith("puzzle ") || line.StartsWith("seen ")) { ReadPuzzle(line); continue; }
                 string[] p = line.Split(' ', 4);
                 if (p[0] == "game" && p.Length >= 3 && Players.Of(p[1]) is { } who && Match.Read(p.ElementAtOrDefault(3) ?? "") is { } match) { (Other, White, Match) = (who, p[2] == "white", match); if (match.Moves.Count > 0) Last = (match.Moves[^1].Move, -100); }
+                else if (p[0] == "clock") ReadClock(line);
                 else if (p[0] == "hints" && p.Length >= 3 && int.TryParse(p[1], out int n) && double.TryParse(p[2], CultureInfo.InvariantCulture, out double rode)) (Hints, _rode) = (Math.Clamp(n, 0, MostHints), Math.Clamp(rode, 0, HintEvery));
                 else if (p[0] == "score" && p.Length == 4 && p[3].Split(' ') is { Length: 2 } more && int.TryParse(p[2], out int won) && int.TryParse(more[0], out int drawn) && int.TryParse(more[1], out int lost)) _tallies[p[1]] = new(won, drawn, lost);
             }

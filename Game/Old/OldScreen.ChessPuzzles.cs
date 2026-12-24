@@ -1,4 +1,5 @@
 using System.Numerics;
+using Rider.Rules;
 using Rider.Rules.Chess;
 
 namespace Rider.Game.Old;
@@ -41,6 +42,7 @@ sealed partial class OldScreen
         rows.Add(("Play", "A game without a clock", Man("king"), () => { T.Minutes = 0; ChessOpens(ChessPeople); }));
         rows.Add(("Fast game", "One to five minutes each", Watch, ChessMinutesPage));
         rows.Add(("Puzzles", T.Solved(null) is > 0 and var n ? $"Rating {T.Rating}, {n} solved" : "One good move, or a few", Man("knight"), () => ChessOpens(ChessKinds)));
+        rows.Add(("Trophies", $"{Log.Done(G.Hero, Log.Chess).Have} of {Log.Chess.Entries.Length}", Man("queen"), () => { Shut(); ChessShelf(); }));
         ChessTitle(x, "Chess"); int each = Math.Min((Tall - ChessHead - 8) / rows.Count, Tall / 4), big = Big2 + 1;
         for (int i = 0; i < rows.Count; i++)
         {

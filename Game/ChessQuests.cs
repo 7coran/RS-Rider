@@ -30,6 +30,3 @@ public sealed partial class Play
         return new(q.Name, Fits(s.Short, 48 - many.Length) + many, "tab_quests", () => { Adventure(); ToBoard(s); }) { More = $"Played at the chessboard while you ride on. {Brings(q)}", Worth = 46, Why = "It costs the ride nothing: the board comes along" };
     }
 }
-
-/// <summary>STUB until the board has puzzles of its own: a method of <see cref="ChessTable"/> with this name is taken before this one, and then this class can go.</summary>
-static class NoPuzzlesYet { public static void StartPuzzles(this ChessTable _, string? kind = null) { } }

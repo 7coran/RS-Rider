@@ -12,6 +12,7 @@ public sealed class Match
     readonly List<ulong> _keys = [];
     List<Move>? _legal;
     bool? _resigned;     // the colour that gave up
+    bool? _late;         // the colour whose time ran out
 
     public Match() : this(Position.Start()) { }
     /// <summary>A game that begins somewhere else.</summary>
@@ -23,7 +24,7 @@ public sealed class Match
     /// <summary>The key of the position after each half move, the first one before any.</summary>
     internal IReadOnlyList<ulong> Keys => _keys;
     public Outcome Outcome { get; private set; }
-    /// <summary>How it ended: checkmate, stalemate, repetition, fifty moves, too few pieces, resigned; empty while it goes on.</summary>
+    /// <summary>How it ended: checkmate, stalemate, repetition, fifty moves, too few pieces, resigned, time; empty while it goes on.</summary>
     public string Why { get; private set; } = "";
 
     /// <summary>What can be played now; nothing once the game is over. The same list until the next move, so it costs nothing to ask every frame.</summary>
@@ -39,20 +40,24 @@ public sealed class Match
     /// <summary>Takes one half move back, or a resignation when that came last.</summary>
     public bool Back()
     {
-        if (_resigned != null) { _resigned = null; Judge(); return true; }
+        if (_resigned != null || _late != null) { (_resigned, _late) = (null, null); Judge(); return true; }
         if (_moves.Count == 0) return false;
         Now.Unmake(_moves[^1].Move, _undo[^1]); _moves.RemoveAt(_moves.Count - 1); _undo.RemoveAt(_undo.Count - 1); _keys.RemoveAt(_keys.Count - 1); Judge(); return true;
     }
 
     public void Resign(bool white) { if (Outcome != Outcome.Open) return; _resigned = white; Judge(); }
 
+    /// <summary>This colour's time has run out. The other one wins, or nobody when they had too little left to win with.</summary>
+    public void Late(bool white) { if (Outcome != Outcome.Open) return; _late = white; Judge(); }
+
     /// <summary>The same game once more, for somebody who thinks about it while this one goes on.</summary>
-    public Match Copy() { var m = new Match(_start); foreach (var (move, san) in _moves) { m.Now.Make(move, out var undo); m._undo.Add(undo); m._moves.Add((move, san)); m._keys.Add(m.Now.Key); } m._resigned = _resigned; m.Judge(); return m; }
+    public Match Copy() { var m = new Match(_start); foreach (var (move, san) in _moves) { m.Now.Make(move, out var undo); m._undo.Add(undo); m._moves.Add((move, san)); m._keys.Add(m.Now.Key); } (m._resigned, m._late) = (_resigned, _late); m.Judge(); return m; }
 
     void Judge()
     {
         _legal = null; (Outcome, Why) = (Outcome.Open, "");
         if (_resigned is { } white) { (Outcome, Why) = (white ? Outcome.Black : Outcome.White, "resigned"); return; }
+        if (_late is { } slow) { (Outcome, Why) = ChessClock.CanMate(Now, !slow) ? (slow ? Outcome.Black : Outcome.White, "time") : (Outcome.Draw, "time ran out, but no mate"); return; }
         Span<Move> any = stackalloc Move[Position.Most];
         // mate counts before anything else, on the hundredth half move too
         if (Now.Moves(any) == 0) (Outcome, Why) = Now.Check ? (Now.WhiteMoves ? Outcome.Black : Outcome.White, "checkmate") : (Outcome.Draw, "stalemate");
@@ -95,13 +100,14 @@ public sealed class Match
         Span<Move> any = stackalloc Move[Position.Most]; return s + (next.Moves(any) == 0 ? '#' : '+');
     }
 
-    /// <summary>One line for a save: the moves as e2e4 e7e8q, before them the position when it isn't the usual one, behind them who gave up. A game that hasn't begun is an empty line.</summary>
+    /// <summary>One line for a save: the moves as e2e4 e7e8q, before them the position when it isn't the usual one, behind them who gave up or ran out of time. A game that hasn't begun is an empty line.</summary>
     public string Text()
     {
         var words = new List<string>(); string start = _start.Fen();
         if (start != Position.First) words.Add("from:" + start.Replace(' ', '_'));
         foreach (var (m, _) in _moves) words.Add(m.ToString());
         if (_resigned is { } white) words.Add(white ? "white-resigns" : "black-resigns");
+        if (_late is { } slow) words.Add(slow ? "white-late" : "black-late");
         return string.Join(' ', words);
     }
 
@@ -116,6 +122,7 @@ public sealed class Match
             for (; i < words.Length; i++)
             {
                 if (words[i] is "white-resigns" or "black-resigns" && i == words.Length - 1 && m.Outcome == Outcome.Open) { m.Resign(words[i][0] == 'w'); continue; }
+                if (words[i] is "white-late" or "black-late" && i == words.Length - 1 && m.Outcome == Outcome.Open) { m.Late(words[i][0] == 'w'); continue; }
                 if (Move.Read(words[i]) is not { } move || !m.Play(move)) return null;
             }
             return m;
