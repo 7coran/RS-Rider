@@ -1,20 +1,36 @@
 #version 460
 #extension GL_GOOGLE_include_directive : require
 #include "common.glsl"
-// Halves the depth picture again and again, each time keeping the farthest of four. a: the level to write.
-layout(local_size_x = 8, local_size_y = 8) in;
+// Six halvings of the depth picture in one step, each keeping the farthest of four: 64 by 64 of the level before (a = 0: of the depth picture itself) become one group's work.
+// a: the first level to write. What lies outside the picture counts as 1, the nearest there is, so it never wins.
+layout(local_size_x = 16, local_size_y = 16) in;
 layout(set = 0, binding = 4, r32f) uniform writeonly image2D levels[12];
-// how much of a level is picture; the image itself is a square of 1024, so that no level drops an odd last row
+shared float kept[16][16];
 ivec2 Valid(int level) { return (ivec2(f.size) + (2 << level) - 1) >> (level + 1); }
 float From(ivec2 p)
 {
-    if (a > 0) return texelFetch(farthest, min(p, Valid(int(a) - 1) - 1), int(a) - 1).x;
-    return texelFetch(hardDepth, min(p, ivec2(f.size) - 1), 0).x;
+    if (a > 0) return any(greaterThanEqual(p, Valid(int(a) - 1))) ? 1 : texelFetch(farthest, p, int(a) - 1).x;
+    return any(greaterThanEqual(p, ivec2(f.size))) ? 1 : texelFetch(hardDepth, p, 0).x;
 }
+void Put(uint up, ivec2 p, float d) { uint l = a + up; if (l < f.hzbLevels && all(lessThan(p, Valid(int(l))))) imageStore(levels[l], p, vec4(d)); }
 void main()
 {
-    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
-    if (any(greaterThanEqual(p, Valid(int(a))))) return;
-    ivec2 q = p * 2;
-    imageStore(levels[a], p, vec4(min(min(From(q), From(q + ivec2(1, 0))), min(From(q + ivec2(0, 1)), From(q + ivec2(1, 1))))));
+    ivec2 g = ivec2(gl_GlobalInvocationID.xy), i = ivec2(gl_LocalInvocationID.xy);
+    float far = 1;
+    for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++)
+    {
+        ivec2 p = g * 2 + ivec2(x, y), q = p * 2;
+        float d = min(min(From(q), From(q + ivec2(1, 0))), min(From(q + ivec2(0, 1)), From(q + ivec2(1, 1))));
+        Put(0, p, d); far = min(far, d);
+    }
+    Put(1, g, far);
+    kept[i.y][i.x] = far;
+    for (int up = 2, s = 1; up < 6; up++, s *= 2)
+    {
+        barrier();
+        if (any(notEqual(i & (2 * s - 1), ivec2(0)))) continue;
+        far = min(min(kept[i.y][i.x], kept[i.y][i.x + s]), min(kept[i.y + s][i.x], kept[i.y + s][i.x + s]));
+        kept[i.y][i.x] = far;
+        Put(up, g >> (up - 1), far);
+    }
 }

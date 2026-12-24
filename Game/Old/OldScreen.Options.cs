@@ -11,21 +11,22 @@ namespace Rider.Game.Old;
 sealed partial class OldScreen
 {
     const int AllW = 880, AllH = 500, AllLine = 37;
+    public static int Pages => s_all.Length;
     static readonly (string Name, string Icon, string About)[] s_all =
     [
         ("Bike", "icon_bike", "Your trainer, your other devices, and how hills feel."), ("On foot", "icon_foot", "Your camera, and how your steps are taken."), ("Game", "orb_sword", "How hard it is, and what happens by itself."), ("Picture", "orb_globe", "How large and how fine everything is drawn."),
-        ("Sound", "sound_on", "How loud each kind of sound is."), ("Help", "tab_quests", "All keys, and a report for whoever gave you the game."),
+        ("Sound", "sound_on", "How loud each kind of sound is."), ("Comfort", "tab_rider", "Colours, contrast and a voice that tells you what to do."), ("Help", "tab_quests", "All keys, and a report for whoever gave you the game."),
     ];
     int _all; bool _fromAll, _walksFirst; string? _why; int _ay;
 
     /// <summary>Opens the window, on the first page as well.</summary>
     public void AllOptions(int page = -1) { if (page >= 0) _all = page; (Pane, _fromAll) = (Pane.Options, false); D.Forget(); _painted = -1; }
     /// <summary>One window of ours lies over the first page, and has the keys and the bars.</summary>
-    public bool OverFirst => First is { Open: true } && Pane is Pane.Options or Pane.Trainer or Pane.Statistics or Pane.Try or Pane.Own;
+    public bool OverFirst => First is { Open: true } && Pane is Pane.Options or Pane.Trainer or Pane.Statistics or Pane.Try or Pane.Own or Pane.Test;
     /// <summary>A key or a button of the bike on the first page or on a window over it. False when it is for the page itself.</summary>
     public bool PressFirst(Bike.Press press)
     {
-        if (!OverFirst && (First is not { Page: not Page.Who } || press is Bike.Press.Back or Bike.Press.Map)) return false; _walksFirst = true;
+        if (!OverFirst && (First is not { Page: not Page.Who } || press is Bike.Press.Back or Bike.Press.Map)) return false; _walksFirst = true; if (Pane == Pane.Test) { Press(press); return true; }
         if (press is Bike.Press.ShiftUp or Bike.Press.ShiftDown) { if (!P.Bike.Settings.LeversChoose) return true; press = press == Bike.Press.ShiftUp ? Bike.Press.Right : Bike.Press.Left; }
         Press(press); return true;
     }
@@ -35,7 +36,7 @@ sealed partial class OldScreen
     void PaintOverFirst()
     {
         D.Walks = _walksFirst; D.Begin(_hand, _clock); _dim += ((First!.Ready ? 0.5f : 1) - _dim) * 0.04f; C.Fill(0, 0, W, Tall, 0x0A0704, (int)(_dim * 255));
-        if (Pane == Pane.Options) All((W - AllW) / 2, (Tall - AllH) / 2); else if (Pane == Pane.Own) PaintSheet((W - AllW) / 2, (Tall - AllH) / 2); else if (Pane == Pane.Try) TryPage((W - AllW) / 2, (Tall - AllH) / 2); else if (Pane == Pane.Statistics) StatisticsPage(); else Trainer((W - AllW) / 2, (Tall - AllH) / 2);
+        if (Pane == Pane.Test) TestPage(); else if (Pane == Pane.Options) All((W - AllW) / 2, (Tall - AllH) / 2); else if (Pane == Pane.Own) PaintSheet((W - AllW) / 2, (Tall - AllH) / 2); else if (Pane == Pane.Try) TryPage((W - AllW) / 2, (Tall - AllH) / 2); else if (Pane == Pane.Statistics) StatisticsPage(); else Trainer((W - AllW) / 2, (Tall - AllH) / 2);
         C.Whole(); D.End(); if (D.Clicked) _painted = -1;
     }
 
@@ -44,7 +45,7 @@ sealed partial class OldScreen
         Sheet2(x, y, "Options");
         for (int i = 0; i < s_all.Length; i++)
         {
-            int n = i, by = y + 56 + i * 56; Knob(x + 14, by, 168, 50, i == _all); C.Mid(Art[s_all[i].Icon], x + 18, by, 40, 50); D.Text(D.Bold, s_all[i].Name, x + 64, by + 11, i == _all ? Tint.White : Tint.Orange, true, 2);
+            int n = i, by = y + 54 + i * 54; Knob(x + 14, by, 168, 50, i == _all); C.Mid(Art[s_all[i].Icon], x + 18, by, 40, 50); D.Text(D.Bold, s_all[i].Name, x + 64, by + 11, i == _all ? Tint.White : Tint.Orange, true, 2);
             D.Place(x + 14, by, 168, 50, new Option("Open", s_all[i].Name, () => { _all = n; }));
         }
         D.Raised(x + 14, y + AllH - 64, 168, 50, D.Over(x + 14, y + AllH - 64, 168, 50)); D.Middle(D.Bold, "Try it out", x + 14, y + AllH - 53, 168, Tint.Yellow, true, 2); D.Place(x + 14, y + AllH - 64, 168, 50, new Option("Try", "how it all feels", () => TryOut(_all switch { 0 => Bench.With.Bike, 1 => Bench.With.Feet, _ => null })));
@@ -116,11 +117,23 @@ sealed partial class OldScreen
         Tick(x, "Full screen", "Off puts the game in a window.", _wants.Whole, () => _wants.Whole = !_wants.Whole);
         Pick(x, "Size of the interface", "Large is easiest to read from the bike.", ["Small", "Normal", "Large"], _wants.Size, 104, i => _wants.Size = i);
         Pick(x, "Most FPS", "Fewer keep the computer cooler and quieter.", ["60", "120", "No limit"], Array.IndexOf(s_frames, _wants.Frames), 118, i => _wants.Frames = s_frames[i]);
+        Pick(x, "Camera sway", "How much the view leans and pulls with your riding. Off is calmest for the stomach.", ["Off", "A little", "Full"], (int)MathF.Round(_wants.Sway * 2), 112, i => _wants.Sway = i / 2f);
         { bool every = _wants.EveryPixel && _wants.Share == 1; Tick(x, "Every pixel", "Sharper, and more work for the graphics card. It counts from the next start.", every, () => { if (Renderer.Height > 1080) (_wants.EveryPixel, _wants.Share) = (!every, 1); else (_wants.EveryPixel, _wants.Share) = (true, every ? 0.7f : 1); }); }
         Tick(x, "Watts and rpm on screen", "The numbers of your legs, at the upper left.", _wants.Numbers, () => _wants.Numbers = !_wants.Numbers);
         Tick(x, "See through the chatbox", "The world shows behind the words.", _wants.SeeChat, () => _wants.SeeChat = !_wants.SeeChat);
         Tick(x, "See through the side panel", "The world shows behind the tabs.", _wants.SeePanel, () => _wants.SeePanel = !_wants.SeePanel);
     }
+
+    [Section("Picture", 30, "Weather")]
+    void WeatherOptions(int x)
+    {
+        Set(x, "Weather", "It never changes your speed. Clear is the lightest for the graphics card.", _wants.Weather?.ToString() ?? "Changes", d => _wants.Weather = Turned(_wants.Weather, 6, d));
+        Set(x, "Season", "By itself it changes every three hours of play. Summer is the land as it was made.", _wants.Season?.ToString() ?? "Changes", d => _wants.Season = Turned(_wants.Season, 4, d));
+        Tick(x, "Lightning", "Storms light up the sky. Off leaves only the thunder.", _wants.Lightning, () => _wants.Lightning = !_wants.Lightning);
+    }
+
+    /// <summary>The next or the one before among all of a kind and "it changes".</summary>
+    static T? Turned<T>(T? now, int all, int by) where T : struct, Enum { int i = ((now is { } n ? Convert.ToInt32(n) + 1 : 0) + by + all + 1) % (all + 1); return i == 0 ? null : (T)Enum.ToObject(typeof(T), i - 1); }
 
     [Section("Sound", 10, "How loud")]
     void SoundOptions(int x)
@@ -147,10 +160,17 @@ sealed partial class OldScreen
         for (int i = 0; i < all.Count; i++) { int kx = x + 12 + i / rows * half, ky = _ay + 6 + i % rows * 32; D.Text(D.Plain, all[i].Key, kx, ky, Tint.Yellow, true, 2); D.Text(D.Plain, all[i].Does, kx + 122, ky, Tint.White, true, 2); }
         _ay += rows * 32 + 16;
     }
+    [Section("Help", 5, "Trouble")]
+    void Trouble(int x)
+    {
+        // what somebody in trouble looks for comes first: the keys fill the rest of the page
+        Go(x, "Test your trainer", "Four minutes on the bike, told step by step. It shows what works, and saves a file for whoever gave you the game.", "", Tint.White, "Open", () => { _fromAll = true; TestTrainer(); });
+        if (Reports != null) Go(x, "Something went wrong?", _reported ?? "Puts one file on your desktop: what the game and the trainer did, never your name. Send it to whoever gave you the game.", "", Tint.White, "Report", SaveReport); if (_reported != null) _why = _reported;
+    }
     [Section("Help", 10, "Riding")]
     void Help(int x)
     {
-        KeyList(x, s_allKeys); if (Reports != null) Go(x, "Something went wrong?", _reported ?? "Puts one file on your desktop: what the game and the trainer did, never your name. Send it to whoever gave you the game.", "", Tint.White, "Report", SaveReport); if (_reported != null) _why = _reported;
+        KeyList(x, s_allKeys);
     }
     [Section("Help", 20, "More keys")]
     void MoreKeys(int x) => KeyList(x, [.. Extras.Keys.Select(k => (k.Says, k.Does))]);

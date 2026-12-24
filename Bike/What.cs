@@ -5,7 +5,7 @@ public enum Press : byte { None, Left, Right, Up, Down, Ok, Back, UTurn, ShiftUp
 
 /// <summary>What is there right now. Anything may be missing, and may come and go during a ride.</summary>
 [Flags]
-public enum Parts { None = 0, Power = 1, Cadence = 2, Speed = 4, Heart = 8, Slope = 16, FixedPower = 32, Steering = 64, Buttons = 128, Calibration = 256 }
+public enum Parts { None = 0, Power = 1, Cadence = 2, Speed = 4, Heart = 8, Slope = 16, FixedPower = 32, Steering = 64, Buttons = 128, Calibration = 256, Fan = 512, Tilt = 1024 }
 
 /// <summary>Why the pedals are lighter than the game asked for.</summary>
 public enum Easing : byte { None, NotRiding, GameSilent, GameAsked, RiderStopped, NoSignal, HeartHigh, LegsBogged, LegsEmpty, Calibrating }
@@ -78,6 +78,8 @@ public readonly record struct BikeAsk
     public bool Exact { get; init; }
     /// <summary>A fitness test: the rider decides when it is over, so tired legs do not end it early. Heart and cadence still do.</summary>
     public bool Test { get; init; }
+    /// <summary>Metres a second in the game, for fans. NaN or left out by a game that doesn't say: they follow the legs then.</summary>
+    public float? Speed { get; init; }
     /// <summary>Let go now.</summary>
     public bool Ease { get; init; }
 

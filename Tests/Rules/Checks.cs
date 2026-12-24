@@ -136,6 +136,13 @@ static class Checks
         }
         var points = QuestText.Read("a", "giver Cook\ntier 4\nteaches Fishing 10\n\ntalk Cook Hello\n"); Is(points.Points == 3 && QuestText.Read("b", "points 5\n\ntalk Cook Hello\n").Points == 5, "quest points");
         var done = new Hero(); done.Quests["a"] = -1; Is(new Journal(done, new Dictionary<string, Quest> { ["a"] = points }).Points == 3, "finished quests give no points");
+        // the recordings are filed under the same names by tools/voices; a rewritten line has none until it is recorded again, and is only read
+        var lines = quests.Values.SelectMany(q => q.Steps).SelectMany(s => s.Lines.Concat(s.Choices.SelectMany(c => c.After.Prepend(new Line("You", c.Says))))).Where(l => l.Says.Any(char.IsLetter)).ToArray();
+        string speech = Path.Combine(folder, "../sound/speech"); if (Directory.Exists(speech))
+        {
+            var silent = lines.Where(l => !File.Exists(Path.Combine(speech, Speech.Name(l.Who == "You" ? Speech.HisYou : l.Who, l.Says.Replace("{gap}", "2").Replace("{away}", "2")) + ".ogg"))).ToArray();
+            Is(silent.Length * 10 < lines.Length, "the names of the recordings"); Console.WriteLine($"Of {lines.Length} spoken lines {silent.Length} have no recording{(silent.Length > 0 ? ", for one: " + silent[0].Who + ": " + silent[0].Says : "")}");
+        }
         Console.WriteLine(s_bad == 0 ? $"All good, {quests.Count} quests" : $"{s_bad} wrong");
         return s_bad == 0 ? 0 : 1;
     }

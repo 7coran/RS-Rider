@@ -80,7 +80,9 @@ void main()
         }
     }
     else if (Hidden(f.now, ToView(f.now, b.sphere.xyz), b.sphere.w)) return;
-    uint n = (o.clusterCount + CHUNK - 1) / CHUNK, at = atomicAdd(f.counts.jobs[a], n) + a * f.jobRoom;
+    uint n = (o.clusterCount + CHUNK - 1) / CHUNK, at = atomicAdd(f.counts.jobs[a], n);
+    atomicMax(f.counts.runJobs[a].x, min(at + n, f.jobRoom));       // how many clusters.comp runs on, kept as the list grows: no step of its own for it
+    at += a * f.jobRoom;
     if (at + n > (a + 1) * f.jobRoom) atomicOr(f.counts.overflow, 1);
     for (uint c = 0; c < n && at + c < (a + 1) * f.jobRoom; c++) f.jobs.v[at + c] = Job(i, o.clusters + c * CHUNK, min(CHUNK, o.clusterCount - c * CHUNK));
 }

@@ -27,6 +27,7 @@
     <!-- the finer light once more without rays, for cards that know none: fine.glsl -->
     <StillSource Include="Engine/Draw/Light/shaders/*.comp" Exclude="Engine/Draw/Light/shaders/gather.comp;Engine/Draw/Light/shaders/truth.comp;Engine/Draw/Light/shaders/glassmap.comp;Engine/Draw/Light/shaders/probe*.comp" />
     <Content Include="Content/**/*" Exclude="Content/look/**" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Music/**/*" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Content/look/**" Link="look/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="CompileShaders" BeforeTargets="PrepareForBuild" Inputs="%(ShaderSource.FullPath);@(ShaderShared->'%(FullPath)')" Outputs="$(IntermediateOutputPath)shaders/%(ShaderSource.Filename)%(ShaderSource.Extension).spv">

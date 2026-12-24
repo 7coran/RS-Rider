@@ -57,7 +57,7 @@ public sealed class Ledger
         {
             case What.Won: _beaten[e.Who] = _beaten.GetValueOrDefault(e.Who) + 1; break;
             case What.Made: if (e.Who != "coins") _made += e.Count; break;
-            case What.Drop when e.Worth: case What.Pet: case What.Find: Found(Items.All.TryGetValue(e.Who, out var item) ? item.Name : e.Who); break;
+            case What.Drop when e.Worth: case What.Pet: case What.Find: case What.Sent: Found(Items.All.TryGetValue(e.Who, out var item) ? item.Name : e.Who); break;
             case What.Seal: Found($"Seal {e.Count}"); break;
             case What.QuestDone: _quests.Add(e.Quest!.Name); break;
         }

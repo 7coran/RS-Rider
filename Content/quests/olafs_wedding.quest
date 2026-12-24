@@ -3,6 +3,7 @@ kind job
 giver Gunthor
 tier 4
 seals 3
+total 620
 after high_value_men
 teaches Fishing 16
 teaches Strength 10

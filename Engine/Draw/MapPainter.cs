@@ -87,7 +87,7 @@ sealed unsafe class MapPainter : IMapPainter
             SType = StructureType.GraphicsPipelineCreateInfo, PNext = &into, StageCount = 2, PStages = stages, PVertexInputState = &vertex, PInputAssemblyState = &assembly, PViewportState = &view,
             PRasterizationState = &raster, PMultisampleState = &samples, PColorBlendState = &blend, PDynamicState = &dynamic, Layout = _layout,
         };
-        Gpu.Check(_vk.CreateGraphicsPipelines(_g.Device, default, 1, &info, null, out var p));
+        Gpu.Check(_vk.CreateGraphicsPipelines(_g.Device, _g.Programs.Cache, 1, &info, null, out var p));
         return p;
     }
 
@@ -98,7 +98,7 @@ sealed unsafe class MapPainter : IMapPainter
     {
         if (!_lands.TryGetValue(floors, out _land!))
         {
-            _vk.QueueWaitIdle(_g.Queue);
+            _g.Idle();
             _lands[floors] = _land = [.. floors.Select(f => new Land { Corners = _g.Put(f.Corners), Triangles = _g.Put(f.Triangles), Count = (uint)f.Triangles.Count })];
         }
         _old = true;

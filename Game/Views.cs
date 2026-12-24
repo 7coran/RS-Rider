@@ -19,11 +19,12 @@ static class Views
     ];
 
     /// <summary>One kind of light: "plain", "still" (worked out ahead), "fine", "exact" (hundreds of rays a pixel) or a number of Fine's parts, an hour, "still@dusk", then changes of the mood: "fine+Haze=2".</summary>
-    static void Light(View view, string kind)
+    static void Light(Play play, View view, string kind)
     {
-        string[] part = kind.Split('+', 2), hour = part[0].Split('@'); part[0] = hour[0]; view.At = null; view.Wet = false;
-        // "still@night-rain", "still@rain"
-        foreach (string word in hour.Skip(1).SelectMany(h => h.Split('-'))) if (word == "rain") view.Wet = true; else view.At = Enum.Parse<Hour>(word, true);
+        string[] part = kind.Split('+', 2), hour = part[0].Split('@'); part[0] = hour[0]; view.At = null; var weather = Weather.Clear; var season = Season.Summer;
+        // "still@night-rain", "still@snow", "still@dusk-fog-autumn"
+        foreach (string word in hour.Skip(1).SelectMany(h => h.Split('-'))) if (Enum.TryParse(word, true, out Weather w)) weather = w; else if (Enum.TryParse(word, true, out Season s)) season = s; else view.At = Enum.Parse<Hour>(word, true);
+        play.Sky.Show(weather, season);
         // "still-calm": without the calm places; "still-side": with steps side by side, which are off as a rule
         string[] turns = part[0].Split('-'); part[0] = turns[0]; view.Does = turns.Skip(1).Aggregate(Fine.Usual, (all, t) => all ^ Enum.Parse<Fine.Ways>(t, true));
         view.Try = part[0] switch { "plain" => 0, "still" => Fine.Still, "fine" => Fine.Play, "exact" => Fine.Truth, var n => uint.Parse(n) };
@@ -63,12 +64,12 @@ static class Views
         void Go((string Name, string From, string To) p)
         {
             Stand(play, p.From, p.To); if (!Places.Contains(p)) { var r = play.Riding; float long_ = play.Roads.All[r.Road].Length, off = MathF.Min(6, long_ / 2); r.Along = r.Forward ? long_ - off : off; r.Move(0.01f, 0, 1 / 60f); } play.Step(1 / 60f); clock.Restart(); at = p.Name;
-            Light(view, "plain"); view.Cut(); for (int i = 0; i < 3; i++) view.Frame(0.3f, null);
+            Light(play, view, "plain"); view.Cut(); for (int i = 0; i < 3; i++) view.Frame(0.3f, null);
             view.Load(); Console.WriteLine($"{p.Name}: there after {clock.Elapsed.TotalSeconds:0} s; {view.Work}");
         }
         void Take(string place, string light, string name)
         {
-            double sent = 0; int timed = 0; var looks = new double[Renderer.Looks]; clock.Restart(); Light(view, light); if (ride > 0) { var p = Places.First(p => p.Name == place); Stand(play, p.From, p.To); play.Step(1 / 60f); view.Cut(); } view.Fresh(); int frames = light.StartsWith("plain") ? 3 : light.StartsWith("exact") ? 1 : int.Parse(Start.Option(args, "-frames") ?? "30");
+            double sent = 0; int timed = 0; var looks = new double[Renderer.Looks]; clock.Restart(); Light(play, view, light); if (ride > 0) { var p = Places.First(p => p.Name == place); Stand(play, p.From, p.To); play.Step(1 / 60f); view.Cut(); } view.Fresh(); int frames = light.StartsWith("plain") ? 3 : light.StartsWith("exact") ? 1 : int.Parse(Start.Option(args, "-frames") ?? "30");
             for (int i = 0; i < frames; i++) { if (ride > 0) { play.Riding.Along += (play.Riding.Forward ? ride : -ride) / 120; play.Riding.Move(1e-4f, 0, 1e-3f); } if (view.Frame(ride > 0 ? 1 / 120f : 1e-4f, null) is { } k && i > 5) { sent += k.Counts.Triangles; timed++; Add(looks, k.Counts); } }
             Rides.Save(Path.Combine(dir, name + ".png"), view.Picture()); Console.WriteLine($"{name}: {frames} frames in {clock.Elapsed.TotalSeconds:0} s, {sent / Math.Max(timed, 1):0} triangles each; pieces of about a hundred: {Pieces(looks, timed)}");
         }
@@ -93,9 +94,9 @@ static class Views
         for (int round = 1; round <= int.Parse(Start.Option(args, "-rounds") ?? "2"); round++) foreach (string light in lights)
         {
             if (rest > 0) Thread.Sleep(rest * 1000);
-            Light(view, light); var frames = new List<double>(200000); var at = new List<(double Took, string Where)>(200000); var steps = new double[Renderer.Steps.Length]; double cpu = 0, card = 0, sent = 0; int timed = 0; var looks = new double[Renderer.Looks];
-            var each = new List<string>(200000); long came = 0; int turned = 0;
-            if (race == null) Go(0); view.Cut(); view.Frame(0.016f, null); view.Load(); GC.Collect(); long begin = Stopwatch.GetTimestamp(), before = begin; const double Warm = 2; int made = 0;
+            Light(play, view, light); var frames = new List<double>(200000); var at = new List<(double Took, string Where)>(200000); var steps = new double[Renderer.Steps.Length]; double cpu = 0, card = 0, sent = 0; int timed = 0; var looks = new double[Renderer.Looks];
+            var each = new List<string>(200000); long came = 0, given = GC.GetTotalAllocatedBytes(); int turned = 0;
+            if (race == null) Go(0); view.Cut(); view.Frame(0.016f, null); view.Load(); if (args.Contains("-no-calm")) GC.Collect(); else Sapien.Calm.Begin(); long begin = Stopwatch.GetTimestamp(), before = begin, taken = GC.GetTotalAllocatedBytes(); int cleaned = GC.CollectionCount(0); const double Warm = 2; int made = 0;
             while (true)
             {
                 double now = Stopwatch.GetElapsedTime(begin).TotalSeconds - Warm; if (counted > 0) { now = made++ / 120d - 0.2; seconds = counted / 120d; } if (now >= seconds && frames.Count > 2) break;
@@ -105,11 +106,12 @@ static class Views
                 if (frames.Count == 0) view.Restart(); frames.Add(took); at.Add((took, where));
                 if (time is { } k) { cpu += k.Cpu; card += k.Gpu; sent += k.Counts.Triangles; Add(looks, k.Counts); for (int i = 0; i < steps.Length; i++) steps[i] += k.Steps[i]; timed++; }
                 // the card's times are those of a frame or two earlier, the finer light's of four
-                var (nowCame, nowTurned) = view.Pictures; each.Add(string.Create(CultureInfo.InvariantCulture, $"{light},{round},{frames.Count},{where},{took * 1e6:0},{time?.Cpu * 1000 ?? 0:0},{time?.Gpu * 1000 ?? 0:0},{time?.Counts.Triangles ?? 0},{(nowCame - came) >> 10},{nowTurned - turned},{GC.CollectionCount(0)},{string.Join(",", steps.Select((_, i) => ((time?.Steps[i] ?? 0) * 1000).ToString("0")))},{string.Join(",", view.Steps.Select(s => (s * 1000).ToString("0")))}")); (came, turned) = (nowCame, nowTurned);
+                var (nowCame, nowTurned) = view.Pictures; each.Add(string.Create(CultureInfo.InvariantCulture, $"{light},{round},{frames.Count},{where},{took * 1e6:0},{time?.Cpu * 1000 ?? 0:0},{time?.Gpu * 1000 ?? 0:0},{time?.Counts.Triangles ?? 0},{(nowCame - came) >> 10},{nowTurned - turned},{GC.CollectionCount(0)},{(GC.GetTotalAllocatedBytes() - given) >> 10},{string.Join(",", steps.Select((_, i) => ((time?.Steps[i] ?? 0) * 1000).ToString("0")))},{string.Join(",", view.Steps.Select(s => (s * 1000).ToString("0")))}")); (came, turned, given) = (nowCame, nowTurned, GC.GetTotalAllocatedBytes());
             }
-            string all = Path.ChangeExtension(file, ".frames.csv"); if (!File.Exists(all)) File.WriteAllText(all, "light,round,frame,where,took_us,cpu_us,gpu_us,triangles,pictures_kb,pictures_turned,gc," + string.Join(",", Renderer.Steps.Concat(Fine.Steps.Select(s => "fine " + s)).Select(s => s.Replace(' ', '_') + "_us")) + "\n"); File.AppendAllLines(all, each);
+            string all = Path.ChangeExtension(file, ".frames.csv"); if (!File.Exists(all)) File.WriteAllText(all, "light,round,frame,where,took_us,cpu_us,gpu_us,triangles,pictures_kb,pictures_turned,gc,memory_kb," + string.Join(",", Renderer.Steps.Concat(Fine.Steps.Select(s => "fine " + s)).Select(s => s.Replace(' ', '_') + "_us")) + "\n"); File.AppendAllLines(all, each);
             view.Finish(); frames.Sort(); double fps = frames.Count / frames.Sum(), low = Slowest(frames); timed = Math.Max(timed, 1);
             File.AppendAllText(file, string.Create(CultureInfo.InvariantCulture, $"{light},{round},{fps:0},{low:0},{1 / frames[^1]:0},{cpu / timed * 1000:0},{card / timed * 1000:0},{sent / timed:0},{string.Join(",", steps.Select(s => (s / timed * 1000).ToString("0")))},{view.Means}\n"));
+            Console.WriteLine($"{(GC.GetTotalAllocatedBytes() - taken) / Math.Max(made > 0 ? made : frames.Count, 1) >> 10} KB of memory a frame, cleaned {GC.CollectionCount(0) - cleaned} times");
             Console.WriteLine($"{light}: {fps:0} FPS, slowest 1% {low:0}, slowest frame {1 / frames[^1]:0}; {sent / timed:0} triangles, pieces {Pieces(looks, timed)}; the slow ones: {string.Join(", ", at.OrderByDescending(a => a.Took).Take(Math.Max(1, at.Count / 100)).GroupBy(a => a.Where).OrderByDescending(g => g.Count()).Take(4).Select(g => $"{g.Key} {g.Count()}"))}");
         }
         return 0;

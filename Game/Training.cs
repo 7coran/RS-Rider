@@ -130,6 +130,8 @@ public sealed class Training
         }
         return RideFiles.Save(_folder, names, to);
     }
+    /// <summary>The same with everything that was ever ridden or run and has a file.</summary>
+    public (string Said, string? Folder) SaveAllFiles(string? to = null) => _folder == null ? ("There is no ride to save.", null) : RideFiles.Save(_folder, [.. Ledger.Outings.All.SelectMany(o => new[] { o.File, o.FootFile }).Where(f => f != "")], to);
     /// <summary>The outing that ended last since the start of the program.</summary>
     public Outing? Last { get; private set; }
     /// <summary>What the disk refuses is told and not fatal.</summary>
