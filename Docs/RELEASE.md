@@ -44,7 +44,7 @@ If **Smart App Control** is on (Windows 11, some computers only), Windows stops 
 
 ## What nobody has tried yet
 
-The game was tested with made-up riders only. Nobody has used it with:
+It was tested mostly with made-up riders. Nobody has used it with:
 - a real smart trainer or bike sensor,
 - a real webcam,
 - a real microphone.
