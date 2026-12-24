@@ -79,9 +79,10 @@ public sealed partial class Adventure
         Take(f);
         return true;
     }
+    bool _wild;
     void Take(Foe f)
     {
-        float grudge = Grudge(f);
+        float grudge = Grudge(f); _wild = Depth > 0;
         // now and then it isn't the usual one who turns round
         if (!f.Boss && Hero.Best >= f.Level && Roll() < Grade.Superior) { f = Foes.Better(f); News.Add(new(What.Superior, f.Id)); }
         // whoever eats by themselves also drinks by themselves, before what matters
@@ -372,8 +373,8 @@ public sealed partial class Adventure
         if (f.Won) { Doing = Doing.Riding; _calm = 45; Spoils(f); if (Hero.Load > Hero.Room) News.Add(new(What.Full, f.Foe.Id)); Freshen(Skill.Agility); return; }
         News.Add(new(What.Lost, f.Foe.Id));
         Hero.Add(Hero.Counts, "grudge " + f.Foe.Id, 1);
-        // gear stays, points stay, and outside the Wilderness everything does
-        if (Depth > 0) { int gone = Hero.Fall(); if (gone > 0) News.Add(new(What.Fell, f.Foe.Id, gone)); }
+        // gear stays, points stay, and outside the Wilderness everything does. What counts is where it began: a fight rolls on over any line
+        if (_wild) { int gone = Hero.Fall(); if (gone > 0) News.Add(new(What.Fell, f.Foe.Id, gone)); }
         Doing = Doing.Down; Down = Hero.Gift(Skill.Hitpoints, Gift.Down);       // twenty seconds of easy legs, less for the tough
     }
 
