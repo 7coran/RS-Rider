@@ -26,13 +26,13 @@ readonly record struct Under(float Music, float Beds, float Ride)
 /// </summary>
 sealed class Noise : IDisposable
 {
-    readonly Play _play; readonly SoundEngine _sound; readonly WorldNoise _world; readonly RideNoise _ride; readonly Task _loads; readonly DeedNoise _deeds; public readonly Jukebox Music; float _warned; bool _sheet; Offer _offer; Blow _blow;
+    readonly Play _play; readonly SoundEngine _sound; readonly WorldNoise _world; readonly RideNoise _ride; readonly Task _loads; readonly Speech _speech; readonly DeedNoise _deeds; public readonly Jukebox Music; float _warned; bool _sheet; Offer _offer; Blow _blow;
     enum Offer : byte { None, Something }
 
     /// <param name="music">Where the music lies, if not where it always does.</param>
     public Noise(Play play, string content, string? music = null)
     {
-        _play = play; _sound = new(content); _deeds = new(play, _sound); play.Heard = Hear; _ride = new(play, _sound);
+        _play = play; _speech = new(play, this); _sound = new(content); _deeds = new(play, _sound); play.Heard = Hear; _ride = new(play, _sound);
         _world = new(_sound, play); Music = new(_sound, play, music);
         _loads = _sound.Load([.. RideNoise.Names, "AirTown", "AirPeople", "Forge", "River", "LevelUp", "LevelBig", "QuestDone", "SealWon", "RareFound", "Coin", "Gain", "WarnEase", "WarnPush", "WarnLeft", "WarnRight", "BikeBell",
             "HitBlade", "HitFlesh", "HitBone", "HitStone", "Swing", "Struck", "Stab", "SpellShot", "SpellHit", "SpellCast", "Heal", "ArrowHit", "BowTake", "LandMud", "BreakStone", "BreakWood", "Anvil", "Mallet", "Sawing", "Cheer", "Blades", "Open", "Close", "Pick", "Place", "Refused", "Wear", "Upgrade", "Found", "Rare", "Tick"]);
@@ -110,6 +110,7 @@ sealed class Noise : IDisposable
         bool wild = p.Roads.Wild(at); _world.Frame(ear, _wants.CityLoud * _under.Beds, dt, hushed);
         Music.Frame(at, _wants.MusicLoud, _under.Music, dt, hushed);
         if (hushed) return;
+        (_speech.Her, _speech.Off) = (_wants.Who.Woman, _wants.VoiceLoud <= 0 || _wants.Volume <= 0); _speech.Frame();
         _ride.Frame(Feet?.Invoke(), _wants.BikeLoud * _under.Ride, dt);
 
         bool warned = false;

@@ -5,7 +5,8 @@ namespace Rider.Rules;
 public enum Aim : byte { Talk, Ride, Kill, Bring, Make, Hold, Climb, Chase }
 
 /// <param name="When">Said only if this is so, see <see cref="Hearsay.Is"/>; nothing means always.</param>
-public sealed record Line(string Who, string Says, string When = "");
+/// <param name="Clip">Who and what the recording of it is filed under, see <see cref="Speech"/>.</param>
+public sealed record Line(string Who, string Says, string When = "", (string Who, string Says) Clip = default);
 /// <summary>The story, the city's own long quests, and small jobs.</summary>
 public enum Sort : byte { Story, City, Job }
 /// <param name="Mark">Remembered for later lines ("if"), or nothing.</param>
