@@ -50,13 +50,13 @@ static class FilmSafe
         void Picture(string name) { Wait(3); Rides.Save(Path.Combine(dir, name + ".png"), view.Picture()); Console.WriteLine(name); }
         void Press(params Bike.Press[] all) { foreach (var p in all) { if (!screen.PressFirst(p)) wrong.Add($"{p} went to the first page"); Wait(2); } }
         void Right(int times) => Press([.. Enumerable.Repeat(Bike.Press.Right, times)]);
+        void To(string what) { for (int i = 0; i < 60 && screen.D.Under != what; i++) Press(Bike.Press.Right); Must(screen.D.Under == what, $"The bars never come to \"{what}\""); }
         void Must(bool so, string what) { if (!so) wrong.Add(what); }
         bool Staged() => File.Exists(coming);
 
         // the first page with something to tell, once short and once as long as it gets, and gone after a press
         screen.Say("Your rider's file was damaged. A backup from 23 December, 20:14 took its place."); Wait(20); Picture("first-told"); screen.Say("Your rider's file is damaged and there is no backup of it. The damaged file was kept: save a report and ask whoever gave you the game."); Picture("first-told-long");
-        // from the bike at the very top one step back is the sound, and beside it the rider's button
-        Press([.. Enumerable.Repeat(Bike.Press.Up, 6)]); Press(Bike.Press.Left, Bike.Press.Left);
+        To("Open backups, and the way to another computer");
         Picture("first-walked"); Press(Bike.Press.Ok); Settle(); Must(screen.Pane == Old.Pane.Own, $"The button on the first page opened {screen.Pane}"); if (screen.Pane != Old.Pane.Own) screen.YourRider(); Settle();
 
         // three pages on the left, then the button
@@ -77,7 +77,7 @@ static class FilmSafe
         {
             // a page that is on its way to the next start takes no more presses, so the rest is a new one
             begin.Show(); view = new View(gpu, play, 0, null, begin, wants); var before = screen; screen = view.Screen; (screen.Safe, screen.Restarts, screen.Folders, screen.Reports) = (safe, () => again++, before.Folders, before.Reports);
-            screen.ShowSection("Game", "Your rider"); Wait(2); Right(10); Picture("options-help-rider"); Press(Bike.Press.Ok); Settle(); Must(screen.Pane == Old.Pane.Own, $"The row in the options opened {screen.Pane}"); Press(Bike.Press.Map, Bike.Press.Map); Settle(); Picture("safe-earlier");
+            screen.ShowSection("Game", "Your rider"); Wait(2); To("Open Take along"); Picture("options-help-rider"); Press(Bike.Press.Ok); Settle(); Must(screen.Pane == Old.Pane.Own, $"The row in the options opened {screen.Pane}"); Press(Bike.Press.Map, Bike.Press.Map); Settle(); Picture("safe-earlier");
             var all = safe.List(); Must(all.Length > 11, $"Only {all.Length} backups"); Right(3); Press(Bike.Press.Left); Right(3); Press(Bike.Press.Ok); Wait(10); Must(!Staged() && again == 1 && screen.Sure == all[2].File, $"One press went back, or another day asks: {screen.Sure}"); Picture("safe-earlier-sure");
             // to the older ones: past the nine lines
             Right(7); Press(Bike.Press.Ok); Picture("safe-earlier-older"); screen.YourRider(2); Settle(); Right(3); Press(Bike.Press.Ok); Wait(10); Press(Bike.Press.Ok); Settle(); Must(Staged() && again == 2, "Two presses didn't go back"); if (Staged()) Must(Keepsafe.Look(coming).Mark == all[0].Mark, "Another day comes back"); safe.Unstage();

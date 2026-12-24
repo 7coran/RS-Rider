@@ -48,6 +48,8 @@ public sealed class Desk
     public bool Behind => _steps.Count > 0 || _take;
     public void Take() => _take = true;
     public void Forget() { _walker = new(-1); _cells.Clear(); }
+    /// <summary>What a press would do now, in words: for trials that look for something by its name.</summary>
+    public string Under => _now.Count > 0 ? $"{_now[0].Verb} {_now[0].What}" : "";
     /// <summary>Whoever walks goes on from here.</summary>
     public void Stand(int x, int y) => _walker = new(x, y);
     /// <summary>Whoever starts to walk starts here, at the place painted next.</summary>
