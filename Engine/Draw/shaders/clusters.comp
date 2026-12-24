@@ -30,6 +30,7 @@ void main()
     Object o = f.objects.v[i];
     Cluster k = f.clusters.v[c];
     bool holes = (o.flags & HOLES) != 0;
+    if (f.bare > 0 && (o.flags & (SWAYS | STIRS)) != 0 && Fallen(f.materials.v[o.material].pad3, k.bones)) return;
     bool moves = false;
     vec3 middle = k.centre, axis = k.axis;
     float reach = k.radius, cutoff = k.cutoff;

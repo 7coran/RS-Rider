@@ -69,7 +69,7 @@ sealed partial class OldScreen
         else button($"Group pace: {Play.Groups[at].Name}", "Change to", Play.Groups[next].Name, () => P.Automatic((Pace1)next), Play.Groups[at].Says.Replace(". ", ".\n") + $"\nPress for {Play.Groups[next].Name}");
     }
 
-    [Section("Game", 45, "Automatic ride")]
+    [Section("Game", 47, "Automatic ride")]
     void GroupOptions(int x)
     {
         var level = _wants.Group; void To(int i) { if (i == (int)_wants.Group) return; _wants.Group = (Pace1)i; if (P.Company != null) P.Automatic((Pace1)i); else P.Group = (Pace1)i; }

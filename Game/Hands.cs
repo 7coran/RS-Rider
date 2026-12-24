@@ -5,23 +5,26 @@ using Rider.Rules;
 namespace Rider.Game;
 
 /// <summary>
-/// Playing with mouse and keyboard, and being led. The game is made for the legs: without them everything can still be done, by a click as in RuneScape, but
-/// time in the game's world runs slowly, and a little faster with every level, until somebody who has finished every skill is as quick as on the bike.
+/// Playing with mouse and keyboard, and being led. The game is made for the legs: without them everything can still be done, by a click as in RuneScape, at
+/// the pace of somebody who walks before the camera, or of a jog while Shift is held. In return it all pays a share of what legs earn.
 /// </summary>
 public sealed partial class Play
 {
     /// <summary>Nobody pedals: mouse and keyboard only.</summary>
     public bool ByKeys;
-    /// <summary>How fast things go without legs: a fifth at the start, slow for a long time, whole at level 99 in everything.</summary>
-    public static float Slowly(int total) { float t = Math.Clamp((total - Beginner) / (float)(Levels.Most * Levels.Count - Beginner), 0, 1); return 0.2f + 0.8f * t * t; }
-    const int Beginner = Levels.Count + 9;
-    /// <summary>How fast the game's world runs, 1 for whoever pedals or jogs. Roads, work and fights all slow down together, so nothing gets harder.</summary>
-    public float Quick => ByKeys ? Slowly(Hero.Total) : 1;
+    /// <summary>Shift is held, or Space: the keys run.</summary>
+    public bool Runs;
+    /// <summary>The effort of an ordinary walk or jog, 5.5 and 8.5 kilometres an hour before the camera: the keys go as fast as that.</summary>
+    const float Strolls = 0.65f;
+    /// <summary>What mouse and keyboard earn of the experience, coins and rare finds that legs get.</summary>
+    public const float Keyed = 0.5f;
+    /// <summary>How far the keys get in the time that a ride takes, for telling how long something lasts. 1 for legs.</summary>
+    public float Quick => ByKeys ? 0.57f : 1;
 
     /// <summary>What legs that nobody moves do by themselves: they ride where a click sent them, and work and fight as asked. 0 when there is nothing to do.</summary>
     public (float Effort, int From, int To) Unmoved()
     {
-        var n = Asked(0.8f * Quick);
+        if (Paused) return (0, 0, 0); var n = Asked(0.8f);
         // work, a hunt and a workout go by themselves; what a foe does has to be answered by hand, but for what only legs can do
         if (n.Blow && (n.Steer != 0 || Game.Fight!.Next is Blow.Ease or Blow.Break)) n = Styled(Game.Fight!, Game.Grade.Asks, false);
         if (Game.Fight is { CanFinish: true } && !n.Blow) n = Styled(Game.Fight, Game.Grade.Asks, false);
@@ -47,7 +50,7 @@ public sealed partial class Play
     {
         get
         {
-            if (Game.Doing != Doing.Riding) return ""; bool foot = Now.OnFoot && !ByKeys; string how = ByKeys ? "Press A or D" : foot ? "Step or lean aside" : Bike.Lean != null ? "Lean" : "Steer";
+            if (Game.Doing != Doing.Riding || Choices.Length > 0) return ""; bool foot = Now.OnFoot && !ByKeys; string how = ByKeys ? "Press A or D" : foot ? "Step or lean aside" : Bike.Lean != null ? "Lean" : "Steer";
             if (Rounding > 0) return "Hold it to turn round"; if (Riding.Leaving > 0.3f) return "Hold it to turn off. The route waits";
             if (Riding.NoRoad != 0) return $"No road to the {(Riding.NoRoad < 0 ? "left" : "right")}";
             if (Best(how) is { Length: > 0 } best) return best;
@@ -66,7 +69,7 @@ public sealed partial class Play
     Spot? _reached; double _reachedAt;
     void Led(float dt)
     {
-        if (ByKeys && !_toldSlow) { _toldSlow = true; Put($"By keyboard you play at {Quick * 100:0}% speed. Click on anything to ride there and do it. Every level makes you faster, a bike gives you full speed at once.", Channel.Game, "", 0x0000B0); }
+        if (ByKeys && !_toldSlow) { _toldSlow = true; Put($"By keyboard you go as fast as on a walk, and Shift sprints. Click on anything to ride there and do it. Experience, coins and rare finds are {Keyed * 100:0}% of what you get on a bike or on foot.", Channel.Game, "", 0x0000B0); }
         if (MathF.Abs(Now.Steer) > 0.3f || Riding.Picked) _steered = Time; TurnsRound(dt);
         if (Game.Doing != Doing.Riding) { _behind = 0; return; }
         // a hand that took another way knows why; it isn't turned back for a while

@@ -30,8 +30,15 @@ sealed partial class OldScreen
     void PaintSections(int x, int low)
     {
         string page = s_all[_all].Name; var all = s_sections[page]; int at = Math.Min(_section.GetValueOrDefault(page), all.Length - 1);
-        _till = low; if (all.Length > 5) Tabs(x, [.. all.Select(s => s.Name)], at, i => _section[page] = i); else if (all.Length > 1) Pick(x, page, s_all[_all].About, [.. all.Select(s => s.Name)], at, Math.Min(150, (AllW - 208 - 120) / all.Length), i => _section[page] = i);
+        if (all.Length > 1) SectionRow(x, page, all.Select(s => s.Name).ToArray(), at);
         all[at].Paint(this, x); TooLong = _ay > low + 4;
+    }
+
+    /// <summary>The parts of a page, each as wide as its name asks for. When there are many the page's own name, which is lit at the left anyway, makes room.</summary>
+    void SectionRow(int x, string page, string[] names, int at)
+    {
+        int whole = AllW - 208, words = names.Sum(n => D.Plain.Wide(n) * 2), name = D.Plain.Wide(page) * 2 + 40; if (whole - 12 - words - name < names.Length * 16) name = 6; int room = Math.Min(40, (whole - 6 - words - name) / names.Length), y = Line(x, name > 6 ? page : "", s_all[_all].About), left = x + whole - 6 - words - names.Length * room;
+        for (int i = 0; i < names.Length; i++) { int n = i, wide = D.Plain.Wide(names[i]) * 2 + room; Knob(left, y + 3, wide - 3, AllLine - 9, i == at); D.Middle(D.Plain, names[i], left, y + 3, wide - 3, i == at ? Tint.White : Tint.Orange, true, 2); D.Place(left, y + 3, wide - 3, AllLine - 9, new Option("Select", names[i], () => { _section[page] = n; Changed?.Invoke(); })); left += wide; }
     }
 
     string _sheet = "";

@@ -100,7 +100,7 @@ sealed partial class OldScreen
         for (int v = 0; v < s.H; v++) for (int u = 0; u < s.W; u++) { uint p = s[u, v]; if (p >> 24 > 100) C.Square(x + u * big, y + v * big, big, (int)((p & 255) << 16 | p & 0xFF00 | p >> 16 & 255)); }
     }
 
-    [Section("Game", 50, "Games")]
+    [Section("Game", 52, "Games")]
     void SideOptions(int x)
     {
         Tick(x, "Offer short games", "A minute with two buttons, every six minutes at most. Whoever doesn't answer is left alone.", _wants.SideGames, () => _wants.SideGames = !_wants.SideGames);

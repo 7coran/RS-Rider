@@ -1,6 +1,6 @@
 #!/bin/bash
 # Everything a change has to pass before it goes into engine-game, side by side: about a minute and a half with the first build, half a minute after that.
-#   bash tools/check.sh            the build, the three test projects and the made-up riders; the routes too when something about roads or speeds changed, the coach too when something of its own did
+#   bash tools/check.sh            the build, the test projects and the made-up riders; the routes too when something about roads or speeds changed, the coach too when something of its own did
 #   bash tools/check.sh -all       the routes and the coach in any case (about three minutes more on 4 cores)
 #   bash tools/check.sh -only trips,rules
 # Ends with 1 and the lines that went wrong. Whole logs lie in the folder it names. OUT=DIR puts the build elsewhere.
@@ -14,10 +14,10 @@ while [ $# -gt 0 ]; do case $1 in -all) all=1;; -only) only=,$2,; shift;; *) sed
 began=$SECONDS
 # one after another: they share the libraries they build
 build() { dotnet build "$1" -c Release -o "$out/$2" -v q >"$logs/build-$2.log" 2>&1 || { echo "DOES NOT BUILD: $1"; grep -E 'error' "$logs/build-$2.log" | sort -u | head -20; exit 1; }; }
-build Rider.csproj game; build Tests/Rules rules; build Tests/Bike bike; build Tests/Body body; build Tests/Fetch fetch
+build Rider.csproj game; build Tests/Rules rules; build Tests/Bike bike; build Tests/Body body; build Tests/Fetch fetch; build Tests/Voice hears
 echo "built in $((SECONDS - began)) s"
 
-names="arrive roam presets extras fetch trips bike just travel feel steer body rules keys swap try sight auto pack side"
+names="arrive roam presets extras fetch trips bike just travel feel steer body rules keys swap try sight voice hears auto pack side"
 since=$(git merge-base HEAD origin/engine-game 2>/dev/null)
 if [ -n "$all" ] || [ -z "$since" ] || [ -n "$(git diff --name-only "$since" -- Content/world 'Game/*Ro[au]*' 'Game/*Trip*' Game/Race.cs 'Game/*Rid*.cs' Game/Travel.cs Game/Wander.cs Game/Need.cs Game/Play.cs)" ]; then names="routes $names"; fi
 # the coach's trial takes three minutes
@@ -29,6 +29,7 @@ one() {
     rules) cd "$root/Tests/Rules" && "$out/rules/Rules.Tests";;
     bike) cd "$root/Tests/Bike" && "$out/bike/Bike";;
     fetch) cd "$root/Tests/Fetch" && "$out/fetch/Fetch";;
+    hears) cd "$root/Tests/Voice" && "$out/hears/Voice" -models "$out/voice-files";;
     body) cd "$root/Tests/Body" && "$out/body/Body";;
     *) cd "$home" && "$out/game/Rider" "$name" -world gielinor;;
   esac >"$logs/$name.log" 2>&1

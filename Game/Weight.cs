@@ -29,13 +29,13 @@ public sealed partial class Play
     {
         if (Company is { } with && !stands) return Along(with, dt);
         bool pedals = Now.Pedalling && Now.Brake < 0.1f; Glide(ref _brake, ref _brakes, Now.Brake, 0.15f, dt); if (_brake < 0.001f) _brake = 0;
-        var road = Routes.Feels(Track.Under(Roads, Riding.At), Game.Fight != null ? 0.5f : 0, 0); float push = Now.Watts / Bike.Rider.FtpInUse, metres = 0, still = -1; var legs = Routes.Legs;
+        var road = Routes.Feels(Track.Under(Roads, Riding.At), Game.Fight != null ? 0.5f : 0, 0); float push = Now.Watts / Bike.Rider.FtpInUse, metres = 0, still = -1; var legs = Routes.Legs; if (ByKeys) (legs, push) = (legs with { OnFoot = true, Walks = !Runs }, pedals ? Strolls : 0);
         // other ground comes under one wheel after the other
         if (!legs.OnFoot) { _rolls += (RideModel.Rolling(road.Surface) - RideModel.Rolling(Surface.Paved) - _rolls) * (1 - MathF.Exp(-dt * MathF.Max(Speed, 1))); road = road with { Surface = Surface.Paved, ExtraSlope = road.ExtraSlope + _rolls }; }
         // the sign shows early enough to stop for it, so the first pushes carry the rider right up to the rocks
-        if (stands && Now.Pedalling && Game.Work != null && Bench is { } bench) still = ToBench(bench.At) / (Pace * Hero.Roll * Quick);
+        if (stands && !Paused && Now.Pedalling && Game.Work != null && Bench is { } bench) still = ToBench(bench.At) / (Pace * Hero.Roll);
         // without legs nobody rolls away down a hill while something is read
-        float hard = stands ? 4 : ByKeys && Now.Cadence < 1 && Unmoved().Effort == 0 ? 3 : 0; if (Speed <= 1) _slows = false;
+        float hard = Paused ? 8 : stands ? 4 : ByKeys && Now.Cadence < 1 && Unmoved().Effort == 0 ? 3 : 0; if (Speed <= 1) _slows = false;
         for (float left = dt; left > 1e-6f; left -= 1 / 120f)
         {
             float h = MathF.Min(left, 1 / 120f), v = _earned;
@@ -54,7 +54,7 @@ public sealed partial class Play
             metres += Glide(ref Speed, ref _gains, _earned, Heavy, h);
         }
         if (_earned == 0 && Speed < 0.003f) Speed = _gains = 0;
-        return metres * Hero.Roll * Quick;
+        return metres * Hero.Roll;
     }
     /// <summary>Metres that the bike still goes though its legs have earned no more.</summary>
     float Trails => Heavy * Speed + Heavy * Heavy / 4 * _gains;
@@ -69,9 +69,9 @@ public sealed partial class Play
     /// <param name="gone">Metres of this world.</param>
     void Turns(float dt, float gone, bool stands)
     {
-        float spin = Spin; Turned += Glide(ref spin, ref _spins, Now.Cadence, Heavy, dt) / 60 * MathF.Tau * Quick; if (Now.Cadence == 0 && spin < 1) spin = _spins = 0; Spin = spin;
+        float spin = Spin; Turned += Glide(ref spin, ref _spins, Now.Cadence, Heavy, dt) / 60 * MathF.Tau; if (Now.Cadence == 0 && spin < 1) spin = _spins = 0; Spin = spin;
         bool up = stands && Speed < 0.3f; float drives = up ? Spin * 2.6f / 60 * MathF.Tau : 0; _lifted += (drives - _lifted) * (1 - MathF.Exp(-dt / (!up ? 0.12f : drives > _lifted ? 0.3f : 1.2f)));
-        Wheel += gone / 0.31f + _lifted * dt * Quick;
+        Wheel += gone / 0.31f + _lifted * dt;
     }
 
     /// <summary><see cref="Course.Settle"/>, and how much it came to on the way: to the last bit the same for every length of frame, so nothing is lost or won by following late.</summary>

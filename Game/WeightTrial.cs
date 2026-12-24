@@ -39,7 +39,7 @@ static class WeightTrial
             else for (int i = 0; i < 60; i++) Once(1 / 60f);
             while (t < seconds && until?.Invoke(play) != true)
             {
-                float dt = uneven ? 1 / fps * (0.6f + 0.8f * (float)dice.NextDouble() + (dice.Next(60) == 0 ? 2 : 0)) : 1 / fps; does(t, play, feet, legs); t += dt; Once(dt); now += play.Speed * dt * play.Hero.Roll * play.Quick;
+                float dt = uneven ? 1 / fps * (0.6f + 0.8f * (float)dice.NextDouble() + (dice.Next(60) == 0 ? 2 : 0)) : 1 / fps; does(t, play, feet, legs); t += dt; Once(dt); now += play.Speed * dt * play.Hero.Roll;
                 var ask = play.Routes.Feels(Surface.Paved, 0, 0); all.Add(new(t, dt, play.Speed, play.Turned, play.Wheel, play.Riding.At, play.Now.Watts, play.Now.Cadence, ask.Slope + ask.ExtraSlope, play.Routes.Slope, now));
             }
             if (dir != null) File.WriteAllLines(Path.Combine(dir, name + ".csv"), all.Select(r => string.Create(CultureInfo.InvariantCulture, $"{r.T:0.0000},{r.Speed:0.0000},{r.Turned:0.000},{r.Wheel:0.000},{r.Watts:0},{r.Cadence:0.0},{r.Asked * 100:0.000},{r.Road * 100:0.000},{r.Ridden:0.000},{r.At.Y:0.000}")).Prepend("t,speed,cranks,wheel,watts,cadence,asked,road,ridden,y"));

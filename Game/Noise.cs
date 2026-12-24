@@ -24,7 +24,7 @@ readonly record struct Under(float Music, float Beds, float Ride)
 /// What a ride sounds like. The rules' news comes in through <see cref="Hear"/>, all that goes on is read off the game every frame. Warnings have a tone each
 /// (falling: ease off; rising: push; low twice: left; high twice: right), so that nobody has to look at the screen to dodge.
 /// </summary>
-sealed class Noise : IDisposable
+sealed partial class Noise : IDisposable
 {
     readonly Play _play; readonly SoundEngine _sound; readonly WorldNoise _world; readonly WeatherNoise _weather; readonly RideNoise _ride; readonly Task _loads; readonly Speech _speech; readonly DeedNoise _deeds; public readonly Jukebox Music; float _warned; bool _sheet; Offer _offer; Blow _blow;
     enum Offer : byte { None, Something }
@@ -57,11 +57,13 @@ sealed class Noise : IDisposable
     /// <summary>For files: this hour, whatever the clock says.</summary>
     public Hour? At { set => _world.At = value; }
     /// <summary>A heavy board hits stone and breaks.</summary>
+    /// <summary>A chessman is put down.</summary>
+    public void Knock(bool takes) { Own("DropsWood", takes ? 0.5f : 0.3f, takes ? 1.25f : 1.5f); }
     public void Slam() { Own("LandMud", 1, 0.55f); Own("HitStone", 0.8f, 0.6f); Own("BreakWood", 1, 0.8f); Own("BreakWood", 0.35f, 1.3f, 0.45f); }
 
     // ---- speech
 
-    sealed class Said { public required string Name; public required Task<Clip> Read; public Voice Voice; public Talk Who; public bool Begun; }
+    sealed class Said { public required string Name; public required Task<Clip> Read; public Sapien.Sound.Voice Voice; public Talk Who; public bool Begun; }
     Said? _said; (string Name, Task<Clip> Read)? _next; Under _under = Under.Nobody;
 
     /// <summary>Somebody is speaking, or is about to: their line is being read.</summary>
@@ -106,7 +108,7 @@ sealed class Noise : IDisposable
     public void Frame(Vector3 ear, Vector3 ahead, float dt, bool hushed)
     {
         var p = _play; var g = p.Game; ahead = Vector3.Normalize(ahead with { Y = 0 }); var right = new Vector3(ahead.Z, 0, -ahead.X); var at = p.Riding.At;
-        _sound.Frame(ear, ahead, right, dt); Speak(); _under = _under.Toward(_said is { Begun: true } s ? s.Who : null, dt);
+        _sound.Frame(ear, ahead, right, dt); Speak(); _under = _under.Toward(_said is { Begun: true } s ? s.Who : Duck ? Talk.Quest : null, dt);
         bool wild = p.Roads.Wild(at); _world.Frame(ear, _wants.CityLoud * _under.Beds, dt, hushed); _weather.Frame(ear, _wants.CityLoud * _under.Beds, dt, hushed);
         Music.Frame(at, _wants.MusicLoud, _under.Music, dt, hushed);
         if (hushed) return;

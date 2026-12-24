@@ -88,6 +88,7 @@ public sealed partial class Play
     public void Step(float dt)
     {
         if (Testing) { Now = Bike.Now; while (Bike.TryPress(out var press)) Page?.Invoke(press); return; }
+        if (Paused && Stands1(dt)) return;
         Time += dt; Sky.Step(dt, _played + Time, Daytime.Rains(this));
         Now = Bike.Now; Leads1(); Game.Held = Bike.Settings.Holds && !ByKeys && !Now.OnFoot;
         Presses();
@@ -111,15 +112,13 @@ public sealed partial class Play
         Rolls(dt, metres, rise);
         Game.Depth = Roads.Depth(Riding.At);
         _climbed += up; _rode += metres;
-        for (_tick += dt * Quick; _tick >= Ride.Dt - 1e-5f; _tick -= Ride.Dt)
+        for (_tick += dt; _tick >= Ride.Dt - 1e-5f; _tick -= Ride.Dt)
         {
             var pedal = new Pedal(Now.Effort, Now.Cadence, Now.Steer, _eat, _special, _ok, Now.OnFoot, Now.Knees, Now.Walks);
             Game.Step(pedal, _rode, MathF.Min(_climbed, 1));
             (_rode, _climbed, _eat, _special, _ok) = (0, 0, false, false, false);
             foreach (var e in Game.News.ToArray()) Hear(e);
         }
-        // the world goes slower for the keyboard, the clock of who plays doesn't
-        Hero.Seconds += dt * (1 - Quick);
         Need = Asked();
         FoeAt += ((Game.Fight != null ? 5.5f : 16) - FoeAt) * (1 - MathF.Exp(-dt * 2));
         if (!JustRiding) { Around(); Tour.Step(dt); } Led(dt);
@@ -136,6 +135,7 @@ public sealed partial class Play
     {
         while (Bike.TryPress(out var press))
         {
+            if (First?.Invoke(press) == true) continue;
             if (Side?.Press(press) == true) continue;
             // the derailleur is heard, and may choose in windows for whoever wants that; on the road it only changes gear
             if (press is Press.ShiftUp or Press.ShiftDown) { if (!Bike.Settings.LeversChoose || !(Choices.Length > 0 || Sheet || Reading || Menu.Shown)) continue; press = press == Press.ShiftUp ? Press.Right : Press.Left; }
@@ -152,7 +152,7 @@ public sealed partial class Play
                 case Press.Ok: if (Game.Doing is Doing.Fighting) _ok = true; else if (Said != null) Skip(); else if (Finished != null) Finished = null; else if (Offer != null) { if (Time - _hushed > 0.8) Use(); } else if (Grown != null) Read(); else if (Tour.Held) Tour.GoOn(); break;
                 case Press.Back: if (Sheet) Sheet = false; else if (Said != null) Hush(); else if (Game.Doing is Doing.Working or Doing.Fighting or Doing.Hunting) { _left = Here; Game.Leave(); } else if (Game.Doing == Doing.Riding) { if (Routes.Now != RouteRide.Stage.None) Menu.Open(); else { Sheet = true; Opens?.Invoke("next"); } } break;
                 case Press.Action3: Menu.Open(); break;
-                case Press.UTurn or Press.Down: if (Game.Doing != Doing.Working) { Riding.Around(); if (Riding.Goal != null && Riding.GoalBehind && Follows) Tour.Hold(); } break;
+                case Press.UTurn or Press.Down: Round(); break;
                 case Press.Up or Press.Action1: if (Game.Fight?.Spirit >= 1) _special = true; else if (Game.Doing == Doing.Riding) { Hero.Style = (Style)(((int)Hero.Style + 1) % 3); Tell($"{Hero.Style}: {StyleHow(Hero.Style)}", 1); } break;
                 case Press.Action2: _eat = true; break;
                 case Press.Map: Sheet = !Sheet; break;
@@ -303,7 +303,7 @@ public sealed partial class Play
             Game.Journal.Begin(fresh); Tell("New quest: " + fresh.Name, 2);
             Game.Tell(Aim.Talk, s.What);
         }
-        if (Game.News.Count == before) Say([new(s.What, "Do you mind? I'm working. Allegedly.")]);
+        if (Game.News.Count == before && !OffersChess(s.What)) Say([new(s.What, "Do you mind? I'm working. Allegedly.")]);
         foreach (var e in Game.News.ToArray()) Hear(e);
         Game.News.Clear();
     }

@@ -186,7 +186,7 @@ public readonly record struct Turn(int Road, bool Forward, float Angle);
 /// Somebody on the roads. The bike holds the road by itself; steering moves it across the road, and at a junction a hand to the left or right takes that way.
 /// Nobody who is out of breath has to steer to stay out of a wall.
 /// </summary>
-public sealed class Riding
+public sealed partial class Riding
 {
     readonly Roads _roads;
     public int Road; public float Along; public bool Forward = true;
@@ -313,15 +313,15 @@ public sealed class Riding
     static float Angle(Vector3 a, Vector3 b) => MathF.Atan2(a.Z * b.X - a.X * b.Z, a.X * b.X + a.Z * b.Z) * 180 / MathF.PI;
 
     /// <summary>Somewhere else at once, at a junction.</summary>
-    public void Put(int node) { Road = Array.FindIndex(_roads.All, r => r.From == node || r.To == node); Forward = _roads.All[Road].From == node; Along = Forward ? 0 : _roads.All[Road].Length; (Across, _picked, _held, _spent, _first, _came) = (0, null, 0, _side, true, null); Move(0, 0, 0.05f); }
+    public void Put(int node) { Road = Array.FindIndex(_roads.All, r => r.From == node || r.To == node); Forward = _roads.All[Road].From == node; Along = Forward ? 0 : _roads.All[Road].Length; (Across, Called, _picked, _held, _spent, _first, _came) = (0, null, null, 0, _side, true, null); Move(0, 0, 0.05f); }
     /// <summary>On a road, some metres from where one enters it.</summary>
-    public void Put(int road, bool forward, float along) { (Road, Forward) = (road, forward); Along = forward ? along : _roads.All[road].Length - along; (Across, _picked, _held, _spent, _first, _came) = (0, null, 0, _side, true, null); Move(0, 0, 0.05f); }
+    public void Put(int road, bool forward, float along) { (Road, Forward) = (road, forward); Along = forward ? along : _roads.All[road].Length - along; (Across, Called, _picked, _held, _spent, _first, _came) = (0, null, null, 0, _side, true, null); Move(0, 0, 0.05f); }
     /// <summary>Turned round just behind a corner that was missed: there is no time to choose at it once more, so it is taken towards the goal.</summary>
     bool _back;
     /// <summary>How far the bike is turned round on the spot already, -1 to 1, to the side of the sign. It only shows: <see cref="Around"/> does it.</summary>
     public float Rounds { set => _line.Rounds = value; }
     /// <summary>Back the way one came, in a bow over to the other side of the road.</summary>
-    public void Around() { _came = null; Forward = !Forward; _back = (Forward ? _roads.All[Road].Length - Along : Along) < 20; (_picked, _held, _spent) = (null, 0, _side); }
+    public void Around() { _came = null; Forward = !Forward; _back = (Forward ? _roads.All[Road].Length - Along : Along) < 20; (Called, _picked, _held, _spent) = (null, null, 0, _side); }
 
     Turn Led(Turn[] ways) => Planned is { } plan && Array.FindIndex(ways, w => Same(w, plan)) is >= 0 and var there ? ways[there] : Best is { } best && (!Own || _back) ? best : Drift is { } free && Array.FindIndex(ways, w => Same(w, free)) is >= 0 and var on ? ways[on] : ways.MinBy(w => MathF.Abs(w.Angle));
 
@@ -344,12 +344,13 @@ public sealed class Riding
         if (over >= 0)
         {
             if (!Own && _picked != null && Goal != null && Planned == null && !Same(Next, ways.MinBy(Left))) Strayed = true;
+            if (_picked != null) Called = null;
             Missed = !Own || Best is not { } shown || _picked != null || Same(Next, shown) ? 0 : Missed + 1;
             _came = new(Road, Forward, 0); (Road, Forward) = (Next.Road, Next.Forward);
             road = _roads.All[Road];
             Along = Forward ? over : road.Length - over;
             // a hand still held over from this corner doesn't mean the next one too
-            (_picked, _held, _spent, NoRoad, _back) = (null, 0, _side, 0, false); var on = Ways(); Best = Goal == null || Planned != null ? null : on.MinBy(Left); Next = Led(on);
+            (_picked, _held, _spent, NoRoad, _back) = (null, 0, _side, 0, false); Calls(); var on = Ways(); Best = Goal == null || Planned != null ? null : on.MinBy(Left); Next = _picked ?? Led(on);
         }
         var (left, right) = road.Room(Along); if (!Forward) (left, right) = (right, left);
         // a key is all or nothing, a bike isn't: it comes over softly and stops softly

@@ -21,7 +21,7 @@ sealed partial class OldScreen
         if (P.Need.Must && !P.Menu.Shown) top = PushBar(mid, top); top = CoachSays(mid, top); _low = top + 6;
         if (now.Easing is Easing.RiderStopped or Easing.LegsEmpty or Easing.LegsBogged or Easing.HeartHigh) { string easy = now.Easing switch { Easing.RiderStopped => "Pedals let go", Easing.HeartHigh => "Pulse high, easing", _ => "Lighter for a moment" }; int w = D.Plain.Wide(easy) + 20; Box(mid - w / 2, top, w, 20); D.Middle(D.Plain, easy, mid - w / 2, top + 4, w, Tint.Yellow); top += 24; }
         // the ways of a junction only for hands that want one: whoever holds still is never asked
-        string steers = P.Steers; if (MathF.Abs(now.Steer) > 0.2f || steers != "") _leans = _clock; var ways = r.Ways(); if (P.Company == null && (_clock - _leans < 2.5 || r.Picked) && ways.Length > 1 && r.ToNext < r.Within && Pane == Pane.None) { Ways(mid, top + 4, ways); top += 40; }
+        string steers = P.Steers; if (MathF.Abs(now.Steer) > 0.2f || steers != "") _leans = _clock; var ways = r.Ways(); if (P.Company == null && (_clock - _leans < 2.5 || r.Picked) && P.Choices.Length == 0 && ways.Length > 1 && r.ToNext < r.Within && Pane == Pane.None) { Ways(mid, top + 4, ways); top += 40; }
         Told2(mid, top + 4, steers);
         int wy = Math.Max(112, top + 40); if (P.Time < P.BigUntil && P.Big != "" && P.BigUntil > P.RidesSince) D.Middle(D.Large, P.Big, mid - 250, wy, 500, Tint.Orange); else if (P.Time < P.Routes.WordUntil && !P.Menu.Shown) D.Middle(D.Large, P.Routes.Word, mid - 250, wy, 500, Tint.Yellow);
         Round(); if (First is { Began: true, Open: false } begun) Movers(begun, W - 117, 178);
@@ -68,8 +68,8 @@ sealed partial class OldScreen
         D.Right(D.Bold, foot ? "effort" : $"{e * n.Ftp / P.Bike.Rider.Mass:0.0} W/kg", x + RideW - 9, y + 10, Tint.White); D.Right(D.Bold, zone, x + RideW - 9, y + 27, ink);
         D.Bar(x + 8, y + 54, RideW - 16, 11, e / 1.6f, ink, 0x23201B); C.Fill(x + 8 + (int)((RideW - 16) / 1.6f), y + 54, 1, 11, Tint.White, 170); y += 78;
         List<(string Name, string Value, string Unit)> rows = [foot ? ("Steps", $"{Feet?.Pace ?? n.Cadence * 2:0}", "a min") : ("Cadence", $"{n.Cadence:0}", "rpm")]; if (n.Heart > 0) rows.Add(("Heart", $"{n.Heart:0}", "bpm")); if (n.Gear > 0 && !foot) rows.Add(("Gear", $"{n.Gear}", $"of {Bike.Gears.Count}"));
-        rows.Add(("Speed", $"{P.Speed * P.Quick * 3.6f / (foot ? RunModel.Reach : 1):0.0}", "km/h")); rows.Add(("Distance", $"{sum.Metres / (foot ? RunModel.Reach : 1) / 1000:0.00}", "km")); rows.Add(("Climb", $"{sum.Climb:0}", "m")); rows.Add(("Time", RouteRide.Time(Math.Floor(sum.Seconds)), ""));
-        if (P.ByKeys) rows.Add(("Keyboard", $"{P.Quick * 100:0}", "% pace")); int h = rows.Count * 26 + 8; Box(x, y, RideW, h);
+        rows.Add(("Speed", $"{P.Speed * 3.6f / (foot ? RunModel.Reach : 1):0.0}", "km/h")); rows.Add(("Distance", $"{sum.Metres / (foot ? RunModel.Reach : 1) / 1000:0.00}", "km")); rows.Add(("Climb", $"{sum.Climb:0}", "m")); rows.Add(("Time", RouteRide.Time(Math.Floor(sum.Seconds)), ""));
+        if (P.ByKeys) rows.Add(("Keyboard", $"{Play.Keyed * 100:0}", "% pay")); int h = rows.Count * 26 + 8; Box(x, y, RideW, h);
         for (int i = 0; i < rows.Count; i++) { int ry = y + 5 + i * 26; var (name, value, unit) = rows[i]; D.Text(D.Plain, name, x + 9, ry + 8, 0xE0D4B4); int ux = x + RideW - 9; if (unit != "") { D.Text(D.Small, unit, ux - 31, ry + 11, 0xC8C0B0); ux -= 35; } D.Right(D.Bold, value, ux, ry, name == "Keyboard" ? Tint.Orange : Tint.White, true, 2); }
         return y + h + 4;
     }

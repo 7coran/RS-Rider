@@ -58,7 +58,7 @@ sealed partial class OldScreen
         {
             D.Middle(D.Bold, "Select an Option", x, y + 16, ChatW, Tint.Name, false); int half = D.Bold.Wide("Select an Option") / 2; Sword(x + ChatW / 2 - half - 48, y + 23, false); Sword(x + ChatW / 2 + half + 8, y + 23, true);
             int n = P.Choices.Length, gap = n > 3 ? 20 : 26, ly = y + 42 + (3 - Math.Min(n, 3)) * 10;
-            for (int i = 0; i < n; i++) { int k = i, py = ly + i * gap; bool on = D.Place(x + 20, py - 4, ChatW - 40, gap - 2, new Option("Continue", "", () => P.Choose(k))); string way = i == 0 ? P.ByKeys ? "   (A)" : "   (left)" : i == n - 1 ? P.ByKeys ? "   (D)" : "   (right)" : ""; D.Middle(D.Plain, P.Choices[i].Says + $"<8a7a58>{way}</>", x, py, ChatW, on ? Tint.White : 0, false); }
+            for (int i = 0; i < n; i++) { int k = i, py = ly + i * gap; bool on = D.Place(x + 20, py - 4, ChatW - 40, gap - 2, new Option("Continue", "", () => P.Choose(k))); string way = i == 0 ? P.ByKeys ? "   (A)" : "   (left)" : i == n - 1 ? P.ByKeys ? "   (D)" : "   (right)" : ""; D.Middle(D.Plain, (Voice is { On: true } ? $"{i + 1}. " : "") + P.Choices[i].Says + $"<8a7a58>{way}</>", x, py, ChatW, on ? Tint.White : 0, false); }
             return;
         }
         if (P.Said is { } l)

@@ -60,6 +60,29 @@ sealed class Town : Ground, IDisposable
         float ground = Height(x, z); if (Tops == null) return ground; int i = (int)((x - _x0) / Cell + 0.5f), k = (int)((z - _z0) / Cell + 0.5f);
         return i < 0 || k < 0 || i >= _nx || k >= _nz ? ground : MathF.Max(ground, Tops[k * _nx + i]);
     }
+    /// <summary>What <see cref="Sapien.Engine.Fine.Over"/> asks: the highest thing (-100: only the sky), metres beside the nearest road, and metres from its middle; both end at 8.</summary>
+    public Vector3 Over(float x, float z)
+    {
+        int i = (int)MathF.Round((x - _x0) / Cell), k = (int)MathF.Round((z - _z0) / Cell); if (i < 0 || k < 0 || i >= _nx || k >= _nz) return new(-100, 8, 8);
+        var way = (_ways ??= Beside())[k * _nx + i]; return new(Tops?[k * _nx + i] ?? -100, 8 - way.X, 8 - way.Y);
+    }
+    Vector2[]? _ways;
+    /// <summary>8 less how far each cell is from the edge of the nearest road, and from its middle.</summary>
+    Vector2[] Beside()
+    {
+        const float Far = 5; var ways = new Vector2[_nx * _nz];
+        foreach (var road in _roads.All) for (int p = 1; p < road.Points.Length; p++)
+        {
+            Vector2 a = new(road.Points[p - 1].X, road.Points[p - 1].Z), b = new Vector2(road.Points[p].X, road.Points[p].Z) - a; float half = road.Wide / 2, reach = half + Far, length = MathF.Max(b.LengthSquared(), 1e-6f);
+            for (int k = Math.Max(0, (int)((MathF.Min(a.Y, a.Y + b.Y) - reach - _z0) / Cell)); k < _nz && _z0 + k * Cell <= MathF.Max(a.Y, a.Y + b.Y) + reach; k++)
+                for (int i = Math.Max(0, (int)((MathF.Min(a.X, a.X + b.X) - reach - _x0) / Cell)); i < _nx && _x0 + i * Cell <= MathF.Max(a.X, a.X + b.X) + reach; i++)
+                {
+                    var at = new Vector2(_x0 + i * Cell, _z0 + k * Cell) - a; float far = Vector2.Distance(at, b * Math.Clamp(Vector2.Dot(at, b) / length, 0, 1));
+                    ref var way = ref ways[k * _nx + i]; if (8 - far + half > way.X) way = new(8 - far + half, MathF.Max(8 - far, 0));
+                }
+        }
+        return ways;
+    }
     /// <summary>For each cell of the ground (<see cref="Roofs"/>); null without the file.</summary>
     public float[]? Tops { get; private set; }
 

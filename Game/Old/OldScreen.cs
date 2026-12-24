@@ -101,7 +101,7 @@ sealed partial class OldScreen
     /// <summary>What the bars and the buttons of the bike do while they are in the panel instead of on the road.</summary>
     bool Press(Bike.Press press)
     {
-        _walksFirst = true; if (Pane == Pane.Test && TestTakes(ref press)) { _painted = -1; return true; }
+        _walksFirst = true; if (Pane == Pane.Test && TestTakes(ref press) || ChessUp && ChessTakes(press)) { _painted = -1; return true; }
         switch (press)
         {
             case Bike.Press.Left: D.Step(-1, 0); break;
@@ -137,7 +137,7 @@ sealed partial class OldScreen
     /// <returns>False when there was nothing left to shut.</returns>
     public bool Escape()
     {
-        if (P.Testing) Shut(); else if (D.MenuOpen) D.Dismiss(); else if (_spell != null) _spell = null; else if (P.Menu.Shown) P.Menu.Close(); else if (Pane != Pane.None) Shut(); else if (P.Sheet) P.Sheet = false; else if (P.Hush()) { } else if (P.JustRiding && !_away) _away = true; else if (Tab != Tab.Inventory && !_away) Open(Tab.Inventory); else return P.JustRiding && AsksRide();
+        if (P.Testing) Shut(); else if (Voice?.Cancel() == true) { } else if (D.MenuOpen) D.Dismiss(); else if (_spell != null) _spell = null; else if (P.Menu.Shown) P.Menu.Close(); else if (Pane != Pane.None) Shut(); else if (P.Sheet) P.Sheet = false; else if (P.Hush()) { } else if (P.JustRiding && !_away) _away = true; else if (Tab != Tab.Inventory && !_away) Open(Tab.Inventory); else return P.JustRiding && AsksRide();
         return true;
     }
 
@@ -155,12 +155,13 @@ sealed partial class OldScreen
     void Paint()
     {
         if (Pane == Pane.Test) { PaintTest(); return; }
+        ChessFrame();
         if (P.Menu.Shown) Pane = Pane.Routes; else if (Pane == Pane.Routes) Pane = Pane.None;
         if (Pane is Pane.Bank or Pane.Shop && P.Here?.Kind is not ("bank" or "exchange") && Vector3.Distance(P.Riding.At, _counter) > 30 && !_posed) Pane = Pane.None;
         // a window that is gone gives the bars back to the road; Tab gives them to the panel, until the mouse moves
         if (_had != Pane.None && Pane == Pane.None) P.Sheet = false; if (P.Sheet && !_sheeted) _walksFirst = true; (_had, _sheeted) = (Pane, P.Sheet);
-        P.Reading = Pane is Pane.Statistics or Pane.Summary;
-        D.Walks = P.Reading ? _walksFirst : P.Sheet && _walksFirst && G.Doing is Doing.Riding or Doing.Working && !P.Menu.Shown;
+        P.Reading = Pane is Pane.Statistics or Pane.Summary || ChessUp || Pane == Pane.Own && !ChessWanted;
+        D.Walks = P.Reading ? _walksFirst && (!ChessUp || _chessList || _chessMenu) : P.Sheet && _walksFirst && G.Doing is Doing.Riding or Doing.Working && !P.Menu.Shown;
         if (Pane == Pane.Next && !P.Sheet) Shut();
         if (P.Sheet && !P.JustRiding && Pane != Pane.Next || Pane is Pane.Bank or Pane.Shop) { if (_away) Open(Tab); }
         D.Begin(_hand, _clock);
@@ -171,6 +172,7 @@ sealed partial class OldScreen
         if (Pane != Pane.None) Panes();
         D.Aside = true; Done(); RideCard(); EndCard(); D.Aside = false;
         if (Camera is { } eyes) { if (eyes.Now != OnFoot.Page.None) CameraPage(eyes); else CameraSign(eyes); }
+        VoiceSign();
         if (_spell != null) { D.C.Show(Art["spell_" + _spell.Id], D.X - 12, D.Y - 12); }
         D.End();
         if (D.Clicked) _painted = -1;
@@ -212,7 +214,7 @@ sealed partial class OldScreen
         // what the road teaches comes in all the time: told together now and then, and never in the way of what a fight or work brought
         bool road = _clock - _busyAt > 2, waits = road && _clock - _roadAt < 10;
         // one tick of old is six tenths of a second; two of them make drops worth a look
-        _beat = _clock + 1.2; var all = Enumerable.Range(0, Levels.Count).Where(i => _owed[i] >= 1 && (!waits || i == (int)Skill.Agility) && (i != (int)Skill.Agility || _owed[i] >= 12 || _clock - _lastAt > 6)).OrderByDescending(i => _owed[i]).Take(4).Select(i => ((Skill)i, (long)_owed[i])).ToArray(); if (all.Length == 0) return; if (road && !waits) _roadAt = _clock;
+        var all = Enumerable.Range(0, Levels.Count).Where(i => _owed[i] >= 1 && (!waits || i == (int)Skill.Agility) && (i != (int)Skill.Agility || _owed[i] >= 12 || _clock - _lastAt > 6)).OrderByDescending(i => _owed[i]).Take(4).Select(i => ((Skill)i, (long)_owed[i])).ToArray(); _beat = _clock + Math.Max(1.2, all.Length * 0.36); if (all.Length == 0) return; if (road && !waits) _roadAt = _clock;
         foreach (var (s, n) in all) _owed[(int)s] -= n; _drops.Add((_clock, all)); if (all[0].Item1 != Skill.Agility || all.Length == 1) (_last, _lastAt) = (all[0].Item1, _clock); _drops.RemoveAll(d => _clock - d.At > 4);
     }
 }

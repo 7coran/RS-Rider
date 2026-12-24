@@ -33,7 +33,7 @@ public sealed class Desk
 
     public Desk(string folder, int w, int h)
     {
-        C = new(w, h); Art = new(folder, "items", "icons"); Face F(string n) => new(Path.Combine(folder, "fonts", n + ".txt"));
+        C = new(w, h); Art = new(folder, "items", "icons", "chess"); Face F(string n) => new(Path.Combine(folder, "fonts", n + ".txt"));
         (Small, Plain, Bold, Quill, Large) = (F("Plain-11"), F("Plain-12"), F("Bold-12"), F("Quill-8"), F("Quill"));
         _stone = Mottled(0x494034, 7, 1); _dark = Mottled(0x3E3529, 5, 2); _paper = Mottled(0xCBB994, 9, 3);
         (_stone1, _dark1, _paper1) = (Mottled(0x2C2822, 3, 1), Mottled(0x120F0C, 2, 2), Mottled(0xFBF2DC, 3, 3));
@@ -54,6 +54,8 @@ public sealed class Desk
     public void Stand(int x, int y) => _walker = new(x, y);
     /// <summary>Whoever starts to walk starts here, at the place painted next.</summary>
     public void Prefer() => _first = _cells.Count; int _first;
+    /// <summary>The same for a place that is there already.</summary>
+    public void Prefer2(int x, int y, int w, int h) => _first = Math.Max(0, _cells.IndexOf((x, y, w, h)));
 
     public void Begin(in Hand hand, double time)
     {
@@ -117,6 +119,8 @@ public sealed class Desk
     /// <summary>How far what is carried is from where it was, or nothing when it isn't.</summary>
     public (int X, int Y)? Carried(int id) => _armed is { } a && a.Id == id && Hand.Down && Math.Abs(X - a.X) + Math.Abs(Y - a.Y) > 5 ? (X - a.X, Y - a.Y) : null;
     public void Also(Option o) => _now.Add(o);
+    /// <summary>What a click does is told so far from the corner: something else lies there.</summary>
+    public int Inset;
     public void Tip(string text) => _tip = text;
     /// <summary>In which size the yellow notes are written: windows with doubled words want 2.</summary>
     public int TipSize = 1;
@@ -137,7 +141,7 @@ public sealed class Desk
         {
             if (_now.Count > 0)
             {
-                if (!Walks) { Told(_now[0], 4, 4, Tint.White); if (_now.Count > 1) { int w = Wide(_now[0]); Text(Bold, $" / {_now.Count - 1} more option{(_now.Count > 2 ? "s" : "")}", 4 + w, 4, Tint.White); } }
+                if (!Walks) { Told(_now[0], 4 + Inset, 4, Tint.White); if (_now.Count > 1) { int w = Wide(_now[0]); Text(Bold, $" / {_now.Count - 1} more option{(_now.Count > 2 ? "s" : "")}", 4 + Inset + w, 4, Tint.White); } }
                 if (Hand.Pressed && _armed == null) _does = _now[0].Does;
             }
             if (Hand.Right && _now.Count > 0)
