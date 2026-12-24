@@ -85,7 +85,7 @@ static class Views
     {
         string file = args[1]; string[] lights = (Start.Option(args, "-light") ?? "fine").Split(','); double seconds = double.Parse(Start.Option(args, "-seconds") ?? "60"); int rest = int.Parse(Start.Option(args, "-rest") ?? "0"), counted = int.Parse(Start.Option(args, "-count") ?? "0");
         if (Start.Option(args, "-size")?.Split('x').Select(uint.Parse).ToArray() is { } size) (Renderer.Width, Renderer.Height) = (size[0], size[1]); Renderer.Drawn = View.Share(Start.Option(args, "-drawn") ?? "1"); Nvidia.Ask(Start.Option(args, "-nvidia"));
-        using var gpu = new Gpu(false, Start.Option(args, "-card"), 0, 0); var race = Start.Option(args, "-race"); var who = new Somebody("pace", 200, 75, 0.74f, 1, false);
+        using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0); var race = Start.Option(args, "-race"); var who = new Somebody("pace", 200, 75, 0.74f, 1, false);
         // a race is really ridden by a made-up rider, in the time that passes, with everybody else in it
         var (play, legs) = race != null ? RouteTrial.Game([.. args, "-ftp", "200"], who, 90, 8) : (Start.Game(args, new KeyLegs(), null), null!); var robot = race != null ? new RouteRobot(play, legs, who, 4) : null; double owed = 0;
         void Once() { robot!.Step(); play.Bike.Pump(play.Time); play.Step(1 / 60f); }
