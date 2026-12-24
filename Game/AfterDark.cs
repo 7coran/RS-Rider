@@ -28,6 +28,18 @@ static class AfterDark
     static string FileOf(string world) => Path.Combine(AppContext.BaseDirectory, "Content", "world", world + ".lanterns.json");
     public static Vector3[] Lanterns(string world) => File.Exists(FileOf(world)) ? [.. JsonSerializer.Deserialize<float[][]>(File.ReadAllText(FileOf(world)))!.Select(a => new Vector3(a[0], a[1], a[2]))] : [];
 
+    /// <summary>How far a lantern's light gets, in metres.</summary>
+    public const float Reach = 14;
+    /// <summary>What stands in the way of the lanterns.</summary>
+    public static LampShades? Shades(string world) => LampShades.Open(FileOf(world).Replace(".lanterns.json", ".shades"), Lanterns(world).Length);
+    /// <summary>`Rider shades OUT.shades -level DIR`: works that out, after `lanterns`. Needs Embree, as `settle` does.</summary>
+    public static int Shade(string[] args)
+    {
+        const string World = "gielinor"; string level = Town.Find(Start.Option(args, "-level"), World) ?? throw new DirectoryNotFoundException("No finished level here: -level DIR"); var lamps = Lanterns(World);
+        using var bake = new SettledBake(Path.Combine(level, "packs"), "levels/" + World, new Settled.Shape(0, 0, 1000, 2, 2, 2, 1, 30, new float[4]), s_lanterns); var far = bake.Around(lamps, Reach);
+        LampShades.Write(args[1], far, lamps.Length, Reach); Console.WriteLine($"{lamps.Length} lanterns, {far.Count(f => f < 255) * 100L / far.Length} % of what is around them stands in the way; {new FileInfo(args[1]).Length >> 10} KB"); return 0;
+    }
+
     /// <summary>`Rider lanterns OUT.json -level DIR`: looks through the level's shapes for lit panes and writes down the middle of each lantern.</summary>
     public static int Find(string[] args)
     {
