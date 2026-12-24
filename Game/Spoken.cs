@@ -23,7 +23,7 @@ public sealed partial class Spoken : IDisposable
         new("map", "the map of the world", "map", "open the map", "show the map"), new("statistics", "your numbers", "statistics", "show my statistics"), new("routes", "all routes and races", "routes", "show the routes"), new("away", "end work or a route", "leave this", "enough of this"),
         new("ride", "without any quests", "just ride", "only ride"), new("adventure", "with quests again", "adventure", "back to the adventure"), new("louder", "a little more", "music louder", "louder"), new("quieter", "a little less", "music quieter", "quieter"),
         new("eat", "a bite in a fight", "eat", "eat something"), new("special", "when the orb is full", "special attack", "special"), new("yes", "what the sign offers", "yes", "okay", "do it"), new("no", "not that", "no", "no thanks", "cancel"),
-        new("close", "shuts a window", "close", "close it", "go back"), new("undo", "the last one back", "undo", "take that back"), new("say", "this list", "what can i say", "voice help"), new("finish", "to the first page", "finish the ride", "end the ride"), new("chess", "calls for the board", "play chess", "show the board"), .. Photos,
+        new("close", "shuts a window", "close", "close it", "go back"), new("undo", "the last one back", "undo", "take that back"), new("say", "this list", "what can i say", "voice help"), new("finish", "to the first page", "finish the ride", "end the ride"), new("chess", "calls for the board", "play chess", "show the board"),
     ];
     static readonly Dictionary<string, Command> s_by = All.ToDictionary(c => c.Id);
     static readonly Phrase[] s_numbers = [new("1", "one", "number one", "the first"), new("2", "two", "number two", "the second"), new("3", "three", "number three", "the third"), new("4", "four", "number four"), new("5", "five", "number five"), new("6", "six", "number six")];
@@ -146,7 +146,6 @@ public sealed partial class Spoken : IDisposable
             if (now.Choices == 0 && (now.Walks || now.Talks || now.Offer) && now.Doing != Doing.Fighting) Can("yes");
             if (now.Undo) Can("undo"); Can(now.Paused ? "on" : "stop"); if (!now.Paused && (now.Held && riding && !now.Route || now.Talks)) Can("on");
             if (now.Special) Can("special"); if (now.Food) Can("eat");
-            if (others == null && now.Doing is Doing.Riding or Doing.Working or Doing.Hunting or Doing.Fighting) foreach (var c in Photos) all.Add(c.Phrase);
             if (others != null) Can("louder", "quieter", "say", "finish"); else if (now.Doing is Doing.Riding or Doing.Working or Doing.Hunting) { Can("map", "statistics", "louder", "quieter", "say", "finish", "chess"); if (now.Doing != Doing.Hunting) Can("next"); if (!now.Rides) Can("bank", "ride"); else Can("adventure"); if (riding) Can("routes"); if (now.Doing != Doing.Riding || now.Route) Can("away"); }
         }
         // no two commands share a word: whoever comes first has it, and that is the other way to play
@@ -212,7 +211,7 @@ public sealed partial class Spoken : IDisposable
             case "yes": if (p.Choices.Length > 0 || !(Busy || p.Said != null || p.Grown != null || p.Offer != null)) return false; Says(Busy || p.Said != null || p.Offer == null ? "Yes" : p.Offer); p.Bike.Press(Press.Ok); return true;
             case "no": return Shut();
             case "finish": if (g.Doing is Doing.Fighting or Doing.Hunted) return false; if (window == "summary") { p.Bike.Press(Press.Ok); return true; } Soon("Finish the ride?", () => { Clear(); Leaves(); }, true); return true;
-            default: return Shoots(id);
+            default: return false;
         }
         void Loud(float to) { _wants.MusicLoud = to; Says(to <= 0 ? "Music off" : $"Music {to * 100:0}%"); Changed(); }
     }
