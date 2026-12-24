@@ -21,6 +21,7 @@ WORDS = dict(
     castles_short='kˈɑːsəlz ʃˈɔːt', castles_long='kˈɑːsəlz lˈɒŋ', check='ʧˈɛk', checkmate='ʧˈɛkmˌAt', stalemate='stˈAlmˌAt', draw='ɪts ɐ dɹˈɔː',
     you_win='juː wˈɪn', you_lose='juː lˈuːz', time_up='tˈImz ˈʌp', ten_seconds='tˈɛn sˈɛkəndz', your_move='jɔː mˈuːv', you_white='juː plˈA wˈIt', you_black='juː plˈA blˈæk',
     white_moves='wˈIt tə mˈuːv', black_moves='blˈæk tə mˈuːv', correct='kəɹˈɛkt', try_again='tɹˈI əɡˈɛn', solved='sˈɒlvd', next_puzzle='nˈɛkst pˈʌzəl',
+    did_you_say='dˈɪd juː sˈA', which_one='wˌɪʧ wˈʌn', give_up='ɡˈɪv ˈʌp ðɪs ɡˈAm',
     minutes_1='wˈʌn mˈɪnɪt', minutes_2='tˈuː mˈɪnɪts', minutes_3='θɹˈiː mˈɪnɪts', minutes_5='fˈIv mˈɪnɪts',
     mate1='mˈAt ɪn wˈʌn', mate2='mˈAt ɪn tˈuː', mate3='mˈAt ɪn θɹˈiː', hanging='sˈʌmθɪŋ ɪz fɹˈiː', fork='ɐ fˈɔːk', pin='ɐ pˈɪn', skewer='ɐ skjˈuːə', discovered='ɐ dɪskˈʌvəd ətˈæk',
     sacrifice='ɐ sˈækɹɪfˌIs', promotion='ɐ pɹəmˈQʃən', endgame='ði ˈɛndɡˌAm')

@@ -7,7 +7,7 @@ sealed class Mind : IDisposable
     public const int Beat = 25;
     readonly Net _net; readonly Words _words; readonly Bands _bands = new(); readonly List<float[]> _frames = []; readonly Search _name, _said;
     readonly List<(string Id, string Says, bool Guess)> _ways = []; Dictionary<int, Search.Found> _ends = []; List<float[]> _past = [];
-    int _now, _until = -1, _since, _looked, _shut = -1; float _gain = 1, _loud = 0.03f, _sure; bool _asked;
+    int _now, _until = -1, _since, _looked, _shut = -1, _talked; float _gain = 1, _loud = 0.03f, _sure; bool _asked;
     public bool OnlyAsked; public bool Attends => _now < _until; public double Time => (double)(_now * 4 + _frames.Count) / 100;
     /// <summary>For measuring: everything that was decided, also what was turned down.</summary>
     public Action<string>? Tells;
@@ -28,7 +28,7 @@ sealed class Mind : IDisposable
             for (int i = 0; i < piece.Length; i++) even[i] = Math.Clamp(piece[i] * (from + (_gain - from) * i / piece.Length), -1, 1);
             _bands.Take(even[..piece.Length], _frames.Add);
             while (_frames.Count >= _net.Wants) { var all = _net.Hear(_frames); _frames.RemoveRange(0, _net.Moves); _looked = 0; for (int at = 0; at < all.Length; at += _net.Wide) Moment(all.AsSpan(at, _net.Wide).ToArray(), heard); }
-            if (_frames.Count - _looked >= (Attends || _name.Busy ? Often : Seldom)) Ahead(heard);
+            if (_frames.Count - _looked >= (_name.Busy || Attends && (!_asked || _now - _talked < 50) ? Often : Seldom)) Ahead(heard);
         }
     }
     /// <summary>
@@ -46,7 +46,7 @@ sealed class Mind : IDisposable
         // the same sound comes again: until its end nothing in it counts any more
         if (got) { _shut = then; _until = _now; }
     }
-    public static float Level = 0.1f, NameFit = -5, NameWorst = -5, Fit = 3.5f, Each = 0.5f, Worst = 3.5f, WorstEach = 0.35f, Clear = 2, Skip = 2, Guess = 6, GuessEach = 2.2f, GuessClear = 3; public static int Quiet = 8, Wait = 110, Often = 24, Seldom = 64;
+    public static float Level = 0.1f, NameFit = -5, NameWorst = -5, Fit = 3.5f, Each = 0.5f, Worst = 3.5f, WorstEach = 0.35f, Clear = 2, Skip = 2, Guess = 6, GuessEach = 2.2f, GuessClear = 3; public static int Quiet = 8, Wait = 110, Pause = 26, Often = 24, Seldom = 64;
 
     void Moment(float[] moment, Action<Heard> heard)
     {
@@ -64,12 +64,14 @@ sealed class Mind : IDisposable
         if (attends) Follow(moment, _now, heard);
         _now++;
     }
-    void Open(int since, float sure, bool asked) { (_since, _sure, _asked) = (since, sure, asked); _said.Forget(); _said.From = since; _ends.Clear(); }
+    void Open(int since, float sure, bool asked) { if (!asked || since - _until > Beat) _talked = since; (_since, _sure, _asked) = (since, sure, asked); _said.Forget(); _said.From = since; _ends.Clear(); }
 
     void Follow(float[] moment, int t, Action<Heard> heard)
     {
-        _said.Clock = t; _said.Step(moment);
+        _said.Clock = t; _said.Step(moment); if (_said.Spoke.Count > 0 && _said.Spoke[^1] > _talked) _talked = _said.Spoke[^1];
         foreach (var e in _said.Ends) if (!_ends.TryGetValue(e.Phrase, out var had) || Worth(e) >= Worth(had)) _ends[e.Phrase] = e;
+        // ears that stay open through a whole game begin anew after every silence: what was said before it, and wasn't for them, is not held against the next word
+        if (_asked && _said.Spoke.Count > 0 && t - _said.Spoke[^1] > Pause) { _said.Forget(); _since = _said.From = t; _ends.Clear(); }
         if (_ends.Count == 0) return;
         int spoke = _said.Spoke.Count > 0 ? _said.Spoke[^1] : 0; var best = _ends.Values.MaxBy(Worth);
         if (t - Math.Max(spoke, best.Ended) < Quiet && t - best.Ended < 25) return;

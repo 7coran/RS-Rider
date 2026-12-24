@@ -52,51 +52,44 @@ static class ChessWords
         foreach (var w in ways) foreach (string says in Says(w, ways.Any(o => o.Piece == w.Piece && o.To == w.To && o.From != w.From), last).Distinct()) { if (!means.TryGetValue(says, out var ids)) means[says] = ids = []; ids.Add(Id(w)); }
         return [.. means.GroupBy(m => string.Join('/', m.Value)).Select(g => new Phrase(g.Key, [.. g.Select(m => m.Key)]) { Guess = true })];
     }
+    /// <summary>A move in the recorded words of the chessboard, see tools/chess/aloud.py.</summary>
+    public static string[] Aloud(Way w, IReadOnlyList<Way> ways)
+    {
+        if (Castles(w)) return [w.To[0] == 'g' ? "castles_short" : "castles_long"]; List<string> all = []; if (w.Piece != 'P' || w.Taken != '\0') all.Add(Man(w.Piece)); if (w.Taken != '\0') all.Add("takes"); all.Add(w.To);
+        var twins = ways.Where(o => o.Piece == w.Piece && o.To == w.To && o.From != w.From).ToList(); if (twins.Count > 0) all.Add("from_" + (twins.Any(o => o.From[0] == w.From[0]) ? w.From[1] : w.From[0])); if (w.Promotes != '\0') all.Add(Man(w.Promotes)); return [.. all];
+    }
     static readonly Regex s_square = new($@"\b({string.Join('|', s_files)}) ({string.Join('|', s_ranks)})\b", RegexOptions.Compiled);
     /// <summary>"eff three" as people write it: f3.</summary>
     public static string Written(string says) => s_square.Replace(says, m => $"{(char)('a' + Array.IndexOf(s_files, m.Groups[1].Value))}{Array.IndexOf(s_ranks, m.Groups[2].Value) + 1}");
 }
 
-/// <summary>Chess by voice. A move is shown on the board and named before it counts; what was only half understood waits for a yes.</summary>
+/// <summary>
+/// Chess by voice. A move is marked on the board and named before it counts; what was only half understood waits for a yes. With hands-free a clearly heard move is made at once, and
+/// what the game asks is asked aloud. Everything round the moves, from the first page to the last word of the evening, is in Spoken.ChessTable.cs.
+/// </summary>
 public sealed partial class Spoken
 {
-    static readonly Phrase s_back = new("undo", "undo", "take back my move", "take that back"), s_resign = new("resign", "i resign", "i give up"), s_new = new("new game", "new game"), s_hint = new("hint", "give me a hint", "hint");
-    (int Turn, bool Mine, bool Hints) _board = (-1, false, false); List<Phrase>? _calls; int _asked = -1;
-
-    /// <summary>What can be said over the board now, or null while it isn't there. The same list as long as nothing moves.</summary>
-    List<Phrase>? ChessCalls()
+    /// <summary>A move that was called out. False when it isn't one, or not possible now.</summary>
+    bool ChessMoves(ChessTable c, string id, bool sure)
     {
-        var c = _play.Chess; if (!c.Open || c.Other == null) { _calls = null; return null; }
-        // whoever has just been answered may answer without the name, unless they chose to press for it
-        if (c.MyTurn && _asked != c.Turn) { _asked = c.Turn; if (Ears.Listening && !Ears.OnlyAsked && c.Match.Moves.Count > 0) Ears.Attend(10); }
-        var now = (c.Turn, c.MyTurn, c.LegsHelp && c.Hints > 0 && c.MyTurn); if (now == _board && _calls != null) return _calls; _board = now;
-        List<Phrase> all = c.MyTurn ? ChessWords.Phrases(c.Ways, c.Match.Moves.Count > 0 ? Rules.Chess.Move.Name(c.Match.Moves[^1].Move.To) : null) : [];
-        if (c.Going) { if (c.Match.Moves.Count > 0) all.Add(s_back); if (now.Item3) all.Add(s_hint); all.Add(s_resign); } all.Add(s_new); return _calls = all;
-    }
-
-    /// <summary>What was called out over the board. False when it is none of its business.</summary>
-    bool ChessDoes(string id, bool sure)
-    {
-        var c = _play.Chess; if (!c.Open) return false; int turn = c.Turn; bool Same() => c.Open && c.Turn == turn;
-        switch (id)
+        if (id.Length < 4 || !c.MyTurn) return false; var fit = ChessWords.Of(id, c.Ways); if (fit.Count == 0) return false; int turn = c.Turn; bool Same() => c.Open && c.Turn == turn;
+        // named by where it comes from too, when only that tells it from another
+        bool Twin(Way w) => c.Ways.Any(o => o.Piece == w.Piece && o.To == w.To && o.From != w.From);
+        void Makes(Way w, string name) { if (c.Move(w.From, w.To, w.Promotes)) Says(name); else Says("Not possible now", true); }
+        if (fit.Count == 1)
         {
-            case "close" when Window() != "say": c.Shut(); Says("Close"); return true;
-            case "undo": if (!c.Undo()) return false; Says("Taken back"); return true;
-            case "hint": if (!c.Hint()) return false; Says("Let me see"); return true;
-            case "resign": if (!c.Going) return false; Soon("Resign this game?", () => c.Resign(), true, Same); return true;
-            case "new game": if (!c.Going) { if (!c.New()) return false; Says("A new game"); return true; } Soon("Give this one up for a new game?", () => { c.New(); Says("A new game"); }, true, Same); return true;
+            var w = fit[0]; string name = ChessWords.Shown(w, Twin(w)); if (sure && c.HandsFree) { Drop(); Makes(w, name); return true; }
+            c.Mark(w.From, w.To); Soon(sure ? name : name + "?", () => Makes(w, name), !sure, Same, () => { if (Same()) c.Mark(null, null); }); if (!sure) Asks1(c, ["did_you_say", .. ChessWords.Aloud(w, c.Ways)]);
         }
-        if (id.Length < 4 || !c.MyTurn) return false; var fit = ChessWords.Of(id, c.Ways); if (fit.Count == 0) return false;
-        void Offer(Way w, bool clear)
-        {
-            // named by where it comes from too, when only that tells it from another
-            string name = ChessWords.Shown(w, fit.Count > 1 || c.Ways.Any(o => o.Piece == w.Piece && o.To == w.To && o.From != w.From)); c.Propose(w.From, w.To);
-            Soon(clear ? name : name + "?", () => { if (c.Move(w.From, w.To, w.Promotes)) Says(name); else Says("Not possible now", true); }, !clear, Same, () => { if (Same()) c.Propose(null, null); });
-        }
-        if (fit.Count == 1) Offer(fit[0], sure);
-        else if (fit.Count > 4) { Says("Which one? Say it with its square", false, 6); Ears.Attend(8); }
+        else if (fit.Count > 4) { Says("Which one? Say it with its square", false, 6); Asks1(c, "which_one"); Ears.Attend(8); }
         // the number is an answer to a question that was read: no third one after it
-        else { Soon(string.Join("\n", fit.Select((w, i) => $"{i + 1}: {ChessWords.Shown(w, fit.Count(o => o.To == w.To && o.Piece == w.Piece) > 1)}")), () => { }, true, Same); _coming!.Picks = [.. fit.Select(w => (Action)(() => { if (c.Move(w.From, w.To, w.Promotes)) Says(ChessWords.Shown(w, true)); }))]; }
+        else
+        {
+            Soon(string.Join("\n", fit.Select((w, i) => $"{i + 1}: {ChessWords.Shown(w, fit.Count(o => o.To == w.To && o.Piece == w.Piece) > 1)}")), () => { }, true, Same); _coming!.Picks = [.. fit.Select(w => (Action)(() => Makes(w, ChessWords.Shown(w, true))))];
+            Asks1(c, ["which_one", .. fit.Count > 3 ? [] : fit.SelectMany(w => ChessWords.Aloud(w, c.Ways))]);
+        }
         return true;
     }
+    /// <summary>A question for somebody who doesn't look at the board. The ears wait until it has been said.</summary>
+    static void Asks1(ChessTable c, params string[] words) { if (c.HandsFree) c.Announce(words); }
 }
