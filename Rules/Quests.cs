@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace Rider.Rules;
 
-public enum Aim : byte { Talk, Ride, Kill, Bring, Make, Hold, Climb, Chase }
+public enum Aim : byte { Talk, Ride, Kill, Bring, Make, Hold, Climb, Chase, Beat, Solve }
 
 /// <param name="When">Said only if this is so, see <see cref="Hearsay.Is"/>; nothing means always.</param>
 /// <param name="Clip">Who and what the recording of it is filed under, see <see cref="Speech"/>.</param>
@@ -99,6 +99,8 @@ public static class QuestText
                     if (aim == Aim.Kill && !Foes.Knows(w[1])) throw Bad("no such foe: " + w[1]);
                     if (aim is Aim.Bring or Aim.Make && !Items.All.ContainsKey(w[1])) throw Bad("no such item: " + w[1]);
                     if (aim == Aim.Hold && (!Enum.TryParse(w[1], out Skill skill) || Ways.All.All(x => x.Skill != skill))) throw Bad("no way of riding for: " + w[1]);
+                    if (aim == Aim.Beat && w[1] != "any" && Chess.Players.Of(w[1]) == null) throw Bad("nobody plays chess by that name: " + w[1]);
+                    if (aim == Aim.Solve && w[1] != "any" && !Chess.ChessDeeds.Kinds.Contains(w[1])) throw Bad("no such kind of puzzle: " + w[1]);
                     open = (aim, w[1], counted ? Number(w[2]) : 1, goal);
                     break;
             }
