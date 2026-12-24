@@ -36,7 +36,7 @@ public sealed partial class Play
     public float Rounding { get; private set; }
     void TurnsRound(float dt)
     {
-        bool may = Speed < 0.4f && Game.Doing == Doing.Riding && Choices.Length == 0 && Said == null && !Menu.Shown && !Sheet && Rounding >= 0 && MathF.Abs(Now.Steer) > 0.27f;
+        bool may = Company == null && Speed < 0.4f && Game.Doing == Doing.Riding && Choices.Length == 0 && Said == null && !Menu.Shown && !Sheet && Rounding >= 0 && MathF.Abs(Now.Steer) > 0.27f;
         if (!may) { if (MathF.Abs(Now.Steer) < 0.14f || Rounding > 0) Rounding = 0; Riding.Rounds = 0; return; }
         // below 0: done, and the hand has to come back first
         if ((Rounding += dt / 1.2f) >= 1) { Rounding = -1; Riding.Around(); if (Riding.Goal != null && Riding.GoalBehind && Follows) Tour.Hold(); }

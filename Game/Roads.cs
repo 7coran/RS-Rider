@@ -325,6 +325,8 @@ public sealed class Riding
 
     Turn Led(Turn[] ways) => Planned is { } plan && Array.FindIndex(ways, w => Same(w, plan)) is >= 0 and var there ? ways[there] : Best is { } best && (!Own || _back) ? best : Drift is { } free && Array.FindIndex(ways, w => Same(w, free)) is >= 0 and var on ? ways[on] : ways.MinBy(w => MathF.Abs(w.Angle));
 
+    /// <summary>The place across the road that company leaves the rider, or null: then the hand and the habit of keeping right decide.</summary>
+    public float? Seat;
     /// <param name="steer">-1 to 1.</param><param name="busy">What the hand does while it answers a question, goes through a window or gets out of the way of a blow: it chooses no road then.</param>
     public void Move(float metres, float steer, float dt, float? busy = null)
     {
@@ -353,7 +355,7 @@ public sealed class Riding
         // a key is all or nothing, a bike isn't: it comes over softly and stops softly
         _sway += (steer * 3.4f * Swing * MathF.Min(1, metres / MathF.Max(dt, 1e-3f) / 2) - _sway) * (1 - MathF.Exp(-dt * 8));
         Across = Math.Clamp(Across + _sway * dt, -left, right);
-        if (MathF.Abs(steer) < 0.1f) Across += (MathF.Min(Mine, right) - Across) * dt * 0.25f;
+        if (Seat is { } seat) Across += (Math.Clamp(seat, -left, right) - Across) * (1 - MathF.Exp(-dt * 8)); else if (MathF.Abs(steer) < 0.1f) Across += (MathF.Min(Mine, right) - Across) * dt * 0.25f;
         if (_first || metres == 0 && dt > 0.04f) _line.Forget();
         _line.Step(new(Road, Forward), new(Next.Road, Next.Forward), Forward ? Along : road.Length - Along, Across, steer, metres, dt);
         // it follows a little late, so it looks as much ahead

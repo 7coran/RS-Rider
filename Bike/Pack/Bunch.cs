@@ -92,6 +92,23 @@ public sealed class Bunch
         Sort(); Look();
     }
 
+    /// <summary>The same people as before with other legs, or another mood: everybody stays exactly where they are.</summary>
+    public void Goes(Bunch old)
+    {
+        foreach (var m in _all) if (Array.Find(old._all, o => o.Number == m.Number) is { } o) (m.Metres, m.Speed, m.Across, m.Aim, m.Watts, m.Turned, m.Turn, m.Mood, m.Shy, m.Drift, m.Hold, m.Kept, m.Reserve) = (o.Metres, o.Speed, o.Across, o.Aim, o.Watts, o.Turned, o.Turn, o.Mood, o.Shy, o.Drift, o.Hold, o.Kept, o.Reserve);
+        old._went.CopyTo(_went, 0); (_step, _left, Clock, Ahead, Pace, Even, _mean) = (old._step, old._left, old.Clock, old.Ahead, old.Pace, old.Even, old._mean); Sort(); Look();
+    }
+    /// <summary>All but the guest somewhere else at once, two by two: standing around somebody who has stopped, or coming up from behind to somebody who was left alone.</summary>
+    /// <param name="first">Where their first wheel is. They ride on from there.</param>
+    public void Bring(double first, float speed)
+    {
+        int i = 0; foreach (var m in _all.Where(m => m != Guest && m.Done == null).OrderByDescending(m => m.Ftp / m.Build.Mass).ToArray())
+        {
+            m.Metres = Math.Max(0, first - i / 2 * 2.3); var (l, r) = Lane.Room(m.Metres); m.Across = m.Aim = Math.Clamp(i % 2 == 0 ? .5f : -.5f, -l, r); (m.Speed, m.Watts, m.Wanted, m.Kept, m.Pulls) = (speed, 0, 0, 0, false); i++;
+        }
+        for (int k = Math.Max(0, (int)(first / 2)); k < _went.Length; k++) _went[k] = 0; (Ahead, Pace, _pulls, _fetch, _waits, _sits) = (first, MathF.Max(speed, 1.2f), null, null, 0, 0); Sort(); Look();
+    }
+
     // ---- the clock
 
     /// <param name="ridden">Called for every step of a tenth before it is worked out, to put in the watts of real people.</param>

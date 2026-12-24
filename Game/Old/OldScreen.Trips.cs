@@ -12,6 +12,7 @@ sealed partial class OldScreen
     /// <summary>The places, on the left under the numbers: the first, and those around the rider with the seconds between.</summary>
     void RaceBoard(int y)
     {
+        if (P.Company is { } with) { Group(with, y); return; }
         var race = P.Routes.Race!; var all = race.Order(); int me = all.FindIndex(r => r.Who == null), near = Math.Clamp(me - 2, 1, Math.Max(1, all.Count - 5)); const int w = 168, line = 14;
         List<int> rows = [0, .. Enumerable.Range(near, Math.Min(5, all.Count - near))]; bool calm = race.Shelter > 0.25f; int h = 24 + rows.Count * line + (near > 1 ? 4 : 0) + 18; Box(4, y, w, h);
         D.Text(D.Bold, $"{Race.Ordinal(me + 1)} of {all.Count}", 11, y + 5, me < 3 ? Tint.Yellow : Tint.Orange); C.Clip(5, y, w - 2, h); int ly = y + 22;

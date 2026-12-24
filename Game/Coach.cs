@@ -219,7 +219,7 @@ public sealed class Coach
     }
     void Places(Play p, bool all)
     {
-        if (_piece.Of != 8 || p.Routes.Race is not { } race) { _place = 0; return; }
+        if (_piece.Of != 8 || p.Routes.Race is not { Pack: null } race) { _place = 0; return; }
         int at = race.Place; if (at != _ahead) (_ahead, _placeAt) = (at, _t); if (_place == 0 && _t - _since > 8) _place = at; if (!all || at == _place || _place == 0 || _t - _placeAt < 3 || at > 12) return;
         _place = at; Tell((Word)((int)Word.PlaceFirst + at - 1), Rank.Time);
     }

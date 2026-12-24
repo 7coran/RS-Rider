@@ -34,7 +34,7 @@ public sealed class Rival
 /// A field of others on the same route. They have the rider's own legs, only a little weaker or stronger, so the same race is a race for everybody; they feel the same hills and wind,
 /// sit in each other's slipstream and in the rider's, and spend their strength each in their own way. It knows nothing of screens.
 /// </summary>
-public sealed class Race
+public sealed partial class Race
 {
     public const float Dt = 0.1f;
     /// <summary>Two who only came along, and then the weakest and the strongest of a field, as shares of the effort that gold asks for over the same time.</summary>
@@ -86,6 +86,7 @@ public sealed class Race
     public void Step(float dt, float metres, float speed, float across)
     {
         (Metres, Speed, Across) = (metres, speed, across);
+        if (Pack != null) { Packed(dt); return; }
         for (_left += dt; _left >= Dt - 1e-5f; _left -= Dt) Once();
     }
     /// <summary>Where one of them is just now: the race goes on in tenths of a second, the picture doesn't.</summary>
@@ -93,7 +94,7 @@ public sealed class Race
     /// <summary>Radians a second, of the cranks or of the stride.</summary>
     float Spins(Rival r) => r.Effort > 0.2f ? _legs.OnFoot ? 16.5f : 8.6f + r.Who.Strength : 0;
     /// <summary>All of them set off at the pace of whoever rolls over the line.</summary>
-    public void Go(float speed) { foreach (var r in Field) r.Speed = Math.Clamp(speed, _legs.OnFoot ? 1.5f : 4, _legs.OnFoot ? 4 : 9); }
+    public void Go(float speed) { if (Pack != null) { Sets(speed); return; } foreach (var r in Field) r.Speed = Math.Clamp(speed, _legs.OnFoot ? 1.5f : 4, _legs.OnFoot ? 4 : 9); }
 
     void Once()
     {
@@ -136,7 +137,7 @@ public sealed class Race
     /// <summary>How much of the wind the others keep off the rider.</summary>
     public float Shelter
     {
-        get { if (_legs.OnFoot) return 0; Span<float> s = stackalloc float[Field.Length]; int n = 0; foreach (var r in Field) if (r.Done == null && r.Metres > Metres) s[n++] = Draft.Behind(r.Metres - Metres - 1.49f, r.Across - Across); return Draft.Together(s[..n]); }
+        get { if (_legs.OnFoot) return 0; if (Pack != null) return 1 - You.Share; Span<float> s = stackalloc float[Field.Length]; int n = 0; foreach (var r in Field) if (r.Done == null && r.Metres > Metres) s[n++] = Draft.Behind(r.Metres - Metres - 1.49f, r.Across - Across); return Draft.Together(s[..n]); }
     }
     /// <summary>Everybody in the order of the road: null is the rider, and the seconds they are in front of the rider, below 0 behind.</summary>
     public List<(Rival? Who, float Ahead)> Order()
