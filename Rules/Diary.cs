@@ -2,17 +2,19 @@ using System.Globalization;
 
 namespace Rider.Rules;
 
-/// <summary>What a diary can ask for. The first ones are counted as they happen, those from Level on are looked up.</summary>
-public enum Deed : byte { Kill, Make, Hold, Ride, Climb, Chase, Hunt, Plant, Harvest, Build, Contract, Find, Casket, Level, Quests, Log, Seal, Room, Total }
+/// <summary>What a diary can ask for. The first ones are counted as they happen, those from Level on are looked up. Solve, Beat, Timed and Daily are the chessboard's, and so are Rating (the best one) and Streak (the longest run of clean ones).</summary>
+public enum Deed : byte { Kill, Make, Hold, Ride, Climb, Chase, Hunt, Plant, Harvest, Build, Contract, Find, Casket, Solve, Beat, Timed, Daily, Level, Quests, Log, Seal, Room, Total, Rating, Streak }
 /// <summary>What a finished page gives for good.</summary>
 public enum Boon : byte { Room, Bites, Coins, Rest, Lead, Relics, Keeps, Luck, Save, Grow, Second, Speed }
 
 public sealed record Errand(string Id, Deed Deed, string What, int Count, string Says);
 /// <param name="Kind">0 to 3, easy to elite: also the lamp it gives.</param>
-public sealed record Chapter(string Area, string Name, int Kind, string Title, Boon Boon, float By, Errand[] Errands)
+/// <param name="Small">Every page of it gives the small lamp: for what is not ridden for.</param>
+public sealed record Chapter(string Area, string Name, int Kind, string Title, Boon Boon, float By, Errand[] Errands, bool Small = false)
 {
     public static readonly string[] Kinds = ["easy", "medium", "hard", "elite"];
     public string Id => $"{Area} {Kind}";
+    public int Lamp => Small ? 0 : Kind;
     /// <summary>What it gives for good, made from the number itself.</summary>
     public string Does => FormattableString.Invariant(Boon switch
     {
@@ -42,18 +44,19 @@ public sealed class Diaries
     public static Diaries Folder(string path, IEnumerable<string> places) => new(Directory.GetFiles(path, "*.diary").Order(StringComparer.Ordinal).Select(f => (Path.GetFileNameWithoutExtension(f), File.ReadAllText(f))), places);
 
     /// <summary>
-    /// "name Varrock", then for each kind "easy Title", "gives Boon number" and its errands: "id deed what [count] what the rider reads".
+    /// "name Varrock", "lamps small" where no page shall give a larger one, then for each kind "easy Title", "gives Boon number" and its errands: "id deed what [count] what the rider reads".
     /// </summary>
     public static List<Chapter> Read(string area, string text)
     {
-        List<Chapter> all = []; List<Errand> own = []; string name = area; (int Kind, string Title, Boon Boon, float By)? open = null; int at = 0;
+        List<Chapter> all = []; List<Errand> own = []; string name = area; bool small = false; (int Kind, string Title, Boon Boon, float By)? open = null; int at = 0;
         Exception Bad(string why) => new InvalidDataException($"{area}.diary, line {at}: {why}");
-        void End() { if (open is not { } o) return; if (o.By <= 0 || own.Count == 0) throw Bad(Chapter.Kinds[o.Kind] + " gives or asks nothing"); all.Add(new(area, name, o.Kind, o.Title, o.Boon, o.By, [.. own])); own.Clear(); open = null; }
+        void End() { if (open is not { } o) return; if (o.By <= 0 || own.Count == 0) throw Bad(Chapter.Kinds[o.Kind] + " gives or asks nothing"); all.Add(new(area, name, o.Kind, o.Title, o.Boon, o.By, [.. own], small)); own.Clear(); open = null; }
         foreach (string raw in text.Split('\n'))
         {
             at++; string s = raw.Trim(); if (s.Length == 0 || s[0] == '#') continue;
             string[] w = s.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             if (w[0] == "name") { name = s[5..].Trim(); continue; }
+            if (s == "lamps small") { small = true; continue; }
             if (Array.IndexOf(Chapter.Kinds, w[0]) is >= 0 and var kind) { End(); if (w.Length < 2 || all.Any(c => c.Kind == kind)) throw Bad("a title, and each kind once"); open = (kind, string.Join(' ', w[1..]), default, 0); continue; }
             if (open is not { } p) throw Bad("easy, medium, hard or elite first");
             if (w[0] == "gives")
@@ -68,6 +71,7 @@ public sealed class Diaries
             {
                 Deed.Kill => Foes.Knows(what), Deed.Make => Items.All.ContainsKey(what), Deed.Hold => Enum.TryParse(what, out Skill h) && Ways.All.Any(x => x.Skill == h), Deed.Level => Enum.TryParse(what, out Skill _) && count is > 1 and <= Levels.Most,
                 Deed.Hunt or Deed.Plant or Deed.Harvest => what == "any" || int.TryParse(what, out int t) && t is >= 0 and < 8, Deed.Room => Home.Rooms.Any(r => r.Id == what && count <= r.Grades), Deed.Ride => true, Deed.Chase => what == "hunter",
+                Deed.Solve => what == "any" || Chess.ChessDeeds.Kinds.Contains(what), Deed.Beat => what == "any" || Chess.Players.Of(what) != null, Deed.Timed => what == "any" || int.TryParse(what, out int m) && m is 1 or 2 or 3 or 5,
                 Deed.Seal => what == "any" && count <= 8, _ => what == "any",
             };
             if (!fits || count < 1) throw Bad($"{deed} {what} {count} can't be done");
@@ -87,7 +91,7 @@ public sealed class Diaries
         return (Math.Min(e.Count, e.Deed < Deed.Level ? n : Looks(h, e, quests)), e.Count, false);
     }
     public static bool Done(Hero h, Chapter c) => h.Marks.Contains("diary " + c.Id);
-    static int Looks(Hero h, Errand e, int quests) => e.Deed switch { Deed.Level => h[Enum.Parse<Skill>(e.What)], Deed.Quests => quests, Deed.Log => h.Got.Count, Deed.Seal => h.Seals, Deed.Room => h.Home.GetValueOrDefault(e.What), _ => h.Total };
+    static int Looks(Hero h, Errand e, int quests) => e.Deed switch { Deed.Level => h[Enum.Parse<Skill>(e.What)], Deed.Quests => quests, Deed.Rating => Chess.ChessDeeds.Best(h), Deed.Streak => Chess.ChessDeeds.Count(h, "longest"), Deed.Log => Log.Have(h), Deed.Seal => h.Seals, Deed.Room => h.Home.GetValueOrDefault(e.What), _ => h.Total };
 
     /// <summary>What comes in tiers counts from its own on: nobody has to unlearn mithril to finish with steel.</summary>
     static bool Fits(Errand e, string what) => e.What == "any" || e.What == what
@@ -109,7 +113,7 @@ public sealed class Diaries
     public List<(Chapter, Errand)>? Look(Hero h, int quests)
     {
         List<(Chapter, Errand)>? ended = null;
-        for (var d = Deed.Level; d <= Deed.Total; d++) foreach (var (c, e) in _by[d])
+        for (var d = Deed.Level; d <= Deed.Streak; d++) foreach (var (c, e) in _by[d])
         {
             string key = Key(c, e); if (h.Diary.ContainsKey(key) || Looks(h, e, quests) < e.Count) continue;
             h.Diary[key] = -1; (ended ??= []).Add((c, e));
@@ -120,7 +124,7 @@ public sealed class Diaries
     public bool Close(Hero h, Chapter c)
     {
         if (Done(h, c) || c.Errands.Any(e => h.Diary.GetValueOrDefault(Key(c, e)) >= 0)) return false;
-        h.Marks.Add("diary " + c.Id); h.Lamps[c.Kind]++; Give(h);
+        h.Marks.Add("diary " + c.Id); h.Lamps[c.Lamp]++; Give(h);
         return true;
     }
     /// <summary>What all finished pages give together.</summary>

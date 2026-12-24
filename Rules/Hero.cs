@@ -273,5 +273,6 @@ public sealed class Hero
         for (int i = 0; i < Log.RankOf(this); i++) yield return Log.Ranks[i].Title;
         if (diaries != null) foreach (var c in diaries.All) if (Diaries.Done(this, c)) yield return c.Title;
         foreach (var s in Enum.GetValues<Skill>()) if (this[s] == Levels.Most) yield return $"{s}, Finished";
+        foreach (string t in Chess.ChessDeeds.Titles(this)) yield return t;
     }
 }

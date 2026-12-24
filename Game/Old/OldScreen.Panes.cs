@@ -179,12 +179,13 @@ sealed partial class OldScreen
         {
             var e = page.Entries[i]; int ix = px + 10 + i % 6 * 44, iy = top + 47 + i / 6 * 40 - _scroll; if (iy < top || iy > top + h) continue; bool has = H.Got.Contains(e.Id); string pic = EntryPicture(e.Id); C.Mid(Art[pic] ?? Art["map_quest"], ix, iy, 36, 32, has ? 255 : 90); if (D.Row(ix, iy, 40, 36, top + 43, top + h - 2, new Option("Check", e.Name, () => P.Put($"{e.Name}: {(has ? "yours." : e.How)}")))) told = $"{e.Name}\n{(has ? "Yours" : string.Join("\n", D.Plain.Break(e.How, 190)))}";
         }
+        if (page.Aside) D.Button(px + PaneW - 193 - 108, top + 6, 100, 30, "Show it all", false, "Open", "your chess", ChessShelf);
         if (told != null) D.Tip(told);
     }
     int _pages;
     static string EntryPicture(string id)
     {
-        if (Items.All.ContainsKey(id)) return id; string[] p = id.Split(' '); if (p[0] is "gear" or "cursed") return p.Length > 3 ? $"gear_{Low(p[1])}_{Low(p[3])}_{p[2]}" : $"gear_{Low(p[1])}_{p[2]}"; return p[0] switch { "kill" => Foes.Of(p[1]).Boss ? "map_boss" : "skull", "home" => "map_house", _ => "map_quest" };
+        if (Items.All.ContainsKey(id) || id.StartsWith("trophy_")) return id; if (id.StartsWith("chess ")) return KindPicture(id[6..]); string[] p = id.Split(' '); if (p[0] is "gear" or "cursed") return p.Length > 3 ? $"gear_{Low(p[1])}_{Low(p[3])}_{p[2]}" : $"gear_{Low(p[1])}_{p[2]}"; return p[0] switch { "kill" => Foes.Of(p[1]).Boss ? "map_boss" : "skull", "home" => "map_house", _ => "map_quest" };
     }
 
     // ---- gear

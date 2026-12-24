@@ -1,0 +1,48 @@
+# The board. One errand a line: id deed what [count] what the rider reads (16 words at most). Never change an id, saves keep them.
+# Everything here can be done on any road. Its boons are small and its lamps too: chess is for its own sake.
+name Chess
+lamps small
+
+easy Knows Which End Is Up
+gives Room 0.3
+one solve any Solve one puzzle. The pieces are patient. It's their whole job.
+ten solve any 10 Solve ten puzzles. Say "hmm" where others can hear it.
+mates solve mate1 5 Mate in one, five times. Short stories are the best.
+free solve hanging 5 Take five things somebody left lying about. Here it's legal.
+forks solve fork 3 Attack two things at once, three times. The horse loves this.
+champion beat chicken Beat the champion. Try not to gloat at poultry.
+tramp beat charlie Beat Charlie. Check afterwards that you still have all your men.
+set daily any 1 Solve three puzzles in one day. There's money in it. A little.
+
+medium Sits by the Window, Sighing
+gives Relics 0.02
+heap solve any 75 Solve 75 puzzles. You now see forks in cutlery drawers.
+pins solve pin 10 Ten pins. Nobody move, that's rather the point.
+skewers solve skewer 5 Five skewers. No food was involved, sadly.
+romeo beat romeo Beat Romeo. Be gentle with the queen, he named her.
+gunthor beat gunthor Beat Gunthor. Then stand well back from the table.
+clock timed any 1 Win a game with the clock running. Breathe out afterwards.
+row streak any 5 Five puzzles in a row at the first try. No peeking.
+thousand rating any 1000 Reach a rating of 1000. It fits nicely into conversation.
+
+hard The Quiet One in the Corner
+gives Luck 0.01
+pile solve any 300 Solve 300 puzzles. The horse has begun to nod at you.
+gifts solve sacrifice 15 Give something away on purpose, 15 times. Look wise while doing it.
+curtain solve discovered 10 Ten discovered attacks. You merely stepped aside. Awful, what happened.
+twos solve mate2 25 Mate in two, 25 times. The first move is just manners.
+banker beat banker Beat the banker. He'll want it in writing.
+father beat lawrence Beat Father Lawrence. He forgives you. The flask takes longer.
+quick timed 3 Win with only three minutes on your clock.
+higher rating any 1300 Reach a rating of 1300. Strangers will avoid your table.
+
+elite Three Moves Ahead of Breakfast
+gives Keeps 1
+mountain solve any 1000 Solve a thousand puzzles. That's a thousand arguments you won.
+threes solve mate3 25 Mate in three, 25 times. You knew before they sat down.
+pawns solve promotion 25 See 25 pawns through to a better job.
+reldo beat reldo Beat Reldo. All those books, and nobody warned him.
+duck beat duck Beat the duck. It will act as if nothing happened.
+bullet timed 1 Win with one minute on your clock. Bluffing counts.
+fifteen streak any 15 Fifteen in a row at the first try. Tell everyone.
+master rating any 1600 Reach a rating of 1600. The bench in the park is yours.
