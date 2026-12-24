@@ -21,7 +21,7 @@ public sealed partial class Play
     /// <summary>What legs that nobody moves do by themselves: they ride where a click sent them, and work and fight as asked. 0 when there is nothing to do.</summary>
     public (float Effort, int From, int To) Unmoved()
     {
-        var n = Asked(0.8f * Quick);
+        if (Paused) return (0, 0, 0); var n = Asked(0.8f * Quick);
         // work, a hunt and a workout go by themselves; what a foe does has to be answered by hand, but for what only legs can do
         if (n.Blow && (n.Steer != 0 || Game.Fight!.Next is Blow.Ease or Blow.Break)) n = Styled(Game.Fight!, Game.Grade.Asks, false);
         if (Game.Fight is { CanFinish: true } && !n.Blow) n = Styled(Game.Fight, Game.Grade.Asks, false);

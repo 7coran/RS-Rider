@@ -34,6 +34,7 @@ public sealed partial class Play
     void Leads1()
     {
         float strong = ByKeys ? 1 : Now.OnFoot ? SteerFoot : SteerBike; if (strong != 1) Now = Now with { Steer = Math.Clamp(Now.Steer * strong, -1, 1) };
+        Swerves();
         // a key is pressed or it isn't: there it is how quickly the rider crosses the road
         Riding.Swing = ByKeys ? SteerKeys : 1; Riding.Own = !Follows; Game.Share = Costs ? Rider.Rules.Adventure.Led : 1;
     }

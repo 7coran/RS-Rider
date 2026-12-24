@@ -119,6 +119,8 @@ public sealed class Desk
     /// <summary>How far what is carried is from where it was, or nothing when it isn't.</summary>
     public (int X, int Y)? Carried(int id) => _armed is { } a && a.Id == id && Hand.Down && Math.Abs(X - a.X) + Math.Abs(Y - a.Y) > 5 ? (X - a.X, Y - a.Y) : null;
     public void Also(Option o) => _now.Add(o);
+    /// <summary>What a click does is told so far from the corner: something else lies there.</summary>
+    public int Inset;
     public void Tip(string text) => _tip = text;
     /// <summary>In which size the yellow notes are written: windows with doubled words want 2.</summary>
     public int TipSize = 1;
@@ -139,7 +141,7 @@ public sealed class Desk
         {
             if (_now.Count > 0)
             {
-                if (!Walks) { Told(_now[0], 4, 4, Tint.White); if (_now.Count > 1) { int w = Wide(_now[0]); Text(Bold, $" / {_now.Count - 1} more option{(_now.Count > 2 ? "s" : "")}", 4 + w, 4, Tint.White); } }
+                if (!Walks) { Told(_now[0], 4 + Inset, 4, Tint.White); if (_now.Count > 1) { int w = Wide(_now[0]); Text(Bold, $" / {_now.Count - 1} more option{(_now.Count > 2 ? "s" : "")}", 4 + Inset + w, 4, Tint.White); } }
                 if (Hand.Pressed && _armed == null) _does = _now[0].Does;
             }
             if (Hand.Right && _now.Count > 0)
