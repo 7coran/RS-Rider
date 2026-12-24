@@ -50,7 +50,7 @@ readonly record struct Outfit(Style Style, int Body, int Helm, int Weapon, int C
     static string Shape(string kind, int tier) => s_shapes.TryGetValue((kind, tier), out var known) ? known : s_shapes[(kind, tier)] = !s_old && There("gear", kind + (10 + tier)).Contains(kind + (10 + tier)) ? kind + (10 + tier) : kind + (tier < 3 ? 1 : tier < 6 ? 2 : 3);
     static readonly Dictionary<(string, int), string> s_shapes = []; static readonly bool s_old = Environment.GetCommandLineArgs().Contains("-old-gear");
     /// <summary>What goes on the head and leaves a chin with a beard free.</summary>
-    static readonly string[] s_open = ["helm1", "hood1"];
+    static readonly string[] s_open = ["helm1", "hood1", "helm10", "helm16", "hood10", "hood11", "hood12", "hood13", "hood17"];
     static readonly string[] s_body = ["plate", "hide", "robe"], s_helm = ["helm", "hood", "hat"], s_weapon = ["sword", "bow", "staff"];
     public (string, int)[] Pieces(Guise kind, Looks? look = null)
     {
