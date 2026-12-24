@@ -62,13 +62,13 @@ sealed partial class OldScreen
     /// <returns>Where they end.</returns>
     int Figures()
     {
-        var n = P.Now; var sum = P.Outing; bool foot = n.OnFoot; const int x = 6; int y = 6; float e = n.Effort; bool far = Large2; int big = far ? 3 : 2, line = far ? 26 : 16;
+        var n = P.Now; var sum = P.Outing; bool foot = P.Afoot, keys = P.ByKeys; const int x = 6; int y = 6; float e = n.Effort; bool far = Large2; int big = far ? 3 : 2, line = far ? 26 : 16;
         var (zone, ink) = e < 0.02f ? ("", 0x8A8A8A) : e < 0.55f ? ("Easy", 0x9A9A9A) : e < 0.76f ? ("All day", 0x3E7BD0) : e < 0.91f ? ("Tempo", 0x35A045) : e < 1.06f ? ("Threshold", 0xE0C020) : e < 1.21f ? ("Very hard", 0xE07A20) : ("All out", 0xD02A20);
         int low = far ? 54 : 42; Box(x, y, RideW, low + 20); string large = foot ? $"{e * 100:0}" : $"{e * n.Ftp:0}"; D.Text(D.Bold, large, x + 9, y + 7, Tint.Yellow, true, big); int lx = x + 12 + D.Bold.Wide(large) * big; D.Text(D.Bold, foot ? "%" : "W", lx, y + (far ? 31 : 19), 0xE8DCB8);
         D.Right(D.Bold, foot ? "effort" : $"{e * n.Ftp / P.Bike.Rider.Mass:0.0} W/kg", x + RideW - 9, y + (far ? 10 : 7), Tint.White); D.Right(D.Bold, zone, x + RideW - 9, y + (far ? 27 : 23), ink);
         D.Bar(x + 8, y + low, RideW - 16, 11, e / 1.6f, ink, 0x23201B); C.Fill(x + 8 + (int)((RideW - 16) / 1.6f), y + low, 1, 11, Tint.White, 170); y += low + 24;
-        List<(string Name, string Value, string Unit)> rows = [foot ? ("Steps", $"{Feet?.Pace ?? n.Cadence * 2:0}", "a min") : ("Cadence", $"{n.Cadence:0}", "rpm")]; if (n.Heart > 0) rows.Add(("Heart", $"{n.Heart:0}", "bpm")); if (n.Gear > 0 && !foot) rows.Add(("Gear", $"{n.Gear}", $"of {Bike.Gears.Count}"));
-        rows.Add(("Speed", $"{P.Speed * 3.6f / (foot ? RunModel.Reach : 1):0.0}", "km/h")); rows.Add(("Distance", $"{sum.Metres / (foot ? RunModel.Reach : 1) / 1000:0.00}", "km")); rows.Add(("Climb", $"{sum.Climb:0}", "m")); rows.Add(("Time", RouteRide.Time(Math.Floor(sum.Seconds)), ""));
+        List<(string Name, string Value, string Unit)> rows = keys ? [] : [foot ? ("Steps", $"{Feet?.Pace ?? n.Cadence * 2:0}", "a min") : ("Cadence", $"{n.Cadence:0}", "rpm")]; if (n.Heart > 0) rows.Add(("Heart", $"{n.Heart:0}", "bpm")); if (n.Gear > 0 && !foot) rows.Add(("Gear", $"{n.Gear}", $"of {Bike.Gears.Count}"));
+        rows.Add(("Speed", $"{P.Speed * 3.6f / (n.OnFoot ? RunModel.Reach : 1):0.0}", "km/h")); rows.Add(("Distance", $"{sum.Metres / (n.OnFoot ? RunModel.Reach : 1) / 1000:0.00}", "km")); rows.Add(("Climb", $"{sum.Climb:0}", "m")); rows.Add(("Time", RouteRide.Time(Math.Floor(sum.Seconds)), ""));
         if (P.ByKeys) rows.Add(("Keyboard", $"{Play.Keyed * 100:0}", "% pay")); int h = rows.Count * line + 8; Box(x, y, RideW, h);
         for (int i = 0; i < rows.Count; i++) { int ry = y + 5 + i * line, drop = far ? 8 : 0; var (name, value, unit) = rows[i]; D.Text(D.Plain, name, x + 9, ry + drop, 0xE0D4B4); int ux = x + RideW - 9; if (unit != "") { D.Text(D.Small, unit, ux - 31, ry + drop + (far ? 3 : 1), 0xC8C0B0); ux -= 35; } D.Right(D.Bold, value, ux, ry, name == "Keyboard" ? Tint.Orange : Tint.White, true, far ? 2 : 1); }
         return y + h + 4;

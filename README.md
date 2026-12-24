@@ -13,16 +13,22 @@ Mining, fighting, stealing from bakers and running from things in the Wilderness
 
 - **On a bike** on a smart trainer, the stand that holds your own bike indoors and lets a game make pedalling harder. Hills get heavy, and fights ask you to sprint or ease off.
 - **On foot**, walking or jogging on the spot in front of a webcam.
-- **With mouse and keyboard**, as fast as walking, with Shift to sprint. No bike needed to try it, but it earns less than riding does.
+- **With mouse and keyboard**, walking wherever you like. No bike needed to try it, but it earns half of what riding does.
 
 > [!NOTE]
-> This is the first full version. So far it has only been tested with simulated riders, never with a real trainer, webcam or microphone. Read [your first ride](#your-first-ride) before you connect a trainer, and please [tell us how it went](#something-broke).
+> RS Rider is new. It has been tested with simulated riders, but never with a real trainer, webcam or microphone. Read [your first ride](#your-first-ride) before you connect a trainer, and please [tell us how it went](#something-broke).
 
 ## The adventure
 
 ![Riding past a park in Varrock while a cook complains that the Duke is on a cleanse: no carbs, no joy](Docs/pictures/adventure.jpg)
 
-23 skills to level, voiced quests with rude jokes, clue scrolls, and 24 sets of armour to earn. Roam wherever you like, or take a ready-made outing of about 15, 40 or 90 minutes. There are four difficulties, and harder pays better. The humour is for adults.
+23 skills to level, voiced quests with rude jokes, clue scrolls, and 24 sets of armour to earn. Roam wherever you like, or take a ready-made outing. There are four difficulties, and harder pays better. The humour is for adults.
+
+### Two hours that look after themselves
+
+![On the third of eight stretches of a two-hour outing, building with planks on the side while Charlie explains finance](Docs/pictures/outing.jpg)
+
+Five long outings last about two hours, however fast you are: a steady one, a hilly one, the sights, a day with a group, and a ride through the night. The adventure goes on while you only pedal or jog. Quests move forward, foes are fought and bags are emptied at the pace of your legs. Take over with one button whenever you want, for full pay. Stop halfway and it waits for you. Short outings of about 15 and 40 minutes are there too.
 
 ### Eight bosses that want something from your legs
 
@@ -42,15 +48,27 @@ Eight races against up to 19 people of Varrock, who all have a temper of their o
 
 No quests, nobody wants anything. Watts, cadence, heart rate and the climb ahead, for as long as you like. Your skills still grow. Workouts, statistics and a file of your rides for Strava, Garmin Connect or TrainingPeaks are there when you want them.
 
-### Seasons, weather, day and night
+### Walk anywhere
 
-![Four pictures: autumn leaves by the palace, a farm in snow, the market at dusk and a town gate at night](Docs/pictures/weather.jpg)
+![Walking off the road beside the river, with trees, long grass and sun on the water](Docs/pictures/walk.jpg)
+
+With a mouse and keyboard you leave the roads and go wherever there is room, with W, A, S and D and a camera you turn yourself. Have the game show you the way, or work it out alone.
+
+### Ride with a group
+
+![At the back of fourteen riders in the Wilderness, saving 71% of the wind, with a quick question about what is worth more](Docs/pictures/group.jpg)
+
+You only pedal. The game steers, brakes and finds you a wheel to sit behind among fourteen computer riders, along some 60 kilometres of road. Behind others you push less wind, as on a real road. Choose Easy, Steady, Hard or Race: the first three wait for you, a race doesn't. One button opens a menu of things to jump into: a quick game, a chess puzzle, a quest or a race. Another press brings you back to the ride. This one is for the bike only.
+
+### Seasons, weather, and a day that lasts an hour
+
+![Four pictures: morning mist by the river bridge, a farm in snow, autumn trees by the palace steps, and a garden at night](Docs/pictures/weather.jpg)
 
 ### Chess, because why not
 
-![A game of chess against Father Lawrence beside the road](Docs/pictures/chess.jpg)
+![A chess puzzle beside the ride, by a willow at the river: black to move, mate in one](Docs/pictures/chess.jpg)
 
-Eight opponents to play while you pedal, from a chicken to a duck who takes it very seriously. The buttons on your handlebar are enough, or say your moves aloud.
+Eight opponents to play while you pedal, from a chicken to a duck who takes it very seriously. The buttons on your handlebar are enough, or say your moves aloud. There are also 2,120 puzzles, games against the clock, and ten quests that teach you the game while people of Varrock lose their dignity over it.
 
 ## Installing
 
@@ -98,19 +116,21 @@ If your legs stop, the game is built to let the resistance go by itself. Nobody 
 
 | Key | What it does |
 |---|---|
-| W and S | Pedal more, pedal less |
-| Shift and C | Sprint, coast |
-| W, A, S and D by keyboard alone | Walk anywhere there is room, off the roads too; the arrows or the middle mouse button turn the view (Options, Game: follow the roads instead, or have nobody show the way) |
-| A and D, or the arrows, on a bike and on the roads | Steer |
+| W, A, S and D | Walk. On a bike, W and S pedal more and less, A and D steer |
+| Shift | Run or sprint |
+| Arrows, or the middle mouse button | Turn the view while you walk |
 | Space | Go on with a talk |
-| 1 to 9, or the arrows and Enter | Answer a question |
+| 1 to 9 | Answer a question |
 | Enter and Backspace | Do what the sign says, leave work or a fight |
-| Down | Turn round |
 | N | What next? |
 | R | Routes and races |
-| J | Go on foot, and back |
 | G | Change between the adventure and just riding |
-| F10 | Options |
+| Z | Jump into something from a ride, and back |
+| X | Chess |
+| J | Walk or jog in front of the webcam, and back |
+| H | Say a command, if you switched voice on |
+| T | Statistics |
+| F10 | Options: follow the roads instead, size of the letters, and much more |
 
 The mouse works as in Old School RuneScape: click a place or somebody and you are led there.
 

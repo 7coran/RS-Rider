@@ -17,7 +17,7 @@ sealed partial class OldScreen
     {
         var n = P.Need; var now = P.Now; if (n.Must && !C.Half && !Large2 && !_wants.LargePush && !ChessUp) { C.Half = true; int to = PushBar(mid * 2, y * 2); C.Half = false; return to >> 1; }
         // at a desk it is the large one, halved: the same shapes with the usual letters
-        bool foot = now.OnFoot, big = _wants.LargePush || C.Half; float ftp = now.Ftp; int push = n.Push(now), turn = n.Turn(now);
+        bool foot = P.Afoot, big = _wants.LargePush || C.Half; float ftp = now.Ftp; int push = n.Push(now), turn = n.Turn(now);
         _shown += (now.Effort - _shown) * (1 - MathF.Exp(-12 * (float)Math.Clamp(P.Time - _shownAt, 0, 1))); _shownAt = P.Time; string you = foot ? $"{now.Effort * 100:0}%" : $"{now.Effort * ftp:0} W"; int ink = !n.Must ? Grey1 : push < 0 ? Low1 : push > 0 ? Over1 : Fits1;
         int w = ChessUp ? PushW : Math.Min(PushW, W - 380), x = mid - w / 2, bx = x + 10, bw = w - 20; int At(float e) => bx + 1 + (int)((bw - 2) * Math.Clamp(e / Fullest, 0, 1));
         int from1 = At(n.Low), to1 = n.High >= Need.Open ? bx + bw - 1 : At(n.High);

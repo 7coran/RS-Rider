@@ -20,12 +20,18 @@ You can play it three ways, and change between them at any moment:
 
 ## What is in it
 
+<<<<<<< HEAD
 - Adventure: roam freely, or take a ready-made outing, from 15 minutes to two hours.
+=======
+- Adventure: roam freely, or take a ready-made outing of about two hours, 40 minutes or 15. On the long ones the adventure goes on while you only pedal.
+- Automatic ride: you only pedal, among fourteen computer riders who share the wind with you.
+- By mouse and keyboard you walk wherever there is room.
+>>>>>>> f53b844
 - Just ride: routes and races with times, records and other riders, when you want nothing but the road. It still teaches your skills.
-- 23 skills, voiced quests with rude jokes, bosses, 24 sets of armour, a clue scroll or two, and chess against eight people of Varrock while you pedal.
+- 23 skills, voiced quests with rude jokes, bosses, 24 sets of armour, a clue scroll or two, and chess against eight people of Varrock while you pedal, with 2,120 puzzles and ten quests.
 - Four difficulties. Harder pays better.
 - Workouts, statistics, and a file of every ride for Strava, Garmin Connect or TrainingPeaks.
-- Weather, seasons, day and night, and commands by voice if you want them.
+- Weather, seasons, a day and night that last an hour, and commands by voice if you want them.
 
 The humour is for adults.
 
@@ -42,7 +48,11 @@ If **Smart App Control** is on (Windows 11, some computers only), Windows stops 
 
 ## What nobody has tried yet
 
+<<<<<<< HEAD
 The game was tested with made-up riders only. Nobody has used it with:
+=======
+It was tested mostly with made-up riders. Nobody has used it with:
+>>>>>>> f53b844
 - a real smart trainer or bike sensor,
 - a real webcam,
 - a real microphone.

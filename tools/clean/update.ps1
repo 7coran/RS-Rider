@@ -26,4 +26,4 @@ Run $starter '-remove', '-quiet'; for ($i = 0; $i -lt 60 -and (Test-Path $home_)
 foreach ($parcel in (gh release view --repo $env:GITHUB_REPOSITORY --json assets --jq '.assets[].name' | Where-Object { $_ -like 'parts-*' })) { gh release download --repo $env:GITHUB_REPOSITORY --pattern $parcel --dir $Newer }
 Run "$Newer\RS Rider Setup.exe" '-quiet', '-no-start'; Must ((Get-Content "$home_\game\version.txt") -eq $now) "installed afresh: $now"; Must ((Listed) -eq $now.Split(' ')[0]) 'Windows lists it'
 $q = Start-Process $rider -ArgumentList 'extras' -PassThru -Wait; Must ($q.ExitCode -eq 0) 'it runs'; Run "$home_\RS Rider.exe" '-repair', '-quiet'
-Get-Content $log; "$wrong wrong"; exit [Math]::Min($wrong, 1)
+Get-Content $log; "$wrong wrong, $was to $now"; exit [Math]::Min($wrong, 1)
