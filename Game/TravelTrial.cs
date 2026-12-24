@@ -60,7 +60,7 @@ public static class TravelTrial
             var (p, go) = New(); go(0, 2); Good("off by default, and full pay", !p.Travels && !p.Costs && !p.Follows && p.Game.Share == 1); double metres = p.Hero.Metres; p.Travel(true); go(0, 30); double led = p.Hero.Metres - metres; Good($"on: 10% less; {led:0} m count in full; it says so: {p.Chat[^1].Text}", p.Costs && p.Game.Share == Adventure.Led && p.Chat.Any(l => l.Text.Contains(Play.Less)));
             p.JustRide(); go(0, 3); Good("just riding costs nothing", !p.Costs && p.Follows && p.Game.Share == 1); p.Adventure(); p.Routes.Begin(p.Routes.All.First(r => p.Routes.Open(r) && r.Riders == 0)); go(0, 3); Good("a route costs nothing", !p.Costs && p.Follows); p.Routes.Leave(); go(0, 1); Good("after it, it does again", p.Costs); p.Travel(false); go(0, 1); Good("and off is off", !p.Costs && p.Game.Share == 1 && !p.Follows);
             p.Tour.Make([new(p.Roads.Spots.First(o => o.Kind == "bank").Id)], false); go(0, 1); Good("a trip travels by itself and says what it costs", p.Costs && p.Follows && p.Chat.TakeLast(4).Any(l => l.Text.Contains("trip travels by itself"))); p.Tour.Stop(); go(0, 1); Good("and ends with it", !p.Costs);
-            p.ByKeys = true; p.Travel(true); go(0, 1); Good("mouse and keyboard pay in time already", !p.Costs && p.Follows);
+            p.ByKeys = true; p.Travel(true); go(0, 1); Good("mouse and keyboard have their own share, and it isn't taken twice", !p.Costs && p.Follows && p.Game.Share == Play.Keyed); p.ByKeys = false; go(0, 1); Good("which ends with the first push of the pedals", p.Game.Share == Adventure.Led);
         }
         Console.WriteLine(good ? "ok" : "WRONG"); return good ? 0 : 1;
     }

@@ -39,7 +39,7 @@ static class SwapTrial
 
         // the trainer wakes, and somebody sits down on it
         play.Bike.Pair(new("sim:1", "KICKR 1234", [], -50)); Good("the trainer is there", Until(() => begin.HasBike, 20)); Go(2); Good("the keys go on until the pedals turn", begin.Keys);
-        pedals.Effort = 0.7f; double from = t; Good($"pedals win at once, after {(Until(() => !begin.Keys, 8) ? t - from : 99):0.0} s", t - from < 2.5); Go(4); Good($"without a stop ({slowest:0.0} m/s at the least)", slowest > 2 && !play.ByKeys && play.Quick == 1); Shot("bike");
+        pedals.Effort = 0.7f; double from = t; Good($"pedals win at once, after {(Until(() => !begin.Keys, 8) ? t - from : 99):0.0} s", t - from < 2.5); Go(4); Good($"without a stop ({slowest:0.0} m/s at the least)", slowest > 2 && !play.ByKeys && play.Game.Share == 1); Shot("bike");
         float mine = play.Now.Watts; legs.More = legs.Sprint = true; Go(5); Good($"W and Space add nothing to pedals that turn ({mine:0} and {play.Now.Watts:0} W)", !begin.Keys && MathF.Abs(play.Now.Watts - mine) < 25); legs.More = legs.Sprint = false;
         play.Bike.Steer(1); Go(0.2); Good("steering by keys works beside them", play.Now.Steer > 0.9f); play.Bike.Steer(0);
         pedals.Effort = 0; Go(12); Good($"a rest is a rest ({play.Speed:0.0} m/s)", !begin.Keys); legs.More = true; Go(0.1); Good("but W then acts at once", begin.Keys); Go(3); legs.More = false; Good($"and rides ({play.Speed:0.0} m/s)", play.Speed > 2);

@@ -5,7 +5,7 @@ namespace Rider.Game;
 /// <summary>
 /// Who takes the turns. In the adventure the rider does: the way to the goal is shown on the road, the map and the signs, and whoever doesn't steer rides straight on.
 /// With auto-travel the game takes them, and everything there pays a little less meanwhile. Trips of several stops always travel by themselves, for the same price. What needs no turns
-/// anyway costs nothing: just riding, routes and races, and playing by mouse and keyboard, which is slow enough already.
+/// anyway costs nothing: just riding, routes and races, and playing by mouse and keyboard, which has its own share (<see cref="Keyed"/>).
 /// </summary>
 public sealed partial class Play
 {
@@ -36,7 +36,7 @@ public sealed partial class Play
         float strong = ByKeys ? 1 : Now.OnFoot ? SteerFoot : SteerBike; if (strong != 1) Now = Now with { Steer = Math.Clamp(Now.Steer * strong, -1, 1) };
         Swerves();
         // a key is pressed or it isn't: there it is how quickly the rider crosses the road
-        Riding.Swing = ByKeys ? SteerKeys : 1; Riding.Own = !Follows; Game.Share = Costs ? Rider.Rules.Adventure.Led : 1;
+        Riding.Swing = ByKeys ? SteerKeys : 1; Riding.Own = !Follows; Game.Share = ByKeys ? Keyed : Costs ? Rider.Rules.Adventure.Led : 1;
     }
 
     /// <summary>Which way to steer for the goal, for somebody who takes the turns.</summary>

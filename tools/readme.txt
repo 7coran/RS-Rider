@@ -12,7 +12,7 @@ On your feet: two clear metres around you, shoes on, the camera sees you from he
   Its pictures are never stored and never leave this computer.
 By voice, if you like: Options, Game, Voice. Then say "Hey Rider" and a command: turn round, stop, map, bank, what next. "What can I say" lists them all. On the chessboard (X, or "play chess") call your moves: "knight to f3", "take the pawn", "castle", "undo". Speech recognition by Kroko.ai (https://kroko.ai), on this computer; it is fetched once, 71 MB, when you first switch voice on.
   H, or the black-screen button of a presentation clicker, lets you speak without the name. A red dot shows that the microphone is open; nothing it hears is saved or sent.
-On the keyboard, whenever your legs rest: W more, S less, Space sprint, C coast, A and D steer.
+On the keyboard, whenever your legs rest: W more, S less, Shift to sprint, Space all your effort, C coast, A and D steer.
 
 Everywhere: lean, A and D or the arrows steer and choose. Enter does what the sign says. Backspace leaves work or a fight.
   Down turns round, Up changes how you fight, F eats, R lists the routes, J turns jogging on and off.

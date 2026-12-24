@@ -112,15 +112,13 @@ public sealed partial class Play
         Rolls(dt, metres, rise);
         Game.Depth = Roads.Depth(Riding.At);
         _climbed += up; _rode += metres;
-        for (_tick += dt * Quick; _tick >= Ride.Dt - 1e-5f; _tick -= Ride.Dt)
+        for (_tick += dt; _tick >= Ride.Dt - 1e-5f; _tick -= Ride.Dt)
         {
             var pedal = new Pedal(Now.Effort, Now.Cadence, Now.Steer, _eat, _special, _ok, Now.OnFoot, Now.Knees, Now.Walks);
             Game.Step(pedal, _rode, MathF.Min(_climbed, 1));
             (_rode, _climbed, _eat, _special, _ok) = (0, 0, false, false, false);
             foreach (var e in Game.News.ToArray()) Hear(e);
         }
-        // the world goes slower for the keyboard, the clock of who plays doesn't
-        Hero.Seconds += dt * (1 - Quick);
         Need = Asked();
         FoeAt += ((Game.Fight != null ? 5.5f : 16) - FoeAt) * (1 - MathF.Exp(-dt * 2));
         if (!JustRiding) { Around(); Tour.Step(dt); } Led(dt);

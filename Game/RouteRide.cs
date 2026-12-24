@@ -163,7 +163,7 @@ public sealed partial class RouteRide
     /// <summary>Hills, mud, carts and wind begin and end somewhere, but under wheels nothing does at once.</summary>
     public void Feel(float dt)
     {
-        var r = _play.Riding; float on = _play.Speed * _play.Hero.Roll * _play.Quick * Comes, most = Rider.Game.Track.Most; var to = BikeAsk.Road(_play.Loose ? _play.Free.Level(on) : Math.Clamp(r.Rise(on * Play.Pace, Road.Few), -most, most));
+        var r = _play.Riding; float on = _play.Speed * _play.Hero.Roll * Comes, most = Rider.Game.Track.Most; var to = BikeAsk.Road(_play.Loose ? _play.Free.Level(on) : Math.Clamp(r.Rise(on * Play.Pace, Road.Few), -most, most));
         if (Now == Stage.On) { float at = MathF.Min(Metres + on, Track!.Length - 0.1f); to = Track.Feels(at, Track.Level(at), r.Ahead, Surface.Paved, _play.Speed, _legs.Mass, 0); }
         if (!_felt) (_felt, _slope, _extra) = (true, to.Slope, to.ExtraSlope);
         Course.Settle(ref _slope, ref _slopes, to.Slope, Comes, dt); Course.Settle(ref _extra, ref _extras, to.ExtraSlope, Comes, dt);

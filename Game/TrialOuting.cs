@@ -16,7 +16,7 @@ public static class TrialOuting
         public readonly double[] Metres = new double[3], Seconds = new double[3], Climbed = new double[3]; readonly double[] _up = new double[3]; public long Coins; public int Purse = -1; public double[]? Points;
         public void Step(Play p, Way way, float dt, float up)
         {
-            double real = way == Way.Foot ? 1 / (Rider.Body.RunModel.Reach * p.Hero.Roll) : 1, metres = p.Speed * dt * p.Hero.Roll * p.Quick * real; up *= (float)real; if (metres > 0.0001 || p.Now.Pedalling || p.Now.Cadence > 1) Seconds[(int)way] += dt; Metres[(int)way] += metres; 
+            double real = way == Way.Foot ? 1 / (Rider.Body.RunModel.Reach * p.Hero.Roll) : 1, metres = p.Speed * dt * p.Hero.Roll * real; up *= (float)real; if (metres > 0.0001 || p.Now.Pedalling || p.Now.Cadence > 1) Seconds[(int)way] += dt; Metres[(int)way] += metres; 
             // bumps of less than half a metre are no hill
             if (metres > 0) { ref double u = ref _up[(int)way]; u = Math.Max(0, u + Math.Clamp(up, -1, 1)); if (u > 0.5) { Climbed[(int)way] += u; u = 0; } }
             int has = p.Hero.Has("coins"); Coins += Math.Max(0, has - Purse); Purse = has;
