@@ -316,6 +316,7 @@ public sealed partial class Play
     void Hear(Event e)
     {
         if (!_retold) Training.Ledger.Hear(e);
+        if (Won(e)) return;
         // whoever only rides learns just as much, and hears of it at the end
         if (JustRiding) { if (e.What == What.Level) _levels.Add((e.Skill, e.Count)); else if (e.What is What.Find or What.Sent or What.Pet or What.Logged or What.Rank or What.Errand or What.Page or What.Ripe or What.Enough) _heard.Add(e); return; }
         Heard?.Invoke(e); Tour.Hear(e);

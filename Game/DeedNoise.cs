@@ -152,6 +152,9 @@ sealed class DeedNoise(Play play, SoundEngine sound)
             case What.Ripe: Own("RipeNow", 0.7f); break;
             case What.Built: Own("Mallet"); Own("Upgrade", 0.7f, 1, 0.3f); Own("PageDone", 0.6f, 0.9f, 0.7f); break;
             case What.Enough: Own("EnoughNow", 0.8f); break;
+            case What.Feat: Own(e.Who.StartsWith("chess ") ? "LogEntry" : "RankUp", 0.8f); break;
+            case What.Titled: Own("PageDone", 0.9f); break;
+            case What.Daily: Coins(e.Count, 0.8f); break;
         }
     }
 

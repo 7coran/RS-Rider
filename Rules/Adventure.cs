@@ -23,7 +23,9 @@ public enum What : byte { Made, Level, Ran_Out, Blow, Won, Lost, Seal, Drop, Hun
     /// <summary>Something came along in passing (Who, Count of it), or a seed went into the ground (Count -1).</summary>
     Passed,
     /// <summary>A parcel (Who) turned up because nothing new had happened for a long while.</summary>
-    Sent }
+    Sent,
+    /// <summary>Something was won at the chessboard (Who, a <see cref="Chess.Feat"/>), Count of them now. The day's puzzles are done (Count coins). And a title came with it (Who).</summary>
+    Feat, Daily, Titled }
 /// <param name="Worth">Worth telling: a rare thing, not the tenth hide.</param>
 /// <summary>Something happened. The picture, the sound and the words over the road are made from these.</summary>
 public readonly record struct Event(What What, string Who = "", int Count = 0, Told Told = Told.Nothing, Quest? Quest = null, Step? Step = null, Skill Skill = default, bool Worth = false);
@@ -301,7 +303,8 @@ public sealed partial class Adventure
     public void Step(in Pedal legs, float metres = 0, float climbed = 0)
     {
         foreach (var e in News) if (Fresh(e)) { Hero.Counts.Remove(Dull); break; }
-        News.Clear(); News.AddRange(_late); _late.Clear();
+        // what the chessboard told between two steps would be wiped away here, so it waited
+        News.Clear(); News.AddRange(_late); _late.Clear(); News.AddRange(_board); _board.Clear();
         Session.Step(legs); var p = legs with { Effort = legs.Effort / Grade.Asks };
         Hero.Seconds += Ride.Dt; Hero.Metres += metres; Hero.Climbed += climbed;
         if (Hero.Warm > 0) Hero.Warm -= Ride.Dt;

@@ -12,7 +12,7 @@ static class More
     public static void Run(Action<bool, string> check, IReadOnlyDictionary<string, Quest> quests, Diaries diaries, string folder, string old)
     {
         Is = check;
-        Levels_(); Perks_(); Patches(); Prey(); House(); Luck(); Clerk(); Books(quests, diaries, folder); Saves(old); Bags(); Road_(); Long(quests);
+        Levels_(); Perks_(); Patches(); Prey(); House(); Luck(); Clerk(); Books(quests, diaries, folder); ChessRewards.Run(check, diaries, old); Saves(old); Bags(); Road_(); Long(quests);
     }
 
     /// <summary>What only shows after many evenings: a full purse, the last levels, a long while without news, and quests that wait for the total level.</summary>
@@ -238,14 +238,14 @@ static class More
     static void Books(IReadOnlyDictionary<string, Quest> quests, Diaries diaries, string folder)
     {
         // the log: every entry once, all of them to be had, ranks in order
-        var ids = Log.Pages.SelectMany(p => p.Entries).Select(e => e.Id).ToArray(); Is(ids.Distinct().Count() == ids.Length && Log.All == ids.Length, "an entry is there twice");
+        var ids = Log.Pages.SelectMany(p => p.Entries).Select(e => e.Id).ToArray(); Is(ids.Distinct().Count() == ids.Length && Log.All == ids.Length - Log.Chess.Entries.Length, "an entry is there twice");
         foreach (string look in Items.Looks) Is(Log.Knows(look), look + " is in no page");
         Is(Log.Ranks.Zip(Log.Ranks.Skip(1)).All(p => p.First.Count < p.Second.Count) && Log.Ranks[^1].Count == Log.All, "ranks");
         var h = Checks.Equal(50, 4, Style.Melee); var a = With(h); foreach (string l in Items.Looks) Hero.Add(h.Bank, l, 1); float luck = h.Luck;
-        for (int i = 0; i < 40; i++) a.Step(new(0.7f, 85)); Is(h.Got.Count >= Items.Looks.Length && h.Title != "" && h.Luck > luck && Log.Done(h).Have == h.Got.Count && h.Lamps.Sum() > 2, $"{h.Got.Count} in the log and no rank");
+        for (int i = 0; i < 40; i++) a.Step(new(0.7f, 85)); Is(h.Got.Count >= Items.Looks.Length && h.Title != "" && h.Luck > luck && Log.Done(h).Have == h.Got.Count - Log.Done(h, Log.Chess).Have && h.Lamps.Sum() > 2, $"{h.Got.Count} in the log and no rank");
         h.Called = "Local Nuisance"; Is(h.Title == "Local Nuisance" && h.Titles(diaries).Count() == Log.RankOf(h), "titles");
         // the diaries: all there, each to be done to its end, and each gives something
-        Is(diaries.All.Count == 12 && diaries.All.All(c => c.Errands.Length == 8 && c.Does.Length > 0 && Words(c.Does) <= 9), $"{diaries.All.Count} pages; {string.Join(", ", diaries.All.Where(c => c.Errands.Length != 8 || Words(c.Does) > 9).Select(c => c.Id))}");
+        Is(diaries.All.Count == 16 && diaries.All.All(c => c.Errands.Length == 8 && c.Does.Length > 0 && Words(c.Does) <= 9), $"{diaries.All.Count} pages; {string.Join(", ", diaries.All.Where(c => c.Errands.Length != 8 || Words(c.Does) > 9).Select(c => c.Id))}");
         foreach (var c in diaries.All) foreach (var e in c.Errands)
         {
             if (e.Deed == Deed.Quests) Is(e.Count <= quests.Values.Sum(q => q.Points), $"{e.Says} There are only {quests.Values.Sum(q => q.Points)}");
@@ -253,11 +253,11 @@ static class More
         }
         foreach (var c in diaries.All)
         {
-            var x = Checks.Equal(99, 7, Style.Melee); x.Seals = 8; foreach (var q in quests.Values) x.Quests[q.Id] = -1; foreach (var r in Home.Rooms) x.Home[r.Id] = r.Grades; foreach (string id in ids) x.Got.Add(id); x.Counts["log rank"] = 99;
+            var x = Checks.Equal(99, 7, Style.Melee); x.Seals = 8; foreach (var q in quests.Values) x.Quests[q.Id] = -1; foreach (var r in Home.Rooms) x.Home[r.Id] = r.Grades; foreach (string id in ids) x.Got.Add(id); x.Counts["log rank"] = 99; x.Counts["chess best"] = 2000; x.Counts["chess longest"] = 20;
             var b = new Adventure(x, quests, 1, null, diaries); int lamps = x.Lamps[c.Kind]; float was = x.Has(c.Boon);
             foreach (var e in c.Errands) { Is(Diaries.State(x, c, e, 99).Of == e.Count, "state"); if (Told(e.Deed) is { } aim) b.Tell(aim, e.What, e.Count); else if (e.Deed < Deed.Level) foreach (var (y, z) in diaries.Did(x, e.Deed, e.What, e.Count) ?? []) diaries.Close(x, y); }
             for (int i = 0; i < 80; i++) b.Step(new(0.7f, 85));
-            Is(Diaries.Done(x, c) && x.Lamps[c.Kind] > lamps && x.Has(c.Boon) >= was + c.By - 0.001f, $"{c.Id} can't be finished: {string.Join(", ", c.Errands.Where(e => !Diaries.State(x, c, e, 99).Done).Select(e => e.Id))}");
+            Is(Diaries.Done(x, c) && x.Lamps[c.Kind] == lamps + (c.Dark ? 0 : 1) && x.Has(c.Boon) >= was + c.By - 0.001f, $"{c.Id} can't be finished: {string.Join(", ", c.Errands.Where(e => !Diaries.State(x, c, e, 99).Done).Select(e => e.Id))}");
         }
         static Aim? Told(Deed d) => d switch { Deed.Kill => Aim.Kill, Deed.Make => Aim.Make, Deed.Hold => Aim.Hold, Deed.Ride => Aim.Ride, Deed.Climb => Aim.Climb, Deed.Chase => Aim.Chase, _ => null };
         // a better metal does as well, a world without a place does without the errand

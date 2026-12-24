@@ -14,7 +14,9 @@ sealed class Pace(Person who, IReadOnlyDictionary<string, Quest> quests, Clues c
     Adventure _a = null!; int _seal; double _tired;
 
     Dictionary<string, double> _was = [];
-    void Fresh() { _a = new(Hero, quests, (ulong)(seed * 1000 + Rides), clues, diaries) { Grade = Grade.Of(level) }; Rides++; }
+    /// <summary>They play chess on the way, and win everything there early.</summary>
+    public bool Board;
+    void Fresh() { _a = new(Hero, quests, (ulong)(seed * 1000 + Rides), clues, diaries) { Grade = Grade.Of(level) }; if (Board) ChessRewards.Evening(_a, Rides); Rides++; }
     /// <summary>One tick; when the evening is over it ends with three minutes of easy legs and the next one begins.</summary>
     void Tick(string at)
     {
