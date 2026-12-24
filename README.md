@@ -100,7 +100,9 @@ If your legs stop, the game is built to let the resistance go by itself. Nobody 
 |---|---|
 | W and S | Pedal more, pedal less |
 | Shift and C | Sprint, coast |
-| A and D, or the arrows | Steer and choose |
+| A and D, or the arrows | Steer |
+| Space | Go on with a talk |
+| 1 to 9, or the arrows and Enter | Answer a question |
 | Enter and Backspace | Do what the sign says, leave work or a fight |
 | Down | Turn round |
 | N | What next? |

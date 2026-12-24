@@ -150,7 +150,7 @@ sealed partial class OldScreen
 
     static readonly (string Key, string Does)[] s_allKeys =
     [
-        ("W, S", "pedal more, less"), ("Space, C", "sprint, coast"), ("A, D", "steer and choose"), ("B", "brake"), ("Down", "turn round"), ("Enter", "yes, do it"), ("Back", "leave, go back"), ("1, 2, 3", "answers"),
+        ("W, S", "pedal more, less"), ("Shift, C", "sprint, coast"), ("Space", "goes on with a talk"), ("A, D", "steer"), ("B", "brake"), ("Down", "turn round"), ("Enter", "yes, do it"), ("Back", "leave, go back"), ("1 to 9", "answers, or arrows"),
         ("Up", "how you fight"), ("F", "eat"), ("R", "routes"), ("Tab", "into the panel"), ("F1 to F12", "the tabs"), ("Esc", "close, then leave"), ("Right click", "all choices"),
     ];
     void KeyList(int x, IReadOnlyList<(string Key, string Does)> all)

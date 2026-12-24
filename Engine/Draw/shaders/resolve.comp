@@ -170,7 +170,7 @@ void main()
             {
                 Lamp a = f.lamps.v[k * 32 + findLSB(bits)];
                 vec3 d = a.at - world; float d2 = dot(d, d);
-                light += a.colour * (Fade(d2, a.range, a.closest) * clamp(dot(facing, d) * inversesqrt(d2), 0, 1));
+                light += a.colour * (Fade(d2, a.range, ClosestOf(a)) * clamp(dot(facing, d) * inversesqrt(d2), 0, 1));
             }
         light *= mix(1, ao, 0.6);
         colour = albedo * light;
@@ -235,7 +235,7 @@ void main()
             {
                 Lamp a = f.lamps.v[k * 32 + findLSB(bits)];
                 vec3 d = a.at - world; float d2 = dot(d, d);
-                direct += a.colour * Fade(d2, a.range, a.closest) * Direct(s, normal, eye, d * inversesqrt(d2));
+                direct += a.colour * Fade(d2, a.range, ClosestOf(a)) * Direct(s, normal, eye, d * inversesqrt(d2));
             }
         if ((LIGHTS & 2) != 0) direct += s.diffuse * FarLamps(world, normal);
         // the street's sun and moon are strong enough for paint, which mirrors nothing: a rifle's flat side turned to them would be white from end to end

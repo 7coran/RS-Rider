@@ -32,6 +32,7 @@ return args.FirstOrDefault() switch
     "weather" => Sky.Told(args),
     "trees" => Growing.Find(args),
     "lanterns" => AfterDark.Find(args),
+    "shades" => AfterDark.Shade(args),
     "roofs" => Roofs.Find(args),
     "shore" => Shore.Find(args),
     "grass" => Lawn.Find(args),

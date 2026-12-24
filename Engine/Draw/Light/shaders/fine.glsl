@@ -41,7 +41,7 @@ layout(set = 1, binding = 0, scalar) buffer Fine
     vec2 cloudGone[2]; vec3 cloudLit[2]; uint cloudShows[2]; float cloudPart;
     // the moment the next is made for: how far the wind had come, its clock, the lamp in the sky, how many clouds; and how far the wind is now
     vec2 cloudAt; float cloudTime, cloudMany; vec3 cloudWay, cloudPower; vec2 windNow;
-    vec3 season; float white;           // how far what grows has turned to spring, autumn and winter; how much snow lies
+    vec3 season; float white, lampsFar;           // how far what grows has turned to spring, autumn and winter; how much snow lies; how far the lamps that never move reach, 0 where nobody worked out what stands in their way
 } g;
 // what the scene can show (Scene.Surfaces): 16 the style street, 32 finished buildings, 64 things from the bake, 128 the player's own hands, 256 the nave's stone; the rest is left out of every program.
 // 2048: bounced light comes from what was worked out ahead (ahead.glsl), not from probes and rays.
@@ -366,7 +366,7 @@ vec3 OneLamp(vec3 at, vec3 n, uint lamps, inout uint seed, out vec3 way)
         vec3 d = a.at - at; float d2 = dot(d, d);
         if (d2 > a.range * a.range) continue;
         float q = d2 / (a.range * a.range); q = 1 - q * q;
-        vec3 c = a.colour * (q * q / max(d2, max(a.closest, 0.01)) * max(dot(n, d) / sqrt(d2), 0));
+        vec3 c = a.colour * (q * q / max(d2, max(ClosestOf(a), 0.01)) * max(dot(n, d) / sqrt(d2), 0));
         float w = Lum(c);
         if (w <= 0) continue;
         sum += w;

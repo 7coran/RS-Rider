@@ -1,6 +1,15 @@
 // The bounced light that was worked out ahead (Light/Settled.cs, which has the same maths): spots over the ground, each with the light from all around it and the side it comes from.
 const bool AHEAD = (KINDS & 2048) != 0;
 const int C_AHEAD = 5;        // from here four pictures an hour: the light, and for red, green and blue the way it comes from
+const int C_LAMPS = 16;       // how far each lamp that never moves gets, a square of directions each (LampShades.cs)
+// how much of such a lamp's light reaches a place, with an edge as wide as a direction
+float LampGets(uint which, vec3 at, vec3 lamp)
+{
+    if (g.lampsFar <= 0) return 1;
+    vec3 d = at - lamp; float far = length(d); ivec2 size = textureSize(cloud[C_LAMPS], 0).xy; vec2 q = (Octa(d / far) * 0.5 + 0.5) * vec2(size) - 0.5, u = fract(q); ivec2 c = ivec2(floor(q)); vec4 to;
+    for (int k = 0; k < 4; k++) to[k] = texelFetch(cloud[C_LAMPS], ivec3(clamp(c + ivec2(k & 1, k >> 1), ivec2(0), size - 1), which), 0).r;
+    vec4 lit = step(vec4(far * 0.99 - 0.05), to * g.lampsFar); return mix(mix(lit.x, lit.y, u.x), mix(lit.z, lit.w, u.x), u.y);
+}
 vec3 aheadAll = vec3(0), aheadR = vec3(0), aheadG = vec3(0), aheadB = vec3(0);
 
 /// Looks up what is known at a place. n lifts it off its own wall, so that it doesn't take what is known behind that.
