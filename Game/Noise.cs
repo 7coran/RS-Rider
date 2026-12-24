@@ -26,15 +26,15 @@ readonly record struct Under(float Music, float Beds, float Ride)
 /// </summary>
 sealed class Noise : IDisposable
 {
-    readonly Play _play; readonly SoundEngine _sound; readonly WorldNoise _world; readonly RideNoise _ride; readonly Task _loads; readonly Speech _speech; readonly DeedNoise _deeds; public readonly Jukebox Music; float _warned; bool _sheet; Offer _offer; Blow _blow;
+    readonly Play _play; readonly SoundEngine _sound; readonly WorldNoise _world; readonly WeatherNoise _weather; readonly RideNoise _ride; readonly Task _loads; readonly Speech _speech; readonly DeedNoise _deeds; public readonly Jukebox Music; float _warned; bool _sheet; Offer _offer; Blow _blow;
     enum Offer : byte { None, Something }
 
     /// <param name="music">Where the music lies, if not where it always does.</param>
     public Noise(Play play, string content, string? music = null)
     {
         _play = play; _speech = new(play, this); _sound = new(content); _deeds = new(play, _sound); play.Heard = Hear; _ride = new(play, _sound);
-        _world = new(_sound, play); Music = new(_sound, play, music);
-        _loads = _sound.Load([.. RideNoise.Names, "AirTown", "AirPeople", "Forge", "River", "LevelUp", "LevelBig", "QuestDone", "SealWon", "RareFound", "Coin", "Gain", "WarnEase", "WarnPush", "WarnLeft", "WarnRight", "BikeBell",
+        _world = new(_sound, play); _weather = new(play, _sound); Music = new(_sound, play, music);
+        _loads = _sound.Load([.. RideNoise.Names, .. WeatherNoise.Names, "AirTown", "AirPeople", "Forge", "River", "LevelUp", "LevelBig", "QuestDone", "SealWon", "RareFound", "Coin", "Gain", "WarnEase", "WarnPush", "WarnLeft", "WarnRight", "BikeBell",
             "HitBlade", "HitFlesh", "HitBone", "HitStone", "Swing", "Struck", "Stab", "SpellShot", "SpellHit", "SpellCast", "Heal", "ArrowHit", "BowTake", "LandMud", "BreakStone", "BreakWood", "Anvil", "Mallet", "Sawing", "Cheer", "Blades", "Open", "Close", "Pick", "Place", "Refused", "Wear", "Upgrade", "Found", "Rare", "Tick"]);
     }
     /// <summary>The feet that are seen, so that they are heard when they land.</summary>
@@ -107,7 +107,7 @@ sealed class Noise : IDisposable
     {
         var p = _play; var g = p.Game; ahead = Vector3.Normalize(ahead with { Y = 0 }); var right = new Vector3(ahead.Z, 0, -ahead.X); var at = p.Riding.At;
         _sound.Frame(ear, ahead, right, dt); Speak(); _under = _under.Toward(_said is { Begun: true } s ? s.Who : null, dt);
-        bool wild = p.Roads.Wild(at); _world.Frame(ear, _wants.CityLoud * _under.Beds, dt, hushed);
+        bool wild = p.Roads.Wild(at); _world.Frame(ear, _wants.CityLoud * _under.Beds, dt, hushed); _weather.Frame(ear, _wants.CityLoud * _under.Beds, dt, hushed);
         Music.Frame(at, _wants.MusicLoud, _under.Music, dt, hushed);
         if (hushed) return;
         (_speech.Her, _speech.Off) = (_wants.Who.Woman, _wants.VoiceLoud <= 0 || _wants.Volume <= 0); _speech.Frame();
