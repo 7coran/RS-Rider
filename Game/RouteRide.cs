@@ -306,7 +306,8 @@ public sealed partial class RouteRide
             if (g.Doing == Doing.Riding && g.Begin(foe)) { _play.FoeAt = 14; _play.Loud(foe.Name + "!", 2); }
             return;
         }
-        if (Metres > from + 30 || g.Doing != Doing.Riding) return;
+        // an even effort of one's own and the wheel of the group are two different things
+        if (Metres > from + 30 || g.Doing != Doing.Riding || next.What == Lies.Steady && _play.Company != null) return;
         (Asking, _askTime, _askGood, AskGoes) = (_askDone - 1, 0, 0, 1);
     }
     void Asked()

@@ -86,7 +86,7 @@ public sealed partial class RouteRide
     /// <summary>The end of an outing: no medal and no best time, since it is as long as the legs make it. Everything met on the way counts.</summary>
     void Home()
     {
-        if (Asking >= 0) Asked(); var t = Track!; var r = t.Route; var h = _play.Hero; bool with = Race != null, first = _finishes == 0; int asked = t.Asks.Count(a => a.Part.What != Lies.Foe), met = System.Numerics.BitOperations.PopCount((uint)Met);
+        if (Asking >= 0) Asked(); var t = Track!; var r = t.Route; var h = _play.Hero; bool with = Race != null, first = _finishes == 0; int asked = t.Asks.Count(a => a.Part.What != Lies.Foe && !(with && a.Part.What == Lies.Steady)), met = System.Numerics.BitOperations.PopCount((uint)Met);
         float more = 1 + (asked > 0 ? Pay.AllGoals * met / asked : 0); int coins = Math.Max(1, (int)((Pay.Coins - _purse) * more)); double lesson = Pay.Lesson * more + (first ? Pay.First : 0);
         Hero.Add(h.Counts, "route " + r.Id, 1); Hero.Add(h.Counts, "outings", 1); Hero.Add(h.Bank, "coins", coins); if (first && r.Prize is { } p) { Hero.Add(h.Bank, p.Item, p.Count); _play.Note($"First time: {p.Count} {Items.Of(p.Item).Name}", 2); }
         int up = h.Learn(Skill.Agility, lesson); _play.Training.Ledger.Rode(new(r.Id, r.Name, (float)Clock, 0, 0, _foot, false, false)); Book.Halves.Remove(r.Id); if (Book.Chosen == r.Id) Book.Chosen = null;

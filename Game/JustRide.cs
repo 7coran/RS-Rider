@@ -106,7 +106,7 @@ public sealed partial class Play
         List<Quick> all = []; HashSet<string> told = [];
         var open = Routes.All.Where(r => Routes.Open(r) && r.Of == null).ToArray(); (Route Route, float Minutes)[] roads = [.. open.Where(r => r.Riders == 0).Select(r => (r, Minutes(r)))];
         if (Routes.Book.Waits is { } w && open.FirstOrDefault(r => r.Id == w.Route) is { } left) { float share = 1 - w.Share; Add(left, "Go on", true, share); }
-        if (Outing1() is { } two) all.Add(two);
+        if (Outing1() is { } two) all.Add(two with { Go = () => { JustRide(); two.Go(); JustRide(); } });
         if (!Now.OnFoot) { told.Add(Tour1); all.Add(new("Automatic ride", Outing1() != null ? $"The same with {Race.Others} others" : $"With {Race.Others} others. You only pedal", "icon_bike", () => Automatic(Group))); }
         // one that fits before the shower and one that doesn't, those ridden least first
         if (roads.Where(r => r.Minutes is > 8 and < 26 && !told.Contains(r.Route.Id)).OrderBy(r => Routes.Finishes(r.Route.Id)).ThenBy(r => Math.Abs(r.Minutes - 18)).Select(r => r.Route).FirstOrDefault() is { } quick) Add(quick, "Short");
