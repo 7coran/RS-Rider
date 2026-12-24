@@ -71,6 +71,8 @@ public sealed partial class ChessTable
     double Time => _play.Time; internal double Now => Time;
     /// <summary>The rider has the board, from opening it until it is shut: also while a fight or a question puts it aside.</summary>
     public bool Wanted;
+    /// <summary>The page that lies on the board where the rider sees it, as its method is called, or null; and what turns to another: "" for the board, "first", "people", "fast", "kinds", "says" or "trophies".</summary>
+    public string? Page; public Action<string>? Turns;
 
     CancellationTokenSource? _stop; Task<Thought>? _think, _hint; Move? _answer; double _answerAt, _askedAt, _spokeAt = -100; int _before = Unknown, _lost; bool _wondered; const int Unknown = int.MinValue;
 
@@ -99,7 +101,9 @@ public sealed partial class ChessTable
         return Move(move);
     }
     /// <summary>Marks a move without making it. Nulls take the mark away. With no hand to say yes it is made at once, when it can be.</summary>
-    public void Propose(string? from, string? to) { Shown = from != null && to != null && Rules.Chess.Move.Square(from) is >= 0 and var a && Rules.Chess.Move.Square(to) is >= 0 and var b ? (a, b) : null; if (HandsFree && Shown != null) Move(from!, to!); }
+    public void Mark(string? from, string? to) => Shown = from != null && to != null && Rules.Chess.Move.Square(from) is >= 0 and var a && Rules.Chess.Move.Square(to) is >= 0 and var b ? (a, b) : null;
+    /// <summary>The same, and with hands-free the move is made at once.</summary>
+    public void Propose(string? from, string? to) { Mark(from, to); if (HandsFree && Shown != null) Move(from!, to!); }
 
     // ---- the game
 

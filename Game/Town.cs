@@ -89,6 +89,17 @@ sealed class Town : Ground, IDisposable
     /// <summary>Where the water ends and what lies under it (<see cref="Game.Shore"/>); null without the file.</summary>
     public (Vector2[] Bank, uint[] Bed)? Shore => Game.Shore.Of(_world, _nx, _nz);
 
+    Mist? _mist;
+    /// <summary>Where mist gathers and fireflies fly.</summary>
+    public Mist Mist => _mist ??= new(_ground, Tops, Waters(), _nx, _nz, Cell, new(_x0, _z0), _roads, Height);
+    /// <summary>How high the water stands over each cell of the ground; far below everything where there is none.</summary>
+    float[] Waters()
+    {
+        var all = new float[_nx * _nz]; Array.Fill(all, float.NegativeInfinity);
+        if (Shore is { } shore) for (int z = 0; z < _nz; z++) for (int x = 0; x < _nx; x++) if (shore.Bank[z * 2 * (_nx * 2 - 1) + x * 2] is { X: > 0 } b) all[z * _nx + x] = b.Y;
+        return all;
+    }
+
     /// <summary>The corners of the ground, x and z.</summary>
     public (Vector2 Lo, Vector2 Hi) Edges => (new(_x0, _z0), new(_x0 + (_nx - 1) * Cell, _z0 + (_nz - 1) * Cell));
     /// <summary>Everything of our own is in the scene: from here the level comes round the camera.</summary>

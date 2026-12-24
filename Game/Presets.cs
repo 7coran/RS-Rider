@@ -11,16 +11,17 @@ public sealed record Ended(string Name, double Seconds, double Metres, string[] 
 /// </summary>
 public sealed partial class Play
 {
-    /// <summary>The three on the first page: a short one, one for an evening and a long one. One that is under way stands in front of them.</summary>
+    /// <summary>The three on the first page: two hours first, that is how it is meant, then a short one and one for an evening. One that is under way stands in front of them.</summary>
     public Quick[] Presets()
     {
         List<Quick> all = []; if (Tour.On) { var (_, text) = Tour.Sign(); all.Add(new(Tour.Title != "" ? "Go on: " + Small(Tour.Title) : "Go on where you were", Fits($"{(Tour.Stops.Count > 1 ? $"{Tour.At + 1} of {Tour.Stops.Count}: " : "")}{Tour.Names(Tour.Stops[Tour.At])}"), "map_route", () => { Adventure(); Tour.GoOn(); }) { More = text, Why = "You were in the middle of it" }); }
+        if (Routes.Now == RouteRide.Stage.None && Outing1() is { } two) all.Add(two with { Go = () => { Adventure(); Wish = null; _again = null; Tour.Hold(); two.Go(); } });
         var deeds = QuickDeeds().Where(d => d.Stops.Length > 0).Select(d => d.Stops).ToList(); if (deeds.Count == 0) return [.. all];
         var first = QuickDeeds().First(d => d.Stops.Length > 0); var more = Fillers(deeds); float least = 0;
         foreach (var (name, minutes) in new[] { ("A quick one", 15f), ("A proper outing", 40f), ("The long way round", 90f) })
         {
             float most = MathF.Max(minutes, least * 1.6f); var stops = Strung(deeds, more, most); float takes = Takes1(stops); least = takes;
-            all.Add(new(name, Tells(stops), all.Count == 0 ? first.Icon : minutes < 30 ? "map_route" : minutes < 60 ? "tab_quests" : "skull", () => { Adventure(); Wish = null; _again = null; Tour.Errand(stops, name); }) { Stops = stops, Minutes = takes, Why = first.Why, More = $"{stops.Length} stops, about {Mins(takes)}. {first.More}" });
+            all.Add(new(name, Tells(stops), minutes < 30 ? first.Icon : minutes < 60 ? "tab_quests" : "skull", () => { Adventure(); Wish = null; _again = null; Tour.Errand(stops, name); }) { Stops = stops, Minutes = takes, Why = first.Why, More = $"{stops.Length} stops, about {Mins(takes)}. {first.More}" });
         }
         return [.. all.Take(3)];
     }

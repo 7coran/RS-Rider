@@ -17,7 +17,7 @@ build() { dotnet build "$1" -c Release -o "$out/$2" -v q >"$logs/build-$2.log" 2
 build Rider.csproj game; build Tests/Rules rules; build Tests/Bike bike; build Tests/Body body; build Tests/Fetch fetch; build Tests/Voice hears
 echo "built in $((SECONDS - began)) s"
 
-names="arrive roam presets extras fetch trips bike just travel feel steer body rules keys swap try sight voice hears auto pack side"
+names="outings arrive roam presets extras fetch trips bike just travel feel steer body rules keys swap try sight voice hears auto pack side"
 since=$(git merge-base HEAD origin/engine-game 2>/dev/null)
 if [ -n "$all" ] || [ -z "$since" ] || [ -n "$(git diff --name-only "$since" -- Content/world 'Game/*Ro[au]*' 'Game/*Trip*' Game/Race.cs 'Game/*Rid*.cs' Game/Travel.cs Game/Wander.cs Game/Need.cs Game/Play.cs)" ]; then names="routes $names"; fi
 # the coach's trial takes three minutes
