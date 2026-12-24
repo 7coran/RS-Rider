@@ -20,7 +20,7 @@ namespace Rider.Game;
 /// click 640 300, wheel -3, type Steve                     in the lines of the interface
 /// text                  every text on the screen           state                    where the rider stands
 /// near banker           set down at the crossing next to a place of the world file
-/// shot NAME             a picture beside FILE             robot on|off             the made-up rider of `try` plays, with real presses
+/// shot NAME             a picture beside FILE             robot on|off             the made-up rider of `try` plays, with real presses, and is led at every crossing
 /// </code>
 /// </summary>
 sealed class Driven
@@ -34,11 +34,13 @@ sealed class Driven
     public Driven(string file, bool afoot)
     {
         (_file, _dir, _afoot) = (file, Path.GetDirectoryName(Path.GetFullPath(file))!, afoot); File.AppendAllText(file, ""); _out = new(file + ".out") { AutoFlush = true };
-        _trainer = new(SimKind.Kickr, "sim:1", _legs) { Rolls = 75, Ratio = 2.27f }; _radio = afoot ? new() : new(_trainer); Old.Canvas.Heard = (s, x, y) => { if (s.Length > 1) _texts.Add((s, x, y)); };
+        _trainer = new(SimKind.Kickr, "sim:1", new Uneven(_legs)) { Rolls = 75, Ratio = 2.27f }; _radio = afoot ? new() : new(_trainer); Old.Canvas.Heard = (s, x, y) => { if (s.Length > 1) _texts.Add((s, x, y)); };
     }
     /// <summary>A camera that never brings a picture: the joints come from somebody made up.</summary>
     public sealed class Blind : Rider.Body.Eyes.ICamera { public string Name => "Made up"; public string? Trouble => null; public double Now => 0; public bool Read(Rider.Body.Eyes.Picture into) { Thread.Sleep(5); return false; } public void Dispose() { } }
 
+    /// <summary>Real legs are never quite even, and the game takes numbers that never move for a stuck sensor.</summary>
+    sealed class Uneven(IPedals legs) : IPedals { float _time; public void Step(float dt, float ftp, out float watts, out float cadence, out float heart) { legs.Step(dt, ftp, out watts, out cadence, out heart); _time += dt; float sway = 0.02f * MathF.Sin(_time * 1.9f) + 0.015f * MathF.Sin(_time * 4.7f + 1); (watts, cadence) = (watts * (1 + sway), cadence * (1 + 0.6f * sway)); } }
     void Say(string what) => _out.WriteLine($"{(int)_time / 60}:{(int)_time % 60:00} {what}");
     void Next()
     {
@@ -74,7 +76,7 @@ sealed class Driven
             case "state": State(); break;
             case "near": var spot = Play.Roads.Spots.First(x => x.Id.StartsWith(rest)); Play.Riding.Put(Enumerable.Range(0, Play.Roads.At.Length).MinBy(i => Vector3.Distance(Play.Roads.At[i], spot.At))); break;
             case "shot": (_shoots, _shot, _drawn) = (true, rest, 0); break;
-            case "robot": _robot = w[1] == "on" ? new Robot(Play, _legs) { OnFoot = _afoot, Did = s => Say("robot: " + s) } : null; if (_robot == null) _legs.Effort = 0; break;
+            case "robot": _robot = w[1] == "on" ? new Robot(Play, _legs) { OnFoot = _afoot, Did = s => Say("robot: " + s) } : null; if (_robot == null) _legs.Effort = 0; if (_robot != null) (_legs.From, _legs.To) = (0, 0); Play.Guided = _robot != null; break;
             default: throw new FormatException("unknown");
         }
     }
