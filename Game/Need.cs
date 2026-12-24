@@ -115,7 +115,7 @@ public sealed partial class Play
             Need Part(float low, float high, int from, int to, Legs legs, string call) => new() { Low = low, High = high, From = from, To = to, Legs = legs, Call = call, For = $"{part.Name}, {far}", Must = true, Done = Routes.AskGoes };
             if (part.What == Lies.Sprint) return Part(1.05f, 9, 0, 0, Legs.Any, "Sprint!"); if (part.What == Lies.Spin) return Part(0.4f, 9, 92, 140, Legs.Quick, foot ? "Quick light feet" : "Light gear, spin"); if (part.What == Lies.Grind) return Part(0.65f, 9, 30, 72, Legs.Heavy, foot ? "High knees" : "Big gear, grind"); if (part.What == Lies.Steady) return Part(0.62f, 0.82f, 0, 0, Legs.Any, "Even, no surges");
         }
-        if (Company is { } with && Game.Doing == Doing.Riding) return with.Stays();
+        if (Company is { } with && Game.Doing == Doing.Riding) return with.Told(Now);
         if (Routes is { Now: RouteRide.Stage.On, Race: { } race } && Game.Doing == Doing.Riding)
         {
             // what wins it is what gold asks for over this time; the last stretch is all that is left
