@@ -195,9 +195,10 @@ sealed partial class Scene
 
     /// <summary>Short grass and small stones near the camera. It has a place among the objects like everything a pixel can show, but nothing that picks objects ever finds it: its size is 0.</summary>
     public Grass? Grass { get; private set; }
-    /// <summary>Before the renderer is made, after everything that counts its own objects.</summary>
+    /// <summary>After everything that counts its own objects, before the stream, whose things lie behind all of ours: the first to come would take the grass's place, and its pixels would read a cluster that isn't there.</summary>
     public void Sow(Grass grass)
     {
+        if (Stream != null) throw new InvalidOperationException("Grass is sown before the stream opens");
         uint material = Material(27, Vector4.One, None, None, 0.15f, None); grass.Object = (uint)Objects.Count; Grass = grass;        // 27: K_GROUND
         BoundsList.Add(new() { Group = None }); Objects.Add(new() { X = Vector4.UnitX, Y = Vector4.UnitY, Z = Vector4.UnitZ, Material = material, Bones = None, Flags = Lawn | NoShadow, Body = None });
     }
