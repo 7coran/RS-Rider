@@ -39,7 +39,10 @@ sealed class SideExtra : Extra
     protected override void Opened()
     {
         var w = S.Wants; S.Play.Side = new((ulong)DateTime.Now.Ticks, n => w.SideBest.GetValueOrDefault(n), (n, s) => { w.SideBest[n] = s; S.Remember(); }); _ride = S.Play.RidesSince;
+        Offered(S.Play, S.Play.Side);
     }
+    /// <summary>What others keep and is offered here as well.</summary>
+    public static void Offered(Play play, SideGames to) => to.Guests.Add(new("A chess puzzle", "The board opens beside the road.", "gear_helm_melee_4", () => play.Chess.StartPuzzles(), () => play.Chess.Wanted));
     public override void Frame(float dt)
     {
         if (S.Play.Side is not { } side || !S.Rides) return; (side.Offers, side.Levers) = (S.Wants.SideGames, S.Wants.SideLevers);

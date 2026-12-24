@@ -89,7 +89,7 @@ public sealed partial class Race
     public void Step(float dt, float metres, float speed, float across, float pace = 1)
     {
         (Metres, Speed, Across, _pace) = (metres, speed / pace, across, pace);
-        if (Pack != null) { (Speed, _pace) = (speed, 1); Packed(dt, pace); return; }
+        if (Pack != null) { Packed(dt, pace); return; }
         for (_left += dt; _left >= Dt - 1e-5f; _left -= Dt) Once();
     }
     /// <summary>Where one of them is just now: the race goes on in tenths of a second, the picture glides from where one step sees them next to where the following one does, without a jump and without being late.</summary>

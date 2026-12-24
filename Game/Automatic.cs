@@ -60,7 +60,8 @@ public sealed partial class Play
     {
         if (Now.OnFoot) { Routes.Leave(); Put("On foot now: the group rides on without you.", Channel.Game, "", 0x0000B0); return 0; }
         // without a signal nobody knows what the legs do: the bike rolls out, and the others wait
-        float metres = with.Rides(ref Speed, Now.Connected ? Now.Watts : 0, Now.Connected ? Now.Brake : .3f, dt * Quick); (_earned, _gains, _slows) = (Speed, 0, false); return metres;
+        float speed = Speed / Raced, metres = with.Rides(ref speed, Now.Connected ? Now.Watts : 0, Now.Connected ? Now.Brake : .3f, dt * Raced); Speed = speed * Raced; // by keyboard all of them take their time, so it is as fast as a walk
+        (_earned, _gains, _slows) = (Speed, 0, false); return metres;
     }
 }
 
