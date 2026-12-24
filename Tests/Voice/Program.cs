@@ -6,7 +6,8 @@ using Rider.Voice;
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture; int kept = Array.IndexOf(args, "-models");
 // the nets are fetched once, as in the game: into the folder after -models, or where the game keeps them
 string models = kept >= 0 ? args[kept + 1] : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RS Rider", "Voice"); var files = new Fetched(models); if (!files.Ready) { Console.WriteLine($"Fetching {Fetched.Megabytes} from {Fetched.Makers}"); files.Get(); SpinWait.SpinUntil(() => !files.Comes); }
-if (args.FirstOrDefault() != "hear") return Checks.Run(files);
+// -microphone: also the computer's own, or what is said when it has none. Only for computers without anybody in front of them
+if (args.FirstOrDefault() != "hear") return Math.Max(Checks.Run(files), args.Contains("-microphone") ? Checks.Microphone(files) : 0);
 foreach (string a in args.Where(a => a.Contains('=') && !a.EndsWith(".wav"))) { var p = a.Split((char)61); var f = typeof(Mind).GetField(p[0]) ?? typeof(Search).GetField(p[0]) ?? typeof(Words).GetField(p[0])!; f.SetValue(null, f.FieldType == typeof(int) ? (object)int.Parse(p[1]) : (object)float.Parse(p[1])); }
 int put = Array.IndexOf(args, "-to"); string? to = put > 0 ? args[put + 1] : null; if (to != null) Directory.CreateDirectory(to); bool asked = args.Contains("-asked"), tell = args.Contains("-tell"), chess = args.Contains("-chess");
 float minutes = args.Contains("-minutes") ? float.Parse(args[Array.IndexOf(args, "-minutes") + 1]) : 99; double heard = 0; var clock = Stopwatch.StartNew(); var sounds = new Queue<string>(args.Where(a => a.EndsWith(".wav")));

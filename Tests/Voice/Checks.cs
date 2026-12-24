@@ -24,6 +24,11 @@ static class Checks
         public int Read(Span<float> into) { if (Shut) throw new ObjectDisposedException(Name); int n = Math.Min(Math.Min(into.Length, 1600), sound.Length - _at); sound.AsSpan(_at, n).CopyTo(into); _at += n; return n; }
         public void Dispose() => Shut = true;
     }
+    public static int Microphone(Fetched files)
+    {
+        using var ears = new Ears(files.Folder) { Phrases = Game }; ears.Listen(() => new SdlMicrophone()); SpinWait.SpinUntil(() => ears.Trouble != null, 15000); Console.WriteLine($"ok     the microphone: {ears.Trouble ?? "open, " + ears.Level.ToString("0.00") + " loud"}");
+        ears.Stop(); return ears.Trouble?.StartsWith("Voice commands stopped") == true && !ears.Trouble.Contains("icrophone") ? 1 : 0;
+    }
     /// <summary>`Voice` without anything: 45 seconds with made-up voices and a made-up trainer (said.wav, said.txt: from, to, and what has to come of it). Commands after the name count; without it, or after another name, they don't.</summary>
     /// <returns>1 when something is wrong.</returns>
     public static int Run(Fetched files)
