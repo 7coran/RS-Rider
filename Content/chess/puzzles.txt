@@ -1,0 +1,608 @@
+# Chess puzzles from the Lichess puzzle database, CC0 1.0. The first few; the checked list follows.
+YipRQ mate1 450 | k4r2/p6p/2pP1pp1/3p2P1/1Q1P1PqP/8/PP6/1K1R4 b - - 0 30 | g4d1
+yZB4S mate1 479 | 5k2/p4ppp/5r2/1B1q4/P7/6P1/1P2QP1P/6K1 w - - 0 32 | e2e8
+nGDAl mate1 490 | 8/1P6/8/1R1p4/3P4/2r1PkB1/5P1P/7K b - - 0 45 | c3c1
+Elwh4 mate2 525 | 4r1k1/1pp1rppp/p2p1b2/2P5/Q2B4/8/PP3PPP/2R1R1K1 b - - 0 22 | e7e1 c1e1 e8e1
+vcmJ6 mate2 530 | 5q1k/1p4pp/p2p4/3P2P1/3B3P/2N2r1b/PP5Q/4R1K1 b - - 3 33 | f3f1 e1f1 f8f1
+Fj5jA mate1 548 | r4rk1/2q2ppp/2p1pb2/4N2b/ppPP4/3Q3P/PPB2PP1/R4RK1 w - - 0 19 | d3h7
+BHvlK mate1 560 | 5rk1/rpp3p1/p1npp2p/P3p1q1/1P2Pn2/2PP1N1P/2Q2PPN/R4RK1 b - - 6 18 | g5g2
+JIgrj mate2 561 | r5k1/1pp2pp1/7p/4P2n/8/1pP1PNqb/3Q2P1/1B1R3K w - - 2 27 | d2d8 a8d8 d1d8
+OBT7m mate2 566 | 6k1/4Rp2/2bN1p1p/2B5/rP6/8/5PPP/6K1 b - - 1 38 | a4a1 e7e1 a1e1
+AQ7ob mate1 570 | 1k1r1r2/1pp1N3/p1qp3p/4p1pn/3nP3/P2PQPBP/BPP2P2/2KR3R b - - 0 18 | c6c2
+cVcup mate1 579 | 6rk/1p5p/8/1NbPp3/4Pp2/5P2/3Q3P/6RK b - - 0 44 | g8g1
+RSxJ5 mate3 584 | 5rk1/5q1p/8/3pQ3/8/8/P4PPP/3R2K1 b - - 6 32 | f7f2 g1h1 f2f1 d1f1 f8f1
+tcuAJ mate2 601 | 1r2r1k1/pb1nqpp1/7p/2p2B2/3P4/P1N5/1PQ2PPP/R3R1K1 b - - 0 19 | e7e1 a1e1 e8e1
+P9qU7 fork 605 | 7k/1p2N3/p4p2/4r2p/P6P/1PP3PK/8/8 w - - 1 45 | e7g6 h8h7 g6e5
+40f2S skewer 612 | 8/2q2k2/4p1p1/3p4/3P4/4PK2/2p5/7R w - - 2 41 | h1h7 f7f6 h7c7 c2c1q c7c1
+9oJC7 endgame 614 | 8/pp3p2/8/2pPkp2/2P5/5KP1/P1R4P/4r3 w - - 1 31 | c2e2 e1e2 f3e2
+9Rtxz promotion 616 | 8/8/8/p7/1k2N1K1/8/5PP1/8 b - - 0 53 | a5a4 f2f4 a4a3 f4f5 a3a2 f5f6 a2a1q
+OwiJG mate1 617 | 1r4k1/4bp1p/2p2p2/q2bp2B/8/R3BP2/2Q3PP/4R1K1 b - - 0 27 | a5e1
+5LVlE mate3 625 | 4r1k1/pp3pbp/4qnp1/2p5/2P5/1P3N1P/P1QRrPPB/3R2K1 b - - 7 25 | e2e1 f3e1 e6e1 d1e1 e8e1
+CCknu mate1 631 | 6k1/1pp2p1b/p4rpP/4p1p1/2B1P3/r3N2Q/1q3P2/4R1K1 w - - 2 31 | h3c8
+lS4As mate3 633 | 5rk1/5ppp/5b2/8/1p6/1P5P/K1P3P1/4QB1R b - - 0 28 | f8a8 f1a6 a8a6 a2b1 a6a1
+Vy7z2 pin 634 | 8/6p1/7p/7P/1PR3P1/1K2qk2/8/8 w - - 6 49 | c4c3 e3c3 b3c3
+Z3qgo discovered 634 | 3r2k1/p4pp1/p6p/8/3b1B2/P7/1P3PPP/3R2K1 b - - 1 26 | d4f2 g1f2 d8d1
+GfXBd fork 637 | 8/8/p1p3K1/1b6/7k/8/2R5/8 b - - 0 52 | b5d3 g6f6 d3c2
+PLPax mate2 638 | 1rq1r2k/pp4pp/5b2/7Q/P2P1N2/4B3/1P3PPP/2R3K1 b - - 6 23 | c8c1 e3c1 e8e1
+zagKU mate2 639 | 4rrk1/1p5p/pBn1q1p1/P2R1p2/1b6/1NP2Q2/1P3PPP/3R2K1 b - - 0 21 | e6e1 d1e1 e8e1
+gy8sU mate3 641 | 4k3/p1Q3p1/4p3/6P1/4R2r/8/PP4P1/K7 b - - 0 35 | h4h1 e4e1 h1e1 c7c1 e1c1
+dO6LN mate2 648 | 6k1/pp3p1p/4rPp1/8/3R1q2/1P5P/P4PP1/6K1 w - - 0 26 | d4d8 e6e8 d8e8
+uLmkg mate3 651 | 7k/pp4pp/1b3p2/2p4q/5Q1B/8/1P4KP/8 w - - 0 29 | f4b8 b6d8 b8d8 h5e8 d8e8
+qKNx3 discovered 658 | 3r2k1/pp3p1p/8/3B1p2/1P2P3/P1r2PP1/7P/3R2K1 w - - 1 26 | d5f7 g8f7 d1d8
+HFUzN discovered 660 | r5k1/pb3p2/1p1q1Pp1/2p1R3/2pP1Q2/2P4P/PP3KP1/8 w - - 0 31 | e5e8 a8e8 f4d6
+iQQU0 endgame 667 | 8/8/1p4K1/4k3/P4qp1/1P6/2P1Q3/8 b - - 5 48 | f4e4 e2e4 e5e4
+6w5zg mate1 668 | 5k2/5r1r/3p4/3P1N2/1p2pR1P/p3n2K/2R5/8 w - - 0 55 | c2c8
+P18sn fork 672 | 8/8/kpbpqp2/pNn1p1p1/P1P1P1Pp/2P2P1P/2B3K1/3Q4 w - - 2 41 | b5c7 a6b7 c7e6
+zBVZg discovered 674 | r5rk/pp4qp/3p1n2/3P4/3Q1PP1/7P/PP4BK/R4R2 b - - 0 25 | f6g4 h3g4 g7d4
+LPXiw discovered 675 | r3r1k1/p6p/1pp2qp1/2n1R3/2P3R1/2Q1PP2/P3BP2/5K2 w - - 4 24 | e5e8 a8e8 c3f6
+PWOk9 skewer 676 | 8/R7/8/8/1k6/8/3K4/1q6 w - - 6 71 | a7b7 b4c5 b7b1
+SHA17 fork 677 | 8/5pk1/4n3/3RP3/3p4/3Pb3/1B2K3/8 b - - 2 42 | e6f4 e2f3 f4d5
+6ehSS endgame 681 | 6k1/p4p1p/6p1/1pq1P3/2prBP2/4Q2P/6P1/2R4K b - - 1 30 | d4d1 e3e1 d1e1
+xl1s8 mate2 684 | 8/7p/R7/6p1/5nPk/p6P/4q3/6RK w - - 3 53 | a6h6 f4h5 h6h5
+nbqOl skewer 686 | 3Q4/5k2/2P5/B2K1p1p/8/5r2/4p3/8 b - - 0 65 | f3d3 d5c5 d3d8
+BKLTK mate1 687 | r2r2k1/pb3ppp/1p2p3/3q4/1P1N1P2/P7/4B1PP/2RQ1RK1 b - - 0 17 | d5g2
+Og4wI mate1 687 | r3k2r/p2n1ppp/1qp1p3/3pP3/5P1b/BP6/P1P1N1PP/R2Q1K1R b kq - 4 14 | b6f2
+RsXVo endgame 693 | 8/r1k5/8/3pp2R/2p5/2K3P1/6P1/8 w - - 0 51 | h5h7 c7b6 h7a7
+5MoN2 endgame 694 | 8/8/3n1k2/4p2p/4P3/4K3/3B3P/8 b - - 2 54 | d6c4 e3d3 c4d2
+M9Gh1 skewer 695 | 1R6/p7/2p2kpp/3p4/P7/2P4P/5rPK/8 w - - 0 41 | b8f8 f6e5 f8f2
+W9gay hanging 696 | 5rk1/1R3pp1/7p/4bN2/p7/4Q2P/5PPK/1q6 w - - 0 35 | e3e5 b1f5 e5f5
+O9D2n mate3 696 | 1rr1b1k1/5p1p/4pPp1/4N1B1/3R4/2P5/R4PPP/6K1 b - - 0 25 | b8b1 g5c1 b1c1 d4d1 c1d1
+kaKk4 fork 697 | 8/1p6/2pk4/4n1P1/8/4R3/6PK/8 b - - 4 47 | e5g4 h2g3 g4e3
+wb7Zr skewer 698 | 8/3b4/3p2p1/2pP1kp1/2P1p3/4K2P/4B1P1/8 w - - 13 60 | e2g4 f5e5 g4d7
+WPKsW pin 704 | 8/p1pk4/1p6/2p5/2Pr1b2/1P6/P2BK3/3R4 w - - 6 31 | d2f4 d4d1 e2d1
+9PiJZ fork 708 | 8/2pk4/ppp1N1bp/8/1P6/2P3K1/P4P2/8 w - - 1 29 | e6f8 d7d6 f8g6
+kf9cP promotion 708 | 8/P7/8/8/4pp2/4P3/1PPK1k2/8 b - - 0 37 | f4e3 d2c3 e3e2 a7a8q e2e1q
+0Bv81 hanging 714 | 8/7p/5pk1/1pp3p1/6P1/7Q/1P3P1P/r2rN1K1 b - - 0 35 | d1e1 g1g2 e1g1
+nq4Pu mate3 719 | r5k1/p4ppp/2R1r3/3p4/Q2P1q2/4b3/PP3PP1/2R4K w - - 1 22 | c6c8 a8c8 c1c8 e6e8 c8e8
+c9MqU mate2 720 | 5k2/p1p4P/1b1p1r2/1P1P4/2P3R1/3B1P2/6P1/7K b - - 0 45 | f6h6 g4h4 h6h4
+2QRLz pin 722 | 2r3k1/pp3ppp/8/8/8/N6P/PP1p2P1/2rR1RK1 b - - 5 31 | c1d1 f1d1 c8c1 g1f1 c1d1
+ixvnb hanging 725 | r3r1k1/pp3p1b/2q2p1b/7P/2pP1P2/2P4N/PP1R1Q2/K2B3R b - - 4 26 | c6h1 f2g2 h1g2
+g8Quj discovered 725 | 4r1k1/5p2/pq4bp/6p1/3pN3/1P4P1/PQ3P1P/4R1K1 w - - 2 32 | e4f6 b6f6 e1e8
+kGJMA mate2 725 | 1q4k1/p4p1p/1nB3p1/3P4/2p1Qb2/2B4r/PP3K2/4R3 w - - 0 31 | e4e8 b8e8 e1e8
+z366D endgame 742 | 8/8/8/4p1P1/4kp2/7K/8/8 w - - 0 61 | g5g6 f4f3 g6g7
+1QH33 discovered 750 | 3r1k2/5p1p/p4p2/1p6/2bN4/P4P2/3R1KPP/8 w - - 3 32 | d4e6 f7e6 d2d8
+3BTOH fork 752 | r5r1/pp3Npk/2p1p3/3n4/4q1P1/2B4P/PPPK1P2/R5R1 w - - 3 23 | f7g5 h7g6 g5e4
+psoK6 skewer 755 | 1R6/5p1k/5Pp1/8/3P4/1K6/5P2/5r2 b - - 0 42 | f1b1 b3c4 b1b8
+xMUvw promotion 755 | 8/8/6p1/1P3p1k/2R4r/K7/8/8 w - - 0 48 | c4h4 h5h4 b5b6 f5f4 b6b7 f4f3 b7b8q
+4hp8Q mate1 758 | 3Q4/5pkp/2p1p1p1/R7/3P4/2P1Q3/5PPP/3rqNK1 b - - 2 29 | e1f1
+bRpND mate1 765 | r4r1k/ppp1qp1p/3p3P/2nPp2p/2B1P3/2N3Q1/PPP2PP1/2K1R3 w - - 2 17 | g3g7
+Xt8Wi skewer 769 | 8/1pk2p2/p1p5/4KQ2/PP1r4/8/5P2/8 b - - 14 56 | d4d5 e5f6 d5f5
+stLbd mate1 770 | 4qk2/1pQ3p1/8/3b4/8/4P3/7P/5BK1 b - - 0 36 | e8e3
+PBohf promotion 771 | 8/8/1p6/pP1P4/P3Kpk1/8/8/8 b - - 1 48 | f4f3 d5d6 f3f2 e4d5 f2f1q
+DnohN discovered 772 | r4rk1/ppp1bppp/4p3/4P3/1n1q4/3B1P2/PP3P1P/R1BQR1K1 w - - 0 15 | d3h7 g8h7 d1d4
+enqKi sacrifice 772 | r1bq1b1r/ppp1kBp1/2n2nNp/8/3p4/2P5/PP3PPP/RNBQK2R b KQ - 2 9 | e7f7 g6h8 f7g8
+lwmHl mate1 775 | 3r1rk1/pp3p2/2p1p2p/6p1/2Pq1bP1/P2Q3P/1P4K1/RB3R2 w - - 0 26 | d3h7
+LZqIA discovered 775 | 1r3k2/7r/ppp3q1/4p1B1/4Pp2/5P2/PP4Q1/1K4R1 w - - 1 39 | g5e7 f8e7 g2g6
+m4ZFK mate3 775 | r4rk1/pR4p1/3Qpq1p/8/8/8/PP3PPP/R5K1 b - - 0 19 | f6f2 g1h1 f2f1 a1f1 f8f1
+KB4Ss fork 778 | 6R1/3k1r2/4p3/8/3B1nP1/8/8/6K1 b - - 2 57 | f4e2 g1g2 e2d4
+1JQm4 skewer 778 | 1b6/8/p2k1B2/1p3p1p/1P1K1PpP/P5P1/8/8 w - - 13 47 | f6e5 d6d7 e5b8
+wk7Ih hanging 779 | r1bqkbnr/pppn2pp/8/4Np2/2P5/2N5/PP2PPPP/R1BQKB1R b KQkq - 0 6 | d7e5 d1d8 e8d8
+ikTg8 endgame 779 | 8/8/8/1pp5/P6K/1k5P/8/8 w - - 0 50 | a4b5 b3a2 b5b6 c5c4 b6b7
+Yl9t8 mate2 780 | 2k1rB2/pp4p1/8/7p/3N4/1BP3b1/PP3RP1/4R2K b - - 0 25 | e8e1 f2f1 e1f1
+CB1RI pin 784 | 8/8/2b2kp1/7p/2N1p2P/P5P1/4K3/8 b - - 1 45 | c6b5 e2e3 b5c4
+G5zLv promotion 784 | 8/2K3pp/8/k2P4/7P/4p1r1/4B3/8 w - - 2 54 | d5d6 g3g2 d6d7 g2e2 d7d8q
+8asEC promotion 784 | 8/1k6/3P3p/1pp3p1/4nBn1/2P5/7P/6K1 w - - 0 45 | d6d7 g5f4 d7d8q
+3nSNv pin 786 | r4k1r/p4ppp/4p1b1/2qpn3/3N4/4P3/PPP3PP/R2Q1RK1 w - - 0 18 | d4e6 f8g8 e6c5
+alGvC mate2 786 | 3rr1k1/p1p1qpp1/3bb2p/2pp4/8/2P1PP1P/PPQnN1P1/RB2R1K1 w - - 0 17 | c2h7 g8f8 h7h8
+EVSkv endgame 786 | 8/4b3/2K1kp2/6p1/3P2P1/2B5/8/8 w - - 4 50 | d4d5 e6f7 d5d6
+zDVG3 endgame 789 | 8/1k6/1p6/7P/p4q2/5Q1K/5PP1/8 b - - 11 53 | f4f3 g2f3 a4a3
+FSkN2 endgame 790 | 8/6R1/1r1p4/3PkPp1/4n1P1/4PK2/8/8 w - - 3 55 | g7e7 e5d5 e7e4
+UCrjQ fork 791 | r2qk2r/5pp1/2pPp1p1/p2p4/1n1P4/Q3P2P/P3BPP1/1R2K2R b Kkq - 1 20 | b4c2 e1f1 c2a3
+PhgHb mate3 791 | 1k1rr3/pp5p/3q4/1P6/7Q/P4B2/5PPP/R5K1 b - - 0 26 | d6d1 a1d1 d8d1 f3d1 e8e1
+bAM9J hanging 792 | 2r3k1/1p3ppp/1q2pn2/pb1pN3/3P1B2/1R2P2P/3b1PP1/2R3K1 w - - 0 23 | c1c8 f6e8 c8e8 b5e8 b3b6
+uP6xa hanging 792 | rn1qk1nr/ppp1bBp1/3p3p/4p3/4P1b1/3P1N2/PPP2PPP/RNBQ1RK1 b kq - 0 6 | e8f7 f3e5 d6e5
+YJnTa discovered 792 | 3r4/8/1p4k1/1p1B1p1p/1n2pP2/4K3/PPP3P1/3R4 w - - 6 37 | d5f7 g6f7 d1d8
+YGt0N pin 793 | 8/p2n2qk/1p5p/2p2R2/8/8/PP5P/5R1K w - - 0 39 | f5f7 d7e5 f7g7
+d5xSN fork 794 | B7/6kp/p2p2p1/2p1n3/2Pn1Q1P/3P4/P5P1/6K1 b - - 0 27 | d4e2 g1h2 e2f4
+igA2k mate3 797 | rn1q2k1/p1p2ppp/1p6/4P3/8/1QP1P3/P5PP/5RK1 w - - 0 20 | b3f7 g8h8 f7f8 d8f8 f1f8
+jpoX1 skewer 798 | 5k2/1R3n1p/6p1/5p2/2B2P2/1K4PP/8/6r1 b - - 2 32 | g1b1 b3c2 b1b7
+TiDsy skewer 798 | 1b6/p7/1p1k4/1P6/P7/1K2B3/8/8 w - - 7 52 | e3f4 d6c5 f4b8
+ZfNwc mate3 804 | r4r1k/1b2q1pp/p7/1p1pn1N1/5R2/2P4P/PP3QPK/5R2 w - - 1 32 | f4f8 a8f8 f2f8 e7f8 f1f8
+twJDz promotion 805 | 8/1K5p/6p1/8/6P1/4pk2/7P/3R4 b - - 2 48 | e3e2 d1d7 e2e1q
+leMAu sacrifice 808 | 8/1p3pk1/p3r1p1/1q5p/8/1PPRpPP1/P3Q2P/6K1 b - - 0 32 | b5d3 e2d3 e3e2 d3e2 e6e2
+JWRbu promotion 809 | 8/8/8/pK3p1p/P1P4P/1P4k1/8/8 b - - 1 42 | f5f4 c4c5 f4f3 c5c6 f3f2 c6c7 f2f1q
+hCBIn hanging 811 | 1R6/1kp5/p1q2p2/1p6/6B1/nPQ1P3/2P2Pb1/2K5 b - - 1 29 | b7b8 c3c6 g2c6
+2ple1 mate2 821 | 3r2k1/1R3p2/3rQ1p1/4b2p/P7/4B2P/1P3PP1/2R3K1 b - - 0 33 | d6d1 c1d1 d8d1
+vi9ac fork 825 | r3k1r1/1pp2p1p/7p/1p6/5R2/1P2n2P/P1P3PK/RN6 w q - 1 23 | f4e4 e8d7 e4e3
+3JVbw promotion 829 | 2k5/8/KP6/7r/8/4B3/6p1/8 w - - 5 61 | b6b7 c8d7 b7b8q
+E4Paq discovered 830 | 8/4r3/4nk2/4R1p1/6P1/8/6K1/4R3 b - - 1 47 | e6f4 g2f3 e7e5
+UeqD3 mate2 834 | 6k1/1rp2p1p/1q1p2p1/3P3n/1PRbPP2/6PP/2Q1R1BK/8 b - - 4 35 | d4g1 h2h1 h5g3
+t10JZ mate1 840 | 5rk1/pp1bp2p/1q1pp1p1/8/1n2PPPP/P1P5/2PQB3/2KR3R b - - 0 18 | b4a2
+z0Ipi endgame 840 | 8/8/5k2/1b1pRN2/p2P1P2/P1P1K3/1r6/8 b - - 1 44 | b2e2 e3f3 e2e5 d4e5 f6f5
+KQhJA hanging 841 | 1r2r3/p2kbpp1/2p4p/2N1n3/2Pp4/1P1P2P1/P2B1P1P/1R2RK2 b - - 0 21 | e7c5 e1e5 e8e5
+tUVEY fork 858 | 4k2r/ppp2ppp/2n1b3/2b5/6n1/1P6/PBPN1PPP/R3Q1K1 b k - 2 17 | c5f2 e1f2 g4f2
+fvy6P skewer 862 | 6r1/8/8/2k5/3R4/3K4/8/8 b - - 0 69 | g8g3 d3e4 g3g4 e4f5 g4d4
+OUpio pin 864 | 3r2k1/4pp2/1p4p1/4Pn1p/4N3/1P5P/P3pPP1/4R1K1 b - - 1 23 | d8d1 f2f3 d1e1
+T7b9y promotion 865 | 5R2/4P1k1/6p1/8/5P2/3K3p/8/4r3 w - - 2 64 | e7e8q e1e8 f8e8
+LMAZZ fork 867 | r7/1b2kp2/1q1p1n1r/ppp5/3pP3/PP3QN1/1P3PPP/2KR3R w - - 2 20 | g3f5 e7d8 f5h6
+ULAJO skewer 869 | 5R2/pp5p/2k2pp1/8/8/4K1P1/2r5/8 w - - 0 36 | f8c8 c6d6 c8c2
+zfPHx mate3 871 | 1r1k3r/2p2Qp1/p1Bp4/1p2P1N1/3P4/P6b/1P2nP1K/R4R2 b - - 2 22 | h3f1 g5h7 h8h7 f7h5 h7h5
+mIx8Y pin 872 | r4rk1/p4ppp/1bp1p3/3q4/4N1Q1/8/PPP2PPP/R3R1K1 w - - 10 18 | e4f6 g8h8 f6d5
+lfmMY skewer 872 | 3R4/8/p7/4pk2/8/2PK4/5P2/5r2 b - - 7 61 | f1d1 d3c4 d1d8
+wygF8 hanging 874 | 3Q1k2/pp2q1pp/8/4N3/3P1p2/1P1Rp3/P4rPP/5RK1 b - - 0 31 | e7d8 f1f2 e3f2
+FaAWj hanging 875 | 2r3k1/2p2ppp/b3p3/p3P3/1b2P3/1PR2NP1/5P1P/5BK1 w - - 3 26 | f1a6 b4c3 a6c8
+nwPjI pin 875 | 2kr3r/pb6/1p1pq2p/4n3/2P2p1N/P1NB4/1P1Q1PPP/4R1K1 w - - 1 20 | d3f5 e6f5 h4f5
+PhLf5 pin 876 | 6k1/pp3pp1/7p/3Q4/2n5/6P1/P1P1rPKP/8 b - - 0 26 | c4e3 g2f3 e3d5
+13YPA mate1 879 | r4rk1/2q3p1/p3pPb1/2Pp3p/6n1/1P6/PBPN2PP/R3QRK1 b - - 0 18 | c7h2
+ffsYi mate3 880 | 3rn1k1/p3bppp/2p5/q5P1/4P2P/2P5/1P2NQ2/2K2R2 w - - 3 29 | f2f7 g8h8 f7f8 e7f8 f1f8
+DoOgu sacrifice 882 | 8/8/1p1p4/1P1P3p/2P1kp1P/8/4K3/8 w - - 2 47 | c4c5 b6c5 b5b6 e4d5 b6b7
+8sx3Z endgame 886 | 8/1p4k1/p2p2pp/3P4/PP1b4/3Pp1PP/2N1RrK1/8 w - - 2 35 | e2f2 e3f2 c2d4
+KxRgg skewer 887 | 8/3r4/3p2k1/3P4/2r1PKPp/7R/R7/8 b - - 1 39 | d7f7 f4e3 c4c3 e3d4 c3h3
+CfnvY mate2 887 | 1n1q1r1k/rb1nbpp1/6P1/p1pQ4/1p2P3/4BP2/PPP1N3/RN2KB2 w Q - 0 18 | d5h5 h8g8 h5h7
+UG6t8 mate2 889 | 6k1/3n3r/8/3q3p/1p3Qp1/2B3P1/PPr2P1P/4R1K1 w - - 0 33 | e1e8 d7f8 f4f8
+AKcOH discovered 890 | 2rr4/1p3pkp/p4qp1/5P2/P3p1B1/1Pn1P3/1Q1N1P1P/R4RK1 b - - 2 21 | c3e2 g4e2 f6b2
+NQMS0 promotion 890 | 4R3/8/1nk1KN2/3p4/8/2p5/8/8 b - - 0 68 | c3c2 e6f5 c2c1q
+MFVgP endgame 890 | 7k/6p1/7p/p1b5/2P4q/8/P4PB1/4Q1K1 w - - 0 37 | e1e8 h8h7 g2e4 h4e4 e8e4
+gfo77 discovered 891 | 1R6/3rb2R/1p2k3/p4p2/P4P2/1P2K3/5P2/8 b - - 5 55 | e7c5 e3e2 d7h7
+ZR0vE mate1 892 | 5k2/6p1/p7/1P1Pp2p/1Pr5/5N1q/5P2/R2BR1K1 b - - 0 31 | c4g4
+OKtSZ mate3 892 | r1b5/p1p1Q1p1/1p4k1/3Ppr2/3n4/3PB3/PPP3P1/R5KR b - - 3 19 | d4e2 g1h2 f5h5 e7h4 h5h4
+J9Bcw hanging 893 | r2q1rk1/pp2bppp/5n2/2p1n3/3pP1b1/P4N2/1BPNBPPP/R2Q1RK1 w - - 0 12 | f3e5 g4e2 d1e2
+izSIw fork 894 | 4rk1r/p6p/2R5/5bP1/1p6/8/P4K2/5B1R w - - 0 25 | c6f6 f8g7 f6f5
+I34eA discovered 895 | 8/1p6/p1p4k/6bP/P1PPpp2/8/1P1B1PK1/8 b - - 0 47 | f4f3 g2h3 g5d2
+A4qGw endgame 895 | 2r3k1/2pRRp1p/2p2pb1/8/2B5/5P2/5KPP/2r5 w - - 6 28 | c4f7 g6f7 e7f7
+VsqON pin 896 | r4rk1/ppp2ppp/1bp4q/8/4P1BP/2NPP3/PPPQ2P1/2KR3R b - - 0 13 | b6e3 d2e3 h6e3
+yd6qm mate3 898 | 3r2k1/5pp1/p3p3/2q1P1Q1/2p2P2/P1Pr2RP/1P4P1/1R5K b - - 2 30 | d3d1 b1d1 d8d1 h1h2 c5g1
+zId5l mate1 899 | 8/pp3p1k/1b3q1p/4pN2/4PB2/R1PP1Q2/6rP/7K b - - 0 32 | g2g1
+lsIec discovered 903 | 1k1r4/1pp4p/p1n2p2/P7/4P3/2P2RBq/1P2K2P/RN6 w - - 0 25 | g3c7 b8c7 f3h3
+46mbe endgame 905 | 8/6pk/R5Qp/1r6/1P3p1P/4P2K/5PP1/1q6 b - - 1 36 | b1g6 a6g6 h7g6
+SkNEQ mate3 909 | r6k/2R3pp/p2p4/3Qp1b1/1P6/2P3q1/1P3r2/R6K w - - 2 25 | d5a8 g5d8 a8d8 f2f8 d8f8
+UlW4y skewer 910 | 5r2/2K1p3/3p2pp/8/1pP1Pk2/1R6/6PP/8 w - - 8 40 | b3f3 f4e4 f3f8
+5XnPN mate1 913 | 1k6/7p/6pK/1N1r4/5P1P/6P1/Rb6/8 b - - 2 49 | d5h5
+73Wh4 pin 916 | 8/2pkr2p/1n4p1/8/PR2P3/1Pp1KP2/2P2P1P/2B5 b - - 0 34 | b6d5 e3d4 d5b4
+Bwcj6 sacrifice 917 | 8/6kp/p1pB2p1/P1Pp4/3br1P1/7P/8/3R2K1 w - - 0 44 | d1d4 e4d4 d6e5
+anR5w hanging 918 | 8/8/2PkR3/8/8/K5p1/8/8 b - - 0 58 | d6e6 c6c7 e6d7 c7c8q d7c8
+ubp70 mate2 919 | r4r1k/3n4/2p4p/p2q4/3P4/8/PPQ3P1/K6R w - - 0 29 | h1h6 h8g7 c2g6
+y495V discovered 922 | rn1qk1nr/ppp2p1p/8/3b4/2BQ4/8/PPP3PP/RNB2R1K b kq - 0 11 | d5g2 h1g2 d8d4
+54FMn hanging 926 | R1r4k/6p1/7p/8/5P1P/6P1/1bp1K3/8 w - - 0 48 | a8c8 h8h7 c8c2
+H6gtT mate3 926 | 2r3k1/5pp1/4p1p1/8/pQ1R4/1b5P/2q2PP1/3R2K1 w - - 4 35 | d4d8 c8d8 d1d8 g8h7 b4h4
+xwVz3 endgame 928 | 7r/pp1b1k1P/2p5/3pnNp1/8/2PB2P1/P1P5/2K4R b - - 2 26 | e5d3 c2d3 d7f5
+2YsR6 sacrifice 929 | 3r3k/5p2/5P2/p6p/2Pp3R/1P6/6PP/6K1 b - - 3 33 | d4d3 h4h5 h8g8 h5a5 d3d2
+6vPQH sacrifice 932 | 8/8/1k6/r2N1P2/p1KN4/1p6/8/8 b - - 1 56 | a5d5 c4d5 b3b2
+jpHqx skewer 933 | 6k1/6p1/2R5/P4r2/1P6/5rP1/5PK1/7R b - - 0 40 | f3f2 g2h3 f5h5 h3g4 h5h1
+zinlL skewer 934 | 6r1/3k1p2/R1p1p2p/2P1P3/1PP2b2/5P2/5P1P/7K w - - 1 31 | a6a7 d7d8 a7a8 d8c7 a8g8
+jDO3t mate1 936 | r1bq1rk1/ppp4p/2n1p1pQ/8/3p4/P1PB4/2PKNPP1/R6R w - - 0 16 | h6h7
+hNU2x discovered 937 | r2qr1k1/5pp1/b2p3p/p1pP4/2Q1N3/5P2/PP2R1PP/4R1K1 w - - 2 27 | e4f6 d8f6 e2e8 a8e8 e1e8
+A8cv6 mate2 937 | 3rr1k1/pp3ppp/2p2n2/2b5/5B2/PQ3PPP/1PP1N2R/3R1K2 b - - 0 24 | d8d1 f1g2 e8e2
+VA4Cr skewer 940 | 1Q6/3R4/2k5/6p1/1K6/7p/8/6r1 b - - 0 52 | g1b1 b4c4 b1b8
+V4R70 discovered 946 | 2r2rk1/p4pp1/2q4p/1p2p3/2B3b1/P1Q1P3/1PR2PPP/5RK1 w - - 0 18 | c4f7 f8f7 c3c6 c8c6 c2c6
+FOdM8 skewer 951 | 8/4N3/5R2/kp1pp3/2b3P1/P1P2K2/2P3P1/7r b - - 2 55 | h1f1 f3g3 f1f6
+QDQar sacrifice 951 | 8/8/8/ppB2PK1/2k5/P2b4/8/8 w - - 1 53 | f5f6 c4c5 f6f7
+4rd0b promotion 951 | 8/7P/6K1/8/1p6/pk6/8/8 w - - 0 61 | h7h8q b3a2 h8h2
+3jVyk promotion 952 | 1Q3R2/8/8/6p1/P2KP3/1r4k1/5p2/8 b - - 0 58 | b3b8 f8b8 f2f1q
+P5JiJ promotion 956 | 8/pK6/1p3p2/2p2P2/4P1p1/P2P3k/1PP5/8 b - - 1 38 | g4g3 e4e5 g3g2 e5f6 g2g1q
+m3o9S endgame 956 | 4r1r1/1b6/p2kpp1p/1p1p4/1P1K1P2/2PBR1P1/1P5P/4R3 b - - 0 28 | e6e5 e3e5 f6e5
+OJg9g pin 957 | r2q3r/pp3pk1/2ppbn2/6p1/2PP4/2NBQ2P/PP4PK/R4R2 b - - 5 18 | f6g4 h2g1 g4e3
+ndaED promotion 957 | 4k3/7p/3PP1p1/8/6P1/3R4/6K1/q4r2 w - - 1 44 | d6d7 e8d8 e6e7 d8e7 d7d8q
+fNJG1 fork 960 | 5rk1/5p1p/p3pPp1/1p1pb1P1/4n2Q/7P/1P2R3/7K b - - 3 31 | e4g3 h1g2 g3e2
+ZzA7Q fork 960 | 3r2r1/ppp2p1k/6n1/2PPp1qn/1P4P1/P1NQ3R/5P2/3R2K1 w - - 1 33 | h3h5 g5h5 g4h5
+8SkOA pin 963 | 5r2/1p2qpk1/p1r1pn1p/3pQ2P/6p1/PP4N1/5PP1/3RR1K1 w - - 1 29 | g3f5 e6f5 e5e7
+qgE65 mate2 963 | r4r1k/ppP3pp/2n1R3/3B4/3p4/1Qb2qP1/P4P1P/1RB3K1 b - - 3 19 | f3f2 g1h1 f2f1
+tepX0 mate2 964 | r5r1/ppq2pkn/3p4/2pPpp2/4P3/2P4R/PP3PPP/R1Q3K1 w - - 0 21 | c1h6 g7h8 h6h7
+ZYuHz discovered 965 | r1b4r/p3kpNp/1p1q1n2/1Bn1p3/1Q6/4B3/PPP2PPP/3RK2R b K - 3 19 | c5d3 b5d3 d6b4
+jEdk0 hanging 967 | 4rr2/5N2/3k2p1/1bbp2Pp/pp1p1P2/1P1P2P1/P1P3B1/1K1RR3 b - - 0 32 | f8f7 e1e8 b5e8
+FTAtt fork 968 | rn1qk2r/pp3ppp/2p1p3/4Nb2/1Q1PP3/4nP2/PP1B2PP/RN2KB1R b KQkq - 0 10 | e3c2 e1e2 c2b4
+GYdPX promotion 971 | 8/4k3/7K/1n4P1/8/8/7P/8 w - - 1 48 | g5g6 b5c3 g6g7 e7f7 h6h7 c3e4 g7g8q
+GWegh endgame 975 | 8/p7/1p3R2/1kp3P1/6PK/8/8/2r5 w - - 0 57 | g5g6 c1h1 h4g5
+Cz0Nh fork 978 | 8/7p/3k2p1/4N3/p7/2P3Pb/1r6/4R1K1 w - - 2 36 | e5c4 d6d5 c4b2
+ZQqK8 mate2 978 | 1r3rk1/p1q2ppp/b2bp3/3p2B1/6n1/2P2N1P/PPB2PP1/R2QR1K1 b - - 0 17 | d6h2 f3h2 c7h2
+nylNN endgame 979 | 2k5/pp6/2p1n3/2P1qp2/4N3/7P/6N1/4R2K w - - 0 36 | e4d6 e5d6 c5d6
+g8GsX sacrifice 981 | 8/5k2/2p2N2/3p2P1/1P1P4/p3K3/1r2b3/6R1 w - - 1 48 | g5g6 f7f6 g6g7
+Yq01Q pin 982 | 8/8/3k4/3n2N1/p2P1Pp1/P2K2Pr/6R1/8 b - - 4 38 | d5f4 d3c4 f4g2
+jxiwJ hanging 983 | r1b2r1k/ppq2P2/2p2Bpp/4n3/2B3n1/2P2N2/P1P2PPP/R2Q1RK1 b - - 2 15 | g4f6 f3e5 c7e5
+3tpi2 mate3 986 | rnb1k2r/pppp1ppp/7q/8/4P1Q1/8/PPPP2PP/RNB2BKR b kq - 0 9 | h6b6 d2d4 b6d4 c1e3 d4e3
+Nb9iv hanging 988 | r2qk2r/1p1b1pp1/p2bpn1p/3pn3/2p4P/QPNBP1N1/PBPP1PP1/R3K2R w KQkq - 0 13 | a3d6 e5d3 c2d3
+znY2d mate3 990 | 3qr1k1/6p1/p1p1Rp1p/1p6/2p3Q1/2P2N1P/PP3PPB/6K1 b - - 0 29 | d8d1 f3e1 d1e1 e6e1 e8e1
+YYFFU mate1 991 | r3rk2/p5Rp/1n6/3pB3/8/8/P5PP/4K2R w K - 1 30 | e1g1
+xpwKq pin 991 | 2r2rk1/ppb2ppp/8/2pq4/3nNPQ1/7P/PP4PN/2R2RK1 w - - 3 18 | e4f6 g8h8 f6d5
+Vvmvz mate1 994 | 1k5B/p4p2/1p2q2p/1r6/8/K4N2/5PP1/4Q2R b - - 3 29 | e6b3
+rvBjq sacrifice 994 | r4r1k/1p3ppp/p1b1pn1B/3p4/7P/q2P1P2/P2QN1P1/R3K2R w KQ - 1 18 | h6g7 h8g7 d2g5 g7h8 g5f6
+XjUy5 mate3 994 | 4r3/1pp5/p7/7k/1P1p2rP/P2P1P1K/4P3/4RR2 b - - 0 32 | g4h4 h3g2 e8g8 g2f2 h4h2
+i2JVg fork 995 | 8/1b5k/ppp3qN/3p4/P2Pn3/4B2P/1PP1Q1P1/5K2 b - - 1 31 | e4g3 f1f2 g3e2
+mTBy6 mate1 998 | 6k1/1p4p1/p3p2p/4N3/3P3K/5Q1P/8/6q1 b - - 7 35 | g1g5
+VDUSz sacrifice 1001 | 8/4k2p/p4pp1/Pb1R4/6P1/1n5P/5PK1/8 w - - 5 45 | d5b5 a6b5 a5a6 b3d2 a6a7
+yoGlH mate3 1003 | 6k1/b4ppp/p1p5/3P4/N3r3/PQ5P/1P3qPB/R6K b - - 1 24 | e4e1 a1e1 f2e1 h2g1 e1g1
+w4sm5 pin 1008 | 8/1p2rR2/p2q2pk/7p/P1Bp4/1P5P/2Pb2P1/5Q1K b - - 4 38 | e7e1 f1e1 d2e1
+aBOxw pin 1011 | r3k2r/ppp2ppp/2q5/3p1b2/Q2P4/2P2P2/P5PP/R3KB1R w KQkq - 0 14 | f1b5 c6d7 b5d7
+LU1Cc hanging 1013 | 2rr4/pp3kpp/5p2/3p1N2/1P2RP2/P2R3P/2P3P1/7K b - - 0 28 | d5e4 d3d8 c8d8
+eaKZa promotion 1013 | 2k5/8/1KP5/1N1r4/8/8/8/8 w - - 28 54 | b5a7 c8d8 c6c7 d8d7 c7c8q
+AA15N mate1 1016 | 3rkb1Q/p1p4p/6p1/1p6/3n4/1BK4b/PPPP1PnP/RNB4R b - - 1 15 | d4e2
+5ByEe sacrifice 1020 | 2r4r/1p3k2/p3p3/3pPpq1/1P3R2/P2Q4/6PP/5RK1 w - - 6 32 | f4f5 e6f5 f1f5
+rvEVj fork 1021 | 1rr4k/pN1Pq1pp/2p5/8/P3Pn2/2Q2P2/6PP/1R1R2K1 b - - 0 28 | f4e2 g1f1 e2c3 d7c8q b8c8
+qz9cy mate3 1022 | k6r/p3R1pp/1pn5/8/4Q3/PP2PNP1/KBr2q1P/3R4 b - - 0 29 | c2b2 a2a1 b2a2 a1b1 f2b2
+elPx7 mate3 1023 | r6k/pp2nQpp/3N4/3pq3/1P6/7P/P5P1/5R1K w - - 2 26 | f7f8 a8f8 f1f8 e7g8 d6f7
+R7Rrg mate1 1024 | r1b1k2r/1p3ppp/p1nQ1n2/4N3/4P3/BB6/P1P1KPqP/8 w kq - 0 15 | b3f7
+qmYzH mate2 1030 | rn3rk1/ppp2pp1/8/6Qp/2q1N2P/2P1RK2/6P1/8 w - - 0 23 | e4f6 g8h8 g5h5
+VFkhX hanging 1031 | 5R2/1b4k1/1pq1r2p/2p2Np1/2Pp2P1/1P5Q/P5PP/4rRK1 b - - 4 33 | g7f8 f1e1 e6e1
+T2Co5 promotion 1032 | 8/RP6/3K4/2r2p2/1kP5/8/8/4q3 w - - 0 43 | b7b8q b4c4 a7a4
+eZ8yi skewer 1036 | 3R4/p4p1k/1p3B2/4P2p/5r2/8/6r1/1R1K4 w - - 5 48 | d8h8 h7g6 h8g8 g6f5 g8g2
+xudIq discovered 1038 | r7/p2b2q1/3kp3/3n2N1/2pP1p2/2P3Q1/5PPP/5RK1 w - - 0 33 | g5e4 d6c7 g3g7
+Cd8oN discovered 1040 | r1b2r1k/p1p1qp1B/1p2p1p1/4n2Q/3P4/2P5/P4PPP/R4RK1 w - - 0 15 | h7g6 h8g7 h5h7
+rc2kX sacrifice 1044 | 5r1r/ppp2Bkp/3p1q2/3Q4/4P3/5n1P/P4P2/R4R1K w - - 2 19 | f1g1 f3g1 a1g1
+8xyA2 mate3 1048 | 4r1k1/pp4pp/4r3/2pq4/5Q2/3P2P1/PP5P/5RK1 w - - 0 25 | f4f7 g8h8 f7f8 e8f8 f1f8
+mz3DX hanging 1051 | 4r1k1/ppp3p1/5N2/2bn2p1/3p4/8/PPP2PPP/R3R1K1 b - - 1 21 | d5f6 e1e8 f6e8
+IQSer promotion 1051 | 8/1p3kP1/5P1K/4n3/P7/8/P7/8 w - - 1 48 | h6h7 e5d7 g7g8q
+farpZ skewer 1052 | 6k1/5p2/7p/6p1/6P1/2b1PPN1/R4KP1/2r5 b - - 8 41 | c3e1 f2e2 e1g3
+ECjRS sacrifice 1052 | 4r1k1/pp2Pn1p/2p1Q1p1/3p3q/3P3r/2P2PR1/P4PRP/7K w - - 3 31 | g3g6 h7g6 g2g6 h5g6 e6g6
+789R3 discovered 1055 | rnbq3k/ppp2prp/4p3/4PpN1/3P3Q/2PB4/P1P3PP/R3K2R w KQ - 2 15 | g5f7 g7f7 h4d8
+7y2yV mate1 1056 | 6k1/p4p1p/5R2/3b4/8/1P4PK/P1P2Q1P/3q4 b - - 4 26 | d1h5
+1bKUC fork 1056 | r1bqk1nr/pppn1pbp/3p2p1/4p3/2PPP3/2NBB3/PP3PPP/R2QK1NR b KQkq - 1 6 | e5d4 e3d4 g7d4
+sU7cm skewer 1058 | 5R2/8/8/8/8/3k1K2/8/4r3 b - - 10 63 | e1f1 f3g3 f1f8
+987UC endgame 1059 | 8/p7/1p6/r2Rp3/5p2/P1P2P2/1k1K4/8 w - - 2 51 | d5a5 b6a5 c3c4
+FzLIn hanging 1062 | 2r5/2R3pk/2P1Qp1p/4pP2/q2p4/3P2P1/2R3KP/8 b - - 0 52 | a4c2 g2h3 c8c7
+GBPY5 mate1 1065 | 8/8/2p2kp1/5b2/P3pK2/1P6/5b2/2B4R b - - 0 46 | g6g5
+FMeKr pin 1067 | 8/6p1/4p1k1/5p2/6q1/2R5/P1R2K2/8 w - - 0 43 | c3g3 g6h6 g3g4
+icMPa mate2 1067 | 2rq1rk1/5pp1/bp1bpn1p/p7/3PN3/P4NP1/1PQ2PP1/1BR1K2R w K - 1 18 | e4f6 d8f6 c2h7
+txH10 endgame 1067 | 8/2r5/k1R5/p1K5/1p1P4/1P6/8/8 b - - 0 50 | c7c6 c5c6 a5a4 b3a4 b4b3 d4d5 b3b2
+aftj6 mate2 1068 | 6k1/p2p3p/1pb1p1p1/8/4P3/P1qP2Q1/1r4PP/5R1K w - - 0 27 | g3b8 g8g7 b8f8
+WcwCO skewer 1074 | 8/1r4p1/8/2P5/3K2R1/8/5k2/8 b - - 0 48 | b7b4 d4d5 b4g4
+coNye promotion 1075 | 8/8/4P3/p2p4/Pbkp4/8/1PK5/8 w - - 4 45 | b2b3 c4c5 e6e7 c5d6 e7e8q
+UKmY0 fork 1078 | 1rB5/1Pk3pp/2b2p2/N1p1n3/4P3/2P3P1/1R3K1P/8 b - - 3 42 | e5d3 f2f3 d3b2 a5c6 c7c6
+ePdve endgame 1078 | 8/8/3P3R/3r1k2/4p1p1/8/4K3/8 w - - 0 59 | h6h5 f5e6 h5d5 e6d5 d6d7
+H2q7z hanging 1081 | 3k4/7p/3P4/2P5/1Kr2p2/1P6/7P/8 w - - 0 53 | b4c4 f4f3 c4d3 f3f2 d3e2 f2f1q e2f1
+Vxiul pin 1083 | 1r1q1r2/6bk/3pb1pp/2p2p2/1pP1P3/3B1NQ1/1P3PP1/2K1R2R w - - 2 26 | f3g5 h7g8 g5e6
+4ysSF sacrifice 1085 | 2Q5/1p1r1k2/4b1pB/1P3p2/3q4/8/5PP1/1R4K1 b - - 8 37 | d4d1 b1d1 d7d1 g1h2 e6c8
+cFq9b mate2 1086 | 4r3/p3Np2/6pk/6qp/1Q6/8/PPPR1P1P/1K6 b - - 2 34 | g5g1 d2d1 g1d1
+yZd65 fork 1090 | 4r3/5k2/6Rp/5np1/1P1B4/7P/6K1/8 w - - 5 52 | g6f6 f7g8 f6f5
+KBZif skewer 1091 | 5b2/8/6p1/5k2/R6P/5KP1/2r2P2/8 w - - 3 54 | a4f4 f5e6 f4f8
+t7SU9 endgame 1094 | 8/8/6Kp/8/6kP/8/8/8 w - - 1 43 | h4h5 g4f4 g6h6 f4f5 h6g7
+UoEhU fork 1096 | 8/1R3pk1/3N2pp/2p1n3/2P5/2r4P/3K1PP1/8 b - - 0 49 | c3d3 d2c2 d3d6
+PMmV3 discovered 1096 | 8/3R1pp1/1p3bkp/3n4/P7/1P1rBRPP/5PK1/8 b - - 4 34 | d5e3 f3e3 d3d7
+gYHTS sacrifice 1096 | 2k4r/1pqn1pbp/p2p2pB/2pP4/P5n1/2N1QN2/1PP2PPP/4R1K1 w - - 6 18 | e3e8 h8e8 e1e8 c7d8 e8d8 c8d8 h6g7
+sqXGI endgame 1096 | 8/5k2/p7/Pp1pPp1p/1Pp2K1P/2P1P3/8/8 b - - 3 53 | f7e6 f4g3 e6e5
+Zhskv discovered 1097 | 3r1k2/ppp2pp1/6p1/8/4R3/1P3P2/P1n2KP1/R1B4r w - - 1 27 | c1a3 c2a3 a1h1
+rTqKm promotion 1097 | 8/6P1/r6K/8/5k1N/8/8/8 w - - 1 77 | h4g6 f4e4 g7g8q
+rSviJ pin 1099 | 4q1k1/pp5p/2p2p2/6pr/8/1NP1B1P1/PPQ3P1/R5K1 b - - 0 30 | e8e3 c2f2 h5h1 g1h1 e3f2
+8PHlY discovered 1102 | 8/5ppk/6bp/3q4/4N1P1/1P2KQ2/P7/8 w - - 0 50 | e4f6 g7f6 f3d5
+AaMPp discovered 1104 | 2k4r/1pprbB2/p6p/5p2/4p3/2P5/PP3PPP/2KR3R b - - 1 21 | e7g5 c1c2 d7f7
+faLK9 hanging 1108 | 2r2k2/p5pb/1p1bBp1p/5P2/8/6B1/PP5P/6K1 w - - 0 32 | g3d6 f8e8 e6c8
+to19k skewer 1112 | 8/7p/5kp1/B7/7r/KP6/8/8 w - - 0 41 | a5d8 f6f5 d8h4
+B9ovg sacrifice 1114 | 1R2n1k1/5ppp/2p5/p1P2B2/P2P3q/4r3/3QP1Rn/6K1 b - - 5 31 | h2f3 e2f3 e3e1 d2e1 h4e1
+RNV8z endgame 1114 | 8/8/6k1/4Kp1p/8/5PP1/8/8 b - - 2 59 | g6g5 f3f4 g5g4 e5f6 g4g3
+YXT97 sacrifice 1122 | 4r2r/pp4pk/4b1p1/1Q5p/8/3P4/PP3P2/1K5R w - - 4 31 | h1h5 g6h5 b5h5 h7g8 h5e8
+ORDuq fork 1123 | 2r2r1k/1p3Rpp/pB6/P2Pp2n/q6b/3B3P/1PP3P1/3R1Q1K b - - 0 24 | h5g3 h1h2 g3f1
+vSHSm skewer 1126 | 8/8/3K4/4r3/4k3/8/R7/8 w - - 6 58 | a2e2 e4d3 e2e5
+qpg0D sacrifice 1134 | 8/8/5pRp/1rp1p3/1k2P1PP/5PK1/8/8 b - - 1 38 | c5c4 g6f6 c4c3 f6h6 c3c2
+qNkCd mate3 1134 | 7k/8/1p3KR1/pBb2p1p/P4P1r/8/8/8 w - - 0 45 | g6h6 h8g8 b5c4 g8f8 h6h8
+Sxh7w mate1 1137 | 4r3/pp3pkp/5np1/q2p1b2/3Q2P1/2P2N1P/P2N1P2/2KR3R b - - 0 19 | a5a3
+9KrqU fork 1140 | k7/p7/4r1p1/8/3n3P/2R3B1/P4PP1/6K1 b - - 2 38 | d4e2 g1h2 e2c3
+JZxCD pin 1142 | 2r3k1/3n1pbp/p3p1p1/1p1q4/1P1PQP2/4P1PP/2B3K1/2R2R2 b - - 2 27 | c8c2 c1c2 d5e4
+8t0Th pin 1142 | rn1qkb1r/1pp2ppp/p7/3pp2P/3PnB2/2PBPP2/PP5P/RN1QK1NR b KQkq - 0 8 | d8h4 f4g3 e4g3 h2g3 h4h1
+Lv6FO promotion 1142 | 8/b2P4/6k1/1p2pN2/3rP3/5K2/8/8 w - - 1 48 | f5d4 a7d4 d7d8q
+b6xJS hanging 1143 | r3k2r/5pp1/3p3p/1pp3Q1/3nP3/1P1P3P/P3NPP1/R4RK1 b kq - 0 18 | d4e2 g1h2 h6g5
+OBWjx skewer 1144 | 8/7r/5p2/1pr4p/5B1P/P1k2KP1/8/4R3 w - - 0 40 | e1c1 c3b3 c1c5
+NqgA3 promotion 1146 | 8/4P2R/p7/4rk2/8/K7/7P/1r6 w - - 1 39 | h7h5 f5f6 h5e5 f6e5 e7e8q
+UVob2 discovered 1148 | r3qr1k/ppp1b1p1/1n2Q3/4P1Pp/7P/P5B1/1PP1N3/2KR3R b - - 2 20 | e7g5 h4g5 e8e6 h1h5 h8g8
+1tZVN skewer 1149 | 8/3B4/1B6/4k3/4pnp1/5n2/5P2/3K4 w - - 24 62 | b6c7 e5d4 c7f4
+1IiLA mate3 1150 | 2r5/4k1pp/p2b4/1p6/3Pq3/4PR1P/Q2K4/5R2 b - - 0 36 | d6b4 d2e2 c8c2 a2c2 e4c2
+G4UDH endgame 1153 | 8/pp3Qpk/6p1/2b5/6P1/7P/P3RPBK/2q5 b - - 4 36 | c5d6 f2f4 d6f4 f7f4 c1f4
+UJsle pin 1157 | 4k1r1/p3pnPp/2q1p1p1/2p5/P1B5/4B3/1PP2PPP/2KR4 w - - 0 20 | c4b5 c6b5 a4b5
+fBH4j mate3 1159 | 1Q2b1k1/4p1rp/pp4q1/2pP4/P1P2p2/1P3B1P/4R2K/5R2 b - - 0 33 | g6g3 h2h1 g3h3 e2h2 h3f1
+Pr6Kd mate1 1162 | 8/1R6/8/8/8/2K5/k7/1q6 w - - 0 106 | b7a7
+2yMOz discovered 1162 | 4r1k1/7p/3P2p1/pQ3p2/1bp1qP2/4P3/4R1RP/6K1 b - - 0 36 | e4b1 g1f2 b4e1 e2e1 b1b5
+ppI68 pin 1163 | r1q1k2r/1b1ppp1p/1p1p2p1/1N1P4/2P5/3B4/P1Q2PPP/b3R1K1 w kq - 0 19 | b5d6 e8f8 d6c8
+oB2Ze hanging 1164 | 5k2/pp3p2/3P1B2/5R2/5r2/P7/1P1K4/8 b - - 0 35 | f4f5 d6d7 f5d5 d2c3 d5d7
+dybiq endgame 1165 | 8/5p2/4k2p/p1p2p2/2P2PK1/PP5P/8/8 w - - 0 37 | g4h5 a5a4 b3a4
+R15tW mate1 1169 | rn1qkb1r/pp2pppp/5n2/4N3/2Bp4/2N1P3/PP3PPP/R1BbK2R w KQkq - 0 8 | c4f7
+ww0Vw fork 1171 | 2kr3r/Qpp1pp1p/2qp1np1/3N4/2P5/P2n1P2/1P3PPP/R4RK1 w - - 0 16 | d5e7 c8d7 e7c6
+5BhjM sacrifice 1174 | 2r3k1/6p1/p6p/qp1r4/3pN3/1P1Q1P1P/P1P3P1/R6K w - - 7 34 | e4f6 g7f6 d3g6 g8f8 g6f6
+PQd0C endgame 1174 | 6k1/1rR4p/2b1r1p1/3pp3/8/2P4P/5PP1/R4BK1 w - - 1 41 | a1a8 e6e8 a8e8 c6e8 c7b7
+7aqCB mate2 1180 | 2r3r1/ppp1k2N/4bp2/5P2/2p3n1/2P5/P6P/2KRR3 w - - 0 22 | e1e6 e7f7 d1d7
+6lpVq promotion 1180 | 8/8/8/8/pkq3P1/5K1P/8/1Q6 b - - 9 67 | c4b3 b1b3 a4b3 g4g5 b3b2 g5g6 b2b1q
+3tWPY hanging 1184 | 8/5pkp/1p1P2p1/1P2p3/2Q1P3/2Nn1P1P/4Kq2/8 w - - 1 44 | e2d3 f2f1 c3e2
+OBl9z mate1 1185 | 8/4b1rk/4Q3/1pPN4/1P2N3/K3P3/1B6/3q4 b - - 2 47 | d1a4
+LsBga promotion 1185 | 6r1/7K/5P2/p7/5kp1/8/8/8 w - - 0 49 | h7g8 g4g3 f6f7 g3g2 f7f8q
+Hbpjp mate3 1187 | 7r/1q3p1k/4pQp1/p3P1P1/1b6/5PK1/1r6/1R6 w - - 0 43 | b1h1 b2h2 h1h2 h7g8 h2h8
+koNjc sacrifice 1190 | 1kqr1b1r/2p3pp/Qp2b3/p1p2p2/B3PP2/5N2/P5PP/1RR3K1 w - - 4 25 | b1b6 c7b6 a6b6
+Q54dg fork 1193 | 5rk1/p1p3p1/5p2/2R4p/3pBRb1/3P4/r1P3P1/7K w - - 0 31 | e4d5 g8h7 d5a2
+u6iko sacrifice 1193 | 8/8/8/p1KP3p/1p6/1k2n1p1/6P1/5B2 w - - 1 67 | d5d6 e3f1 d6d7
+bLWkN mate2 1194 | 4R3/3p1ppk/6p1/8/4Q3/6P1/Prq2P1P/4R1K1 b - - 3 29 | c2f2 g1h1 f2h2
+L9rBt pin 1195 | r5k1/1p1b2pp/p3pb2/5P2/2r1N3/P3p1R1/1P4PP/3R3K w - - 0 26 | e4f6 g8h8 f6d7
+aZRRT promotion 1197 | 8/8/3p2pk/3P4/2P5/5PK1/pQ6/r7 b - - 1 45 | a1g1 g3h2 a2a1q b2a1 g1a1
+F9AxF hanging 1198 | r4r1k/pb3p1p/5bp1/6B1/5P2/1B4R1/P1q3PP/5RK1 w - - 0 26 | g5f6 h8g8 b3c2
+LqNCE mate2 1198 | 6k1/2QN3p/4p1p1/3q4/8/2P3K1/5PPP/2n5 b - - 6 30 | c1e2 g3h4 d5h5
+sm7EE mate2 1199 | r2qkbnr/2pb4/p2p1pp1/1p3P1Q/4P3/1nN5/PPPP2PP/R1B1K2R w KQkq - 0 12 | h5g6 e8e7 c3d5
+degWM mate3 1199 | 4r1k1/6pp/5b2/1p6/1qpp3P/5BP1/4QP2/6K1 w - - 0 34 | e2e8 b4f8 f3d5 g8h8 e8f8
+r9bNX fork 1202 | 3q3k/4bp2/p5p1/2p1NP1p/1p2P2P/1P3QP1/1PP5/6K1 b - - 0 28 | d8d4 g1h2 d4e5
+Z0tC0 mate1 1205 | 2r5/6pp/8/4R3/1k6/1P1p2Pn/PK1P3P/8 w - - 2 34 | a2a3
+ZztCo mate2 1209 | 1r4k1/p1p1bppp/b2p4/6P1/n2NPP1P/2B5/1NKQ3R/q2R4 b - - 11 27 | b8b2 c3b2 a1b2
+gGa9j skewer 1226 | 5r2/pp4kp/6p1/2bp2Q1/8/P2P1r2/1P5P/4R2K b - - 3 28 | f3f1 e1f1 f8f1 h1g2 f1g1 g2f3 g1g5
+cRlNW mate2 1227 | r6r/1bq2pk1/p1pp4/1p2p2Q/2P1P3/P1NP4/1P3P2/1R2K2R w K - 1 22 | h5g5 g7f8 h1h8
+SOUoj pin 1233 | 5q1k/2p2p1p/2p2Np1/p2p1bQ1/2nP4/1N3P2/r1P3PP/2K1R3 w - - 6 26 | e1e8 f8e8 f6e8 a2c2 c1d1
+PTkBB hanging 1243 | 4r1k1/1rR2ppp/p7/np6/1B6/2P5/P4PPP/R5K1 w - - 0 27 | b4a5 b7c7 a5c7
+D5B7X fork 1248 | 2q3k1/5ppp/4b3/6N1/2r5/3Q3P/1P3PP1/R5K1 b - - 6 27 | c4c1 a1c1 c8c1 g1h2 c1g5
+o56Eb promotion 1248 | 8/1Pk5/8/3K1pP1/5N2/5p2/8/8 b - - 0 61 | f3f2 b7b8r c7b8 g5g6 f2f1q
+pcxle sacrifice 1249 | 5rk1/2p1rqpp/1p2R3/p1b5/2Q5/6P1/PB2RP1P/6K1 w - - 1 26 | e6e7 f7c4 e7g7
+c93hf mate2 1249 | r5k1/ppp3pp/3qp3/4nr2/2P1N3/1PQ2p1P/PB5K/R4R2 b - - 1 25 | e5g4 h2g1 d6h2
+i5MMP fork 1252 | r1b1r1k1/ppp1npp1/4Pn1p/8/2P5/B2q1N2/P4PPP/R3QRK1 w - - 0 16 | e6f7 g8f7 f3e5 f7g8 e5d3
+xljqX hanging 1253 | 3r2k1/ppp2ppp/8/3R4/1P6/P1q1P3/4QPPP/R5K1 b - - 0 18 | c3a1 e2f1 a1f1 g1f1 d8d5
+FWRzF sacrifice 1255 | 3q2k1/pp3p2/5Pp1/7Q/3r3P/8/PP6/K5R1 w - - 1 31 | g1g6 f7g6 h5g6 g8f8 g6g7 f8e8 f6f7
+XIdpN endgame 1257 | 8/8/1n6/2p1Bkp1/4n3/3K1N1P/6P1/8 w - - 5 43 | g2g4 f5g6 d3e4
+ZIQxi pin 1260 | r5k1/1rQ2pp1/4pn2/3p2N1/p7/P6P/1q3P2/2R2RK1 w - - 2 26 | c7c8 f6e8 c8a8
+c5kOX skewer 1261 | 8/2k5/p6p/N1P3pP/4r1P1/5p2/1R1K4/8 b - - 0 47 | e4e2 d2d1 e2b2
+Dgvgz mate1 1267 | 2kr1b1r/Bp4pp/5p2/1b1QnP2/6Pq/6N1/PPP3BP/2K4R w - - 0 20 | d5b7
+hIA0r discovered 1269 | r1b3k1/pp1p1ppp/8/8/8/3q2P1/P2BnPBP/R2Q1K1R b - - 6 20 | e2c3 f1g1 c3d1
+tuouE discovered 1269 | r7/6p1/k1r1Pn1p/p1qpQp2/1p3P2/3P4/2P1B1PP/5RK1 w - - 0 31 | d3d4 c5b5 e2b5
+8Zvff promotion 1276 | 8/8/5P2/3b2P1/1p6/8/2k2K1P/8 w - - 0 44 | g5g6 b4b3 f6f7 b3b2 f7f8q
+sHXNs skewer 1280 | 1r2k2r/2pn1ppp/1q2p3/2b5/3P1P2/2Q3P1/PP2NP1P/R1B1R1K1 b k - 0 18 | c5b4 c3c2 b4e1
+IQQsd endgame 1281 | 8/7p/1pr2B1k/4Pp2/8/1p3P1P/3R4/7K b - - 1 48 | c6c1 h1g2 c1c2
+Rv9SH sacrifice 1282 | r4rk1/bpp2ppp/p2p4/P7/2QP1R2/4B2q/1PP5/2K2R2 w - - 0 22 | f4f7 h3e3 c1b1 e3e1 f1e1
+V5vPO promotion 1284 | 1R6/8/7P/5K2/k4P2/6r1/1p6/8 b - - 1 50 | g3b3 b8b3 a4b3 f5g6 b2b1q
+KkfrR pin 1286 | rn1q1r2/ppp3bk/3pp1p1/6Q1/2BPP2P/2N5/PPP2P2/2KR3R b - - 1 15 | g7h6 f2f4 h6g5
+heIji mate3 1290 | 3qr1k1/pp3p1p/4r1pB/1b6/1P3Q2/8/P4PPP/R2R2K1 b - - 2 25 | d8d1 a1d1 e6e1 d1e1 e8e1
+vyIpo endgame 1297 | 4r2k/p4Qp1/1p5p/1Pp5/P2p4/3bq3/4B1PP/5R1K w - - 0 33 | e2d3 e3d3 f7e8
+3auaH discovered 1299 | 2kr3r/ppp3pp/8/3Ppp2/1q1nB3/2R5/PP1Q1PPP/4K2R w K - 0 17 | c3c7 c8c7 d2b4
+SgTiq mate3 1299 | 1k1r1r2/p1p3pp/1P6/1R6/1Q1P3q/1P2P3/2P3PP/4R1K1 b - - 0 26 | h4f2 g1h1 f2f1 e1f1 f8f1
+XwK8x endgame 1304 | 8/5p2/6p1/5k2/5P1p/4PK1P/8/8 w - - 0 53 | e3e4 f5e6 f3g4 f7f6 g4h4
+a6LOQ hanging 1307 | 6k1/1p6/p1bp3q/4n1N1/P3P3/2N3K1/1PP4Q/5R2 b - - 0 34 | h6g5 g3f2 e5g4
+Zypzn sacrifice 1307 | 3Bk3/1p4bp/5pp1/PP2p3/5n2/5N1P/5PP1/6K1 w - - 1 40 | a5a6 b7a6 b5a6 e8d8 a6a7
+1dB3I sacrifice 1320 | 8/8/1P1N4/2n4p/8/6k1/2K5/8 w - - 0 64 | d6e4 c5e4 b6b7
+AK3i0 mate3 1321 | 8/1Qp3kp/5Rbr/4P1p1/2P5/1P2N1Pq/P6P/6K1 b - - 0 36 | h3h2 g1f1 g6d3 f1e1 h2e2
+MDK0k endgame 1324 | 3k4/5p2/1p3P2/1PpKP3/8/8/8/8 b - - 4 49 | d8d7 d5c4 d7e6
+FzeON sacrifice 1336 | 2r3k1/2b1r1pp/1pR2p2/3p4/1Q1PbNq1/PP2P3/1B3PPP/2R3K1 b - - 7 26 | c7f4 c6c8 g8f7 b4e7 f7e7
+6wJDV mate2 1340 | 2b2Q2/3k4/4p3/p2pP3/P1p5/R1P5/1rB1qP1K/8 w - - 3 31 | f8d6 d7e8 c2g6
+kschz mate2 1342 | r3r1k1/2R3n1/1p4Qp/p3p1q1/2P5/1P6/PK5P/8 w - - 2 34 | c7g7 g8h8 g6h7
+JRGY3 hanging 1345 | 2k5/pp5p/1p6/R7/6p1/2P2nP1/5PKP/4R3 b - - 0 27 | f3e1 g2f1 b6a5
+9n2G9 mate3 1357 | 4r1k1/p5p1/1p1p2Q1/2pPr3/5q1P/8/PPP5/1K3R1R b - - 2 27 | f4f1 h1f1 e5e1 f1e1 e8e1
+MfUw1 pin 1358 | 1r3r2/2p2pk1/pb3q2/1p1BR3/3n4/7P/PP3PP1/R2Q2K1 w - - 0 22 | d1g4 f6g6 e5g5
+rP5by fork 1361 | 2r3k1/1p4qp/pQ3bp1/3p4/1P1N4/4B2P/5PP1/6K1 w - - 1 34 | b6e6 g7f7 e6c8
+RJpKc fork 1367 | 8/6k1/2R5/5pBp/3n1P1P/r7/5K2/8 w - - 13 43 | g5f6 g7f7 f6d4
+WYH51 pin 1367 | 4rn1k/3qr3/6BP/p1pPp2R/1pP5/1P1P2Q1/P7/5RK1 b - - 0 37 | f8g6 g3g6 e8g8
+fXUDI discovered 1369 | r7/ppQ2nk1/3R2pp/5n2/5q2/8/PP4PP/R6K w - - 2 29 | d6g6 g7g6 c7f4
+pI874 hanging 1371 | R7/r5k1/4ppp1/3p4/8/1K6/8/8 w - - 0 52 | a8a7 g7h6 a7a6
+Pasma skewer 1377 | 8/8/8/8/6k1/8/3r4/6KR b - - 6 75 | g4g3 g1f1 d2d1 f1e2 d1h1
+Nrqed mate1 1379 | 5rk1/6pp/5p1b/2Pp4/1QbP1q2/2N2N1P/6P1/1B1K3R b - - 0 27 | f4c1
+z2RyJ promotion 1379 | 8/8/5PK1/8/p7/1r5R/1k6/8 w - - 1 62 | h3b3 a4b3 f6f7 b2c2 f7f8q
+2VcD2 mate1 1383 | 6k1/p4p1p/1p2p1p1/6QP/2P1K3/1P1r2R1/P1R3P1/6q1 b - - 0 27 | g1d4
+DEj6J discovered 1383 | r4rk1/pp3ppp/2p1p3/3q4/1PQ1N1b1/P5P1/4PPBP/R5K1 w - - 1 18 | e4f6 g7f6 g2d5
+9Twb3 promotion 1387 | 2r4k/q3PPp1/7p/1pb5/2n5/7P/5QP1/2Br1RK1 w - - 0 35 | f7f8q c8f8 e7f8q c5f8 f2a7 d1f1 g1f1
+o2Vqv skewer 1396 | r7/p5Q1/b6p/2P2k2/3P1p2/5P1q/PP3K1P/8 w - - 4 43 | g7d7 f5g6 d7h3
+pyUzr promotion 1402 | 8/K7/2P1b3/1P6/4pk2/7p/7P/8 w - - 1 56 | b5b6 f4g5 b6b7 e4e3 b7b8q
+9qgB0 skewer 1406 | 7k/8/6qp/8/2P5/5Kp1/1R2R3/8 w - - 3 49 | b2b8 h8g7 e2e7 g7f6 b8b6 f6e7 b6g6
+hTitY mate2 1406 | 8/p1R1Q1pk/6pp/4P3/8/7P/P3qrP1/7K b - - 0 30 | e2f1 h1h2 f2g2
+9kEtU mate1 1407 | 6rk/8/3p1pQp/4p3/1p2P2P/1P1q4/5RPK/8 w - - 0 39 | g6h6
+zk7GQ fork 1411 | 4kb1r/5ppp/3p1n2/N2b4/1n3B2/N1P5/PP3P1P/R3K1R1 b Qk - 0 18 | b4d3 e1d2 d3f4
+94YM7 pin 1419 | 2r1k2r/p5p1/3p1pb1/8/3Qq3/1P4BP/NP6/K6R w k - 0 30 | h1e1 e4e1 g3e1
+x10gW promotion 1420 | r5k1/1R3pp1/r3p2p/4N3/3P1P2/pQn1P3/6PP/6K1 b - - 2 28 | a3a2 b3c3 a2a1q c3a1 a6a1
+FAwQH mate3 1420 | 5rk1/4bR2/4P2Q/p5p1/P2r1nP1/1P3P2/7P/6K1 b - - 0 44 | d4d1 g1f2 e7c5 f2g3 d1g1
+nhihi sacrifice 1423 | 6k1/2pq3p/1pR3NQ/3Pp3/5p2/5P1K/r5PP/4r3 w - - 2 36 | c6e6 h7g6 h6g6
+ODjGB mate1 1424 | 2r2rk1/pp5p/8/6p1/3pNP2/3Q3P/1q3RP1/3KR3 b - - 4 34 | c8c1
+p6hVs endgame 1442 | 2k4r/5b2/3R4/1Pp1p1r1/2P5/3P1Pp1/4P1K1/R7 w - - 1 34 | a1a8 c8c7 d6c6 c7b7 a8h8
+GGHwf mate3 1442 | 1qkr4/5ppp/2p5/p1P2P1n/NPP1Q3/P6P/8/4b1K1 w - - 0 33 | e4c6 b8c7 a4b6 c8b8 c6a8
+zSXkG mate2 1448 | r3kbr1/1pp2p1p/p7/4pb2/1nPPq3/1Q2B3/PP1N1PPP/2KR1B1R b q - 3 16 | b4a2 b3a2 e4c2
+bYgo4 mate3 1454 | r4bk1/ppq2ppp/2p5/3p1N2/3P1r2/3Q1P1R/PPP3P1/R6K w - - 0 23 | f5e7 f8e7 d3h7 g8f8 h7h8
+YbHh9 sacrifice 1460 | 8/8/7p/8/4BnPp/2k1KP2/8/8 b - - 18 75 | h4h3 e3f4 h3h2
+eJLck sacrifice 1467 | 8/8/4k1p1/1pK2p2/1P3Pp1/P5P1/8/8 b - - 8 53 | g6g5 f4g5 f5f4 g3f4 g4g3
+34FKg discovered 1468 | 3r2k1/4bpp1/R6p/1p1qB3/3P4/7P/PP1Q1PP1/6K1 b - - 0 24 | d5e5 d4e5 d8d2
+M5wCP fork 1476 | r7/5Rpk/4p2p/3pP2P/q4B2/4P1Q1/5PP1/6K1 b - - 0 53 | a4d1 g1h2 d1h5 g3h3 h5f7
+VtpmD hanging 1481 | 8/3n4/8/1Pp1N1k1/p1P1KpP1/8/8/8 w - - 0 45 | e5d7 a4a3 d7c5 a3a2 c5b3 a2a1q b3a1
+w0mSX endgame 1486 | 8/2p5/pk6/2n5/P1KN4/2P5/8/8 w - - 1 54 | a4a5 b6a5 c4c5
+ZDfj6 skewer 1494 | 1r6/8/7p/1p1Pk3/2n3p1/1R1K3P/5B2/8 w - - 0 44 | f2g3 e5d5 g3b8
+lKqfA discovered 1494 | 8/4k1p1/2p1p3/1p1p3p/3P2Nn/2P2PqP/3Q2P1/7K w - - 0 41 | d2g5 e7e8 g4f6 g7f6 g5g3
+hijk6 promotion 1494 | R7/P2k4/3p1p2/3PpP2/4P3/r1p5/5KP1/8 b - - 0 62 | c3c2 a8h8 c2c1q
+IBQob pin 1496 | 8/1p4pp/5pk1/2B5/BPb1q3/2P5/1P1R2P1/3K4 w - - 0 37 | a4c2 c4b3 c2b3
+blfOI hanging 1498 | 4R3/5k2/q1p3pQ/p2p1p1p/8/P6P/1rP3P1/5R1K b - - 0 27 | a6f1 h1h2 f7e8
+9hA7m pin 1499 | 8/6p1/5pkp/8/K4B1P/5nP1/2R1b3/8 b - - 0 64 | e2d1 a4a3 d1c2
+M6KUG skewer 1500 | 1r6/3b2p1/3k3p/1P1pp3/P4P2/3K3P/4N3/1R6 b - - 0 44 | d7f5 d3d2 f5b1
+ojvg9 endgame 1503 | 6r1/1p3k1p/2p2p2/4pB1P/2PbP3/pP3P2/P1K3R1/8 w - - 1 33 | f5e6 f7e6 g2g8
+Y0k3G promotion 1505 | 3r2k1/8/1R6/4R1P1/P3P2P/2p2P2/1pP5/1K6 b - - 0 53 | d8d1 b1a2 d1a1 a2b3 b2b1q
+dPhpC skewer 1506 | 8/1n3k2/1P1p4/1N1Np3/4P2p/3K1P1b/7P/8 b - - 7 54 | h3f1 d3e3 f1b5
+VG9xO fork 1508 | 1k1r2nr/pbq3pp/1p6/1P6/2QN2P1/P1P4P/5P2/R3R1K1 w - - 3 24 | c4c7 b8c7 d4e6 c7c8 e6d8
+OOv3h discovered 1509 | 8/8/8/8/pp6/8/k1K4R/n7 w - - 4 68 | c2c1 a2a3 c1b1 b4b3 b1a1
+QOnwR pin 1520 | r4r1k/pp1bq1b1/2p1p2p/7Q/2p5/1P2P3/PBP2PP1/R3K2R w KQ - 0 19 | h5h6 h8g8 h6h7
+hQkF3 sacrifice 1523 | r5k1/r1p4p/2q2npP/8/2NPn3/1pP2P2/1B2Q3/2KR1BR1 b - - 0 34 | a7a1 b2a1 a8a1 c1b2 a1a2
+sU9Gs endgame 1523 | 3rr1k1/5pp1/p2R1q1p/8/6P1/1PPQ4/P4PP1/3R2K1 b - - 0 27 | d8d6 d3d6 e8e1 d1e1 f6d6
+KiNP5 hanging 1526 | 5rk1/pp2r3/4Rqp1/6Np/P1pP4/1nP2P1Q/1P4P1/3R2K1 b - - 0 28 | f6g5 e6e7 g5e7
+pwvof skewer 1527 | 4rr1k/2p3pq/6R1/1pNP4/p2P4/P1P2p2/1PQK1P2/6R1 b - - 3 28 | e8e2 d2c1 e2c2 c1c2 f8f6
+5rxuV mate1 1529 | 3R4/p4Qpk/1n6/2b4p/4q3/4P1P1/P6P/6K1 w - - 0 32 | f7h5
+IHdpg pin 1534 | 5qrk/1p1b3p/3p3N/p5P1/2Pp4/1P1N2KB/P2Q4/8 b - - 3 31 | f8h6 h3d7 g8g5
+OavA1 mate2 1534 | 8/5ppk/3r2p1/4Kn2/8/5P2/Q6P/8 b - - 8 49 | f7f6 e5f4 d6d4
+HPKae fork 1537 | 5r2/3pR1pk/p1q4p/6r1/2P4Q/P4P2/6PP/5RK1 b - - 3 34 | c6c5 h4f2 c5e7
+HIEi8 endgame 1539 | 8/1kpK4/3p4/2P1p3/1P6/3P4/8/8 b - - 0 48 | d6d5 d7e6 e5e4
+HGPlG fork 1541 | r5k1/5pb1/N1R3p1/1p2P2p/1PbPKP2/P3B1P1/8/8 b - - 6 31 | f7f5 e5f6 a8e8 e4f3 c4d5 f3f2 d5c6
+b5Iit discovered 1542 | 1r2k3/5p1p/p2pb3/3n4/8/Q2B1q2/PPP3rP/1K1R2R1 w - - 0 23 | d3b5 b8b5 a3f3 g2g1 d1g1
+EBdNE sacrifice 1544 | r4r2/5p1k/1qppbPp1/6Rp/4P2P/1PN5/2PQ4/2K4R w - - 3 27 | g5h5 g6h5 d2g5 b6e3 g5e3
+CDbI4 mate1 1566 | 8/6pk/4p1p1/p1p1P1P1/4KP1p/3QP1bP/P1q5/3R4 b - - 3 37 | c2g2
+Tw130 hanging 1566 | 1R6/1p3ppk/5Brp/1p6/8/6NP/1PP2bP1/7K b - - 0 40 | f2g3 f6e5 g3e5
+wxYdj hanging 1570 | 8/8/8/4R3/8/3K4/1p1r4/1k6 w - - 6 66 | d3d2 b1a2 e5a5 a2b3 a5b5
+6aiBL discovered 1584 | 2Qq2k1/6p1/5p2/4p3/3P2p1/1P3P1b/2R1BK1P/8 b - - 1 41 | g4g3 h2g3 h3c8
+h5w07 sacrifice 1588 | 5rk1/pp4pp/3q4/3p4/3N4/1Q2P2P/PP3nP1/R5K1 b - - 4 21 | f2h3 g2h3 d6g3 g1h1 g3h3
+xyEc9 mate2 1588 | 1k4r1/1b3p2/P3pB2/2Q1P2p/2p4P/2P2q2/1R4P1/6K1 b - - 0 44 | g8g2 b2g2 f3g2
+6Qkjs mate3 1590 | 2q2r1k/3RR1p1/p6p/2pB3r/2PpQ3/P4pP1/5Pb1/6K1 w - - 18 37 | e4h7 h8h7 e7g7 h7h8 g7h7
+4B5KB promotion 1592 | 1k6/8/1PP5/4p3/4B3/8/1K3p2/4r3 w - - 1 64 | c6c7 b8c8 e4f5 c8b7 c7c8q
+40sWZ mate3 1593 | 6k1/1p5p/1p1p2p1/6Q1/1P2PP2/Pqr5/2r4B/R5RK b - - 2 31 | c2h2 h1h2 c3h3 h2g2 b3f3
+J2tDg hanging 1600 | 7r/p1kr1p1P/1pp1p1p1/7R/2PP1P2/1PB5/P1K5/6R1 b - - 0 39 | g6h5 d4d5 h8h7
+vJ9nm skewer 1600 | 8/1B3pk1/P5p1/2q5/3b1P2/5K1P/4Q3/8 b - - 2 59 | c5h5 f3e4 h5e2
+iX55s hanging 1603 | 8/5pk1/2R3p1/r2Rp2p/1br1P2P/6P1/5PK1/8 w - - 2 36 | c6c4 a5d5 e4d5
+pYauM pin 1604 | 2r3k1/p2Q1p2/6p1/4p2p/2q5/5R1P/Pr3PP1/3R2K1 w - - 0 26 | f3f7 c4f7 d7c8 g8g7 d1d7
+3y38h discovered 1604 | r6r/2knp2P/4Qb2/3Pp3/Ppq2P2/3R4/2P1K1P1/8 w - - 2 41 | d5d6 e7d6 e6c4
+uYfdI mate2 1606 | 4k3/pp2r3/2p1N2R/1n1p1K2/1P1P4/2P5/8/8 w - - 1 39 | h6h8 e8d7 h8d8
+UNyNU promotion 1609 | 8/RP5p/6pk/5p2/8/P7/3rr3/1R4K1 w - - 3 42 | b7b8q e2g2 g1h1 g2h2 b8h2
+VgTK8 promotion 1616 | 2k1r3/2p3P1/1p4R1/3K4/2P5/8/p7/8 w - - 6 52 | g7g8q e8g8 g6g8 c8b7 g8g1
+CtrkW fork 1617 | r1b2b1r/ppk3p1/2n2p1p/5p1Q/2P1pq2/2N5/PP3PPP/3RKB1R w K - 2 13 | c3d5 c7b8 d5f4
+OoWpV mate3 1619 | 6k1/1p1R1rpp/2p1Q3/8/p5nq/2P4B/PP3P2/4R2K b - - 2 28 | h4h3 h1g1 h3h2 g1f1 h2f2
+n4SPy sacrifice 1630 | 8/4q3/8/7P/1p6/5RB1/2k2PPK/8 b - - 0 53 | b4b3 f3e3 e7e3 f2e3 b3b2
+cEoyY sacrifice 1633 | 8/6p1/1k2P2p/p1Np1K1P/2pn1P2/R1P3r1/8/8 w - - 0 41 | c3d4 g3a3 e6e7 a3e3 c5e6
+FAFlE endgame 1634 | 8/7p/6p1/3k1pP1/1ppN4/4K2P/1P6/8 b - - 3 45 | f5f4 e3f4 d5d4
+MwuyV mate1 1635 | 8/1Q6/PK1p4/3Pp1k1/4P1p1/2q5/8/8 b - - 9 70 | c3c5
+qVci7 pin 1637 | 4r2r/pp3k2/2pR1n1p/2P3p1/2n5/5P1N/PPB2K1P/6R1 w - - 4 27 | c2b3 f6e4 f3e4
+TIRyk mate1 1641 | 8/8/3r2p1/7p/kpK2P1P/3p4/8/1R6 w - - 0 56 | b1a1
+FQ4D3 sacrifice 1652 | r3n1k1/ppp1Nppp/3bq3/6B1/2Q5/8/PPP2PPP/2KR4 b - - 1 18 | d6e7 c4e6 e7g5 e6e3 g5e3
+tiNuI skewer 1654 | 1r4k1/p4pbp/1q1B2p1/3RP3/5P2/2P5/P3Q1PP/2K4R b - - 0 18 | b6b1 c1d2 b8b2 d2e3 b2e2
+dgPFO pin 1655 | 3r1r1k/pp3Bp1/5n2/7p/3QPq2/5nPP/PP3P2/2R1R2K w - - 1 23 | d4d8 f8d8 g3f4 f3e1 c1e1
+m6WFe endgame 1659 | 8/8/5Kp1/5pBp/7P/6k1/8/8 b - - 18 63 | f5f4 f6g6 f4f3 g5e3 g3h4 g6f5 h4g3
+zo6eM mate3 1661 | r4b1k/2R2Qp1/2p2n1p/1p6/4p2N/2q4P/5PPK/8 w - - 0 31 | h4g6 h8h7 g6f8 a8f8 f7g7
+IGV00 promotion 1664 | 8/3R4/P7/6p1/3b4/2pk4/8/5K2 b - - 0 46 | c3c2 d7c7 d4c3 f1g2 c2c1q
+Ba916 fork 1668 | r2qkbnr/p3pppp/b1n5/1N2P3/2Bp1P2/5N2/PPP3PP/R1BQK2R b KQkq - 0 9 | a6b5 c4b5 d8a5 c2c3 a5b5
+cYCHD discovered 1674 | r1b1k2r/1p2pp2/p2p3p/3Pn1p1/8/2qB1QB1/P3KPPP/1R5R w kq - 2 17 | d3b5 a6b5 f3c3
+g6mln mate2 1699 | 2b1q1kr/3p2p1/1Q2p3/2B3p1/8/2PP4/P1P1n1PP/R4R1K b - - 2 19 | h8h2 h1h2 e8h5
+6vMCV mate1 1701 | 8/1p3R2/1p3Pp1/1P2P3/6PP/R4nk1/3r4/5K2 b - - 0 34 | d2f2
+Iznrj mate2 1703 | 7k/1p6/p2pB2p/3P2r1/2P1R2n/PP5P/7K/8 b - - 4 34 | h4f3 h2h1 g5g1
+02Q8P pin 1705 | r2q1r2/5p1k/ppb1p1p1/n7/P2P1B2/2PB4/5PPP/1R1Q2K1 w - - 0 20 | d1h5 h7g8 d3g6 f7g6 h5g6
+WpZBe sacrifice 1705 | 7k/5q2/3p1Prp/p1p1pQ2/1pP4P/3P4/PP5K/5R2 w - - 0 41 | f5g6 f7g6 f6f7
+Kx7QH fork 1711 | 2r3k1/p2R2b1/7p/R4pp1/Pr6/2N3P1/1PK2PP1/8 b - - 4 32 | b4b2 c2b2 g7c3 b2b3 c3a5
+BhKE4 discovered 1716 | 8/5pp1/6kp/R1N5/5P2/1P4Pb/P1r4P/6K1 b - - 10 40 | c2g2 g1f1 g2a2 f1e1 a2a5
+pu9yT mate3 1716 | 5rk1/3b1qpp/2p1p3/p2PP3/3Nn3/1P2Q3/P5PP/3BR2K b - - 0 25 | f7f1 e1f1 f8f1 e3g1 e4f2
+TGI7I sacrifice 1722 | 8/ppp5/5p2/PPP2p1p/5P2/3k2PP/4p3/4K3 w - - 0 45 | b5b6 c7b6 a5a6 b7a6 c5c6
+b3dSw pin 1723 | 2rk4/4b1pN/p2p4/4pQ1R/Pp2P3/8/KPr1n1PP/3R4 b - - 1 30 | e2c3 a2b3 c3d1 f5c8 c2c8
+nYETy hanging 1725 | 8/5p1p/8/8/5PP1/p6P/3K4/k1q5 w - - 0 48 | d2c1 a1a2 c1c2
+IPgyL mate1 1726 | 6k1/5p2/1Q2pK2/p3P3/P3q3/6r1/6P1/1R6 b - - 1 37 | e4h4
+j7zRq mate2 1738 | 4r2k/5Qbp/1p2Bnp1/4N3/p3n3/4P3/Pq3PPP/2R3K1 w - - 0 23 | f7g8 f6g8 e5f7
+op0cD mate3 1742 | 3r4/pQpkq1pr/3p4/2bB2p1/3nP3/4B3/PP3PPP/R4RK1 b - - 3 16 | d4e2 g1h1 h7h2 h1h2 d8h8
+c5Cp1 fork 1748 | rn3rk1/pp6/3b1p1p/6q1/1P1Pp1b1/P1N1P3/1B2QRP1/R5K1 w - - 2 22 | e2c4 g8h7 c3e4 g5e3 e4d6
+brAhn hanging 1750 | b1r1r1k1/q3ppbp/p5p1/1p1PN3/2p2Pn1/P1B3PP/1P3QBK/3RR3 w - - 12 32 | e5g4 a7f2 g4f2 g7c3 b2c3
+7Hopr hanging 1754 | 8/1p6/p1p4P/P3r1P1/1PP5/8/2kR1K2/8 b - - 0 44 | c2d2 g5g6 e5f5 f2g3 f5g5 g3h4 g5g6
+QJX3L promotion 1757 | 8/3k1NP1/1p1P3R/p1n5/P2r4/8/6K1/1q6 w - - 0 53 | f7e5 d7c8 g7g8q c8b7 h6h7 b1h7 g8h7
+E5SdF promotion 1758 | 6k1/5pp1/2pPp1p1/2P5/q3P3/3Q3P/1p3PP1/6K1 w - - 0 31 | d6d7 g8h7 d7d8q a4a1 g1h2
+86uAe discovered 1761 | r2q1rk1/p1p1bp1p/1p2b1N1/n2pP2Q/3P4/2PB4/P1P3PP/1RB2RK1 b - - 0 14 | f7g6 d3g6 f8f1 g1f1 d8f8
+bWUUs endgame 1774 | 6k1/Bp5p/p4p2/3R1p2/4n3/1P2PP1P/r3N1P1/5K2 b - - 0 27 | a2a1 e2c1 a1c1 f1e2 e4c3
+qjCo2 endgame 1775 | 8/5k2/4pbn1/8/4KRP1/8/5P2/8 b - - 0 55 | g6f4 e4f4 f7g6 f4e4 g6g5
+dTfTJ sacrifice 1784 | rn3rk1/pp3pbp/2p5/4p3/4P3/2P1N1QP/Pq2BP2/R3K1N1 w Q - 0 18 | e3f5 b2a1 e2d1 a1c3 g3c3
+R8FCd skewer 1785 | R7/P4k2/8/8/r4pK1/8/8/8 w - - 2 46 | a8h8 a4a7 h8h7 f7f6 h7a7
+aTmCA skewer 1790 | 6R1/4k3/3p4/1PpP4/p1P5/r7/6K1/8 w - - 2 45 | b5b6 a3b3 b6b7 b3b7 g8g7 e7f6 g7b7
+ergu6 discovered 1800 | 5r2/1q1n2k1/p2p2p1/3P4/2P3Qp/5R1P/P3r1P1/5R1K w - - 0 34 | f3f8 d7f8 g4e2
+zKvrt mate2 1801 | 5r1k/p1qn2bp/2pNQpp1/6r1/3P4/1BP5/P5P1/3R2K1 w - - 3 25 | e6g8 f8g8 d6f7
+d6va2 pin 1803 | 2k1rr2/p1q3p1/2p5/3p2Pp/3Np1nP/P1N3PK/2P1Q3/1R3n2 w - - 0 29 | e2a6 c8d7 b1b7 g4f2 h3g2 f1e3 g2g1
+prjgz sacrifice 1804 | 3r3r/pQpkn3/8/1P6/3P2p1/P5q1/6B1/2R2RK1 w - - 0 29 | c1c7 g3c7 g2c6
+OOyg4 endgame 1804 | 6R1/pp6/8/3p3P/3k4/4p2K/r5B1/8 b - - 1 44 | e3e2 g8e8 a2a3 h3g4 a3e3
+ZkYJe mate3 1809 | r4rk1/pb1p1qp1/1p5p/3NP3/4Q3/8/PP3PPP/R1B1R1K1 b - - 0 16 | f7f2 g1h1 f2f1 e1f1 f8f1
+SYhal hanging 1810 | 4r1k1/p4p2/6pp/1Q1R1b2/P5q1/4Pp2/5PPP/6K1 w - - 4 39 | b5e8 g8g7 e8e5 g7h7 e5g3
+7Ej0U mate3 1816 | 2rr2k1/bR3pp1/5q1p/p3p3/P3Q3/1B6/2P2PPP/5RK1 b - - 8 22 | f6f2 f1f2 d8d1 e4e1 d1e1
+72N45 mate1 1817 | 1k6/p3R2P/Pp1N4/1Pn4P/3p4/4r3/7K/4q3 w - - 0 56 | h7h8q
+ffzld discovered 1821 | r1bq2nr/ppp2k2/2np2pp/2bN3Q/2BpP3/8/PPP2PPP/R1B2RK1 w - - 0 11 | d5f4 f7f8 f4g6
+bIlqD mate1 1822 | 2k5/ppp2p1p/5np1/qQb5/8/1P3P2/1PP3PP/2K2B1R b - - 0 22 | a5e1
+6HPW6 fork 1833 | 2R5/1p1bqkpp/1b3p2/3pp1P1/Pp1PnP1P/1P1QPN1B/6K1/6R1 b - - 0 27 | d7h3 g2h3 e4f2 h3h2 f2d3
+Q5Ppw hanging 1835 | 8/8/1P6/5pp1/2k5/1R3PP1/r7/2K5 b - - 2 48 | c4b3 b6b7 b3c3
+QmTH5 promotion 1849 | 5R2/8/2P5/r7/3K2k1/6p1/8/8 b - - 0 53 | g3g2 f8g8 a5g5 g8g5 g4g5 c6c7 g2g1q
+ZL4p0 sacrifice 1855 | 2rr1k2/pp1bbpp1/1q2pn1p/8/2NP1PPB/2PB4/PP5P/1R1Q1R1K b - - 0 18 | c8c4 d3c4 b6c6
+VgE8Z skewer 1864 | 4r1k1/pp3r2/2p5/7R/8/7R/PP6/6K1 w - - 1 35 | h5h8 g8g7 h8e8
+IWZ9B skewer 1864 | 8/5P1p/8/p7/1b1Q4/5K2/7q/2k5 w - - 4 60 | d4a1 c1c2 a1a2 c2c3 a2h2
+iP9SF endgame 1876 | 3r4/5R1p/3P4/2P5/6p1/3K1p2/PP3k2/8 b - - 2 41 | g4g3 d3e4 d8e8
+ZBNjc mate2 1880 | r2q1rn1/ppp2p1k/3p1Q1p/3Pp1PP/2P5/8/PP5N/2KR3R w - - 1 22 | g5g6 f7g6 h5g6
+a6taT discovered 1882 | 4rrk1/5p2/1p1P1PPp/p1q5/4QP2/1P6/6K1/1B6 w - - 1 30 | g6f7 g8f7 e4g6 f7e6 f6f7
+mAMSA fork 1885 | 8/7R/8/p1Pb3P/r7/P2K1N2/5kP1/8 b - - 0 35 | d5e4 d3c3 e4h7
+AO7CT promotion 1890 | 4r3/1p2P3/8/8/2k2KP1/1p6/8/4R3 b - - 1 47 | b3b2 f4g5 e8e7 e1e7 b2b1q
+PyDpM pin 1899 | 8/pp3Bpk/2p4p/5b2/3P4/4rq2/PP1Q4/2K2R1R b - - 1 32 | f3e4 f1f5 e4h1 d2d1 e3e1
+06G2U discovered 1900 | 3rr1k1/ppp2pp1/2n2n1p/4P3/8/2N2NqP/PPPQ1RP1/2K1R3 w - - 1 19 | e5f6 d8d2 e1e8 g8h7 f2d2
+qZAJk pin 1902 | 8/8/1p1b1R2/pBkP2K1/P3P3/5p1P/8/4r3 b - - 1 62 | d6e7 g5f4 e7f6
+csZMf mate3 1903 | 3rrb2/1p3ppk/2p4p/p1nq1P2/3pp1N1/P2P2RP/1P1Q2P1/3R2NK w - - 0 29 | d2h6 g7h6 g4f6 h7h8 g3g8
+jzOl3 endgame 1904 | 8/8/1P6/3k1pp1/7p/7P/6PK/8 b - - 0 48 | d5c6 g2g3 c6b6
+nt1J9 fork 1908 | 2kr4/1pp2pp1/p3qn1p/8/8/1P2PQ2/PBr2PPP/R2R2K1 w - - 0 18 | d1d8 c8d8 f3d1 d8c8 d1c2
+an8PD mate2 1911 | 6k1/5p2/7p/3R2pB/p3p3/6b1/r1r3P1/5R1K w - - 0 32 | d5d8 g8g7 f1f7
+e1NyQ skewer 1923 | 2k4r/pp4pp/3Q2b1/1q6/4P3/P1n5/2P2PPP/2KR1B1R b - - 0 23 | b5b1 c1d2 b1d1 d2c3 d1d6
+26Svm sacrifice 1924 | r2qk1nr/1pp2Npp/p2b4/3p4/8/4P3/PPP1bPPP/RNBQ1RK1 b kq - 0 9 | d6h2 g1h2 d8h4 h2g1 e2d1
+wDOPA promotion 1933 | 2k5/P4p1p/1P4pb/2K5/8/2r2P2/3p1P1P/3R4 w - - 1 41 | c5b4 c3c1 a7a8q
+4w5kd skewer 1936 | 3r4/p2P2k1/2q2p2/8/3R1Pp1/6P1/7K/3Q4 b - - 1 41 | d8h8 h2g1 h8h1 g1f2 h1d1
+t7QB9 sacrifice 1936 | r4rk1/2pp2p1/1p2p1Qp/4P3/1RPP4/6Pq/1P3P1P/5RK1 b - - 0 22 | f8f2 g1f2 a8f8
+IEh9s hanging 1937 | 8/5p2/5p2/5P2/4KbPk/8/8/8 w - - 6 64 | e4f4 h4h3 g4g5 f6g5 f4g5 h3g3 f5f6
+ZQnJP endgame 1941 | 8/1p2kP1R/p7/5PK1/8/1P4p1/P5rp/8 w - - 0 52 | f5f6 e7f8 g5g6 h2h1q h7h1
+PPYgK promotion 1948 | 8/5p1k/P7/8/7p/1P3r2/1KP3p1/6R1 b - - 0 38 | h4h3 a6a7 h3h2 g1g2 h2h1q a7a8q h1g2
+6VmkV pin 1949 | r2q1rk1/ppp2p2/3p3p/2b2Qp1/2Bnn2B/2NP1P2/PPP4P/R3K2R w KQ - 2 14 | f5g6 g8h8 g6h6
+MsHNH mate1 1953 | 4Q3/8/p6p/5kp1/3P1n2/5P1q/1P3B2/6K1 w - - 10 44 | e8f7
+U2GLw sacrifice 1953 | r5rk/pp1b1pbp/2p1nq2/2p1pN2/4P3/3P2P1/PPP2PK1/R1BQ3R w - - 3 21 | h1h7 h8h7 d1h5 g7h6 c1h6
+JVvnW skewer 1956 | r6r/pp1knppp/4p3/3pP3/1Q1N4/1P6/q1P2KPP/7R w - - 2 17 | b4b7 d7d8 b7a8 d8c7 a8h8
+eBymh hanging 1961 | 8/r4kp1/8/5pPP/1p5K/1pp1P3/8/R7 w - - 0 51 | a1a7 f7e6 h5h6 b3b2 h6g7
+7w5O3 mate2 1961 | r1b2r2/ppp2qkp/2n3p1/3n1p2/2PNp3/2Q3P1/PP2PPBP/R4RK1 w - - 0 16 | d4f5 g7g8 f5h6
+rYPC0 fork 1962 | 7r/1bk1Q3/p3p2p/2p5/3p4/1P4bP/PBPq1P2/4RRK1 b - - 1 26 | c7b8 e7g7 g3f2 f1f2 d2e1
+XvhqG pin 1965 | 5bk1/5p1p/p1N1bn2/2p5/P1N4q/1P4QP/2P4K/4R3 b - - 2 39 | f6g4 g3g4 e6g4
+BY3oc mate1 1967 | 3rk3/pp3p1p/1q2bQr1/6N1/3n4/8/PPP2PPP/R3R1K1 w - - 5 19 | f6f7
+Ndt3x mate3 1977 | r5k1/p7/1p1pN2Q/3Ppb2/2P3qP/2P3P1/7K/R7 b - - 0 33 | g4h3 h2g1 h3g3 g1f1 f5d3
+kcnb4 promotion 1991 | 8/p1PK4/5R2/6p1/P6p/6k1/8/3r4 w - - 5 42 | f6d6 d1c1 d6c6 c1c6 d7c6 h4h3 c7c8q
+m4KmK discovered 1992 | 2B4r/8/4Q3/2PpPnk1/P2P1p2/5b2/4NK2/8 b - - 2 52 | h8h2 f2e1 h2e2 e1d1 e2e5
+9B1Pa mate2 2002 | 2R5/5Npk/5n1p/3p4/3r2PP/5PK1/8/8 w - - 0 37 | c8h8 h7g6 f7e5
+MTYnI mate1 2003 | r3k3/1ppb1pp1/p2p4/3Pp1q1/2P1Pn2/P1nB1P2/2P2K1B/R1N1QR2 b q - 0 23 | f4h3
+h5Eu3 mate3 2003 | 2r2rk1/4npp1/4q3/1bb4Q/7p/2P2N1P/PPB2PPB/R5KR b - - 8 25 | c5f2 g1f2 e6e2 f2g1 e2e3
+l9zPV mate1 2004 | 8/5p2/6pp/1p1q4/1P2k1P1/7P/3Q1PK1/8 w - - 2 43 | d2e3
+gpeW3 mate3 2004 | N7/3k1p2/3p3p/npp1p1q1/1P2P2b/2PP1K2/2Q5/R3R3 b - - 0 25 | g5g3 f3e2 g3f2 e2d1 f2e1
+AiPxl endgame 2006 | 8/pp3pkp/3Rp1p1/3P4/4p3/PPq1P3/5PPP/5RK1 b - - 0 27 | c3c7 d6a6 b7a6
+z8Xql discovered 2012 | 2r1b1k1/1p6/p3r3/3q1pp1/3PR1N1/2P2QB1/P4PPK/8 w - - 0 26 | g4f6 e6f6 e4e8 c8e8 f3d5
+LfmFl sacrifice 2012 | r1N2r1k/pp4pp/2p5/8/3Pp2q/1Q2P2P/PP3nP1/R3BRK1 b - - 1 17 | f2h3 g2h3 h4g5 g1h2 f8f1
+aPNAG discovered 2014 | 8/2p3pk/p4rq1/1p3rPp/4QP2/1PP4P/1P6/R4RK1 b - - 0 32 | f5g5 f4g5 f6f1 a1f1 g6e4
+wsMTB mate3 2015 | 2r5/1R6/3p2k1/p2Pp3/4q1b1/P3B3/3Q1K2/6R1 b - - 0 47 | e4f3 f2e1 c8c1 d2c1 f3e2
+HGykY sacrifice 2027 | rr6/2k3p1/1pp2p2/p1p1pP1p/P2qP3/1PNP2PP/2PQ4/1K1R4 w - - 3 26 | c3d5 c6d5 c2c3 d4c3 d2c3
+sxXMm endgame 2028 | 8/5p2/5kp1/7p/7P/5KP1/5P2/8 b - - 1 59 | f6f5 f3g2 f5e4
+1uCyX hanging 2029 | r5r1/7k/p1P4p/1p1Pb3/1P2R2q/P4p1P/3Q2P1/5R1K w - - 0 34 | e4h4 f3g2 d2g2 g8g2 h1g2
+lZ5kL hanging 2030 | 5rk1/pp4p1/4q2p/3p4/3P4/2NP2nQ/PP1nR2P/7K w - - 4 29 | h3g3 e6f6 e2d2
+t3TKS sacrifice 2037 | 6k1/p5pp/6qr/4R2r/P2p1p2/1PpP1P1P/2P3PK/4RQ2 b - - 0 35 | h5h3 g2h3 g6g3 h2h1 h6h3 f1h3 g3h3
+emUuN mate2 2042 | 5qk1/4Qp2/5Ppp/2pB4/p2rP1P1/P1r5/5K1P/1R1q4 w - - 0 52 | e7f8 g8f8 b1b8
+59GCV pin 2043 | 1R6/p1q2p1k/3Q2pp/2p1K3/8/5P1P/P3nP2/8 b - - 3 38 | f7f6 e5d5 e2f4 d6f4 c7f4
+BC7zl hanging 2047 | 2bqr2k/p7/1p2BPQ1/3p3P/2pP4/2P5/4KP2/6R1 b - - 2 43 | e8e6 e2d1 d8f8
+D4Piq fork 2048 | 8/pR6/2p4Q/4p3/2P3P1/4k3/q4r1P/7K b - - 2 32 | e3e2 h6c1 f2f1 c1f1 e2f1
+XLU8h pin 2048 | 8/p4pk1/5r1p/3p2p1/1PrB1PR1/6P1/6K1/8 w - - 1 35 | f4g5 h6g5 g4g5 g7h6 d4f6
+YMfTW promotion 2066 | 8/2r2kpp/8/5p2/3P4/p5P1/1p2KP1P/1R2R3 b - - 5 34 | c7e7 e2d2 e7e1 b1e1 a3a2 d2c2 a2a1q
+s2a8L promotion 2067 | 8/p7/6PR/4pB2/5p2/r5kP/4K3/8 b - - 0 46 | f4f3 e2d2 f3f2 g6g7 f2f1q
+VtvcA endgame 2077 | 4r3/1p2PR2/2p5/p3K1k1/P2P4/1P5p/8/8 b - - 1 48 | h3h2 f7h7 e8e7
+x9g8T fork 2078 | 2k4r/ppp5/3b2p1/3P4/2PB3q/5B1P/PP2QP1n/R4RK1 b - - 0 23 | h4h3 e2e6 h3e6 d5e6 h2f3 g1g2 f3d4
+Rjmc1 skewer 2083 | 8/6p1/5pk1/3pP3/P7/4QP2/1Pb3r1/1qB1K1R1 b - - 1 48 | b1c1 e3c1 g2g1 e1d2 g1c1
+4NZRP skewer 2090 | r6r/p1pk1p1p/3b2b1/3Q1p2/2NP2P1/2P2NqP/PP2K3/R6R b - - 4 19 | g3g2 e2e1 g2h1 e1f2 h1a1
+KRxAQ skewer 2100 | 2R2bk1/5p1p/1p3qp1/p1p3B1/2Pp4/P2P1n2/BP2QPK1/R7 b - - 1 33 | f6g5 g2f3 g5h5 f3g2 h5e2
+ERb21 fork 2101 | 8/p5k1/3R2p1/4n1Pp/4P2P/3p3B/P3b2K/8 b - - 3 39 | d3d2 d6d2 e5f3 h2g3 f3d2
+MorVa sacrifice 2102 | 8/8/8/6KB/4p3/5Pb1/5k2/8 b - - 1 95 | g3f4 g5f4 e4e3 f4e4 e3e2
+gSjvr pin 2105 | rnbq2k1/ppp2r2/5bp1/4pp1p/2B4P/5N2/PPP2PP1/R2QK2R w KQ - 0 13 | d1d8 f6d8 f3e5 d8f6 e5f7
+TiqXk sacrifice 2106 | 5r1k/6p1/p2Q4/1p2p1rp/3bBq2/8/PPR2PPP/5RK1 b - - 1 35 | f4e4 d6f8 h8h7 g2g3 e4c2
+IkcYr fork 2108 | rnb4r/pp4k1/2p5/3pP3/3P1Qpb/3B2n1/PPP5/RN4K1 w - - 2 18 | e5e6 c8e6 f4e5 h4f6 e5e6
+E3Gln sacrifice 2113 | 2r2rk1/2q2ppp/p2p1n2/1p2p3/3p4/2P3R1/PPBQ1PPP/4R1K1 w - - 0 23 | g3g7 g8g7 d2g5 g7h8 g5f6
+mXhCi promotion 2116 | 8/8/2P1pK2/3k1b2/5P2/B5p1/8/8 w - - 2 54 | c6c7 g3g2 a3c5 d5c5 c7c8q
+AcPCr hanging 2118 | 5rk1/2p2pR1/2Pp4/3Pp3/1r2Pq2/1P6/P1K1Q2P/R7 b - - 0 30 | g8g7 e2g2 g7h7 g2h3 f4h6
+QTKEJ endgame 2121 | 4b1k1/pp4pp/8/2Q5/3P1q2/1P2p3/P5P1/5BK1 w - - 2 34 | f1c4 g8h8 c5e7 g7g5 e7e8
+efayW mate1 2123 | 3kr3/1pr3p1/p3Q2p/B2n1B2/5q1P/5P2/PPP5/1K6 w - - 0 27 | e6d7
+QeXJh discovered 2124 | 2r2rk1/1bqp1ppp/p3p1n1/b7/2Q1P3/5N2/PB1N1PPP/2R2RK1 w - - 1 20 | c4d4 e6e5 c1c7 e5d4 c7b7
+IubOl mate2 2124 | rn1qk2r/1b1pb3/4p3/3np1Bp/1p1pN3/3B1Q2/PP3PPP/R4RK1 w kq - 0 16 | e4d6 e7d6 d3g6
+9R6Ci hanging 2127 | 2n5/2P4p/2K3p1/8/2P1p1P1/4k2P/4B3/8 b - - 2 38 | e3e2 c6d7 c8a7 c7c8q a7c8
+DRAme mate1 2130 | 1r6/4r3/pp1pnk2/2pP3R/P1P1KP2/8/8/6R1 w - - 0 45 | h5f5
+aBjw2 fork 2138 | r5k1/4q2p/4brp1/2n5/p2QpN2/6PP/PPP2P2/2KRR3 w - - 2 26 | f4d5 e6d5 d4d5 g8g7 d5a8
+FDMZw discovered 2142 | 8/8/8/8/6p1/5p1P/4qkP1/2Q4K w - - 6 67 | c1g1 f2g3 g2f3 g3f3 g1g4
+JV61V pin 2145 | 3r2k1/3P1ppp/2R5/8/2p2PK1/3r3P/3R4/8 w - - 1 35 | d2d3 c4d3 c6c8 g8f8 c8d8
+QXSad mate2 2148 | 6k1/p4p2/5Ppp/2Q5/3Ppq2/P2b4/Br5P/2R3K1 w - - 2 31 | c5f8 g8f8 c1c8
+fSqLI mate3 2158 | 6k1/5p1p/4pQp1/p2p3P/Pp4PK/5P2/1Pr5/5q2 w - - 0 40 | f6d8 g8g7 h5h6 g7h6 d8f8
+3Tl38 skewer 2160 | 3r1rk1/1bq5/1p2p3/p1bp1npQ/2P5/PP4P1/1B3PBP/2RR2K1 w - - 0 24 | h5h8 g8f7 h8h7 f7e8 h7c7
+aOlWr promotion 2161 | 4kr2/1p6/2b1P3/PPR5/8/7P/6pK/4R3 b - - 0 43 | f8f1 c5g5 f1h1 e1h1 g2h1q
+R6190 endgame 2161 | 8/1p6/pP6/K3k3/2P5/8/8/8 b - - 2 45 | e5d6 a5b4 d6c6
+EZiEX mate3 2184 | r7/pp2kp2/2n1pN2/4b1B1/8/8/PP5r/2KR2R1 w - - 2 24 | d1d7 e7f8 g5h6 h2h6 g1g8
+uOVw8 skewer 2201 | 2r5/7p/R2P2pk/6q1/4P2b/4QP1P/1P3P2/5K2 b - - 14 47 | c8c1 f1e2 c1e1 e2d2 e1e3
+WM7wG sacrifice 2202 | 8/p7/k2b4/3p3p/P2Pp1p1/1K2PpP1/3B1P1P/8 b - - 11 32 | d6g3 h2g3 h5h4 g3h4 g4g3 f2g3 f3f2
+ep2Uy mate2 2206 | r4n1k/2qn3p/3pBPrQ/3P4/1p1P4/1p6/1PP5/2K3RR w - - 0 31 | h6g7 g6g7 f6g7
+Mt4ll sacrifice 2210 | 6Q1/7p/3P4/pP1N4/2p1k3/8/KPq2r2/8 w - - 0 45 | g8h7 e4d5 h7c2 f2c2 d6d7
+BqWmK endgame 2210 | 8/8/4ppp1/5P2/2kPP1K1/8/8/8 b - - 0 47 | e6f5 e4f5 g6g5 g4f3 c4d4
+hOVX6 discovered 2213 | 8/2prkpp1/2QNp3/3n3p/P2Bq3/7P/1P3PP1/3R1K2 b - - 0 27 | d5e3 f2e3 e4c6
+tsBIw mate3 2214 | 1Q3r1k/6p1/P6p/1Q6/2r1q3/1R4P1/5R1P/6K1 b - - 0 43 | e4e1 g1g2 e1f2 g2h3 f2f1
+A49O4 promotion 2218 | Rr3r2/1P6/6P1/4k3/4Bp2/5K2/8/8 w - - 3 43 | g6g7 f8d8 a8b8 d8b8 e4h7 b8b7 g7g8q
+snpBC fork 2220 | r1br3k/ppp1qp1p/2n5/6N1/1bB5/2P4P/P2Q1P2/R2K2R1 w - - 1 20 | g5f7 e7f7 c4f7 d8d2 d1d2
+rydaE endgame 2220 | 8/6k1/3pb1p1/p1pN3p/Pp2P2P/1P3KP1/2P5/8 b - - 3 43 | e6d5 e4d5 g7f6 f3f4 g6g5 h4g5 f6g6
+b7bf2 hanging 2222 | 6k1/1p4rp/p2qp3/3pR1BQ/2pPbr2/P1P4P/1P5K/R7 w - - 0 33 | g5f4 g7g2 h2h1 g2g5 e5e4
+WXoUy promotion 2222 | 8/7p/p5p1/2p5/3k4/P2p1P1P/5KP1/2R5 b - - 3 47 | d3d2 c1c5 d2d1q
+x6cjQ mate3 2226 | 1k3br1/1b6/4R3/1Q2Ppq1/7p/r4B1P/5BP1/5R1K b - - 0 30 | g5g2 f3g2 a3h3 h1g1 g8g2
+pYAH0 sacrifice 2229 | 3rr1k1/p4p2/6p1/6Q1/4P3/5P2/2q1B1K1/7R w - - 2 31 | g5f6 c2e2 g2g3 e2e1 h1e1
+7QM8E promotion 2237 | 2K5/4P3/p3R3/1kq3P1/8/8/8/8 w - - 8 52 | c8b8 b5a5 e7e8q
+GxDuL pin 2238 | rn4k1/4B1pn/2p1b3/q1Pp4/p3p3/1p5P/PPPQBr2/1NKR2R1 w - - 0 22 | d2h6 e6g4 g1g4
+2Q0iF mate1 2242 | 8/3p4/2p1kP2/2P1P2b/4K2p/4P2N/6p1/8 w - - 0 54 | h3g5
+VtoNX skewer 2252 | 7R/8/7P/7k/8/8/5p1r/5K2 w - - 1 58 | h8g8 h5h6 g8h8 h6g5 h8h2
+dqgXD pin 2259 | 2kr4/ppp2pp1/8/6P1/1P3bq1/P5p1/2P2PB1/R4QK1 w - - 0 26 | g2h3 g3f2 g1f2
+AneA6 hanging 2263 | 1k1r4/1p6/8/2q2p2/P2rp1p1/4b1P1/2R1Q1KP/5R2 w - - 0 36 | c2c5 d4d2 c5c2 d2e2 c2e2
+labDi fork 2263 | 4r3/7k/pq3rp1/1p1Q2Pp/1P3Pp1/4P3/P6P/4R1K1 w - - 0 45 | d5d7 h7g8 g5f6 b6f6 d7e8
+6PBbF mate1 2264 | 5r2/ppp1qN1p/1nn1k1pQ/8/2Pp4/P7/1P4PP/5RK1 w - - 0 26 | h6h3
+O90lF mate2 2274 | 8/8/p5k1/1p1Q1p1p/1q1P3K/7P/P5P1/8 b - - 0 46 | b4e1 g2g3 e1e7
+VEeK0 discovered 2275 | 5r2/1p3ppk/p3R2p/3pP2Q/8/4PKR1/PPr3PP/8 b - - 0 24 | f7e6 f3g4 g7g6 h5h4 c2c4
+LAUst pin 2295 | 6k1/P4p1p/2b3p1/4P3/r2p4/5B1P/1p3PP1/1R4K1 b - - 0 42 | a4a1 f3c6 a1b1 g1h2 b1a1 a7a8q a1a8
+F7yGw endgame 2301 | 8/ppp3pk/2n3Np/3pp3/8/1P1PP3/2q3PP/5QK1 w - - 2 22 | g6f8 h7g8 f8e6 c2b1 f1b1
+OLNAz mate3 2304 | 1k6/p1p4Q/1p6/4p2P/P2n2q1/4B3/1P3PP1/6K1 b - - 2 32 | d4f3 g1f1 g4c4 h7d3 c4d3
+mNhp7 pin 2305 | 2q3r1/2p2p1k/2pp2bp/8/4P3/2PPBP2/P2Q3P/1R5K b - - 2 25 | g6h5 d2e2 c8h3 b1f1 g8g3
+zkMrY mate3 2305 | 2k5/pp4p1/7p/8/3n1B2/3P1PPb/PPr1r3/2RRN1K1 b - - 4 27 | e2e1 d1e1 d4f3 g1h1 h3g2
+cXy7v sacrifice 2307 | r3r3/5pkp/p2q2p1/1pp2P1n/7N/2P4P/PP4Q1/R4R1K w - - 1 24 | f5g6 h5g3 g2g3 d6g3 h4f5
+dBUUt fork 2308 | 3r4/8/P7/kp4K1/1N3P2/8/8/8 w - - 3 66 | b4c6 a5a6 c6d8 b5b4 d8e6
+0e4EY sacrifice 2309 | 2rr2k1/2Q2bp1/5p2/p1B5/7R/2q3P1/P4PK1/1R6 w - - 1 31 | h4h8 g8h8 c7f7 c3c2 b1h1
+mfg0b sacrifice 2311 | 5r1k/1p3qp1/p1bR3p/4R1n1/2PQ2P1/1P3P2/P5P1/6K1 b - - 6 37 | g5f3 g2f3 f7f3 d6h6 h8g8 h6h8 g8h8
+P8GfJ mate2 2312 | r4Bk1/pp2qp1p/6p1/1BPp4/1P6/P6b/4NPnP/R2Q1K1R b - - 0 18 | g2h4 f1e1 h4f3
+SZCC1 hanging 2313 | 3r1rk1/1pp2pp1/4n3/p3p1b1/4q1b1/2PB2Q1/PP4P1/R1B3KR w - - 2 21 | d3e4 d8d1 g1h2
+9o2XN skewer 2314 | 4q3/2Q5/2p1p3/2PpPk1p/3P2pP/6P1/7K/8 w - - 1 38 | c7h7 e8g6 h7b7 f5e4 b7b1 e4d4 b1g6
+IZ2a5 mate2 2316 | 5rk1/7p/3p3P/3PpQ2/3p4/1P6/4KP2/q7 w - - 1 39 | f5g4 g8f7 g4e6
+djkJy fork 2317 | 6k1/2p2pp1/2p1p1bB/2P1P3/2qP3b/7P/1R1Q2PK/8 b - - 0 40 | g7h6 d2h6 h4g3 h2g3 c4c3 g3h2 c3b2
+QATVJ pin 2321 | 8/p1R2pkp/Q4p2/5r2/3q4/7P/Pr3PP1/5RK1 w - - 3 22 | a6e6 d4d5 c7f7 g7g6 f7f6 f5f6 e6d5
+pCAMG hanging 2324 | 6k1/6p1/3B4/3P2p1/b1K4p/1p5P/4r3/R7 w - - 0 43 | a1a4 b3b2 a4a8
+VZok1 mate1 2325 | 3r4/6p1/2Q5/2K3k1/1N2p2R/P3P3/3qb3/7R b - - 6 47 | d2e3
+AicDi promotion 2325 | 8/3P2kp/1R2B1p1/p7/3K4/P3p2P/1P4P1/4rb2 b - - 0 40 | e3e2 b6d6 e1d1 d4c5 e2e1q
+S10hl discovered 2326 | 8/8/8/4K3/1p4pk/8/1r3PR1/8 w - - 0 53 | g2h2 h4g5 f2f4 g4f3 h2b2
+Od6RZ skewer 2335 | r4rk1/p1p3pp/2p5/3pR1P1/1P1P1p1q/5K2/PP4P1/RNBQ4 b - - 1 16 | h4h5 f3f2 h5d1
+l68NS endgame 2336 | 3q3k/3P1p1p/1N4p1/1p2b3/1P2p3/P5P1/B4P2/5RK1 w - - 1 35 | f1c1 e5c7 b6d5 d8d7 c1c7
+7mVnx discovered 2337 | 2r2rk1/5p1p/p2p4/1p3p2/3q4/P2n3P/3Q1RP1/2BR2K1 w - - 0 27 | d2g5 d4g7 d1d3 g7g5 c1g5
+dGjlS promotion 2341 | 8/8/4R2P/8/8/2K5/p7/kr6 w - - 12 65 | h6h7 b1c1 c3b3 a1b1 h7h8q
+GJZ48 hanging 2349 | 8/8/8/p7/P1pk1Kn1/8/4B3/8 w - - 0 50 | e2g4 c4c3 g4f5 d4c4 f5c2

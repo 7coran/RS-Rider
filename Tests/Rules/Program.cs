@@ -3,6 +3,7 @@ using Rider.Rules;
 using Rider.Tests;
 
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+if (args is ["chess", "puzzles", var list]) return PuzzleChecks.Judge(list);     // what tools/chess/puzzles.py asks
 if (args.Contains("chess")) return args.Contains("ladder") ? Ladder.Run(args) : args.Contains("manners") ? Ladder.Manners(args) : Checks.Chess();     // "chess ladder": everybody against the next one; "chess manners": how each plays, in numbers
 if (args is ["keeping-crash", var how, var where]) return Keeping.Crash(how, where);
 string root = AppContext.BaseDirectory; while (!Directory.Exists(Path.Combine(root, "Content"))) root = Path.GetDirectoryName(root)!;
