@@ -74,7 +74,7 @@ sealed class Photos(Play play, Old.Wants wants, Album album, Taker taker, Camera
     public Showing? Frame(float dt)
     {
         if (Now is not { } r) return null; float on = r.Paused ? 0 : dt * r.Pace; r.At = Math.Min(r.At + on, r.Take.Length); if (r.At >= r.Take.Length) r.Paused = true;
-        double turn = Math.Floor(r.At / Cameras.Cuts); var lens = r.Lens ?? (turn != _lens ? cameras.Cut(r.Take, r.At) : r.Now); bool cut = _cut || lens != r.Now || lens == Lens.Roadside && turn != _lens; (_lens, r.Now, _cut) = (turn, lens, false);
+        double turn = Math.Floor(r.At / Cameras.Cuts); var lens = r.Lens ?? (turn != _lens ? cameras.Cut(r.Take, r.At) : r.Now); bool cut = _cut || lens != r.Now || lens != Lens.Behind && turn != _lens; (_lens, r.Now, _cut) = (turn, lens, false);
         return new(r.Take, r.At, r.Take.At(r.At), cameras.From(lens, r.Take, r.At, out _), on, cut);
     }
     /// <summary>What was said, or pressed: "photo", "album", "replay", "next camera". True when it did something.</summary>
