@@ -42,6 +42,35 @@ jobs:
           Run '.\RS Rider Setup.exe' '-quiet', '-no-start'; Get-Content "$home_\game\version.txt"; Get-ChildItem $home_ -Recurse -File | Measure-Object Length -Sum | ForEach-Object { "$($_.Count) files, $([Math]::Round($_.Sum / 1e6)) MB" }
           Run "$home_\RS Rider.exe" '-repair', '-quiet'; $q = Start-Process "$home_\game\Rider.exe" -ArgumentList 'extras' -RedirectStandardOutput o.txt -PassThru -Wait; Get-Content o.txt | Select-Object -Last 3
           Run "$home_\RS Rider.exe" '-remove', '-quiet'; foreach ($i in 1..60) { if (!(Test-Path $home_)) { break }; Start-Sleep 1 }; Get-Content $log; if (Test-Path $home_) { 'its folder stays'; exit 1 }
+  # "try the update" in the commit's message: what is public now, installed from its page, becomes this commit's version, with the whole city
+  newer:
+    if: ${{ contains(github.event.head_commit.message, 'try the update') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "10.0.x" }
+      - uses: actions/checkout@v4
+        with: { ref: level, path: level-in-pieces }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq glslang-tools && pip install --break-system-packages -q zstandard
+          python3 level-in-pieces/join.py ../level && rm -rf level-in-pieces; curl -sSfL -o ../old.list "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/RS-Rider.list"
+          LEVEL=$(realpath ../level) bash tools/release.sh ../out 9999.1.1 ../old.list; mv ../out/give newer
+      - uses: actions/cache/save@v4
+        with: { path: newer, key: "newer-${{ github.run_id }}-${{ github.run_attempt }}", enableCrossOsArchive: true }
+  updates:
+    needs: newer
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "10.0.x" }
+      - uses: actions/cache/restore@v4
+        with: { path: newer, key: "newer-${{ github.run_id }}-${{ github.run_attempt }}", enableCrossOsArchive: true, fail-on-cache-miss: true }
+      - run: tools/clean/update.ps1 "$pwd\newer"
+        shell: pwsh
   pack:
     if: ${{ !contains(github.event.head_commit.message, 'same package') }}
     runs-on: ubuntu-latest
