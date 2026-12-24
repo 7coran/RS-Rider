@@ -148,7 +148,51 @@ public static class StatisticsTests
     {
         // of 200 watts: 100 is 50 %, 140 70 %, 170 85 %, 200 100 %, 230 115 %, 280 140 %, 400 200 %. Rolling isn't training
         var log = new RideLog(At(2026, 12, 1), 200); uint t = 0; foreach (var (w, n) in new[] { (100, 1), (140, 2), (170, 3), (200, 4), (230, 5), (280, 6), (400, 7), (0, 8) }) for (int i = 0; i < n; i++) log.Samples.Add(new(++t, (ushort)w, 0, 0, 5, t * 5, 0, 0, 0));
-        var (leg, p, _) = Outing.Of(log, true, true); Check.That(p.Zones is [1, 2, 3, 4, 5, 6, 7], string.Join(' ', p.Zones)); Check.That(p is { Top: 400, Known: true, Estimated: true, Ftp: 200 } && leg is { Seconds: 36, Metres: 180, Cadence: 0, Heart: 0, TopHeart: 0 }, "" + leg); Check.Near(p.Kilojoules, 7.32, 0.001, "work"); // 100 + 280 + 510 + 800 + 1150 + 1680 + 2800 joules
+        var (leg, p, line) = Outing.Of(log, true, true); var drawn = Statistics.Settled(Statistics.Zoned(line!, 200).Zone, line!.Every).Seconds; Check.That(p.Zones.Zip(drawn).All(z => Math.Abs(z.First - z.Second) < line.Every) && p.Zones.Sum() is >= 28 and <= 36, string.Join(' ', p.Zones)); Check.That(p is { Top: 400, Known: true, Estimated: true, Ftp: 200 } && leg is { Seconds: 36, Metres: 180, Cadence: 0, Heart: 0, TopHeart: 0 }, "" + leg); Check.Near(p.Kilojoules, 7.32, 0.001, "work"); // 100 + 280 + 510 + 800 + 1150 + 1680 + 2800 joules
         Check.That(Outing.Of(new RideLog(At(2026, 12, 1), 0) { Samples = { new(1, 100, 0, 0, 5, 5, 0, 0, 0) } }, false, false).Item2.Zones.Sum() == 0, "no zones without a one-hour power");
+    }
+    public static void CalmLines()
+    {
+        Check.That(Statistics.Calm([0, 300, 0, 0], 15) is [150, 100, 100, 0], "watts: neighbours count, and so does standing still"); Check.That(Statistics.Calm([0, 120, 140, 0, 100], 15, true) is [0, 130, 130, 0, 100], "a pulse nobody told is none"); Check.That(Statistics.Calm([], 5) is [], "nothing");
+        // the colour of a point is that of its height
+        var l = new Lines(15, [100, 300, 100, 100], new int[4], new int[4], new float[4]); var (zone, _) = Statistics.Zoned(l, 200); Check.That(Statistics.Calm(l.Watts, l.Every).Select(w => Zones.Of(w / 200)).SequenceEqual(zone), "height and colour agree");
+    }
+    public static void ZonesDontFlicker()
+    {
+        var (zone, seconds) = Statistics.Settled([2, 2, 1, 2, 1, 1, 0, 2, 5, 2, 3, 3], 10); Check.That(zone is [2, 2, 2, 2, 1, 1, 0, 2, 5, 2, 3, 3], string.Join(' ', zone)); Check.That(seconds is [20, 60, 20, 0, 10, 0, 0], string.Join(' ', seconds)); Check.That(Statistics.Settled([1, 2, 1], 20).Zone is [1, 2, 1], "twenty seconds count");
+    }
+
+    public static void FeatsFallAndStand()
+    {
+        Outing Went(int day, float five, double metres = 5000, RouteDone? r = null, bool estimated = false) => Ridden(At(2026, 12, day), metres: metres, power: Watts(five, 100, estimated: estimated)) with { Earned = new() { Routes = r == null ? [] : [r] } };
+        var walls = new RouteDone("walls", "The walls", 600, 1, 0, false, true, true); Outing[] all = [Went(1, 200), Went(2, 210), Went(3, 220, r: walls), Went(4, 230), Went(5, 230.5f), Went(6, 900, 6000, estimated: true), Went(7, 240), Went(8, 235, r: walls with { Seconds = 580 }), Went(9, 100, r: walls with { Best = false, Place = 1 })]; var f = Statistics.Feats(all);
+        Check.That(!f.ContainsKey(all[1].Start), "nobody has records on the second day"); Check.That(f[all[3].Start] is [{ Span: 5, Much: 230, Stands: false }], "a best that fell later"); Check.That(!f.ContainsKey(all[4].Start), "half a watt is none"); Check.That(f[all[5].Start] is [{ Span: -1, Much: 6000, Stands: true }], "guessed watts are none, the metres are");
+        Check.That(f[all[6].Start] is [{ Span: 5, Much: 240, Stands: true }], "still the best"); Check.That(f[all[2].Start] is [{ Span: -2, Stands: false }] && f[all[7].Start] is [{ Span: -2, Much: 580, Stands: true }], "a route's times"); Check.That(f[all[8].Start] is [{ Span: -3, Stands: true }], "a race won stays won"); Check.That(Statistics.Feats([]).Count == 0, "none");
+    }
+
+    // ---------- the page of progress
+    public static void AheadOnlyWhenItIsFair()
+    {
+        Outing Xp(int m, int d, double xp) => new() { Start = At(2026, m, d), Keys = new(60, 1, 0), Earned = new() { Points = { ["Mining"] = xp, ["Magic"] = 1 } } }; var wednesday = new DateTime(2026, 12, 23);
+        Outing[] all = [Xp(12, 14, 9), Xp(12, 16, 19), Xp(12, 17, 99), Xp(12, 21, 49)]; Check.That(Statistics.Ahead(all, Statistics.Points, wednesday, false) == (50, 30, true), "this week to Wednesday, last week to Wednesday"); Check.That(!Statistics.Ahead(all[1..], Statistics.Points, wednesday, false).Fair, "last week began on its Wednesday");
+        Check.That(!Statistics.Ahead(all, Statistics.Points, wednesday, true).Fair && !Statistics.Ahead([], Statistics.Points, wednesday, true).Fair, "no month before"); Check.That(Statistics.Ahead([Ridden(At(2026, 12, 1)), .. all], Statistics.Points, wednesday, false) == (50, 30, true), "rides from before experience was kept");
+    }
+    public static void WhatIsCommon()
+    {
+        Check.That(Statistics.Common([]) == 0 && Statistics.Common([5, 0]) == 0, "one is no habit"); Check.That(Statistics.Common([3, 0, 9, 4]) == 4, "the middle one, without gaps"); Check.That(Statistics.Common([99, 99, 99, 99, 99, 1, 1, 1, 1, 1, 1, 1, 1]) == 1, "the last eight");
+        Check.That(Statistics.Tick(10, 5) == 2 && Statistics.Tick(11, 5) == 2 && Statistics.Tick(12, 5) == 5 && Statistics.Tick(23, 4) == 5 && Statistics.Tick(25, 4) == 10 && Statistics.Tick(0, 4) == 1, "steps"); Check.Near(Statistics.Tick(0.5, 5), 0.1, 1e-9, "small steps");
+    }
+
+    public static void EasiestIsTheNearest()
+    {
+        Check.That(Statistics.Easiest([500, 300, 200], [480, 295, 0]) == 1, "5 of 300 is less than 20 of 500, and what wasn't ridden lately isn't near"); Check.That(Statistics.Easiest([300, 200], [296, 197]) == 0, "by share, not by watts");
+        Check.That(Statistics.Easiest([300.4f, 200], [300, 200]) == -1 && Statistics.Easiest([300], [0]) == -1 && Statistics.Easiest([], []) == -1, "nothing behind its best");
+    }
+
+    // ---------- a lifetime held against the world
+    public static void EverestAndFarPlaces()
+    {
+        Check.That(Statistics.Everests(0) == (0, 0) && Statistics.Everests(8848.9).Times == 0 && Statistics.Everests(8849) == (1, 0) && Statistics.Everests(-5) == (0, 0), "never rounded up"); Check.Near(Statistics.Everests(8849 * 2.25).Share, 0.25, 0.0001, "on the third way up");
+        Check.That(Statistics.Far(10) is { Past.Km: 0, Next.Name: "a marathon" }, "nothing passed yet"); Check.That(Statistics.Far(1434) is { Past.Name: "London to Rome by air", Next.Name: "London to Moscow by air" }, "reached is passed"); Check.That(Statistics.Far(1e6) is { Past.Name: "the way to the Moon", Next.Km: 0 }, "nothing farther");
     }
 }

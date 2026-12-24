@@ -132,8 +132,14 @@ sealed partial class OldScreen
         Cell(4, "sub_diaries", "Diaries", $"{G.Diaries!.All.Count(c => Diaries.Done(H, c))}/{G.Diaries.All.Count}", "View", () => _sub = 2); Cell(5, "sub_log", "Collection", $"{have}/{all}", "View", () => _sub = 4);
         Cell(6, "sub_routes", "Medals", RoutePrizes.Medals(H).ToString(), "View", () => _sub = 3); Cell(7, "skull", "Seals", $"{H.Seals}/8", "View", () => { Pane = Pane.Bounties; });
         int ty = y + 178; D.Raised(x + 4, ty - 6, 182, 38, D.Over(x + 4, ty - 6, 182, 38)); if (D.Place(x + 4, ty - 6, 182, 38, new Option("Open", "Statistics", () => AllStatistics()))) D.Tip("All statistics (T)");
-        D.Text(D.Small, "Distance:", x + 8, ty, Tint.Orange); D.Right(D.Small, $"{H.Metres / 1000:0.0} km, {H.Climbed:0} m up", x + 182, ty, Tint.Green); D.Text(D.Small, "Time played:", x + 8, ty + 14, Tint.Orange); D.Right(D.Small, H.Seconds < 5400 ? $"{H.Seconds / 60:0} minutes" : $"{H.Seconds / 3600:0.0} hours", x + 182, ty + 14, Tint.Green);
+        D.Text(D.Small, "Distance:", x + 8, ty, Tint.Orange); D.Right(D.Small, $"{Travelled1().Metres / 1000:0.0} km, {Travelled1().Climbed:0} m up", x + 182, ty, Tint.Green); D.Text(D.Small, "Time played:", x + 8, ty + 14, Tint.Orange); D.Right(D.Small, H.Seconds < 5400 ? $"{H.Seconds / 60:0} minutes" : $"{H.Seconds / 3600:0.0} hours", x + 182, ty + 14, Tint.Green);
         if (H.Title != "") D.Middle(D.Small, H.Title, x, ty + 28, 190, Tint.Yellow);
+    }
+    /// <summary>The same sum as in the statistics, the keyboard's part with it.</summary>
+    (double Metres, double Climbed) Travelled1()
+    {
+        double metres = 0, climbed = 0; var now = P.Training.Now; foreach (var o in P.Training.Ledger.Outings.All) if (o.Start != now?.Start) Add(o); if (now != null) Add(now); return (metres, climbed);
+        void Add(Outing o) { foreach (var w in new[] { o.Bike, o.Foot, o.Keys }) if (w != null) { metres += w.Metres; climbed += w.Climbed; } }
     }
     /// <summary>A list in the lower part of the panel. The line is told what it is and whether the mouse is on it.</summary>
     void Names(int which, int x, int y, int h, IReadOnlyList<(string Text, int Colour, Option[] Does, string? Right)> all, int line = 15)
