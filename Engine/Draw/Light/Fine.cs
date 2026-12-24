@@ -217,10 +217,10 @@ sealed unsafe class Fine
     }
 
     /// <summary>Single ways of saving work or looking better, which a measured run can switch one by one (`pace -light still,still-calm`), so that one build tells what each costs: the soft edges of shadows,
-    /// the river's mirror and ripples, bones read once a pixel, bikes and carts that know where they were, calm places that ask once for four pixels, steps side by side, the clouds' pictures made seldom and carried by the wind, and the land beyond the level's edges and the wind in leaves and grass (which the game shows and hides), and the water's shallows, foam and wet banks, and the mist on the ground, the sun's shafts and the fireflies.</summary>
-    [Flags] public enum Ways : uint { None = 0, Soft = 1, River = 2, Bones = 4, Rides = 8, Calm = 16, Side = 32, Drift = 64, Beyond = 128, Wind = 256, Mist = 1024, Shore = 2048, Season = 4096, Snow = 8192 }
+    /// the river's mirror and ripples, bones read once a pixel, bikes and carts that know where they were, calm places that ask once for four pixels, steps side by side, the clouds' pictures made seldom and carried by the wind, and the land beyond the level's edges and the wind in leaves and grass (which the game shows and hides), and the water's shallows, foam and wet banks, and the mist on the ground, the sun's shafts and the fireflies, and the short grass and pebbles near the camera (Draw/Grass.cs).</summary>
+    [Flags] public enum Ways : uint { None = 0, Soft = 1, River = 2, Bones = 4, Rides = 8, Calm = 16, Side = 32, Drift = 64, Beyond = 128, Wind = 256, Grass = 512, Mist = 1024, Shore = 2048, Season = 4096, Snow = 8192 }
     /// <summary>What the game does, by what was measured on an RTX 4060 (12-23): calm places cost a third of the light's time instead of saving any, bones read once a pixel a third of the surfaces', and steps side by side took longer than one after the other.</summary>
-    public const Ways Usual = Ways.Soft | Ways.River | Ways.Rides | Ways.Drift | Ways.Beyond | Ways.Wind | Ways.Mist | Ways.Shore | Ways.Season | Ways.Snow;
+    public const Ways Usual = Ways.Soft | Ways.River | Ways.Rides | Ways.Drift | Ways.Beyond | Ways.Wind | Ways.Grass | Ways.Mist | Ways.Shore | Ways.Season | Ways.Snow;
     Ways _ways = Usual; bool _shore;
     /// <summary>Whoever changes it waits for the card first; a program made once is kept, so going to and fro costs nothing.</summary>
     public Ways Does { get => _ways; set { if (_ways == value) return; _ways = value; (_cloudShows, _cloudPart, _cloudMakes, _cloudDone) = ((0, 0), 1, 1, 0); Pick("surface"); Pick("light"); } }
@@ -331,6 +331,8 @@ sealed unsafe class Fine
     public static Vector2[]? Trees;
     /// <summary>How far the trees have dropped their leaves.</summary>
     public float Bare => (_ways & Ways.Season) != 0 ? Now.Season.Z : 0;
+    /// <summary>How much snow lies.</summary>
+    public float White => (_ways & Ways.Snow) != 0 ? Now.White : 0;
     /// <summary>Set before as well: where the water ends, for twice as many places each way as the level's light has spots (less one). x: metres to the bank, below 0 on land; y: how high the water stands. And the bed: the root of its colour, and its depth in the last byte, 1.5 m at most.</summary>
     public static (Vector2[] Bank, uint[] Bed)? Shore;
     /// <summary>Set before a level's light is handed over: where mist gathers, over the same ground in wider steps, a row after the other. X: how high it lies, Y: how much of it, 0 to 1.</summary>

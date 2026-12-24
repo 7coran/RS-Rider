@@ -1,0 +1,29 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#extension GL_EXT_mesh_shader : require
+#include "common.glsl"
+#include "grass.glsl"
+// Grass and small stones into the picture of triangle numbers. b: where their pieces start in f.visible.
+layout(local_size_x = 64) in;
+layout(triangles, max_vertices = 64, max_primitives = 80) out;
+layout(location = 0) perprimitiveEXT flat out uint payload[];
+void main()
+{
+    uint n = b + gl_WorkGroupID.x, piece = f.visible.v[n].y, what = piece >> 28, first = piece >> 20 & 255u, i = gl_LocalInvocationIndex; ivec2 patch_ = GrassPatch(piece);
+    if (f.occlusion != 0)
+    {
+        vec2 p = f.grass.lo + (vec2(patch_) + 0.5) * GRASS_PATCH; GrassSpot s = GrassAt(p);
+        if (Hidden(f.now, ToView(f.now, vec3(p.x, s.height + 0.1, p.y)), 1.6 + length(s.slope) * 1.5)) { SetMeshOutputsEXT(0, 0); return; }
+    }
+    if (what == 2)
+    {
+        SetMeshOutputsEXT(GRASS_STONES * 8, GRASS_STONES * 10);
+        gl_MeshVerticesEXT[i].gl_Position = ToClip(f.now, PebbleCorner(PebbleOf(patch_, first * GRASS_STONES + i / 8), i & 7u));
+        for (uint t = i; t < GRASS_STONES * 10; t += 64) { gl_PrimitiveTriangleIndicesEXT[t] = PebbleTriangle(t % 10) + t / 10 * 8; payload[t] = n << 7 | t; }
+        return;
+    }
+    bool bent = what == 0; uint blades = bent ? GRASS_NEAR : GRASS_FAR, corners = bent ? 5 : 3, each = bent ? 3 : 1;
+    SetMeshOutputsEXT(blades * corners, blades * each);
+    if (i < blades * corners) { float up; uint k = i % corners; gl_MeshVerticesEXT[i].gl_Position = ToClip(f.now, BladeCorner(BladeOf(patch_, first * blades + i / corners), !bent && k == 2 ? 4 : k, f.now.time, up)); }
+    if (i < blades * each) { gl_PrimitiveTriangleIndicesEXT[i] = (bent ? BladeTriangle(true, i % 3) : uvec3(0, 1, 2)) + i / each * corners; payload[i] = n << 7 | i; }
+}
