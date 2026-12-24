@@ -7,7 +7,7 @@ namespace Rider.Game.Old;
 /// <summary>The bar that says how hard the rider pushes and how hard they need to: the one thing to look at while the legs work.</summary>
 sealed partial class OldScreen
 {
-    int PushW => _wants.LargePush ? Math.Min(640, W - 527) : W < 1100 ? 430 : 460; const float Fullest = 1.6f;
+    int PushW => ChessUp ? ChessFree : _wants.LargePush ? Math.Min(640, W - 527) : W < 1100 ? 430 : 460; const float Fullest = 1.6f;
     const int Low1 = 0x3E8BE0, Fits1 = 0x22A52A, Over1 = 0xE04020, Grey1 = 0x7C8088;
     float _shown; double _shownAt;
 
@@ -17,7 +17,7 @@ sealed partial class OldScreen
     {
         var n = P.Need; var now = P.Now; bool foot = now.OnFoot, big = _wants.LargePush; float ftp = now.Ftp; int push = n.Push(now), turn = n.Turn(now);
         _shown += (now.Effort - _shown) * (1 - MathF.Exp(-12 * (float)Math.Clamp(P.Time - _shownAt, 0, 1))); _shownAt = P.Time; string you = foot ? $"{now.Effort * 100:0}%" : $"{now.Effort * ftp:0} W"; int ink = !n.Must ? Grey1 : push < 0 ? Low1 : push > 0 ? Over1 : Fits1;
-        int w = Math.Min(PushW, W - 380), x = mid - w / 2, bx = x + 10, bw = w - 20; int At(float e) => bx + 1 + (int)((bw - 2) * Math.Clamp(e / Fullest, 0, 1));
+        int w = ChessUp ? PushW : Math.Min(PushW, W - 380), x = mid - w / 2, bx = x + 10, bw = w - 20; int At(float e) => bx + 1 + (int)((bw - 2) * Math.Clamp(e / Fullest, 0, 1));
         int from1 = At(n.Low), to1 = n.High >= Need.Open ? bx + bw - 1 : At(n.High);
         void Zone(int top, int h) => C.Fill(from1, top + 1, to1 - from1, h - 2, n.Must ? 0x1F7A26 : 0x34393A);
         void You(int top, int h)

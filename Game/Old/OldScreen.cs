@@ -101,7 +101,7 @@ sealed partial class OldScreen
     /// <summary>What the bars and the buttons of the bike do while they are in the panel instead of on the road.</summary>
     bool Press(Bike.Press press)
     {
-        _walksFirst = true; if (Pane == Pane.Test && TestTakes(ref press)) { _painted = -1; return true; }
+        _walksFirst = true; if (Pane == Pane.Test && TestTakes(ref press) || ChessUp && ChessTakes(press)) { _painted = -1; return true; }
         switch (press)
         {
             case Bike.Press.Left: D.Step(-1, 0); break;
@@ -155,12 +155,13 @@ sealed partial class OldScreen
     void Paint()
     {
         if (Pane == Pane.Test) { PaintTest(); return; }
+        ChessFrame();
         if (P.Menu.Shown) Pane = Pane.Routes; else if (Pane == Pane.Routes) Pane = Pane.None;
         if (Pane is Pane.Bank or Pane.Shop && P.Here?.Kind is not ("bank" or "exchange") && Vector3.Distance(P.Riding.At, _counter) > 30 && !_posed) Pane = Pane.None;
         // a window that is gone gives the bars back to the road; Tab gives them to the panel, until the mouse moves
         if (_had != Pane.None && Pane == Pane.None) P.Sheet = false; if (P.Sheet && !_sheeted) _walksFirst = true; (_had, _sheeted) = (Pane, P.Sheet);
-        P.Reading = Pane is Pane.Statistics or Pane.Summary;
-        D.Walks = P.Reading ? _walksFirst : P.Sheet && _walksFirst && G.Doing is Doing.Riding or Doing.Working && !P.Menu.Shown;
+        P.Reading = Pane is Pane.Statistics or Pane.Summary || ChessUp;
+        D.Walks = P.Reading ? _walksFirst && (!ChessUp || _chessList || _chessMenu) : P.Sheet && _walksFirst && G.Doing is Doing.Riding or Doing.Working && !P.Menu.Shown;
         if (Pane == Pane.Next && !P.Sheet) Shut();
         if (P.Sheet && !P.JustRiding && Pane != Pane.Next || Pane is Pane.Bank or Pane.Shop) { if (_away) Open(Tab); }
         D.Begin(_hand, _clock);
