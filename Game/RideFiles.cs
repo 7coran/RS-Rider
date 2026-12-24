@@ -9,6 +9,11 @@ namespace Rider.Game;
 public static class RideFiles
 {
     const string Ours = "RS Rider rides";
+    /// <summary>For trials: this instead of the player's Documents.</summary>
+    public static string? Under;
+    static string Documents => Under ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments); static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    /// <summary>Where they go when nobody says otherwise.</summary>
+    public static string Folder => Path.Combine(Documents != "" ? Documents : Home, Ours);
 
     /// <summary>Copies the named files to a folder, the rider's Documents if none is given. What to say about it in one line, and the folder, or null when nothing is there.</summary>
     public static (string Said, string? Folder) Save(string ridesFolder, IReadOnlyList<string> names, string? to = null)
@@ -18,10 +23,8 @@ public static class RideFiles
         string where;
         if (string.IsNullOrEmpty(to))
         {
-            string under = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments); where = "Documents";
-            if (under == "") (under, where) = (Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "your own folder");
-            if (under == "") return ("Couldn't be saved: there is no Documents folder.", null);
-            to = Path.Combine(under, Ours); where += ", " + Ours;
+            if (Documents == "" && Home == "") return ("Couldn't be saved: there is no Documents folder.", null);
+            where = (Documents != "" ? "Documents" : "your own folder") + ", " + Ours; to = Folder;
         }
         else { where = Path.GetFileName(Path.TrimEndingDirectorySeparator(to)); where = where.Length is 0 or > 32 ? "the folder you chose" : where; }
 
