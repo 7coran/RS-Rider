@@ -19,7 +19,7 @@ sealed class Photos(Play play, Old.Wants wants, Album album, Taker taker, Camera
 {
     /// <summary>Minutes between two photos that take themselves.</summary>
     public const double Apart = 5 * 60; const double Lately = 30;
-    public Album Album => album; double _clock, _last = -Apart; volatile Tuple<Photo?, double>? _newest; int _said;
+    public Album Album => album; double _clock, _last = -Apart; volatile Tuple<Photo?, double>? _newest;
 
     // ---- photos
     /// <summary>The newest photo of this ride and the seconds since it came, for the corner of the screen.</summary>

@@ -16,21 +16,34 @@ sealed class Cameras(Func<Vector3, Vector3, float> free, Func<float, float, floa
     /// <summary>One lens at a second of a take, nearer where something is in the way; <paramref name="good"/> is how much of the way it could keep, 0 to 1.</summary>
     public Aim3 From(Lens lens, Take take, double at, out float good)
     {
-        var f = take.At(at); var ahead = Way(take, at); var side = new Vector3(ahead.Z, 0, -ahead.X); var who = f.Rider + Vector3.UnitY * Head; bool fights = f.Foe is { } foe0 && Vector3.Distance(foe0, f.Rider) < 14; var foe = f.Foe ?? default; float tall = MathF.Max(1.2f, f.FoeTall);
+        // which side it stands on, and whether both of a fight fit in, is settled for the whole cut: nothing flips while one looks
+        double half = Math.Min((Math.Floor(at / Cuts) + 0.5) * Cuts, take.Length); bool both = Fights(take, at); float hand = 1;
+        if (lens is Lens.Side or Lens.Front)
+        {
+            float Room(bool two, float h) { Place(lens, take, half, two, h, out float r); return r; }
+            float right = both ? Room(true, 1) : 0, left = both ? Room(true, -1) : 0; both = both && Fights(take, half) && MathF.Max(right, left) > 0.85f; if (!both) (right, left) = (Room(false, 1), Room(false, -1)); hand = left > right + 0.1f ? -1 : 1;
+        }
+        return Place(lens, take, at, both, hand, out good);
+    }
+    static bool Fights(Take take, double at) => take.At(at) is { Foe: { } foe } f && Vector3.Distance(foe, f.Rider) < 14;
+    Aim3 Place(Lens lens, Take take, double at, bool both, float hand, out float good)
+    {
+        var f = take.At(at); var ahead = Way(take, at); var side = new Vector3(ahead.Z, 0, -ahead.X) * hand; var who = f.Rider + Vector3.UnitY * Head; var foe = f.Foe ?? f.Rider; float tall = MathF.Max(1.2f, f.FoeTall), far = both ? Vector3.Distance(foe, f.Rider) : 0;
         // a fight is looked at with both of them in the picture
-        var mid = fights ? Vector3.Lerp(who, foe + Vector3.UnitY * tall * 0.55f, 0.5f) : who; float far = fights ? Vector3.Distance(foe, f.Rider) : 0; Vector3 look = mid, eye; float wide = 50;
+        var mid = both ? Vector3.Lerp(who, foe + Vector3.UnitY * tall * 0.55f, 0.5f) : who; Vector3 look = mid, from = mid, eye; float wide = 50;
         switch (lens)
         {
-            case Lens.Behind: eye = who - ahead * (4.6f + far * 0.15f) + Vector3.UnitY * 1.25f + side * (fights ? 1.1f : 0.4f); look = fights ? Vector3.Lerp(who, mid, 1.3f) : who + ahead * 2 - Vector3.UnitY * 0.55f; break;
-            case Lens.Front: eye = fights ? mid + ahead * (2.2f + far * 0.35f) + side * (2.4f + far * 0.55f) + Vector3.UnitY * 0.7f : who + ahead * 3.9f + side * 1.3f + Vector3.UnitY * 0.35f; break;
-            case Lens.Side: eye = mid + side * (3.7f + far * 0.75f) + ahead * 0.5f + Vector3.UnitY * 0.25f; break;
+            case Lens.Behind: from = who; eye = who - ahead * (4.6f + far * 0.15f) + Vector3.UnitY * 1.25f + side * (both ? 1.1f : 0.4f); look = both ? mid : who + ahead * 2 - Vector3.UnitY * 0.55f; break;
+            case Lens.Front: eye = both ? mid + ahead * (2.2f + far * 0.35f) + side * (2.4f + far * 0.55f) + Vector3.UnitY * 0.7f : who + ahead * 3.9f + side * 1.3f + Vector3.UnitY * 0.35f; break;
+            case Lens.Side: eye = mid + side * (3.9f + far * 0.75f) + ahead * 0.5f + Vector3.UnitY * 0.25f; if (!both) look = who - Vector3.UnitY * 0.35f; break;
             default:
                 // it stands beside the road, a little further than where they are half way to the next cut, and lets them come past
-                double from = Math.Floor(at / Cuts) * Cuts; var there = take.At(Math.Min(from + Cuts * 0.6, take.Length)); var way = Way(take, Math.Min(from + Cuts * 0.6, take.Length)); var beside = new Vector3(way.Z, 0, -way.X); var stands = there.Rider + Vector3.UnitY * 1.5f;
+                double passes = Math.Min((Math.Floor(at / Cuts) + 0.6) * Cuts, take.Length); var way = Way(take, passes); var beside = new Vector3(way.Z, 0, -way.X); var stands = take.At(passes).Rider + Vector3.UnitY * 1.5f;
                 eye = stands + beside * (3.2f * MathF.Max(0.3f, free(stands, stands + beside * 3.4f) - 0.06f)); wide = 44; break;
         }
-        float room = Vector3.Distance(eye, look) < 0.1f ? 1 : MathF.Min(1, free(look, look + (eye - look) * 1.08f) * 1.08f); good = lens == Lens.Roadside ? room >= 0.98f && Vector3.Distance(eye, who) is > 1.6f and < 22 ? 1 : 0.2f : room;
-        if (lens != Lens.Roadside && room < 1) eye = look + (eye - look) * MathF.Max(0.2f, room - 0.1f); eye.Y = MathF.Max(eye.Y, height(eye.X, eye.Z) + 0.35f); return new(eye, look, wide);
+        if (lens == Lens.Roadside) good = Vector3.Distance(eye, who) is > 1.6f and < 22 && free(who, eye) >= 0.98f ? 1 : 0.2f;
+        else { good = MathF.Min(1, free(from, from + (eye - from) * 1.08f) * 1.08f); if (good < 1) { float kept = MathF.Max(0.3f, good - 0.1f); eye = from + (eye - from) * kept; if (lens == Lens.Behind) eye.Y += (1 - kept) * 0.9f; } }
+        eye.Y = MathF.Max(eye.Y, height(eye.X, eye.Z) + 0.35f); return new(eye, look, wide);
     }
     /// <summary>The way they go, met over some moments, so that no camera nods with every pedal stroke.</summary>
     static Vector3 Way(Take take, double at) { Vector3 sum = default; for (int i = -4; i <= 4; i++) sum += take.At(Math.Clamp(at + i * 0.12, 0, take.Length)).Ahead * (5 - Math.Abs(i)); sum.Y = 0; return sum.LengthSquared() > 1e-4f ? Vector3.Normalize(sum) : Vector3.UnitZ; }

@@ -45,7 +45,7 @@ static class PhotosTrial
 
             // ---- cameras
             var cameras = new Cameras(b.Land.Free, b.Land.Height); var cuts = Enumerable.Range(0, 7).Select(i => cameras.Cut(take, i * Cameras.Cuts)).ToArray(); Good($"the director cuts: {string.Join(", ", cuts)}", cuts.Distinct().Count() >= 3 && cuts.SequenceEqual(Enumerable.Range(0, 7).Select(i => cameras.Cut(take, i * Cameras.Cuts))));
-            bool sees = true; foreach (var lens in Cameras.All) for (double t = 0; t < take.Length; t += 0.25) { var a = cameras.From(lens, take, t, out _); float far = Vector3.Distance(a.Eye, take.At(t).Rider); sees &= float.IsFinite(a.Eye.X + a.Eye.Y + a.Eye.Z) && far is > 0.5f and < 40 && a.Eye.Y > b.Land.Height(a.Eye.X, a.Eye.Z) + 0.3f; } Good("no eye is lost, in the ground or in the rider", sees);
+            bool sees = true; foreach (var lens in Cameras.All) for (double t = 0; t < take.Length; t += 0.25) { var a = cameras.From(lens, take, t, out _); float far = Vector3.Distance(a.Eye, take.At(t).Rider); sees &= float.IsFinite(a.Eye.X + a.Eye.Y + a.Eye.Z) && far is > 0.5f and < 40 && a.Eye.Y > b.Land.Height(a.Eye.X, a.Eye.Z) + 0.3f; } Good("no eye is lost, in the ground or in the rider", sees); bool shown = true; foreach (var lens in Cameras.All) if (lens != Lens.Roadside) for (double t = 0; t < take.Length; t += 0.25) { var a = cameras.From(lens, take, t, out _); shown &= Vector3.Dot(Vector3.Normalize(a.Look - a.Eye), Vector3.Normalize(take.At(t).Rider + Vector3.UnitY - a.Eye)) > 0.8f; } Good("and the rider is in every picture", shown);
 
             // ---- files
             var album = new Album(pictures, home); (take.Kind, take.Title) = ("race", "Lumbridge loop, 2nd"); album.Keep(take); Good("the album's thread is there", album.Wait(8000)); Good($"it is kept: {album.Kept.FirstOrDefault()?.Title}, {(album.Kept.Count > 0 ? new FileInfo(album.Kept[0].File).Length >> 10 : 0)} KB", album.Kept is [{ Title: "Lumbridge loop, 2nd", Seconds: > 29 }]);
@@ -102,8 +102,8 @@ static class PhotosTrial
         }
         if (only.Contains("album"))
         {
-            play.JustRide(); Ride(1); for (int i = album.Photos.Count; i < 4; i++) { Ride(4); Shot(i % 2 == 0 ? "Mining level 41" : "Quest done, The restless ghost of somebody"); } if (album.Kept.Count == 0 && photos.Watch()) { photos.Keep(); photos.Stop(); } album.Wait(5000); foreach (var p in album.Photos) album.Thumb(p); album.Wait(5000);
-            photos.Album1(); Picture("album"); view.Screen.Look1(album.Photos[0]); view.Frame(0.1f, null); album.Wait(5000); Picture("album-one"); view.Screen.Look1(null); view.Screen.Escape(); view.Screen.ShowSection("Picture", "Photos"); Picture("options"); view.Screen.Escape();
+            play.JustRide(); Ride(1); view.Frame(dt, null); for (int i = album.Photos.Count; i < 4; i++) { Ride(4); Shot(i % 2 == 0 ? "Mining level 41" : "Quest done, The restless ghost of somebody"); } if (album.Kept.Count == 0 && photos.Watch()) { photos.Keep(); photos.Stop(); } album.Wait(5000); foreach (var p in album.Photos) album.Thumb(p); album.Wait(5000);
+            view.Frame(dt, null); photos.Album1(); Picture("album"); view.Screen.Look1(album.Photos[0]); view.Frame(0.1f, null); album.Wait(5000); Picture("album-one"); view.Screen.Look1(null); view.Screen.Escape(); view.Screen.ShowSection("Picture", "Photos"); Picture("options"); view.Screen.Escape();
             if (album.Kept.Count > 0) { photos.Watch(album.Kept[0]); for (int i = 0; i < 200 && photos.Now == null; i++) { Thread.Sleep(10); photos.Step(0.001f); } Good("a kept replay opens again", photos.Now != null); if (photos.Now is { } r) { r.At = r.Take.Length / 2; r.Paused = true; Picture("kept"); photos.Stop(); } }
         }
         album.Dispose(); try { Directory.Delete(home, true); } catch (IOException) { } return good ? 0 : 1;
