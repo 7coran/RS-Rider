@@ -21,7 +21,7 @@ public sealed partial class Wants
 sealed partial class OldScreen
 {
     const int LightSquare = 0xC8B088, DarkSquare = 0x8E6C46;
-    ChessTable T => P.Chess; bool _chessList, _chessMenu, _chessSure; int _held1 = -1, _at1 = -1, _turned = -1; double _marked; 
+    ChessTable T => P.Chess; bool _chessMenu, _chessSure; int _held1 = -1, _at1 = -1, _turned = -1; double _marked; 
     /// <summary>The board is wanted; and it is there just now, not put aside.</summary>
     bool ChessWanted => SheetOpen("chess"); bool ChessUp => ChessWanted && !ChessAside;
     bool ChessAside => G.Doing is Doing.Fighting or Doing.Hunting or Doing.Down || P.Choices.Length > 0;
@@ -32,17 +32,18 @@ sealed partial class OldScreen
     /// <summary>What is free beside the board, between the numbers of the ride and its edge.</summary>
     int ChessFree => Math.Min(460, ChessX - (P.JustRiding ? RideW + 6 : 0) - 16); int ChessMid => ((P.JustRiding ? RideW + 6 : 0) + ChessX) / 2;
 
-    /// <summary>Opens the board, or puts it away. The first time there is somebody to choose.</summary>
-    public void Chess() { P.Menu.Close(); P.Sheet = false; if (!ChessWanted) { (_chessList, _chessMenu, _held1) = (T.Other == null, false, -1); } OpenSheet("chess"); if (ChessWanted) T.GoesOn(); }
-    void Sits(Player p) { if (!ChessWanted) { P.Sheet = false; OpenSheet("chess"); } T.Begin(p); (_chessList, _chessMenu, _held1, _at1) = (false, false, -1, -1); D.Forget(); }
+    /// <summary>Opens the board with what is going on there, or its first page; or puts it away.</summary>
+    public void Chess() { P.Menu.Close(); P.Sheet = false; if (!ChessWanted) ChessOpens(T.Going || T.Mode == ChessMode.Puzzles ? null : ChessFirst); OpenSheet("chess"); if (ChessWanted) T.GoesOn(); }
+    void Sits(Player p) { if (!ChessWanted) { P.Sheet = false; OpenSheet("chess"); } T.Begin(p); ChessOpens(null); }
 
     /// <summary>Before every picture: the game goes on, whether or not the board can be seen.</summary>
     void ChessFrame()
     {
         if (T.Sit == null) { T.Sit = Sits; T.Shows = () => { if (!ChessWanted) Chess(); }; T.Shuts = () => { if (ChessWanted) Shut(); }; }
         (T.Colour, T.LegsHelp) = (_wants.ChessColour, _wants.ChessLegs); T.Open = ChessUp && !_chessList; T.Step(); if (!ChessWanted) return;
-        if (T.Other == null) _chessList = true;
-        if (_turned != T.Turn) { _turned = T.Turn; _held1 = -1; _at1 = -1; _chessSure = false; _marked = _clock; if (!T.Going && !_chessMenu) { _chessMenu = true; D.Forget(); } }
+        if (T.Mode == ChessMode.Game && T.Other == null && _chessAt == null) _chessAt = ChessFirst;
+        // puzzles may be begun from outside, by a voice or a quest: then no page stays before them
+        if (_turned != T.Turn) { _turned = T.Turn; _held1 = -1; _at1 = -1; _chessSure = false; _marked = _clock; if (T.Mode == ChessMode.Puzzles) { if (_chessAt != null) ChessOpens(null); } else if (!T.Going && _chessAt == null && !_chessMenu) { _chessMenu = true; D.Forget(); } }
         if (_wants.ChessWaits && T.MyTurn && !_chessMenu && _at1 >= 0 && _marked > 0 && _clock - _marked > 2.6) { _marked = 0; ChessTakes(Bike.Press.Ok); }
     }
 
@@ -56,9 +57,10 @@ sealed partial class OldScreen
     /// <returns>False when the press is for the row of buttons, which is walked through like any window.</returns>
     bool ChessTakes(Bike.Press press)
     {
-        if (_chessList) { if (press == Bike.Press.Back && T.Other != null) { _chessList = false; D.Forget(); return true; } return press == Bike.Press.Map; }
+        if (_chessList) { if (press == Bike.Press.Back) { ChessBack(); return true; } return press == Bike.Press.Map; }
         if (press is Bike.Press.Map || press == Bike.Press.Back && _held1 < 0 && !_chessMenu) { _chessMenu = !_chessMenu; _chessSure = false; D.Forget(); return true; }
-        if (_chessMenu) { if (press != Bike.Press.Back) return false; if (T.Going) { _chessMenu = false; D.Forget(); } else Shut(); return true; }
+        if (_chessMenu) { if (press != Bike.Press.Back) return false; if (T.Going || T.Mode == ChessMode.Puzzles) { _chessMenu = false; D.Forget(); } else Shut(); return true; }
+        if (PuzzleTakes(press)) return true;
         if (press == Bike.Press.Back) { (_at1, _held1) = (_held1, -1); _marked = 0; return true; }
         var all = Stops1(); if (all.Length == 0) return true; int at = Array.IndexOf(all, _at1); _marked = _clock;
         switch (press)
@@ -70,7 +72,7 @@ sealed partial class OldScreen
                 int way = press == Bike.Press.Up ? -1 : 1, me = _at1 & 63; var next = all.Where(s => (Line1(s & 63) - Line1(me)) * way > 0).OrderBy(s => Math.Abs(Line1(s & 63) - Line1(me)) + 2 * Math.Abs(Column(s & 63) - Column(me))).ThenByDescending(s => s >> 8).ToArray(); if (next.Length > 0) _at1 = next[0]; break;
             case Bike.Press.Ok:
                 if (T.Shown is { } p && _held1 < 0 && at < 0) { T.Move(Move.Name(p.From), Move.Name(p.To)); break; }
-                if (at < 0) { _at1 = T.Hinted is { } h && _held1 < 0 ? h.From : all[0]; break; }
+                if (at < 0) { _at1 = T.Hinted is { } h && _held1 < 0 ? h.From : T.Nudge ?? all[0]; break; }
                 if (_held1 < 0) { _held1 = _at1; var ways = Stops1(); _at1 = T.Hinted is { } to && to.From == _held1 ? to.To | (int)to.Promotes << 8 : ways.OrderByDescending(s => T.Match.Now.Takes(new((byte)_held1, (byte)(s & 63)))).ThenByDescending(s => s >> 8).First(); }
                 else T.Move(new Move((byte)_held1, (byte)(_at1 & 63), (Man)(_at1 >> 8)));
                 break;
@@ -86,7 +88,7 @@ sealed partial class OldScreen
     {
         if (ChessAside) return;
         int x = ChessX; D.Only(); D.Cover(x, 0, ChessW, Tall); D.Framed(x, 0, ChessW, Tall);
-        if (_chessList) { ChessPeople(x); return; }
+        if (_chessAt != null) { _chessAt(x); return; }
         int side = Cell * 8, by = (Tall - side) / 2 + (Tall >= 680 ? 2 : 4), bx = x + Rim; bool buttons = _chessMenu;
         Across(x, by - Rim); Board(bx, by); Mine(x, by + side + Rim, buttons);
         // painted last, so that whoever walks begins with the buttons
@@ -95,13 +97,14 @@ sealed partial class OldScreen
     /// <summary>A face in a round window, or a chessman where nobody was photographed.</summary>
     void Portrait(string who, int mx, int my, int r) { C.Disc(mx, my, r + 2, 0x0E0E0C); C.Disc(mx, my, r + 1, 0x8F826C); C.Disc(mx, my, r, 0x2E281F); if (Head?.Invoke(who) is { } h) C.Turned(h, mx, my, r - 1, h.W / 2f, h.H / 2f, 0, 1, h.W / (2f * r)); else C.Mid(Art["chess_icon"], mx - 18, my - 16, 36, 32); }
 
+    static readonly Player s_aris = new("aris", "Aris", "Aris", 0, "", Players.Helper);
     /// <summary>Who sits across, what they say, and the men they have lost.</summary>
     void Across(int x, int low)
     {
-        var p = T.Other!; int r = Math.Min(low / 2 - 6, Tall >= 1000 ? 52 : 40), left = x + 14 + r * 2 + 10, w = W - left - 14; Portrait(p.Who, x + 12 + r, low / 2 + 1, r);
-        D.Text(D.Bold, p.Name, left, 9, Tint.Orange, true, Big2); var t = T.Against(p); string score = t.All == 0 ? $"Level {p.Level} of {Players.All.Length}" : $"You {t.Won}, drawn {t.Drawn}, lost {t.Lost}"; if (D.Bold.Wide(p.Name) * Big2 + D.Plain.Wide(score) + 50 < w) D.Right(D.Plain, score, W - 40, 14, 0xC8C0B0);
+        bool puzzle = T.Mode == ChessMode.Puzzles; var p = puzzle ? s_aris : T.Other!; int r = Math.Min(low / 2 - 6, Tall >= 1000 ? 52 : 40), left = x + 14 + r * 2 + 10, w = W - left - 14; Portrait(p.Who, x + 12 + r, low / 2 + 1, r);
+        D.Text(D.Bold, p.Name, left, 9, Tint.Orange, true, Big2); var t = T.Against(p); string score = puzzle ? KindOf(T.Kind).Name : t.All == 0 ? $"Level {p.Level} of {Players.All.Length}" : $"You {t.Won}, drawn {t.Drawn}, lost {t.Lost}"; if (D.Bold.Wide(p.Name) * Big2 + D.Plain.Wide(score) + 50 < w) D.Right(D.Plain, score, W - 40, 14, 0xC8C0B0);
         int ly = 9 + 14 * Big2 + (Big2 > 1 ? 2 : 4), line = 13 * Big2 - (Big2 > 1 ? 2 : 0), room = low - ly - 4;
-        string says = T.Said != "" && P.Time - T.SaidAt < 6 + T.Said.Length * 0.06 ? T.Said : T.Thinks && P.Time - (T.Last?.At ?? 0) > 1 ? "..." : ""; if (says == "") { Lost1(!T.White, left, ly + 4); return; }
+        string says = T.Said != "" && (puzzle || P.Time - T.SaidAt < 6 + T.Said.Length * 0.06) ? T.Said : T.Thinks && P.Time - (T.Last?.At ?? 0) > 1 ? "..." : ""; if (says == "") { Lost1(!T.White, left, ly + 4); return; }
         // large where it fits, small where it doesn't
         int big = Big2; var lines = D.Plain.Break(says, w / big); if (lines.Count * line > room && big > 1) { big = 1; line = 14; lines = D.Bold.Break(says, w); }
         for (int i = 0; i < lines.Count && (i + 1) * line <= room + 4; i++) D.Text(big == Big2 ? D.Plain : D.Bold, lines[i], left, ly + i * line, says[0] == '.' && says.Length == 3 ? 0xC8C0B0 : Tint.Yellow, true, big);
@@ -120,7 +123,7 @@ sealed partial class OldScreen
         }
         for (int q = 0; q < 64; q++) { var (x, y) = At(q); C.Fill(x, y, s, s, ((q & 7) + q / 8) % 2 == 1 ? LightSquare : DarkSquare); }
         // what moved last, a king in danger, what is meant and what is held
-        if (T.Last is { } last) { foreach (int q in new int[] { last.Move.From, last.Move.To }) { var (x, y) = At(q); C.Fill(x, y, s, s, 0xD8C020, 95); } }
+        if (T.Last is { } last) { foreach (int q in new int[] { last.Move.From, last.Move.To }) { var (x, y) = At(q); C.Fill(x, y, s, s, T.Mode == ChessMode.Puzzles && T.PuzzleState == PuzzleState.Wrong ? 0xD06020 : 0xD8C020, 95); } }
         if (now.Check) for (int q = 0; q < 64; q++) if (now[q] is (Man.King, var white) && white == now.WhiteMoves) { var (x, y) = At(q); C.Fill(x, y, s, s, 0xD02010, 150); }
         int over = D.Over(bx, by, side, side) && !D.Walks ? Enumerable.Range(0, 64).First(q => { var (x, y) = At(q); return D.Over(x, y, s, s); }) : -1; var moves = ChessMoves;
         if (_held1 >= 0) { var (x, y) = At(_held1); C.Fill(x, y, s, s, 0x40C040, 130); }
@@ -130,6 +133,7 @@ sealed partial class OldScreen
         if (_held1 >= 0 && _wants.ChessMarks) foreach (int q in moves.Where(m => m.From == _held1).Select(m => (int)m.To).Distinct()) { var (x, y) = At(q); if (now.Takes(new((byte)_held1, (byte)q))) for (int k = 0; k < Math.Max(3, s / 16); k++) C.Edge(x + k, y + k, s - 2 * k, s - 2 * k, 0x30A030, 210); else C.Disc(x + s / 2, y + s / 2, s / 7f, 0x2E8A2E, 210); }
         if (slides >= 0) { var move = T.Last!.Value.Move; var (x, y) = At(move.To); var (fx, fy) = At(move.From); var m = now[move.To]; C.Show(Art[Picture(m.Man, m.White, s)], x + (int)((fx - x) * slide), y + (int)((fy - y) * slide)); }
         if (T.Hinted is { } hint) Arrow(At(hint.From), At(hint.To), s, 0x3E8BE0); if (T.Shown is { } shown) Arrow(At(shown.From), At(shown.To), s, 0xF0B020);
+        if (T.Mode == ChessMode.Puzzles) PuzzleOver(bx, by, At);
         if (!_chessMenu && _at1 >= 0 && T.MyTurn)
         {
             var (x, y) = At(_at1 & 63); int ink = (int)(_clock * 3) % 2 == 0 ? 0xFFFF00 : 0xFFFFFF, thick = Math.Max(3, s / 14); C.Edge(x - 1, y - 1, s + 2, s + 2, 0); for (int k = 0; k < thick; k++) C.Edge(x + k, y + k, s - 2 * k, s - 2 * k, ink); C.Edge(x + thick, y + thick, s - 2 * thick, s - 2 * thick, 0);
@@ -154,6 +158,7 @@ sealed partial class OldScreen
     /// <summary>Below the board: whose move it is, the last moves, and the buttons when they are asked for.</summary>
     void Mine(int x, int top, bool buttons)
     {
+        if (T.Mode == ChessMode.Puzzles) { PuzzleMine(x, top, buttons); return; }
         int lx = x + 14, w = ChessW - 28, line = 14 * Big2; var match = T.Match; top += Big2 > 1 ? 3 : 1;
         string how = P.ByKeys ? "Arrows and Enter" : "Left, right, OK", state = !T.Going ? T.Match.Outcome == Outcome.Draw ? $"A draw: {match.Why}" : match.Why == "resigned" ? T.Won ? "They gave up. You win!" : "You gave up" : $"{(T.Won ? "You win" : T.Other!.Name + " wins")}: {match.Why}"
             : T.Shown is { } s ? $"{Move.Name(s.From)} to {Move.Name(s.To)}?" : !T.MyTurn ? $"{T.Other!.Name} thinks" : now1() ? "Check! Your move" : _held1 >= 0 ? "Where to?" : T.Searching ? "Looking for a hint" : "Your move"; bool now1() => match.Now.Check;
@@ -174,8 +179,7 @@ sealed partial class OldScreen
         List<(string Name, string Tip, bool May, Action Does)> all = []; void Back1() { _chessMenu = false; D.Forget(); }
         if (T.Going) { all.Add(("Go on", "Back to the men", true, Back1)); all.Add(("Take back", "Your last move, and the answer to it", T.Match.Moves.Count > (T.White ? 1 : 2) || !T.MyTurn && T.Match.Moves.Count > 0, () => { if (T.Undo()) Back1(); })); if (_wants.ChessLegs) all.Add(($"Hint ({T.Hints})", "One for every kilometre you ride", T.Hints > 0 && T.MyTurn, () => { if (T.Hint()) Back1(); })); all.Add((_chessSure ? "Really?" : "Give up", "The game is lost then", true, () => { if (_chessSure) T.Resign(); else _chessSure = true; })); }
         else all.Add(("Again", "Another game against the same", true, () => { T.New(); Back1(); }));
-        all.Add(("Others", "Choose somebody else to play", true, () => { _chessList = true; _chessMenu = false; D.Forget(); })); all.Add(("Close", "Everything stays as it stands", true, Shut));
-        int each = (w + 4) / all.Count, high = Math.Min(Tall - y - 10, 40); for (int i = 0; i < all.Count; i++) { var (name, tip, may, does) = all[i]; if (D.Button(lx + i * each, y, each - 4, high, name, false, name, "", does, D.Bold, may) && !D.Walks) D.Tip(tip); }
+        all.Add(("Others", "Choose somebody else to play", true, () => ChessOpens(ChessPeople))); all.Add(("Chess", "Puzzles and fast games", true, () => ChessOpens(ChessFirst))); all.Add(("Close", "Everything stays as it stands", true, Shut)); ChessRow(lx, y, w, all);
     }
 
     /// <summary>Everybody who plays, the easiest on top, each with a word about them and the score so far.</summary>
@@ -184,7 +188,7 @@ sealed partial class OldScreen
         int head = 14 * Big2 + 16, rows = Players.All.Length, line = (Tall - head - 8) / rows, r = Math.Min(line / 2 - 5, 40); D.Middle(D.Bold, "Who do you want to play?", x, 9, ChessW, Tint.Orange, true, Big2);
         for (int i = 0; i < rows; i++)
         {
-            var p = Players.All[i]; int y = head + i * line; bool goes = T.Going && T.Other == p && T.Match.Moves.Count > 0, on = D.Place(x + 10, y, ChessW - 20, line - 3, new Option(goes ? "Go on" : "Play", p.Name, () => { if (goes) { _chessList = false; D.Forget(); T.GoesOn(); } else Sits(p); })); if (p == T.Other || T.Other == null && i == 1) D.Prefer2(x + 10, y, ChessW - 20, line - 3);
+            var p = Players.All[i]; int y = head + i * line; bool goes = T.Waits && T.Other == p, on = D.Place(x + 10, y, ChessW - 20, line - 3, new Option(goes ? "Go on" : "Play", p.Name, () => { if (goes) { T.StopPuzzles(); ChessOpens(null); T.GoesOn(); } else Sits(p); })); if (p == T.Other || T.Other == null && i == 1) D.Prefer2(x + 10, y, ChessW - 20, line - 3);
             D.Raised(x + 10, y, ChessW - 20, line - 3, on); Portrait(p.Who, x + 18 + r, y + (line - 3) / 2, r); int tx = x + 30 + 2 * r, ty = y + (line - 3 - 14 * Big2 - 2 * 13) / 2; if (Big2 == 1) ty = y + (line - 3 - 40) / 2;
             D.Text(D.Bold, p.Name, tx, ty, on ? Tint.White : Tint.Orange, true, Big2); var t = T.Against(p); D.Right(D.Plain, goes ? "Go on" : s_strength[i], x + ChessW - 20, ty, goes ? Tint.Green : Tint.Yellow, true, Big2);
             var about = D.Plain.Break(_about.TryGetValue(p.Id, out var known) ? known : _about[p.Id] = T.Says(p, "about"), ChessW - 44 - 2 * r); for (int k = 0; k < Math.Min(2, about.Count); k++) D.Text(D.Plain, about[k], tx, ty + 14 * Big2 + k * 13, 0xE0D4B4);
@@ -201,6 +205,6 @@ sealed partial class OldScreen
         Tick(x, "Legs earn hints", "Every kilometre you ride shows you one good move when you want it. Off, it is plain chess.", _wants.ChessLegs, () => _wants.ChessLegs = !_wants.ChessLegs);
         Tick(x, "Show where a man can go", "Marks the squares when you have taken one up.", _wants.ChessMarks, () => _wants.ChessMarks = !_wants.ChessMarks);
         Tick(x, "Choose by waiting", "What you leave marked for three seconds is taken. For a clicker with only two buttons, or for leaning.", _wants.ChessWaits, () => _wants.ChessWaits = !_wants.ChessWaits);
-        Go(x, "Play now", "The board stands beside your ride. X opens and shuts it at any time.", "", Tint.White, "Open", () => { Shut(); Chess(); }, First is not { Open: true });
+        Go(x, "Play now", "Games and puzzles, beside your ride. X opens and shuts it at any time.", "", Tint.White, "Open", () => { Shut(); Chess(); }, First is not { Open: true });
     }
 }

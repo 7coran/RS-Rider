@@ -26,16 +26,17 @@ public sealed partial class Play
 /// A game of chess against somebody of Varrock, played while the pedals turn: whose move it is, what the other one answers and says, hints, and the score against each of them.
 /// It knows nothing of how it is painted or which hand moves the men. It lies beside the save as SAVE.chess, written after every move.
 /// </summary>
-public sealed class ChessTable
+public sealed partial class ChessTable
 {
     readonly Play _play; readonly string? _file; readonly Dictionary<string, Tally> _tallies = []; ulong _luck = (ulong)Environment.TickCount64 | 1;
     static readonly Lazy<Dictionary<string, Dictionary<string, string[]>>> s_lines = new(() => Words(Path.Combine(AppContext.BaseDirectory, "Content", "lines", "chess.txt")));
 
-    public Match Match { get; private set; } = new();
+    /// <summary>What stands on the board: the game, or the puzzle that lies on top of it.</summary>
+    public Match Match { get => _puzzled ?? _game; private set => _game = value; }
     /// <summary>Who sits on the other side, or null before the first game.</summary>
     public Player? Other { get; private set; }
     /// <summary>The rider has the white men.</summary>
-    public bool White { get; private set; } = true;
+    public bool White { get => _puzzled != null ? _riderWhite : _white; private set => _white = value; }
     /// <summary>Which colour the next game begins with: white, black, or the other one each time.</summary>
     public int Colour = 2;
     /// <summary>Every kilometre ridden earns a hint. Off, it is plain chess without any help.</summary>
@@ -50,12 +51,13 @@ public sealed class ChessTable
     public Action? Shows, Shuts; public Action<Player>? Sit;
     public void Show() => Shows?.Invoke(); public void Shut() => Shuts?.Invoke();
 
-    public bool Going => Other != null && Match.Outcome == Outcome.Open;
+    /// <summary>A game goes on at the board. Not while there are puzzles on it.</summary>
+    public bool Going => Mode == ChessMode.Game && Other != null && Match.Outcome == Outcome.Open;
     /// <summary>How it ended, as the end of a sentence.</summary>
     public string Why => Match.Why == "resigned" ? Won ? ", who gave up" : ". You gave up" : Match.Outcome == Outcome.Draw ? $": {Match.Why}" : $" by {Match.Why}";
     // what they say about the bike is for whoever has one under them
     bool Riding => _play.Speed > 1 && !_play.Now.OnFoot;
-    public bool MyTurn => Open && Going && Match.Now.WhiteMoves == White;
+    public bool MyTurn => Open && (Going || Mode == ChessMode.Puzzles && Puzzle != null && PuzzleState == PuzzleState.Asks) && Match.Now.WhiteMoves == White;
     /// <summary>Goes up whenever the men stand differently.</summary>
     public int Turn { get; private set; }
     /// <summary>What was moved last and when, for the picture.</summary>
@@ -101,7 +103,7 @@ public sealed class ChessTable
 
     public bool Move(Move m)
     {
-        if (!MyTurn) return false; bool takes = Match.Now.Takes(m); var taken = Match.Now[m.To].Man; if (!Match.Play(m)) return false;
+        if (!MyTurn) return false; if (Mode == ChessMode.Puzzles) return PuzzleMove(m); bool takes = Match.Now.Takes(m); var taken = Match.Now[m.To].Man; if (!Match.Play(m)) return false;
         Moved(m); if (Over()) return true;
         if (Match.Now.Check) Speak("checked", 0.6f); else if (takes) Speak(taken == Man.Queen ? "loses_queen" : "loses", taken is Man.Queen or Man.Rook ? 1 : 0.4f);
         Ask(); return true;
@@ -121,6 +123,7 @@ public sealed class ChessTable
     public void Step()
     {
         double m = _play.Hero.Metres; if (_metres >= 0 && m > _metres && LegsHelp && Going) { _rode += m - _metres; while (_rode >= HintEvery) { _rode -= HintEvery; if (Hints < MostHints) Hints++; } if (Hints == MostHints) _rode = 0; } _metres = m;
+        if (Mode == ChessMode.Puzzles) { PuzzleStep(); return; }
         if (!Open || Other == null) return;
         if (_hint is { IsCompleted: true } h) { _hint = null; if (h.IsCompletedSuccessfully && MyTurn) { Hinted = h.Result.Move; Hints--; Write(); } }
         if (!Going || Match.Now.WhiteMoves == White) { if (Going && !_wondered && Time - Math.Max(Last?.At ?? 0, SaidAt) > 45) { _wondered = true; if (Riding) Speak("rode", 0.7f); } return; }
@@ -157,7 +160,7 @@ public sealed class ChessTable
     /// <summary>A new game, against the same person when nobody else is named.</summary>
     public void Begin(Player with)
     {
-        Forget(); bool again = Against(with).All > 0 || Other == with && Match.Moves.Count > 0; White = Colour switch { 0 => true, 1 => false, _ => Other == null || !White }; Other = with; Match = new(); Last = null; Shown = null; Hinted = null; (_before, _lost, _wondered) = (Unknown, 0, false); Turn++; Speak(again ? "again" : "hello", 1); Write();
+        StopPuzzles(); Forget(); bool again = Against(with).All > 0 || Other == with && Match.Moves.Count > 0; White = Colour switch { 0 => true, 1 => false, _ => Other == null || !White }; Other = with; Match = new(); Last = null; Shown = null; Hinted = null; (_before, _lost, _wondered) = (Unknown, 0, false); Turn++; Speak(again ? "again" : "hello", 1); Write();
     }
     public bool New() { if (Other == null) return false; Begin(Other); return true; }
     /// <summary>Takes the rider's last move back, and the answer to it.</summary>
@@ -170,6 +173,7 @@ public sealed class ChessTable
     /// <summary>Spends a hint: the best move is shown, and still has to be made.</summary>
     public bool Hint()
     {
+        if (Mode == ChessMode.Puzzles) return Help();
         if (!MyTurn || !LegsHelp || Hints == 0 || _hint != null || Hinted != null) return false;
         _stop ??= new(); var (match, stop) = (Match.Copy(), _stop.Token); _hint = Task.Run(() => Mind.Think(match, Players.Helper, 1, stop)); return true;
     }
@@ -203,11 +207,11 @@ public sealed class ChessTable
     void Write()
     {
         if (_file == null) return;
-        try { Save.Put(_file, string.Join('\n', [$"game {Other?.Id} {(White ? "white" : "black")} {Match.Text()}", string.Create(CultureInfo.InvariantCulture, $"hints {Hints} {_rode:0}"), .. _tallies.Select(t => $"score {t.Key} {t.Value.Won} {t.Value.Drawn} {t.Value.Lost}")]) + "\n"); }
+        try { Save.Put(_file, string.Join('\n', [$"game {Other?.Id} {(_white ? "white" : "black")} {_game.Text()}", string.Create(CultureInfo.InvariantCulture, $"hints {Hints} {_rode:0}"), .. _tallies.Select(t => $"score {t.Key} {t.Value.Won} {t.Value.Drawn} {t.Value.Lost}"), .. PuzzleLines()]) + "\n"); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Sapien.Core.Log.Warn("The chess game couldn't be saved: " + e.Message); }
     }
     /// <summary>What was written when the ride ends, hints on the way included.</summary>
-    public void Keep() { if (Other != null) Write(); }
+    public void Keep() { if (Other != null || _seen.Count > 0 || _kept != null) Write(); }
     void Read()
     {
         if (_file == null || !File.Exists(_file)) return;
@@ -215,6 +219,7 @@ public sealed class ChessTable
         {
             foreach (string line in File.ReadLines(_file))
             {
+                if (line.StartsWith("puzzle ") || line.StartsWith("seen ")) { ReadPuzzle(line); continue; }
                 string[] p = line.Split(' ', 4);
                 if (p[0] == "game" && p.Length >= 3 && Players.Of(p[1]) is { } who && Match.Read(p.ElementAtOrDefault(3) ?? "") is { } match) { (Other, White, Match) = (who, p[2] == "white", match); if (match.Moves.Count > 0) Last = (match.Moves[^1].Move, -100); }
                 else if (p[0] == "hints" && p.Length >= 3 && int.TryParse(p[1], out int n) && double.TryParse(p[2], CultureInfo.InvariantCulture, out double rode)) (Hints, _rode) = (Math.Clamp(n, 0, MostHints), Math.Clamp(rode, 0, HintEvery));
