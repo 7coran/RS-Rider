@@ -114,7 +114,7 @@ sealed class Driven
     /// <summary>The body and the trainer of whoever is made up, for the time of one picture. True while the ride waits for the next line.</summary>
     public void Body()
     {
-        _time += Tick; if (Play.Bike.Settings.Checked && Play.Check == null) _trainer.Rolls = 0; /* the check wants to feel hills; afterwards the legs do what they are told */ _radio.Step(_time); Play.Bike.Pump(_time); if (_afoot && Foot.Busy && Foot.Now != OnFoot.Page.Ask) Foot.Jogger.Pretend(_body.Step(_time, Tick), 640, 480);
+        _time += Tick; if (_robot != null || Play.Bike.Settings.Checked && Play.Check == null) _trainer.Rolls = 0; /* the check wants to feel hills; afterwards the legs do what they are told */ _radio.Step(_time); Play.Bike.Pump(_time); if (_afoot && Foot.Busy && Foot.Now != OnFoot.Page.Ask) Foot.Jogger.Pretend(_body.Step(_time, Tick), 640, 480);
         if (_robot != null && !Begin.Open) { _robot.Step(); if (_afoot) (_body.Rate, _body.Aside) = (_legs.Effort <= 0 ? 0 : Math.Clamp(_body.Rate + Math.Clamp(_legs.Effort - Play.Now.Effort, -0.4f, 0.4f) * 2.5f, 90, 230), _robot.Steer * 0.5f); }
     }
     public bool Waits => _left <= 0 && _until == null && !_shoots;

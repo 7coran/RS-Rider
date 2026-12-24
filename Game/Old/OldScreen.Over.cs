@@ -150,7 +150,13 @@ sealed partial class OldScreen
         if (p.Routes.Now is RouteRide.Stage.ToStart or RouteRide.Stage.Waits && p.Routes.Detour == null) (name, text, far) = (p.Routes.Now == RouteRide.Stage.ToStart ? "Way to the start" : "It waits for you", p.Routes.Track!.Route.Name, G.Doing != Doing.Riding ? "" : p.Riding.GoalBehind ? p.ByKeys ? "Behind you: press Down" : "Behind you: turn round" : $"{(int)p.Routes.ToGo / 10 * 10} m");
         else if (p.Routes.Now == RouteRide.Stage.On) far = "";
         // whoever roams has no goal, and only a small word that says so
-        if (p.Roaming && name == "" && G.Fight == null) { if (Stops(y)) return; Row(y, "Free-roam", p.ByKeys ? "Next? N" : "Next? Back", Tint.White, "Open", "What next?", Next); return; }
+        if (p.Roaming && name == "" && G.Fight == null)
+        {
+            if (!Stops(y)) Row(y, "Free-roam", p.ByKeys ? "Next? N" : "Next? Back", Tint.White, "Open", "What next?", Next);
+            // a clue goes on without a goal
+            if (p.Scroll is { } clue) { var lines = D.Plain.Break(clue, 154); int cy = y + 23; Box(4, cy, 168, lines.Count * 13 + 26); D.Text(D.Bold, "Clue scroll", 11, cy + 5, Tint.Orange); cy += 20; foreach (string l in lines) { D.Text(D.Plain, l, 11, cy, 0xE8DCB8); cy += 13; } }
+            return;
+        }
         // how to leave the work, for whoever doesn't know the key
         bool Stops(int ry) { if (G.Doing is not (Doing.Working or Doing.Hunting)) return false; Row(ry, "Stop", p.Now.OnFoot && !p.ByKeys ? "Both hands up" : "Backspace", Tint.Orange, "Stop", G.Work?.Job.Name ?? "the hunt", () => p.Bike.Press(Bike.Press.Back)); return true; }
         void Row(int ry, string says, string key, int ink, string verb, string what, Action does) { const int rw = 168; bool on = D.Over(4, ry, rw, 20); D.Cover(4, ry, rw, 20); Box(4, ry, rw, 20); if (on) C.Edge(4, ry, rw, 20, Tint.Yellow); D.Text(D.Plain, says, 11, ry + 4, on ? Tint.White : ink); D.Right(D.Plain, key, rw - 3, ry + 4, 0xB8B0A0); D.Place(4, ry, rw, 20, new Option(verb, what, does)); }
