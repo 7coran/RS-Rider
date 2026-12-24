@@ -15,6 +15,7 @@
   (angry, beckon, bow, cheer, clap, cry, dance, jump_for_joy, laugh, no, panic, shrug, think, wave, yawn, yes). Fighters also fight_ready, fight_walk, fight_run; creatures often appear, vanish, fidget.
 - 2026-12-23: `packs-2.tar.zst` replaces 13 characters with ones that have more clips (join.py lays it over the first ones), 2,919 clips in all. Rats, unicorns and the stray dog fall dead (`death`), the dog bites and runs; the guards, Shilop, Wilough, Hofuthand,
   Farid Morrisane and Sergeant-at-Arms have the general clips, carried over from others with the same skeleton (Farid has no `run`). `src` has the GLBs from before.
+- 2026-12-23, evening: `packs-3` holds single mended pieces, laid over the others by join.py: `gielinor/s50_54_10_0`, without the loose iron straps of the doors at the north gate. `gielinor.light` worked out again; the one before missed a strip of 32 m in the west and south.
 - Missing: ghost, duck, chicken and hill giant have no run. Nobody speaks with the mouth.
 - Bodies differ from the maker's by about 3 mm (people) up to about 4 cm on average (rats, bear) when they move, because the maker's loose bones slide and ours only turn.
 - Every triangle is there: 2.9 GB of shapes in full detail, 2.3 GB for everything seen from the square. The engine's 1.5 GB budget makes it coarser with distance.

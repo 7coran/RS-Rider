@@ -47,6 +47,15 @@ to = sys.argv[1]
 os.makedirs(to, exist_ok=True)
 unpack("packs.tar.zst", to)
 unpack("packs-2.tar.zst", to)       # characters with more movements, over the first ones
+over = os.path.join(here, "packs-3")          # single pieces of the level mended since, over both
+for folder, _, files in os.walk(over):
+    for file in files:
+        from_, name = os.path.join(folder, file), os.path.relpath(os.path.join(folder, file), over).replace(os.sep, "/")
+        with open(from_, "rb") as f:
+            if hashlib.sha256(f.read()).hexdigest() != sums["packs-3/" + name]:
+                sys.exit(f"packs-3/{name}: the sum is wrong, the file is damaged")
+        shutil.copy(from_, os.path.join(to, "packs", name))
+        print(f"packs-3/{name}: sum right")
 light = Pieces("gielinor.light")
 with open(os.path.join(to, "gielinor.light"), "wb") as f:
     while part := light.read():
