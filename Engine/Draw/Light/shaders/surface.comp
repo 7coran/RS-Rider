@@ -68,7 +68,9 @@ void GrassSurface(ivec2 p, vec2 uvp, vec3 ray, uint piece, uint t)
         Pebble s = PebbleOf(patch_, first * GRASS_STONES + t / 10); uvec3 k = PebbleTriangle(t % 10); spot = s.spot;
         for (int i = 0; i < 3; i++) { old[i] = PebbleCorner(s, k[i]); at[i] = old[i] - g.now.eye; up[i] = float(k[i] > 3); }
         // light stone, a little of the ground's colour; no two alike
-        float tone = GrassUnit(s.hash, 1); albedo = mix(vec3(0.17, 0.145, 0.125), vec3(0.36, 0.325, 0.29), tone * tone) * mix(vec3(1), spot.tint / max(Lum(spot.tint), 1e-3), 0.18) * (Barren(spot) ? 0.55 : 1);
+        float tone = GrassUnit(s.hash, 1); albedo = mix(vec3(0.17, 0.145, 0.125), vec3(0.36, 0.325, 0.29), tone * tone) * mix(vec3(1), spot.tint / max(Lum(spot.tint), 1e-3), 0.18);
+        // on ash they are pieces of the ash: its colour, some a bit lighter and some darker, with its dust at their feet
+        if (Barren(spot)) albedo = mix(spot.tint, vec3(Lum(spot.tint)), 0.2) * mix(1, mix(0.62, 1.5, tone), 0.35 + 0.65 * smoothstep(0.1, 0.7, dot(vec3(up[0], up[1], up[2]), vec3(1.0 / 3))));
     }
     else
     {
@@ -343,6 +345,9 @@ void main()
         albedo *= mix(1, mix(1, 0.5, drinks), soak); rough = mix(rough, max(0.18, rough * 0.42), soak * (0.4 + 0.6 * up));
         rough = mix(rough, 0.05, pool); normal = normalize(mix(normal, vec3(0, 1, 0), pool)); albedo *= 1 + 0.12 * pool; metal *= 1 - pool;
     }
+    // under grass the ground lies in its shade, most of all under thick tufts; where the blades thin out with the distance it is the painted meadow again
+    if ((KINDS & 64) != 0 && !WITHOUT_GRASS && kind == K_GROUND && deep < 26 && face.y > 0.5)
+        albedo *= 1 - GrassCover(world) * (0.28 + 0.3 * GrassLumps(world.xz * 0.55)) * smoothstep(26, 8, length(place));
     // facing that changes within a pixel would sparkle: count it as roughness (Kaplanyan and others, 2016)
     if (dot(normal, place) > 0 && dot(face, normal) < 0) normal = normalize(normal - 2 * dot(normal, face) * face);
 

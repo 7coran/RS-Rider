@@ -13,8 +13,8 @@ static class Lawn
     const int PerMetre = 4; const float Cell = 1f / PerMetre;
     static string FileOf(string world) => Path.Combine(AppContext.BaseDirectory, "Content", "world", world + ".grass");
 
-    /// <summary>Puts the grass into the scene, over the ground's own heights; nothing without the file. `tops`: the highest thing over each half metre, so that nothing grows through rocks and floors.</summary>
-    public static void Sow(Scene scene, string world, Vector2 lo, int nx, int nz, float[] ground, float[]? tops)
+    /// <summary>Puts the grass into the scene, over the ground's own heights; nothing without the file. `tops`: the highest thing over each half metre, so that nothing grows through rocks and floors. `roads`: grass is worn away where wheels go and stands thicker beside them, and the stones of the ash lie along their edges.</summary>
+    public static void Sow(Scene scene, string world, Vector2 lo, int nx, int nz, float[] ground, float[]? tops, Roads roads)
     {
         if (!File.Exists(FileOf(world))) return;
         using var from = new DeflateStream(File.OpenRead(FileOf(world)), CompressionMode.Decompress); using var all = new MemoryStream(); from.CopyTo(all); var data = all.ToArray();
@@ -31,7 +31,34 @@ static class Lawn
             Vector3 sum = default; for (int q = 0; q < 4; q++) { ushort c = colours[(z + q / 2) / 2 * cx + (x + q % 2) / 2]; sum += new Vector3(c >> 11, c >> 5 & 63, c & 31) / 4; }
             tint[z * nx + x] = (ushort)((int)(sum.X + 0.5f) << 11 | (int)(sum.Y + 0.5f) << 5 | (int)(sum.Z + 0.5f));
         }
+        var beside = Beside(roads, lo, wide, deep);
+        for (int z = 0; z < deep; z++) for (int x = 0; x < wide; x++)
+        {
+            int at = z * wide + x; int grass = grows[at] & 15, stone = grows[at] >> 4; if ((grass | stone) == 0) continue; float off = beside[at]; ushort c = tint[(z / 2) * nx + x / 2];
+            // the numbers grass.glsl reads: up to 12 how dense it stands, 13 to 15 as dense and higher
+            if (grass > 0) { grass = grass * 12 / 15; if (off < -0.4f) grass = off < Worn ? 0 : Math.Min(grass, 4); else if (grass == 12 && off < 3.5f) grass += off < 2 ? 3 : off < 2.8f ? 2 : 1; }
+            // no road is painted on the ash, so the file can't know where wheels push the stones to
+            if (stone > 0 && (c >> 5 & 63) < (c >> 11) * 2.14f) stone = (int)(off < -0.3f ? 0.6f : off < 1.2f ? 9 : 1 + 8 * MathF.Exp(-(off - 1.2f) / 1.5f) + 0.5f);
+            grows[at] = (byte)(grass | stone << 4);
+        }
         scene.Sow(new(lo, nx, nz, height, grows, tint));
+    }
+
+    /// <summary>So far in from a road's edge grass is worn away altogether.</summary>
+    const float Worn = -0.9f;
+    /// <summary>For every quarter metre how far it is from the edge of the next road, less than 0 on it; 9 where none is near.</summary>
+    static float[] Beside(Roads roads, Vector2 lo, int wide, int deep)
+    {
+        const float Reach = 7; var off = new float[wide * deep]; Array.Fill(off, 9);
+        foreach (var road in roads.All) for (int i = 1; i < road.Points.Length; i++)
+        {
+            Vector2 a = new(road.Points[i - 1].X, road.Points[i - 1].Z), b = new(road.Points[i].X, road.Points[i].Z), way = b - a, from = (Vector2.Min(a, b) - lo - new Vector2(Reach)) * PerMetre, to = (Vector2.Max(a, b) - lo + new Vector2(Reach)) * PerMetre; float long_ = MathF.Max(way.LengthSquared(), 1e-6f);
+            for (int z = Math.Max(0, (int)from.Y); z < Math.Min(deep, to.Y); z++) for (int x = Math.Max(0, (int)from.X); x < Math.Min(wide, to.X); x++)
+            {
+                var p = lo + new Vector2(x + 0.5f, z + 0.5f) * Cell; float far = Vector2.Distance(p, a + way * Math.Clamp(Vector2.Dot(p - a, way) / long_, 0, 1)) - road.Wide / 2; if (far < off[z * wide + x]) off[z * wide + x] = far;
+            }
+        }
+        return off;
     }
 
     /// <summary>`Rider grass OUT -level DIR`</summary>
@@ -77,25 +104,35 @@ static class Lawn
                 }
             }
         }
+        static bool Ash(Vector3 c) => c.Z >= c.X * 0.98f && (c.X + c.Y + c.Z) / 3 is > 0.15f and < 0.36f;
         static float Step(float a, float b, float x) { x = Math.Clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }
         // painted grass is greener than it is red, and much greener than it is blue; roads, floors, rock, ash and water are not
         var green = colour.Select((c, i) => water[i] > earth[i] - 0.05f ? 0 : Step(-0.05f, 0.1f, (c.Y - MathF.Max(c.X, c.Z)) / MathF.Max(c.Y, 0.01f)) * Step(0.2f, 0.4f, (c.Y - c.Z) / MathF.Max(c.Y, 0.01f))).ToArray();
         var around = Blur(green, 3); var further = Blur(green, 5); var grows = new byte[nx * nz]; long blades = 0, stones = 0;
         for (int i = 0; i < grows.Length; i++)
         {
-            var c = colour[i]; float bright = (c.X + c.Y + c.Z) / 3, wet = water[i] > earth[i] - 0.05f ? 0 : 1;
+            var c = colour[i]; float wet = water[i] > earth[i] - 0.05f ? 0 : 1;
             // stones gather where grass gives way to a road, and lie here and there on the ash of the Wilderness, which is dark and bluish
-            float edge = Step(0.05f, 0.3f, further[i]) * Step(0.8f, 0.5f, further[i]) * Step(1, 0.4f, green[i]), ash = c.Z >= c.X * 0.98f && bright is > 0.15f and < 0.36f ? 0.22f : 0;
+            float edge = Step(0.05f, 0.3f, further[i]) * Step(0.8f, 0.5f, further[i]) * Step(1, 0.4f, green[i]), ash = Ash(c) ? 0.22f : 0;
             // four steps are enough and keep the file small
             int grass = (int)(green[i] * Step(0.1f, 0.5f, around[i]) * 3 + 0.5f) * 5, stone = (int)(MathF.Max(edge * 0.8f, ash * (1 - around[i])) * wet * 5 + 0.5f) * 3; grows[i] = (byte)(grass | stone << 4); blades += grass; stones += stone;
+        }
+        // the colour of the ash, evened out over sixteen metres: enough for its stones to be of the same family
+        var bare = new Vector4[(nx / 32 + 1) * (nz / 32 + 1)]; for (int z = 0; z < nz; z++) for (int x = 0; x < nx; x++) { int i = z * nx + x; if (Ash(colour[i]) && water[i] <= earth[i] - 0.05f) bare[z / 32 * (nx / 32 + 1) + x / 32] += new Vector4(colour[i], 1); }
+        Vector3 Bare(float x, float z)
+        {
+            // squares of eight metres, each spot between the four next to it
+            Vector4 sum = default; x = x / 32 - 0.5f; z = z / 32 - 0.5f; int i0 = (int)MathF.Floor(x), k0 = (int)MathF.Floor(z);
+            for (int k = k0; k <= k0 + 1; k++) for (int i = i0; i <= i0 + 1; i++) if (i >= 0 && k >= 0 && i <= nx / 32 && k <= nz / 32) sum += bare[k * (nx / 32 + 1) + i] * ((1 - MathF.Abs(x - i)) * (1 - MathF.Abs(z - k)));
+            return sum.W > 250 ? new Vector3(sum.X, sum.Y, sum.Z) / sum.W : new(0.33f, 0.33f, 0.24f);
         }
         int mx = nx / PerMetre + 1, mz = nz / PerMetre + 1; var tint = new ushort[mx * mz];
         for (int z = 0; z < mz; z++) for (int x = 0; x < mx; x++)
         {
-            // the grass's own colour, not that of the road beside it; and just some brown green where there is none, so that the file is no picture of the ground
+            // the grass's own colour, not that of the road beside it; and just some brown green where there is neither grass nor ash, so that the file is no picture of the ground
             Vector3 sum = default; float much = 0;
             for (int b = Math.Max(0, z * PerMetre - 5); b < Math.Min(nz, z * PerMetre + 5); b++) for (int a = Math.Max(0, x * PerMetre - 5); a < Math.Min(nx, x * PerMetre + 5); a++) { int i = b * nx + a; float g = green[i] * green[i]; sum += colour[i] * g; much += g; }
-            var c = Vector3.Clamp((much > 0.5f ? sum / much : new(0.33f, 0.33f, 0.24f)) / Grass.Brightest, default, Vector3.One); tint[z * mx + x] = (ushort)((int)(c.X * 31 + 0.5f) << 11 | (int)(c.Y * 63 + 0.5f) << 5 | (int)(c.Z * 31 + 0.5f));
+            var c = Vector3.Clamp((much > 0.5f ? sum / much : Bare(x * PerMetre, z * PerMetre)) / Grass.Brightest, default, Vector3.One); tint[z * mx + x] = (ushort)((int)(c.X * 31 + 0.5f) << 11 | (int)(c.Y * 63 + 0.5f) << 5 | (int)(c.Z * 31 + 0.5f));
         }
         // a square that is missing is its western neighbour turned over: Town
         for (int k = 0; k < sz; k++) for (int i = 1; i < sx; i++) if (!there[k * sx + i])
