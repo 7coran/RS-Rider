@@ -140,7 +140,7 @@ sealed partial class OldScreen
         else
         {
             int at = done ? q.Steps.Length : H.Quests[q.Id]; var running = G.Journal.Running.FirstOrDefault(r => r.Item1.Id == q.Id); for (int i = 0; i < at; i++) Say(q.Steps[i].Short, 0, true);
-            if (!done) { var s = q.Steps[at]; string much = s.Aim == Aim.Bring ? $" ({H.Has(s.What)}/{s.Count})" : s.Count > 1 ? $" ({running.Item3}/{s.Count}{(s.Aim == Aim.Hold ? " seconds" : "")})" : ""; Say(s.Short + much, Blue); foreach (var l in s.Lines.Where(l => l.When == "").Take(4)) Say($"<5a3a10>{(l.Who == "You" ? H.Name : Cap(l.Who))}:</> {l.Says}", 0x6A5A40); } else { Say(""); Say("QUEST COMPLETE!", 0xFF0000); Rewards(q, t => Say(t)); }
+            if (!done) { var s = q.Steps[at]; string much = s.Aim == Aim.Bring ? $" ({H.Has(s.What)}/{s.Count})" : s.Count > 1 ? $" ({running.Item3}/{s.Count}{(s.Aim == Aim.Hold ? " seconds" : "")})" : ""; Say(s.Short + much, Blue); if (s.AtBoard) Say(Play.BoardHow, 0x6A5A40); foreach (var l in s.Lines.Where(l => l.When == "").Take(4)) Say($"<5a3a10>{(l.Who == "You" ? H.Name : Cap(l.Who))}:</> {l.Says}", 0x6A5A40); } else { Say(""); Say("QUEST COMPLETE!", 0xFF0000); Rewards(q, t => Say(t)); }
         }
         Read(x, y, q.Name, all);
     }

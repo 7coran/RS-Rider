@@ -29,6 +29,7 @@ hold Cooking 60 Cook the soup until it stops
 ```
 
 Steps: `talk who`, `kill foe n`, `bring item n`, `make item n`, `hold Skill seconds`, `climb any metres`, `chase hunter 1`, `ride place` (a node of the world or the id of a named route, which has to be ridden to its end), then the short goal.
+At the chessboard: `solve kind n` (puzzles; the kinds are `ChessDeeds.Kinds`, or `any`) and `beat player n` (whole games; the ids are in `Rules/Chess/Players.cs`, or `any`).
 `along route_id` on a line of its own before a step: the way there leads over that named route, and the step is offered on it as a detour. Whoever rides the route and misses it is led there straight away.
 `+ item n` puts things in the bag when that step is done. Item and foe names: `Rules/Items.cs`, `Rules/Foes.cs`.
 
@@ -65,6 +66,9 @@ The notes on the right are only for this page: a file has none, they would be re
 - Meat comes in the foe's tier or the rider's Cooking tier, the lower one: `raw2` needs `needs Cooking 20` and a foe of 20 to 29. Bones: small below level 30, big to 45, dragon from 46.
 - Hand out what a `hold` burns, for each minute: 10 raw, 12 ore, 17 bones, 12 essence or 9 hides. A bag without a better frame holds 30 kg: ore weighs 1.5.
 - Never ask for a relic: banks sell them.
+- `solve` and `beat` can be done anywhere and at any time, also by whoever only wants to ride. Nothing leads to them: the sign goes on with the next quest that has a place, and a trip that comes to such a step moves on. The board opens from the quest panel, from "What next?" and with X.
+- So a quest with such a step has nothing else in it but talks: never ask for legs and the board at once. No other quest comes `after` one of these, and none `needs` more than being offered, or whoever doesn't play would be shut out. Not two such steps in a row that one win or one puzzle would both end.
+- Somebody already beaten (`chess beat ID` in the counts) doesn't have to be beaten again.
 
 ## The voice
 
@@ -87,6 +91,14 @@ In play order: mid_sneeze, higher_power, five_minutes (seal 1), in_case_of_rider
 - There was a rider before this one, who finished everything and one day didn't come. That is what they are all afraid of.
 - The cook made up the Duke and breeds the rats (timothy, wages and severance know).
 - The Headwind is four hundred people breathing out. When it is beaten they stop being afraid, and from then on they dream while the rider is away.
+
+## The chess quests
+
+Two branches beside the city's life, each a job, so that whoever is stuck at one person still has the puzzles: one_move_ahead, brass_medal, then inside_the_box, two_hearts, other_direction, long_term_duck (people to beat) and long_walk, the_next_one, missing_middle (puzzles only). `again` needs both.
+
+- Everybody once lost something to the duck: Aris whole lives (she sees one move and makes up the rest), Charlie his endings, Romeo his modesty, Gunthor the word "backwards", the bank one coin, Lawrence his last drink, Reldo the middle. The chicken got a draw by eating her king.
+- The duck never wanted any of it. It wants somebody to come back for another game. Nobody may say so before `again`.
+- The arc begins with "It's bad" and ends with "It's not bad".
 
 ## Try it
 

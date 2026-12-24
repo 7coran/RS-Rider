@@ -1,0 +1,27 @@
+name The Next One
+kind job
+giver Lawrence
+tier 1
+after long_walk
+teaches Prayer 4
+gives coins 160
+
+talk Lawrence Ask Father Lawrence what he bet against the duck
+  Lawrence: My last drink. I put it on the table, and swore I'd never have another after it.
+  You: And you lost it.
+  Lawrence: So I've never had the last one. I've only ever had the next one.
+
+solve sacrifice 3 Puzzles: give something up, and win
+  Lawrence: Sacrifice! That's my subject! You give up what you love, and something better comes.
+  You: Has that ever worked for you?
+  Lawrence: I gave up a donkey once. Nothing came. But the hall smelled better.
+
+solve mate2 2 Puzzles: end the game in two moves
+  Lawrence: Now you look past the next one, to the one after it. I've never been any good at that.
+
+talk Lawrence Ask Father Lawrence if he wants his last drink back
+  Lawrence: I've thought about it. Then it'd be over, and I'd have to find out what I'm like.
+  ? You'd be fine. -> lawrence_fine
+    Lawrence: That's what I say to people. I'd never noticed it doesn't sound true.
+  ? Have another one, then. -> lawrence_another
+    Lawrence: Bless you. I'd promise it's my last, but I haven't got one of those.
