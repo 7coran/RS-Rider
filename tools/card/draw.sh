@@ -12,13 +12,19 @@ ask() { curl -sS --fail-with-body --retry 4 --retry-all-errors --max-time 95 -H 
 [ "$1" = -jobs ] && { ask "$url/jobs" | python3 -c 'import json,sys; [print(j["state"], j["who"], " ".join(j["words"]), j["built"], j["ran"]) for j in json.load(sys.stdin)]'; exit; }
 [ $# -ge 2 ] || { sed -n 2,8p "$0"; exit 1; }
 to=$1; shift; mkdir -p "$to"; to=$(cd "$to" && pwd); cd "$(git rev-parse --show-toplevel)" || exit 1
-tmp=$(mktemp -d); trap 'rm -rf "$tmp"; git update-ref -d refs/card/tree 2>/dev/null' EXIT
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 # the tree as it stands, as a commit that no branch knows
 cp "$(git rev-parse --git-path index)" "$tmp/index"; export GIT_INDEX_FILE=$tmp/index; git add -A; tree=$(git write-tree); unset GIT_INDEX_FILE
 if [ "$tree" = "$(git rev-parse 'HEAD^{tree}')" ]; then commit=$(git rev-parse HEAD); else commit=$(git -c user.name=card -c user.email=card@localhost commit-tree "$tree" -p HEAD -m "as it stands"); fi
 if [ -z "$(git rev-list -n 1 "$commit" --not --remotes=origin)" ]; then : > "$tmp/bundle"
-else git update-ref refs/card/tree "$commit"; git bundle create -q "$tmp/bundle" refs/card/tree --not --remotes=origin || exit 1; fi
-job=$(python3 -c 'import json,sys; print(json.dumps({"who": sys.argv[1], "commit": sys.argv[2], "words": sys.argv[3:]}))' "${WHO:-$(hostname):$PWD}" "$commit" "$@")
+else
+  # the name is given in a folder of its own, so that two at once from one clone don't take each other's tree
+  git init -q --bare "$tmp/git"; echo "$(cd "$(git rev-parse --git-common-dir)" && pwd)/objects" > "$tmp/git/objects/info/alternates"
+  git --git-dir "$tmp/git" update-ref refs/card/tree "$commit"; { echo refs/card/tree; git for-each-ref --format='^%(objectname)' refs/remotes/origin; } | git --git-dir "$tmp/git" bundle create -q "$tmp/bundle" --stdin || exit 1
+fi
+# who asks gets the same working copy again: every clone in the cloud lies in the same place, so each keeps a number of its own
+mine=$(git rev-parse --git-common-dir)/card-who; [ -s "$mine" ] || python3 -c 'import secrets; print(secrets.token_hex(4))' > "$mine"
+job=$(python3 -c 'import json,sys; print(json.dumps({"who": sys.argv[1], "commit": sys.argv[2], "words": sys.argv[3:]}))' "${WHO:-$(cat "$mine"):${PWD##*/}}" "$commit" "$@")
 id=$(ask -X POST -H "X-Job: $job" --data-binary "@$tmp/bundle" "$url/job" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])') || exit 1
 said=
 while :; do

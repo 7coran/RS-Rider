@@ -56,7 +56,7 @@ python3 -I tools/ridefiles/check.py FILE...               # activity files (.fit
 
 The level is found by `-level DIR`, in `game/World` beside the program, or in `%LOCALAPPDATA%\RS Rider\World`. It holds `packs/` and `gielinor.level.json`.
 
-For Windows: `sh tools/windows.sh OUTDIR` writes the folder `RS Rider` with everything but the models. `tools/readme.txt` is what the player reads.
+For Windows: `sh tools/windows.sh OUTDIR` writes the folder `RS Rider` with everything but the models. `tools/readme.txt` is what the player reads. A whole version with its setup program and its updates: `tools/release.sh`, see [Docs/INSTALLING.md](Docs/INSTALLING.md).
 
 ## Light and speed
 

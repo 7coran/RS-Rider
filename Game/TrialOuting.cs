@@ -16,7 +16,7 @@ public static class TrialOuting
         public readonly double[] Metres = new double[3], Seconds = new double[3], Climbed = new double[3]; readonly double[] _up = new double[3]; public long Coins; public int Purse = -1; public double[]? Points;
         public void Step(Play p, Way way, float dt, float up)
         {
-            double metres = p.Speed * dt * p.Hero.Roll * p.Quick; if (metres > 0.0001 || p.Now.Pedalling || p.Now.Cadence > 1) Seconds[(int)way] += dt; Metres[(int)way] += metres; 
+            double real = way == Way.Foot ? 1 / (Rider.Body.RunModel.Reach * p.Hero.Roll) : 1, metres = p.Speed * dt * p.Hero.Roll * p.Quick * real; up *= (float)real; if (metres > 0.0001 || p.Now.Pedalling || p.Now.Cadence > 1) Seconds[(int)way] += dt; Metres[(int)way] += metres; 
             // bumps of less than half a metre are no hill
             if (metres > 0) { ref double u = ref _up[(int)way]; u = Math.Max(0, u + Math.Clamp(up, -1, 1)); if (u > 0.5) { Climbed[(int)way] += u; u = 0; } }
             int has = p.Hero.Has("coins"); Coins += Math.Max(0, has - Purse); Purse = has;
@@ -69,7 +69,7 @@ public static class TrialOuting
         Hero.Add(play.Hero.Bank, "coins", 500); s.Go(Way.Keys, 0.1); play.Hero.Take("coins", 200); s.Go(Way.Keys, 0.1); Hero.Add(play.Hero.Bank, "coins", 7); s.Did.Coins += 7;
         string? file = t.End(); var o = t.Last; Held("ended", o, s.Did, Good);
         Good("the ride has its file", file != null && File.Exists(file) && o?.File == Path.GetFileName(file)); Good($"the keyboard's metres are in no ride: {t.Records.Rides[0].Metres:0} m, and the file the same", t.Records.Rides.Count == 1 && t.Records.Rides[0].Metres == o!.Bike!.Metres && Math.Abs(FitFile.Read(File.ReadAllBytes(file!))!.Sum().Metres - o.Bike.Metres) < 0.1);
-        string foot = Path.Combine(dir, o!.FootFile); var ran = File.Exists(foot) ? FitFile.Read(File.ReadAllBytes(foot)) : null; Good($"the run has its own file, in real metres: {ran?.Sum().Metres:0} m", ran != null && o.FootFile != o.File && Math.Abs(ran.Sum().Metres * Rider.Body.RunModel.Reach - o.Foot!.Metres) < 40 && Math.Abs(ran.Samples.Count - o.Foot.Seconds) < 8);
+        string foot = Path.Combine(dir, o!.FootFile); var ran = File.Exists(foot) ? FitFile.Read(File.ReadAllBytes(foot)) : null; Good($"the run has its own file, in real metres: {ran?.Sum().Metres:0} m", ran != null && o.FootFile != o.File && Math.Abs(ran.Sum().Metres - o.Foot!.Metres) < 40 && Math.Abs(ran.Samples.Count - o.Foot.Seconds) < 8);
         // `-files DIR` keeps them, for tools/ridefiles/check.py
         string there = Start.Option(args, "-files") ?? dir + "-saved"; var (said, folder) = t.SaveFiles(o, there); Good($"the player gets both: {said}", t.HasFile(o) && folder == there && new[] { o.File, o.FootFile }.All(f => File.ReadAllBytes(Path.Combine(there, f)).SequenceEqual(File.ReadAllBytes(Path.Combine(dir, f)))));
         Good("and with all of them", t.SaveAllFiles(dir + "-all") is { Folder: { } every } && Directory.GetFiles(every).Length == 2);

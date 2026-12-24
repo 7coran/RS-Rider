@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><AssemblyName>pack</AssemblyName><RootNamespace>Rider.Pack</RootNamespace><ConcurrentGarbageCollection>false</ConcurrentGarbageCollection></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../Rider.Fetch.csproj" /></ItemGroup>
+</Project>
