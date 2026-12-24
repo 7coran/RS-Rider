@@ -56,7 +56,7 @@ You only pedal. The game steers, brakes and finds you a wheel to sit behind amon
 
 ![A game of chess against Father Lawrence beside the road](Docs/pictures/chess.jpg)
 
-Eight opponents to play while you pedal, from a chicken to a duck who takes it very seriously. The buttons on your handlebar are enough, or say your moves aloud. There are also 2,120 puzzles, games against the clock, and ten quests from Aris the fortune teller, who teaches you the game.
+Eight opponents to play while you pedal, from a chicken to a duck who takes it very seriously. The buttons on your handlebar are enough, or say your moves aloud. There are also 2,120 puzzles, games against the clock, and ten quests that teach you the game while people of Varrock lose their dignity over it.
 
 ## Installing
 
