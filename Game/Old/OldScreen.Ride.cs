@@ -29,7 +29,7 @@ sealed partial class OldScreen
         Button("Adventure (G)", "Switch", "to the adventure", P.Change, "Quests, skills and everybody who wants something.\nThe ride goes on without a stop"); Button("Routes (R)", "Choose", "a route", P.Menu.Open, "Routes and races. They begin at once"); if (P.Training.Run is { } run) Button("End the workout", "End", run.Workout.Name, P.Training.Leave, "What you rode counts all the same"); else if (P.Routes.Now != RouteRide.Stage.None) Button("Leave the route", "Leave", P.Routes.Track!.Route.Name, P.Routes.Leave, "It waits for you. The ride goes on");
         // real news, one line for a few seconds: a race won, a trainer that has to be calibrated, a ride that couldn't be saved
         if (P.Chat.Count > 0 && P.Chat[^1] is { In: Channel.Game } l && l.At > P.RidesSince && P.Time - l.At < 6 + l.Text.Length * 0.04) { var lines = D.Bold.Break(l.Text, 460); int w = lines.Max(t => D.Bold.Wide(t)) + 28, h = lines.Count * 16 + 14, x = mid - w / 2, ny = Tall - h - 40; Box(x, ny, w, h); for (int i = 0; i < lines.Count; i++) D.Middle(D.Bold, lines[i], x, ny + 8 + i * 16, w, Tint.White); }
-        return true;
+        SideGame(); return true;
     }
     int _reached; double _reachedAt = -100; bool _reaches;
     /// <summary>A level while just riding: one small line for five seconds, no sound and nothing to press. Several wait for each other.</summary>
