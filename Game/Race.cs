@@ -41,7 +41,7 @@ public sealed class Race
     public const float Weakest = 0.80f, Strongest = 1.038f;
     /// <summary>A win makes the next field this much stronger, a bad day weaker; never more than so many steps.</summary>
     public const float Step1 = 0.008f; public const int MostUp = 6, MostDown = 8;
-    readonly Track _track; readonly Roads _roads; readonly Mover _legs; float _left; readonly float _together;
+    readonly Track _track; readonly Roads _roads; readonly Mover _legs; float _left, _pace = 1; readonly float _together;
     public readonly Rival[] Field; public double Clock { get; private set; }
     /// <summary>Those who are not made up: the rider.</summary>
     public float Metres { get; private set; } public float Speed { get; private set; } public float Across { get; private set; } public double? Done { get; private set; }
@@ -83,10 +83,11 @@ public sealed class Race
     }
 
     /// <param name="metres">Where the rider is on the route.</param>
-    public void Step(float dt, float metres, float speed, float across)
+    /// <param name="pace">How fast the others go, 1 as ever: they wait a little for whoever rides by keyboard. The clock is everybody's and never slower.</param>
+    public void Step(float dt, float metres, float speed, float across, float pace = 1)
     {
-        (Metres, Speed, Across) = (metres, speed, across);
-        for (_left += dt; _left >= Dt - 1e-5f; _left -= Dt) Once();
+        (Metres, Speed, Across, _pace) = (metres, speed, across, pace);
+        for (_left += dt * pace; _left >= Dt - 1e-5f; _left -= Dt) Once();
     }
     /// <summary>Where one of them is just now: the race goes on in tenths of a second, the picture doesn't.</summary>
     public (float Metres, float Turned) Seen(Rival r) => r.Done == null ? (MathF.Min(r.Metres + r.Speed * _legs.Roll * _left, _track.Length), r.Turned + _left * Spins(r)) : (r.Metres, r.Turned);
@@ -97,7 +98,7 @@ public sealed class Race
 
     void Once()
     {
-        Clock += Dt; Array.Sort(Field, (a, b) => b.Metres.CompareTo(a.Metres)); Span<float> shadows = stackalloc float[Field.Length + 1];
+        Clock += Dt / _pace; Array.Sort(Field, (a, b) => b.Metres.CompareTo(a.Metres)); Span<float> shadows = stackalloc float[Field.Length + 1];
         for (int i = 0; i < Field.Length; i++)
         {
             var r = Field[i]; if (r.Done != null) continue;

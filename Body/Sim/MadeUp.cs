@@ -5,7 +5,7 @@ namespace Rider.Body.Sim;
 /// <summary>A made-up person in front of a made-up camera, for tests and for trying the game without one. The same settings always give the same movement.</summary>
 public sealed class MadeUp(int seed = 1)
 {
-    public enum Arms { Swing, Down, Wave, OneUp, BothUp, Jacks }
+    public enum Arms { Swing, Down, Wave, OneUp, BothUp, Jacks, LeftOut, RightOut, Drink }
     /// <summary>Steps a minute; 0 stands. Bounce and Sway in metres: up with every step, over and back with every second.</summary>
     public float Rate; public float Lift = .35f, Bounce = .08f, Sway = .015f;
     /// <summary>Metres to the player's right, and leaning over to the right in radians.</summary>
@@ -40,7 +40,8 @@ public sealed class MadeUp(int seed = 1)
             Put(Side(Joint.KneeL, l), k * (.11f + spread / 2), .5f + hop * .5f - Squat * .05f + lifted * Lift * .4f, Knees); Put(Side(Joint.AnkleL, l), k * (.11f + spread), .08f + lifted * Lift * .55f, Feet);
             var swing = on ? MathF.Sin(part * MathF.PI) * (l == left ? -1 : 1) * .08f : 0; var w = MathF.Sin((float)wave * 5 + side);
             var high = Hands == Arms.BothUp || Hands == Arms.OneUp && !l;
-            var (elbow, hand) = high ? (new Vector2(.24f, .74f), new Vector2(.22f, 1.02f)) : Hands switch
+            var far = Hands == Arms.LeftOut && l || Hands == Arms.RightOut && !l; var drinks = Hands == Arms.Drink && !l;
+            var (elbow, hand) = far ? (new Vector2(.44f, .58f), new Vector2(.7f, .72f)) : drinks ? (new Vector2(.36f, .42f), new Vector2(.06f, .66f)) : high ? (new Vector2(.24f, .74f), new Vector2(.22f, 1.02f)) : Hands switch
             {
                 Arms.Wave => (new Vector2(.36f, .52f + .1f * w), new Vector2(.45f + .1f * w, .75f + .35f * w)), Arms.Jacks => (new Vector2(.4f, .5f + .2f * MathF.Sin((float)wave * 4)), new Vector2(.4f, .5f + .55f * MathF.Sin((float)wave * 4))),
                 Arms.Down => (new Vector2(.24f, .2f), new Vector2(.26f, -.05f)), _ => (new Vector2(.25f, .22f + swing * .3f), new Vector2(.2f, .3f + swing)),
