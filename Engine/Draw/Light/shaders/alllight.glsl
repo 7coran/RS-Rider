@@ -337,7 +337,7 @@ void main()
             {
                 float lit = own && sun > 0 ? sun * OwnSun(OwnTrue(f.now, ray * z), face, Even(p, g.frame)) : sun;
                 lit *= smoothstep(0, land ? 0.2 : 0.1, turned);
-                if (land && !WITHOUT_GRASS && lit > 0 && z < 16) lit *= BladeSun(at, z, Even(p, g.frame));
+                if (land && !WITHOUT_GRASS && lit > 0 && z < 16 && f.white < 0.5) lit *= BladeSun(at, z, Even(p, g.frame));
                 if ((KINDS & 1024) != 0 && lit > 0 && !own && g.sureSun != 0 && Blocked(at + face * (0.01 + 0.001 * z), f.sun, 200, SOLID)) lit = 0;
                 if (lit > 0)
                 {

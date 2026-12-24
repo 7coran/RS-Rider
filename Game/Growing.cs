@@ -33,6 +33,9 @@ static class Growing
     /// <summary>Lies on the water, where no wind moves it.</summary>
     const string Lilies = "97e5b4eb34ee555b b6885debff5570dd 37e7122fbf2c4695";
     static string[] Of(string all) => all.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+    static readonly HashSet<string> s_all = [.. (Leaves + " " + Plants).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)];
+    /// <summary>Whether something painted with this picture is a leaf or a plant.</summary>
+    public static bool Is(string? picture) => picture != null && s_all.Contains(picture);
 
     /// <summary>Before the level's materials are made.</summary>
     public static void Tell(Scene scene, string level, string world)

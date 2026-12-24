@@ -13,8 +13,8 @@ static class Lawn
     const int PerMetre = 4; const float Cell = 1f / PerMetre;
     static string FileOf(string world) => Path.Combine(AppContext.BaseDirectory, "Content", "world", world + ".grass");
 
-    /// <summary>Puts the grass into the scene, over the ground's own heights; nothing without the file. `tops`: the highest thing over each half metre, so that nothing grows through rocks and floors. `roads`: grass is worn away where wheels go and stands thicker beside them, and the stones of the ash lie along their edges.</summary>
-    public static void Sow(Scene scene, string world, Vector2 lo, int nx, int nz, float[] ground, float[]? tops, Roads roads)
+    /// <summary>Puts the grass into the scene, over the ground's own heights; nothing without the file. `roads`: grass is worn away where wheels go and stands thicker beside them, and the stones of the ash lie along their edges.</summary>
+    public static void Sow(Scene scene, string world, Vector2 lo, int nx, int nz, float[] ground, Roads roads)
     {
         if (!File.Exists(FileOf(world))) return;
         using var from = new DeflateStream(File.OpenRead(FileOf(world)), CompressionMode.Decompress); using var all = new MemoryStream(); from.CopyTo(all); var data = all.ToArray();
@@ -22,7 +22,7 @@ static class Lawn
         var grows = data[..(wide * deep)]; var colours = MemoryMarshal.Cast<byte, ushort>(data.AsSpan(wide * deep)); var height = (float[])ground.Clone(); for (int i = 0; i < height.Length; i++) if (float.IsNaN(height[i])) height[i] = i > 0 ? height[i - 1] : 0;
         for (int z = 0; z < nz - 1; z++) for (int x = 0; x < nx - 1; x++)
         {
-            bool free = true; for (int q = 0; q < 4; q++) { int at = (z + q / 2) * nx + x + q % 2; if (float.IsNaN(ground[at]) || tops != null && tops[at] - ground[at] is > 0.2f and < 2.5f) free = false; }
+            bool free = true; for (int q = 0; q < 4; q++) { int at = (z + q / 2) * nx + x + q % 2; if (float.IsNaN(ground[at])) free = false; }
             if (!free) for (int q = 0; q < 4; q++) grows[(2 * z + q / 2) * wide + 2 * x + q % 2] = 0;
         }
         var tint = new ushort[nx * nz];
@@ -84,6 +84,18 @@ static class Lawn
             if (!item.Model.EndsWith("_0")) continue;
             int cx = (int)((item.At.X - x0) / side), cz = (int)((item.At.Z - z0) / side); lock (there) there[cz * sx + cx] = true; Paint(model.About.Materials[0].ColourMap!, cx, cz);
         } });
+        // what stands or lies on the ground: nothing grows through rocks, walls and floors, but well between the leaves of larger plants
+        var covered = new bool[nx * nz];
+        Parallel.ForEach(items.Where(i => i.Kind != "water" && !(i.Kind == "ground" && i.Model.EndsWith("_0"))), new ParallelOptions { MaxDegreeOfParallelism = 3 }, item =>
+        {
+            using var pack = Pack.Open(Path.Combine(level, "packs", item.Model + ".pack"), out _); if (pack == null) return; var model = new Model(pack);
+            var places = model.Places(); int place = 0; var steps = Enumerable.Range(0, model.Steps).Select(model.Step).ToArray();
+            for (int p = 0; p < model.About.Parts.Length; place += model.About.Parts[p++].Places)
+            {
+                var m = model.About.Materials[model.About.Parts[p].Material]; if (m.CutOut > 0 || Growing.Is(m.ColourMap) || steps.LastOrDefault(s => s[p] != null)?[p] is not { } shape) continue;
+                for (int i = 0; i < model.About.Parts[p].Places; i++) { var r = places[place + i]; Each(shape.Corners.Select(c => item.At + new Vector3(Vector4.Dot(r.X, new(c.At, 1)), Vector4.Dot(r.Y, new(c.At, 1)), Vector4.Dot(r.Z, new(c.At, 1)))).ToArray(), shape.Triangles, (at, y) => { if (y - earth[at] is > 0.04f and < 1.8f) covered[at] = true; }); }
+            }
+        });
         void Paint(string picture, int cx, int cz)
         {
             // one picture lies over the whole square, north up: a block of four by four pixels is one of our quarter metres at one of its sizes
@@ -91,7 +103,8 @@ static class Lawn
             if (about.Width >> size != wide * 4 || size >= about.TailFrom) throw new InvalidDataException($"The ground's picture {picture} is {about.Width} wide"); var blocks = pack.Read("m" + size);
             for (int v = 0; v < wide; v++) for (int u = 0; u < wide; u++) colour[(cz * wide + wide - 1 - v) * nx + cx * wide + u] = Middle(blocks.AsSpan((v * wide + u) * 16, 16));
         }
-        void Put(float[] into, Vector3[] at, uint[] triangles)
+        void Put(float[] into, Vector3[] at, uint[] triangles) => Each(at, triangles, (i, y) => into[i] = MathF.Max(into[i], y));
+        void Each(Vector3[] at, uint[] triangles, Action<int, float> tell)
         {
             for (int t = 0; t + 2 < triangles.Length; t += 3)
             {
@@ -100,7 +113,7 @@ static class Lawn
                 for (int z = Math.Max(0, Z(MathF.Min(a.Z, MathF.Min(b.Z, c.Z)))); z < Math.Min(nz, Z(MathF.Max(a.Z, MathF.Max(b.Z, c.Z))) + 1); z++) for (int x = Math.Max(0, X(MathF.Min(a.X, MathF.Min(b.X, c.X)))); x < Math.Min(nx, X(MathF.Max(a.X, MathF.Max(b.X, c.X))) + 1); x++)
                 {
                     float px = x0 + (x + 0.5f) * Cell, pz = z0 + (z + 0.5f) * Cell, u = ((b.Z - c.Z) * (px - c.X) + (c.X - b.X) * (pz - c.Z)) / det, v = ((c.Z - a.Z) * (px - c.X) + (a.X - c.X) * (pz - c.Z)) / det, w = 1 - u - v;
-                    if (u >= -1e-3f && v >= -1e-3f && w >= -1e-3f) into[z * nx + x] = MathF.Max(into[z * nx + x], u * a.Y + v * b.Y + w * c.Y);
+                    if (u >= -1e-3f && v >= -1e-3f && w >= -1e-3f) tell(z * nx + x, u * a.Y + v * b.Y + w * c.Y);
                 }
             }
         }
@@ -114,8 +127,8 @@ static class Lawn
             var c = colour[i]; float wet = water[i] > earth[i] - 0.05f ? 0 : 1;
             // stones gather where grass gives way to a road, and lie here and there on the ash of the Wilderness, which is dark and bluish
             float edge = Step(0.05f, 0.3f, further[i]) * Step(0.8f, 0.5f, further[i]) * Step(1, 0.4f, green[i]), ash = Ash(c) ? 0.22f : 0;
-            // four steps are enough and keep the file small
-            int grass = (int)(green[i] * Step(0.1f, 0.5f, around[i]) * 3 + 0.5f) * 5, stone = (int)(MathF.Max(edge * 0.8f, ash * (1 - around[i])) * wet * 5 + 0.5f) * 3; grows[i] = (byte)(grass | stone << 4); blades += grass; stones += stone;
+            // four steps are enough and keep the file small; the lowest and thinnest also where the painter let green fade into a road
+            int grass = Math.Max((int)(green[i] * Step(0.1f, 0.5f, around[i]) * 3 + 0.5f), green[i] > 0.05f && around[i] > 0.12f ? 1 : 0) * 5, stone = (int)(MathF.Max(edge * 0.8f, ash * (1 - around[i])) * wet * 5 + 0.5f) * 3; if (covered[i]) grass = stone = 0; grows[i] = (byte)(grass | stone << 4); blades += grass; stones += stone;
         }
         // the colour of the ash, evened out over sixteen metres: enough for its stones to be of the same family
         var bare = new Vector4[(nx / 32 + 1) * (nz / 32 + 1)]; for (int z = 0; z < nz; z++) for (int x = 0; x < nx; x++) { int i = z * nx + x; if (Ash(colour[i]) && water[i] <= earth[i] - 0.05f) bare[z / 32 * (nx / 32 + 1) + x / 32] += new Vector4(colour[i], 1); }
