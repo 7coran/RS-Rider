@@ -33,6 +33,7 @@ return args.FirstOrDefault() switch
     "trees" => Growing.Find(args),
     "lanterns" => AfterDark.Find(args),
     "roofs" => Roofs.Find(args),
+    "shore" => Shore.Find(args),
     "pace" => Views.Pace(args),
     "people" => Look.People(args),
     "saddle" => SaddleTrial.Run(args),
