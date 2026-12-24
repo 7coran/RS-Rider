@@ -1,5 +1,5 @@
 """A take, made ready for the game: silence cut off both ends, one loudness for everybody, mono Ogg Vorbis at 44.1 kHz."""
-import subprocess
+import pathlib, subprocess
 import numpy as np, pyloudnorm, soundfile as sf
 
 RATE, LOUD, PEAK = 44100, -19.0, 0.8
@@ -34,10 +34,16 @@ def level(x, rate):
     return x
 
 
+# warnings that must be over before the next word comes, in seconds: these are said faster, at the same pitch
+HURRY = {'CoachReadyStop': 1.05, 'CoachReadyStand': 1.08}
+
+
 def finish(wav, ogg, quality=0):
     x, rate = sf.read(wav, dtype='float64', always_2d=True)
     x = level(tidy(x.mean(1), rate), rate)
-    p = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(rate), '-ac', '1', '-i', '-', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-ar', str(RATE), '-c:a', 'libvorbis', '-q:a', str(quality), str(ogg)],
+    fast = len(x) / rate / HURRY.get(pathlib.Path(ogg).stem, 1e9)
+    hurry = ['-af', f'atempo={fast:.3f}'] if fast > 1 else []
+    p = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(rate), '-ac', '1', '-i', '-', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', *hurry, '-ar', str(RATE), '-c:a', 'libvorbis', '-q:a', str(quality), str(ogg)],
                        input=x.astype('<f4').tobytes(), capture_output=True)
     if p.returncode:
         raise RuntimeError(p.stderr.decode())

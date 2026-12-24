@@ -116,10 +116,15 @@ def pick(a):
         (pathlib.Path(a.out[0]) / 'bring.txt').write_text('\n'.join('/'.join(w.parts[-3:]) for w in lack))
         print(len(lack), 'chosen takes are not here yet, listed in bring.txt')
         return
-    with ThreadPoolExecutor(4) as p:
-        seconds = sum(p.map(lambda w: finish(*w), work))
-    print(len(work), f'clips, {seconds / 60:.1f} minutes,', len(weak), 'weak')
+    # a clip whose take is still the best is left as it is
     out = pathlib.Path(a.out[0])
+    done = out / 'done.json'
+    before = json.loads(done.read_text()) if done.exists() else {}
+    new = [(w, o) for w, o in work if before.get(o.stem) != str(w) or not o.exists()]
+    with ThreadPoolExecutor(4) as p:
+        list(p.map(lambda w: finish(*w), new))
+    done.write_text(json.dumps(before | {o.stem: str(w) for w, o in new}))
+    print(len(work), 'clips,', len(new), 'made now,', len(weak), 'weak')
     (out / 'weak.txt').write_text('\n'.join(c['file'] for _, c, _ in weak))
     for v, c, m in sorted(weak, key=lambda w: w[0]):
         print(f"{v:5.2f} wrong {m['wrong']:.2f} same {m.get('same')} {m['seconds']} s  {c['voice']}: {c['words']}  | {m['heard']}")
