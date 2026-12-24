@@ -9,7 +9,7 @@ namespace Rider.Game;
 /// <param name="own">Plays a sound: its name, how loud, at which pitch.</param>
 sealed class StepSound(Play play, Action<string, float, float> own)
 {
-    public static readonly string[] Names = ["StepCobble", "StepGrass", "StepGravel", "StepStone", "StepWater"];
+    public static readonly string[] Names = ["StepCobble", "StepGrass", "StepGravel", "StepStone", "StepWater", "StepSnow"];
     readonly Random _dice = new(11); int _seen; float _half;
 
     /// <param name="much">How loud steps may be now.</param>
@@ -20,7 +20,7 @@ sealed class StepSound(Play play, Action<string, float, float> own)
         float loud = (0.2f + 0.45f * hard) * (0.88f + 0.24f * _dice.NextSingle()), pitch = 0.95f + 0.1f * _dice.NextSingle();
         // the takes are not equally loud, and planks are stone struck lower: there are no steps on wood among them
         var (name, take, tone) = under switch { Surface.Grass => ("StepGrass", 1.25f, 1f), Surface.Mud => ("StepGrass", 1.1f, 0.85f), Surface.Wood => ("StepStone", 0.8f, 0.72f), Surface.Paved => ("StepStone", 0.8f, 1), Surface.Cobbles => ("StepCobble", 0.8f, 1), _ => ("StepGravel", 1, 1) };
-        loud *= much; own(name, loud * take, pitch * tone);
-        float wet = under == Surface.Mud ? 0.6f : play.Routes is { Now: RouteRide.Stage.On, Track: { } track } routes && track.Now(routes.Metres).What == Luck.Rain ? 0.35f : 0; if (wet > 0) own("StepWater", loud * wet, pitch);
+        loud *= much; float snow = RideNoise.Snow(play.Sky); if (snow < 0.95f) own(name, loud * take * (1 - 0.8f * snow), pitch * tone); if (snow > 0.05f) own("StepSnow", loud * snow * 1.1f, pitch);
+        float wet = under == Surface.Mud ? 0.6f : 0.35f * play.Sky.Wet * (1 - snow); if (wet > 0.02f) own("StepWater", loud * wet, pitch);
     }
 }

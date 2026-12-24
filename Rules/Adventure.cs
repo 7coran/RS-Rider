@@ -299,6 +299,7 @@ public sealed partial class Adventure
         float worth = Session.Worth(p.Effort);
         // the road itself teaches Agility, hills twice over
         if (Doing != Doing.Down) Learn(Skill.Agility, Levels.Rate(Hero[Skill.Agility]) / 60 * worth * Ride.Dt * (Doing == Doing.Riding ? 0.5f : 0) + climbed * Levels.Rate(Hero[Skill.Agility]) / 60 * 2);
+        if (Doing == Doing.Riding) Rode(p, climbed, worth);
         _fromClimb += climbed;
         if (_fromClimb >= 1) { int m = (int)_fromClimb; _fromClimb -= m; Tell(Aim.Climb, "any", m); }
         Second(p, metres);

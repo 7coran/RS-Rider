@@ -141,6 +141,7 @@ public sealed partial class Play
             if (Menu.Shown && press is Press.Action3) { if (JustRiding) { Change(); continue; } Menu.Close(); Sheet = true; Opens?.Invoke("trip"); continue; }
             if (Choices.Length == 0 && Menu.Press(press)) continue;
             if (JustRiding) { Pressed(press); continue; }
+            if (Closes(press)) continue;
             if (Choices.Length > 0 && press is Press.Left or Press.Right or Press.Ok) { Pick(press == Press.Right ? Choices.Length - 1 : 0); continue; }
             if (Sheet && Game.Doing is Doing.Riding or Doing.Working && Page?.Invoke(press) == true) continue;
             switch (press)
@@ -172,7 +173,7 @@ public sealed partial class Play
             // but the turn or step that was being made when the question came is no answer: the hands come back to the middle first, and an answer is held for a moment
             if (MathF.Abs(Now.Steer) < 0.25f) (_centred, _held) = (true, 0); else if (_centred && MathF.Abs(Now.Steer) > 0.7f) { if ((_held += dt) > 0.25f) Pick(Now.Steer < 0 ? 0 : Choices.Length - 1); }
             else _held = 0;
-            if (Choices.Length > 0 && (_chooseFor -= dt) <= 0) { if (_picks == null) Pick(0); else { (Choices, _picks) = ([], null); Put("It waits in your bags. Use it there whenever you like."); } }
+            if (Choices.Length > 0 && (_chooseFor -= dt) <= 0) { if (_picks == null) Pick(0); else { (Choices, _picks, _lampAt) = ([], null, Time + 1200); Put("It waits in your bags. Use it there whenever you like."); } }
             return;
         }
         _centred = false;
@@ -347,6 +348,7 @@ public sealed partial class Play
     void Aims()
     {
         if (JustRiding) { (Goal, GoalName, GoalText) = (Wish, Wish == null ? "" : "Way to", Wish?.Say ?? ""); if (Routes.Now == RouteRide.Stage.None) Riding.Lead(Goal?.At); return; }
+        if (Roaming) { Aimless(); return; }
         var was = Goal; Goal = null; _at = was?.What; (GoalName, GoalText) = ("", "");
         Spot? Find(string kind, string what) => Roads.Spots.Where(s => s.Kind == kind && s.What == what).MinBy(s => Vector3.Distance(s.At, Riding.At));
         // where something missing comes from: made by hand if the rider can, or left by the weakest foe that has it on it

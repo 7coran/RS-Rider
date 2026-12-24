@@ -39,13 +39,13 @@ public sealed partial class Play
         var running = Game.Journal.Running.ToArray();
         if (running.Length > 0)
         {
-            var (q, s, _) = running.FirstOrDefault(r => r.Item1.Name == GoalName, running[0]); string mins = Mins(Lasts(q, Hero.Quests[q.Id]));
+            var (q, s, _) = running.FirstOrDefault(r => r.Item1.Name == GoalName, running[0]); string mins = Mine(Lasts(q, Hero.Quests[q.Id]));
             return Deed(q.Name, $"{Fits(s.Short, 46 - mins.Length)}, {mins}", "tab_quests", $"Go on with this quest. {Brings(q)}", new Stop("quest:" + q.Id)) with { Worth = 80, Why = Because("Your quest is under way", Brings(q)) };
         }
         foreach (var q in Game.Journal.Offers) if (Nearest("talk", q.Giver) is { } who) return New(q, who);
         return null;
     }
-    Quick New(Quest q, Spot who) => Deed(q.Name, $"New quest from {q.Giver}, {Mins(Way(who) + Lasts(q, 0))}", "tab_quests", Brings(q), new Stop("quest:" + q.Id)) with { Worth = 60, Why = Because("Somebody needs you", Brings(q)) };
+    Quick New(Quest q, Spot who) => Deed(q.Name, $"New quest from {q.Giver}, {Mine(Way(who) + Lasts(q, 0))}", "tab_quests", Brings(q), new Stop("quest:" + q.Id)) with { Worth = 60, Why = Because("Somebody needs you", Brings(q)) };
     static string Because(string why, string brings) => brings.Length == 0 ? why : $"{why}. {brings.Split(", ")[0].TrimEnd('.')}";
     static string Brings(Quest q)
     {
@@ -56,11 +56,11 @@ public sealed partial class Play
     Quick? Contract()
     {
         if (Hero.Contract is not { } c || !Game.MayFight(Foes.Of(c)) || !Fair(Foes.Of(c)) || Nearest("foe", c) is not { } at) return null; var f = Foes.Of(c); int n = Math.Max(1, Hero.ContractLeft);
-        return Deed("Finish your contract", $"{n} more: {Low(f)}, {Mins(Way(at) + n * Takes(f))}", "skill_slayer", "Pays coins, bounty points and Slayer.", new Stop(Trip.Contract)) with { Worth = n <= 5 ? 72 : 56, Why = n <= 5 ? "Nearly done, and it only pays when it is finished" : "It only pays when it is finished" };
+        return Deed("Finish your contract", $"{n} more: {Low(f)}, {Mine(Way(at) + n * Takes(f))}", "skill_slayer", "Pays coins, bounty points and Slayer.", new Stop(Trip.Contract)) with { Worth = n <= 5 ? 72 : 56, Why = n <= 5 ? "Nearly done, and it only pays when it is finished" : "It only pays when it is finished" };
     }
     /// <summary>A contract to take, and to fight to its end. The very first ones are too much for somebody new, so they come once the rider can win them.</summary>
     Quick? Hired() => Roads.Spots.Where(s => s.Kind == "contract").MinBy(s => Far(s)[Riding.Node]) is not { } clerk || !Bounty.Fit(Hero).All(f => Fair(f) && Nearest("foe", f.Id) != null) ? null
-        : Deed("Take a contract", $"Coins and Slayer, {Mins(Way(clerk) * 2 + 9 * Takes(Bounty.Fit(Hero)[0]))}", "skill_slayer", "Somebody wants something gone. It pays coins, bounty points and Slayer.", new Stop(clerk.Id), new Stop(Trip.Contract)) with { Worth = 50, Why = "Fights you would have anyway, paid twice" };
+        : Deed("Take a contract", $"Coins and Slayer, {Mine(Way(clerk) * 2 + 9 * Takes(Bounty.Fit(Hero)[0]))}", "skill_slayer", "Somebody wants something gone. It pays coins, bounty points and Slayer.", new Stop(clerk.Id), new Stop(Trip.Contract)) with { Worth = 50, Why = "Fights you would have anyway, paid twice" };
 
     /// <summary>Whom this rider beats more often than not: a little above their own level, and early on hardly that. One who has beaten them more often than the other way round has to wait until they are stronger.</summary>
     bool Fair(Foe f) => f.Level <= Hero.Best * 1.06f + 1 - 2 * Math.Max(0, Hero.Counts.GetValueOrDefault("grudge " + f.Id) - Hero.Killed.GetValueOrDefault(f.Id));
@@ -71,15 +71,15 @@ public sealed partial class Play
         var beds = Roads.Spots.Where(s => s.Kind == "patch").ToArray(); var ripe = beds.Where(s => Game.Patch(s.What).State == Growth.Ready).OrderBy(s => Far(s)[Riding.Node]).ToArray();
         if (ripe.Length > 0)
         {
-            var crop = Items.Of("crop" + Game.Patch(ripe[0].What).Tier); return Deed(ripe.Length == 1 ? "Bring in the harvest" : $"Bring in {ripe.Length} harvests", $"Ripe {crop.Name.ToLowerInvariant()}, {Mins(ripe.Sum(s => Way(s) + 2))}", "crop" + Game.Patch(ripe[0].What).Tier, "Farming, and something for the pot. New seeds go in at once.",
+            var crop = Items.Of("crop" + Game.Patch(ripe[0].What).Tier); return Deed(ripe.Length == 1 ? "Bring in the harvest" : $"Bring in {ripe.Length} harvests", $"Ripe {crop.Name.ToLowerInvariant()}, {Mine(ripe.Sum(s => Way(s) + 2))}", "crop" + Game.Patch(ripe[0].What).Tier, "Farming, and something for the pot. New seeds go in at once.",
                 [.. ripe.SelectMany(s => Game.Seed >= 0 ? new Stop[] { new(s.Id), new(s.Id) } : [new(s.Id)])]) with { Worth = 70, Why = "It is ripe, and nothing new grows there until it is in" };
         }
         foreach (var (what, name, least) in new[] { ("cook", "Cook what you have", 8), ("smelt", "Smelt your ore", 10), ("fire", "Burn your logs", 10) })
         {
             if (Pickable(what) is not { } j || Nearest("job", what) is not { } at) continue; int n = j.In.Min(i => Hero.Has(i.Item) / i.Count); if (n < least) continue; int some = Math.Min(n, 25);
-            return Deed(name, $"{some} x {j.Name.ToLowerInvariant()}, {Mins(Way(at) + some * j.Each / 60)}", s_works[what].Icon, $"{j.Skill}, with what lies in your bags and the bank.", new Stop(at.Id, Enough.Pieces, some)) with { Worth = 45, Why = "You carried it home, now it is worth something" };
+            return Deed(name, $"{some} x {j.Name.ToLowerInvariant()}, {Mine(Way(at) + some * j.Each / 60)}", s_works[what].Icon, $"{j.Skill}, with what lies in your bags and the bank.", new Stop(at.Id, Enough.Pieces, some)) with { Worth = 45, Why = "You carried it home, now it is worth something" };
         }
-        if (Game.Seed is >= 0 and var t && beds.Where(s => Game.Patch(s.What).State == Growth.Empty).MinBy(s => Far(s)[Riding.Node]) is { } bed) return Deed("Plant something", $"{Items.Of("crop" + t).Name}, ripe while you ride, {Mins(Way(bed) + 1)}", "seed" + t, "It grows while you do something else.", new Stop(bed.Id)) with { Worth = 30, Why = "It grows while you do something else" };
+        if (Game.Seed is >= 0 and var t && beds.Where(s => Game.Patch(s.What).State == Growth.Empty).MinBy(s => Far(s)[Riding.Node]) is { } bed) return Deed("Plant something", $"{Items.Of("crop" + t).Name}, ripe while you ride, {Mine(Way(bed) + 1)}", "seed" + t, "It grows while you do something else.", new Stop(bed.Id)) with { Worth = 30, Why = "It grows while you do something else" };
         return null;
     }
 
@@ -97,18 +97,18 @@ public sealed partial class Play
                 minutes += Way(at); if (best is not { } b || minutes < b.Minutes) best = (s, j, at, level, text, minutes); break;
             }
         }
-        if (best is not { } on) return null; bool whole = on.Minutes <= 30; string mins = Mins(whole ? on.Minutes : 20);
+        if (best is not { } on) return null; bool whole = on.Minutes <= 30; string mins = Mine(whole ? on.Minutes : 20);
         return Deed($"{on.Skill} to level {on.Level}", $"{Fits(on.Text.Split(": ") is [_, var says] && says.Length <= 46 - mins.Length ? says : on.Text.Split(": ")[0], 46 - mins.Length)}, {mins}", "skill_" + on.Skill.ToString().ToLowerInvariant(), $"{on.At.Say}. Level {on.Level} brings: {on.Text}.{(whole ? "" : " Twenty minutes of the way there.")}", whole ? new Stop(on.At.Id, Enough.Level, on.Level) : new Stop(on.At.Id, Enough.Minutes, 20))
-            with { Worth = on.Minutes <= 10 ? 75 : whole ? 52 : 40, Why = on.Minutes <= 10 ? $"Only {mins} from something new" : $"The quickest way to something new, {Mins(on.Minutes)} in all" };
+            with { Worth = on.Minutes <= 10 ? 75 : whole ? 52 : 40, Why = on.Minutes <= 10 ? $"Only {mins} from something new" : $"The quickest way to something new, {Mine(on.Minutes)} in all" };
     }
 
     /// <summary>The next seal's boss for whoever is about its equal, or somebody of the rider's own size.</summary>
     Quick? Fights()
     {
         if (Foes.List.FirstOrDefault(f => f.Seal == Hero.Seals + 1) is { } gate && Game.MayFight(gate) && Hero.Best >= gate.Level + 3 * _beaten && Nearest("foe", gate.Id) is { } door)
-            return Deed("Fight " + gate.Name, $"Seal {gate.Seal} of 8, better gear, {Mins(Way(door) + Takes(gate))}", "skull", $"A boss about your size. Seal {gate.Seal} lets you wear better gear.", new Stop(door.Id)) with { Worth = 90, Why = "You are strong enough now, and it opens the next gear" };
+            return Deed("Fight " + gate.Name, $"Seal {gate.Seal} of 8, better gear, {Mine(Way(door) + Takes(gate))}", "skull", $"A boss about your size. Seal {gate.Seal} lets you wear better gear.", new Stop(door.Id)) with { Worth = 90, Why = "You are strong enough now, and it opens the next gear" };
         if (Equal(f => f.Id != Hero.Contract) is not { } prey) return null; var at = Nearest("foe", prey.Id)!; string found = Drops.Of(prey.Id).Often.Select(d => Items.Of(d.Item).Name.ToLowerInvariant()).FirstOrDefault("coins");
-        return Deed($"Fight: {Low(prey)}", $"5 of them, often {Fits(found, 20)}, {Mins(Way(at) + 5 * Takes(prey))}", "skill_attack", $"About your size. Makes you stronger at {(Hero.Style == Style.Melee ? "Attack and Strength" : Hero.Style.ToString())}.", new Stop(at.Id, Enough.Pieces, 5))
+        return Deed($"Fight: {Low(prey)}", $"5 of them, often {Fits(found, 20)}, {Mine(Way(at) + 5 * Takes(prey))}", "skill_attack", $"About your size. Makes you stronger at {(Hero.Style == Style.Melee ? "Attack and Strength" : Hero.Style.ToString())}.", new Stop(at.Id, Enough.Pieces, 5))
             with { Worth = 48, Why = Foes.List.FirstOrDefault(f => f.Seal == Hero.Seals + 1) is { } next && Hero.Best < next.Level ? $"{next.Name} waits at level {next.Level}, and you are {Hero.Best}" : "About your size, so it teaches the most" };
     }
     Foe? Equal(Func<Foe, bool> may) => Foes.List.Where(f => !f.Boss && Fair(f) && Game.MayFight(f) && may(f) && Nearest("foe", f.Id) != null).MaxBy(f => f.Level);
@@ -137,13 +137,14 @@ public sealed partial class Play
     float Way(Spot to) => Far(to)[Riding.Node] / Pace / 7 / 60;
     static float Takes(Foe f) => (f.Seconds + 12) / 60;
     /// <summary>Minutes a quest still takes, roughly: what each step asks, and a little road between two of them.</summary>
-    float Lasts(Quest q, int from) => q.Steps.Skip(Math.Max(0, from)).Sum(s => 2 + s.Aim switch
+    float Lasts(Quest q, int from) => 0.7f * q.Steps.Skip(Math.Max(0, from)).Sum(s => 1 + s.Aim switch
     {
         Aim.Kill => s.Count * (Foes.List.FirstOrDefault(f => f.Id == s.What) is { } f ? Takes(f) : 1), Aim.Hold or Aim.Chase => s.Count / 60f, Aim.Climb => s.Count / 15f, Aim.Make => s.Count * Jobs.List.First(j => j.Out.Item == s.What).Each / 60, Aim.Bring => Math.Max(0, s.Count - Hero.Has(s.What)) * 0.4f,
         Aim.Ride => Routes.All.FirstOrDefault(r => r.Id == s.What) is { } r ? Routes.Lay(r).Length / 420 : 1, _ => 0.3f,
     });
-    /// <summary>Minutes in words, for whoever plays now: by keyboard the world goes slowly.</summary>
-    string Mins(float m) => (m /= Quick) < 1.5f ? "1 min" : m < 10 ? $"{m:0} min" : m < 57 ? $"{MathF.Round(m / 5) * 5:0} min" : $"{MathF.Round(m / 30) / 2:0.#} h".Replace(',', '.');
+    public static string Mins(float m) => m < 1.5f ? "1 min" : m < 10 ? $"{m:0} min" : m < 57 ? $"{MathF.Round(m / 5) * 5:0} min" : $"{MathF.Round(m / 30) / 2:0.#} h".Replace(',', '.');
+    /// <summary>The same for whoever plays now: by keyboard the world goes slowly.</summary>
+    public string Mine(float m) => Mins(m / Quick);
     /// <summary>As many whole words as there is room for.</summary>
     static string Fits(string s, int most = 48)
     {

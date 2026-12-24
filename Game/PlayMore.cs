@@ -6,7 +6,7 @@ namespace Rider.Game;
 /// <summary>What is done at places beside fighting, work and talk: beds, the home, the sawmill, the Exchange, scrolls, lamps, and what is said of it all.</summary>
 public sealed partial class Play
 {
-    double _placeAt; Action<int>? _picks;
+    double _placeAt, _lampAt; Action<int>? _picks;
     static readonly string[] s_preys = ["rabbit", "fox", "kebbit", "swamp lizard", "blue drake", "red salamander", "black drake", "hellhound"];
 
     /// <summary>Twice a second: where this is, for diaries and scrolls, and a scroll to follow when there is none.</summary>
@@ -33,7 +33,7 @@ public sealed partial class Play
         foreach (string item in Hero.Bag.Keys.Concat(Hero.Bank.Keys).Where(i => Items.Of(i).Kind == Kind.Find).Distinct().ToArray()) { Tell("Opened: " + Items.Of(item).Name, 1); while (Hero.Has(item) > 0 && Game.Open(item)) { } }
         foreach (var e in Game.News.ToArray()) Hear(e);
         Game.News.Clear();
-        int lamp = Array.FindLastIndex(Hero.Lamps, n => n > 0); if (lamp < 0 || Choices.Length > 0 || Said != null) return;
+        int lamp = Array.FindLastIndex(Hero.Lamps, n => n > 0); if (lamp < 0 || Choices.Length > 0 || Said != null || Time < _lampAt) return;
         // the skill at hand, or the one that lags behind the most
         var open = Enum.GetValues<Skill>().Where(s => Hero[s] < Levels.Most).OrderByDescending(s => Hero.Points[(int)s]).ToArray(); if (open.Length < 2) return;
         Skill a = _learnt is { } l && open.Contains(l) ? l : open[0], b = open.Last(s => s != a);
@@ -107,7 +107,7 @@ public sealed partial class Play
     {
         switch (e.What)
         {
-            case What.Learned: if (e.Skill != Skill.Agility) _learnt = e.Skill; break;
+            case What.Learned: if (e.Skill != Skill.Agility && Game.Doing != Doing.Riding) _learnt = e.Skill; break;
             case What.Passed:
                 string thing = Items.Of(e.Who).Name.ToLowerInvariant();
                 Put(e.Skill == Skill.Prayer ? $"The {thing} bury themselves. Very considerate." : e.Count < 0 ? $"{thing[..1].ToUpperInvariant()}{thing[1..]}: thrown over your shoulder, and straight into the ground." : e.Who == "coins" ? $"You shake a hand at {Speed * 3.6f:0} km/h and keep {e.Count:N0} coins of it." : $"In passing you grab {(e.Count > 1 ? $"{e.Count} x {thing}" : "some " + thing)}.");
