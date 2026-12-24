@@ -9,7 +9,7 @@ One program, `Fetch/Setup`, about 12 MB. Outside the game's folder it is "RS Rid
 3. A bar with the time left. Cancel, a lost connection or a power cut cost nothing: it goes on where it was.
 4. "RS Rider is ready". It is on the desktop, in the start menu and in Windows' list of programs.
 
-**Smart App Control** (Windows 11 only, and only on some computers: Settings, Privacy & security, Windows Security, App & browser control) stops every unsigned program that Microsoft doesn't know. There is no exception for a single program; the player would have to switch it off, or the setup would need a paid signature. Nothing here tries to get round it.
+**Smart App Control** (Windows 11 only, and only on some computers: Settings, Privacy & security, Windows Security, App & browser control) stops every unsigned program that Microsoft doesn't know. It stops ours too: tried on 24 December 2026 with Microsoft's own example of its rules (`tools/clean/guard.ps1`). There is no exception for a single program; the player would have to switch it off, or the setup would need a paid signature. Nothing here tries to get round it.
 
 ## How it keeps itself new
 
