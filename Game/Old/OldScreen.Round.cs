@@ -71,7 +71,7 @@ sealed partial class OldScreen
         if (on)
         {
             float dx = (D.X - mx) / _zoom, dy = (D.Y - my) / _zoom; var to = new Vector3(me.X + dx * c - dy * s, r.At.Y, me.Y - dx * s - dy * c);
-            D.Place(mx - Round1, my - Round1, Round1 * 2, Round1 * 2, new Option("Ride here", "", () => P.Lead(to))); if (P.Wish != null) D.Also(new("Forget", "the way", () => P.Lead((Spot?)null)));
+            D.Place(mx - Round1, my - Round1, Round1 * 2, Round1 * 2, new Option(P.Afoot ? "Walk here" : "Ride here", "", () => P.Lead(to))); if (P.Wish != null) D.Also(new("Forget", "the way", () => P.Lead((Spot?)null)));
             var near = P.Roads.Spots.MinBy(a => Vector2.DistanceSquared(To(new(a.At.X, a.At.Z)), new(D.X, D.Y))); if (near != null && Vector2.Distance(To(new(near.At.X, near.At.Z)), new(D.X, D.Y)) < 8) D.Tip(Called(near));
         }
 

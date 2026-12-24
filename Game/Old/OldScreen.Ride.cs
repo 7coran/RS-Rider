@@ -14,7 +14,7 @@ sealed partial class OldScreen
         if (P.JustRiding != _rode) { if (_rode = P.JustRiding) { (_wasAway, _away) = (_away, true); Pane = Pane.None; D.Forget(); } else _away = _wasAway; _asksRide = false; }
         if (!_rode) return false;
         // a click on the ground leads there, and the ride goes on from there
-        { float px = D.X / (float)W * 2 - 1, py = 1 - D.Y / (float)Tall * 2; var ray = Vector3.Normalize(_eye.Ahead + _eye.Right * (px / _eye.Fx) + _eye.Up * (py / _eye.Fy)); if (ray.Y < -0.03f) { var to = _eye.At + ray * MathF.Min(90, (P.Riding.At.Y - _eye.At.Y) / ray.Y); D.Place(0, 0, W, Tall, new Option("Ride here", "", () => P.Lead(to))); } else D.Place(0, 0, W, Tall); }
+        { float px = D.X / (float)W * 2 - 1, py = 1 - D.Y / (float)Tall * 2; var ray = Vector3.Normalize(_eye.Ahead + _eye.Right * (px / _eye.Fx) + _eye.Up * (py / _eye.Fy)); if (ray.Y < -0.03f) { var to = _eye.At + ray * MathF.Min(90, (P.Riding.At.Y - _eye.At.Y) / ray.Y); D.Place(0, 0, W, Tall, new Option(P.Afoot ? "Walk here" : "Ride here", "", () => P.Lead(to))); } else D.Place(0, 0, W, Tall); }
         RaceNames(); int y = Figures(); if (P.Routes is { Race: not null, Now: RouteRide.Stage.On or RouteRide.Stage.Waits }) { RaceBoard(y); y += P.Company != null ? GroupH + 4 : 134; } if (!P.Menu.Shown) y = BesideBox(6, y, RideW); Reached(y);
         int mid = Math.Max(Mid, Math.Min(W / 2, RideW + 14 + PushW / 2)), top = 6; var r = P.Riding; var now = P.Now;
         if (P.Routes.Now == RouteRide.Stage.On) { if (!P.Menu.Shown) top = P.Company is { } on ? GroupRoad(mid, on) : Strip(mid); } else if (!P.Menu.Shown) top = Land(mid);

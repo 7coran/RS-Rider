@@ -23,7 +23,7 @@ public sealed partial class Play
     /// <summary>What they work at stands there; told by whoever draws it.</summary>
     public Func<Spot, Vector3>? Stands2;
 
-    const float Broad = 0.3f, Quickly = 0.1f; Vector2 _keys; double _turnedAt = -10; Vector3 _free1; float _heading; bool _faces; List<Vector2>? _back1; int _backAt; float _backFor; RouteRide.Stage _knew; Track? _knewIt; Walk? _walk; bool _looked;
+    const float Broad = 0.3f, Quickly = 0.1f; Vector2 _keys; double _turnedAt = -10; Vector3 _free1; float _heading; bool _faces, _let; float _off; List<Vector2>? _back1; int _backAt; float _backFor; RouteRide.Stage _knew; Track? _knewIt; Walk? _walk; bool _looked;
     Walk? Walk1 { get { if (!_looked) (_looked, _walk) = (true, Walk.Of(Path.GetFileName(Roads.RouteFile)[..^".routes".Length])); return _walk; } }
 
     internal Walk? Walks1 => Walk1;
@@ -33,6 +33,8 @@ public sealed partial class Play
     /// <returns>They walk, so they are nothing else.</returns>
     public bool RambleKeys(Vector2 held, float turns, float tips, float dt)
     {
+        // away from the work by the same keys: only by a press that came after it began, so that nobody walks up to a tree and off again
+        if (Game.Doing != Doing.Working) (_let, _off) = (false, 0); else if (held == default) (_let, _off) = (true, 0); else if (_let && MayRamble && !Talks && (_off += dt) > 0.25f) { _let = false; Away(); }
         _keys = held; bool wants = held != default && Game.Doing == Doing.Riding && MayRamble; if (wants && !Rambles) Ramble();
         if (Rambles && (turns != 0 || tips != 0)) { EyeYaw = MathF.IEEERemainder(EyeYaw + turns, MathF.Tau); EyeDown = Math.Clamp(EyeDown + tips, 0.02f, 1.25f); if (turns != 0) _turnedAt = Time; }
         return Rambles && Game.Doing == Doing.Riding;

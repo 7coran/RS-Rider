@@ -240,7 +240,7 @@ static class Rides
     /// <summary>`Rider`: the game itself, on the whole screen; `-window` keeps it in a window. Keys: W and S more and less, Shift sprints, Space sprints with all the effort there is, C coast, A and D steer, Enter, Backspace, Down turns round, Up, Tab. J jogs in front of the camera, Shift and J measures anew. L steers by leaning on the bike. `-note FILE` keeps a diary of a jogging try-out, `-free` doesn't wait for the screen.</summary>
     public static int Window(string[] args)
     {
-        string home = Report.Home, save = Start.Option(args, "-save") ?? Path.Combine(home, "rider.save");
+        string save = Start.Option(args, "-save") ?? Path.Combine(Report.Home, "rider.save"), home = Path.GetDirectoryName(Path.GetFullPath(save))!;        // settings lie beside the rider they belong to
         // before anything reads or writes the rider: what is damaged comes back, whoever was chosen last time comes in, and what is there is kept once more
         var safe = new Keepsafe(save, Start.Option(args, "-save") == null ? Report.Afar : null, Sapien.Core.Log.Warn);
         string? refused = args.FirstOrDefault(Report.Brought) is { } brought ? safe.Offer(brought) : null, mended = safe.Open() ?? refused; safe.KeepBoth("start"); double kept = 0;
