@@ -1,0 +1,40 @@
+# Where the game with the city falls over on Windows when Mesa's lavapipe stands in for a card. By hand, or when this file changes; publishes nothing.
+name: Where it falls over
+on:
+  push:
+    paths: [".github/workflows/falls.yml"]
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/cache/restore@v4
+        with: { path: package, key: "package-51474663224-1", enableCrossOsArchive: true, fail-on-cache-miss: true }
+      - shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release download -R pal1000/mesa-dist-win -p '*release-msvc.7z' -O mesa.7z; 7z x mesa.7z -omesa | Select-Object -Last 3
+          $driver = (Get-ChildItem mesa -Recurse -Filter lvp_icd*.json | Where-Object FullName -match 'x64' | Select-Object -First 1).FullName
+          $k = 'HKLM:\SOFTWARE\Khronos\Vulkan\Drivers'; New-Item -Force $k | Out-Null; New-ItemProperty $k -Name $driver -Value 0 -PropertyType DWord -Force | Out-Null
+          $p = Start-Process 'package\first\RS Rider Setup.exe' -ArgumentList '-from', "`"$pwd\package\first`"", '-quiet', '-no-start' -PassThru -Wait; "setup $($p.ExitCode)"
+          $home_ = "$env:LOCALAPPDATA\Programs\RS Rider"; Get-ChildItem $home_ | Select-Object Name
+          $cdb = 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe'; "debugger: $(Test-Path $cdb)"
+          systeminfo | Select-String 'Memory'; (Get-CimInstance Win32_Processor).Name
+          Set-Content look.txt 'sxd clr', 'sxd eh', 'sxd 406d1388', 'sxe av', 'g', '.echo ==LAST', '.lastevent', '.exr -1', 'r', 'r ymm0', '.echo ==CODE', 'ub @rip L12', 'u @rip L6', '.echo ==WHERE', '!address @rip', '.echo ==STACKPAGE', '!address @rsp', '!teb', '.echo ==STACK', 'kn 30', '.echo ==THREADS', '~*k 4', 'q'
+          function Go([string]$name, [string[]]$with, [hashtable]$set, [int]$seconds) {
+            "######## $name"; foreach ($e in $set.Keys) { Set-Item "env:$e" $set[$e] }
+            if ($name -eq 'debugger') { $q = Start-Process $cdb -ArgumentList (@('-G', '-cf', "`"$pwd\look.txt`"", "`"$home_\game\Rider.exe`"") + $with) -WorkingDirectory $home_ -RedirectStandardOutput o.txt -RedirectStandardError e.txt -PassThru }
+            else { $q = Start-Process "$home_\game\Rider.exe" -ArgumentList $with -WorkingDirectory $home_ -RedirectStandardOutput o.txt -RedirectStandardError e.txt -PassThru }
+            $null = $q.Handle; if ($q.WaitForExit($seconds * 1000)) { "ended with $('{0:x}' -f $q.ExitCode) after $([Math]::Round(($q.ExitTime - $q.StartTime).TotalSeconds)) s" } else { "STAYS"; $q.Kill($true) }
+            Get-Content o.txt | Where-Object { $_ -notmatch '^ModLoad' } | Select-Object -Last $(if ($name -eq 'debugger') { 260 } else { 6 }); Get-Content e.txt | Select-Object -Last 5
+            foreach ($e in $set.Keys) { Remove-Item "env:$e" }
+          }
+          $usual = '-silent', '-window', '-drawn', '0.3'
+          Go 'debugger' $usual @{} 150
+          Go 'plain' $usual @{} 60
+          Go 'narrow vectors' $usual @{ LP_NATIVE_VECTOR_WIDTH = '128' } 90
+          Go 'one thread' $usual @{ LP_NUM_THREADS = '0' } 90
+          Go 'two threads' $usual @{ LP_NUM_THREADS = '1' } 90
+          exit 0
