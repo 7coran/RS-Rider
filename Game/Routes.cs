@@ -296,7 +296,7 @@ public sealed class Forecast
         {
             var (at, ahead) = t.At(m);
             v = legs.Step(v, dt, effort, t.Feels(m, t.Ground(m), ahead, Track.Under(roads, at), v, legs.Mass, 0)); s += dt; m += v * dt * legs.Roll;
-            if (v < 0.05f) throw new InvalidOperationException($"{t.Route.Id}: nobody gets past {m:0} m like this");
+            v = MathF.Max(v, 0.5f);      // whoever can't ride it gets off and pushes
             if (++n % 4 == 0) _way.Add((s, MathF.Min(m, t.Length)));
         }
         Seconds = s - (v > 0 ? (m - t.Length) / (v * legs.Roll) : 0); _way.Add((Seconds, t.Length));
