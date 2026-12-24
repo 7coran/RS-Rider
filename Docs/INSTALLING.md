@@ -4,7 +4,7 @@ One program, `Fetch/Setup`, about 12 MB. Outside the game's folder it is "RS Rid
 
 ## What a player sees
 
-1. They download `RS Rider Setup.exe` and open it. Nobody paid for a signature, so Windows says "Windows protected your PC": *More info*, then *Run anyway*. Once, for the setup only; an update never asks again.
+1. They download `RS Rider Setup.exe` and open it. Nobody paid for a signature, so Windows says "Windows protected your PC": *More info*, then *Run anyway* (seen on GitHub's Windows machine, 24 December 2026). Edge may say before that that the file isn't commonly downloaded: the three dots, *Keep*. Once, for the setup only; an update never asks again.
 2. "Install RS Rider?" with the size of the download, the room it takes and the folder. No administrator. *Another folder* if the disk is full.
 3. A bar with the time left. Cancel, a lost connection or a power cut cost nothing: it goes on where it was.
 4. "RS Rider is ready". It is on the desktop, in the start menu and in Windows' list of programs.

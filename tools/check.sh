@@ -14,10 +14,10 @@ while [ $# -gt 0 ]; do case $1 in -all) all=1;; -only) only=,$2,; shift;; *) sed
 began=$SECONDS
 # one after another: they share the libraries they build
 build() { dotnet build "$1" -c Release -o "$out/$2" -v q >"$logs/build-$2.log" 2>&1 || { echo "DOES NOT BUILD: $1"; grep -E 'error' "$logs/build-$2.log" | sort -u | head -20; exit 1; }; }
-build Rider.csproj game; build Tests/Rules rules; build Tests/Bike bike; build Tests/Body body
+build Rider.csproj game; build Tests/Rules rules; build Tests/Bike bike; build Tests/Body body; build Tests/Fetch fetch
 echo "built in $((SECONDS - began)) s"
 
-names="trips bike just travel feel steer body rules keys swap try"
+names="trips fetch bike just travel feel steer body rules keys swap try"
 since=$(git merge-base HEAD origin/engine-game 2>/dev/null)
 if [ -n "$all" ] || [ -z "$since" ] || [ -n "$(git diff --name-only "$since" -- Content/world 'Game/*Ro[au]*' 'Game/*Trip*' Game/Race.cs 'Game/*Rid*.cs' Game/Travel.cs Game/Wander.cs Game/Need.cs Game/Play.cs)" ]; then names="routes $names"; fi
 
@@ -26,6 +26,7 @@ one() {
   case $name in
     rules) cd "$root/Tests/Rules" && "$out/rules/Rules.Tests";;
     bike) cd "$root/Tests/Bike" && "$out/bike/Bike";;
+    fetch) cd "$root/Tests/Fetch" && "$out/fetch/Fetch";;
     body) cd "$root/Tests/Body" && "$out/body/Body";;
     *) cd "$home" && "$out/game/Rider" "$name" -world gielinor;;
   esac >"$logs/$name.log" 2>&1
