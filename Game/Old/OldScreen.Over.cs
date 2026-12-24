@@ -111,11 +111,11 @@ sealed partial class OldScreen
         if (_wants.Numbers)
         {
             // on foot nobody counts watts: the share of what this player can hold for an hour, steps, and the pace of the real run
-            (string, string)[] rows = now.OnFoot ? [("Effort", $"{now.Effort * 100:0}%"), ("Steps", $"{Feet?.Pace ?? now.Cadence * 2:0}")] : [("Watts", $"{now.Effort * now.Ftp:0}"), ("Rpm", $"{now.Cadence:0}")]; List<(string, string)> all = [.. rows, ("Km/h", $"{P.Speed * 3.6f / (now.OnFoot ? RunModel.Reach : 1):0}")]; if (now.Heart > 0) all.Add(("Pulse", $"{now.Heart:0}"));
+            (string, string)[] rows = now.OnFoot ? [("Effort", $"{now.Effort * 100:0}%"), ("Steps", $"{Feet?.Pace ?? now.Cadence * 2:0}")] : [("Watts", $"{now.Effort * now.Ftp:0}"), ("Rpm", $"{now.Cadence:0}")]; List<(string, string)> all = [.. rows, ("Km/h", $"{P.Speed * (now.OnFoot ? 1 : P.Swift) * 3.6f / (now.OnFoot ? RunModel.Reach : 1):0}")]; if (now.Heart > 0) all.Add(("Pulse", $"{now.Heart:0}"));
             Box(4, y, 132, all.Count * 15 + 26); for (int i = 0; i < all.Count; i++) { D.Text(D.Plain, all[i].Item1, 10, y + 5 + i * 15, Tint.White); D.Right(i == 0 ? D.Bold : D.Plain, all[i].Item2, 130, y + 5 + i * 15, i == 0 ? Tint.Yellow : Tint.White); }
             int by = y + all.Count * 15 + 8; float e = now.Effort; int zone = e < 0.55f ? 0x8A8A8A : e < 0.76f ? 0x3E7BD0 : e < 0.91f ? 0x35A045 : e < 1.06f ? 0xE0C020 : e < 1.21f ? 0xE07A20 : 0xD02A20; D.Bar(9, by, 122, 10, e / 1.6f, zone, 0x23201B); C.Fill(9 + (int)(122 / 1.6f), by, 1, 10, Tint.White, 160); y += all.Count * 15 + 30;
         }
-        if (Pane == Pane.None && !P.Menu.Shown) { if (P.Routes is { Race: not null, Now: RouteRide.Stage.On or RouteRide.Stage.Waits }) RaceBoard(y); else Goal(y); }
+        if (Pane == Pane.None && !P.Menu.Shown) { y = BesideBox(4, y, 168); if (P.Routes is { Race: not null, Now: RouteRide.Stage.On or RouteRide.Stage.Waits }) RaceBoard(y); else Goal(y); }
         int top = 6; var f = G.Fight;
         if (f != null) top = FoeBar(mid, f.Foe.Name, f.FoeHealth / f.Foe.Health, $"{MathF.Ceiling(f.FoeHealth * H[Skill.Hitpoints] / f.MaxHealth):0} / {MathF.Ceiling(f.Foe.Health * H[Skill.Hitpoints] / f.MaxHealth):0}", f.Foe.Boss ? f.Foe.Says : f.Foe.Superior ? "A superior foe. Better drops!" : "");
         else if (G.Doing == Doing.Hunted && G.Chase is { } c) top = FoeBar(mid, "Somebody wants your bags", c.Gap / Chase.Away, $"{(int)c.Gap} m behind you", "");
@@ -194,7 +194,7 @@ sealed partial class OldScreen
     int Strip(int mid)
     {
         const int w = 330; int x = mid - w / 2; var r = P.Routes; var t = r.Track!; float me = r.Metres, from = t.Length <= 2600 ? 0 : Math.Clamp(MathF.Floor((me - 350) / 25) * 25, 0, t.Length - 2600), to = MathF.Min(t.Length, from + 2600); bool foot = P.Now.OnFoot; int laps = t.LapEnds.Length; float left = t.Length - me;
-        Box(x, 6, w, 88); D.Text(D.Plain, P.Company != null ? $"With {Race.Others} others" : (laps > 1 ? $"Lap {t.LapAt(me) + 1} of {laps}, " : "") + (left > 1000 ? Km(left, foot) + " to go" : $"{(int)(left / 10) * 10} m to go"), x + 8, 11, Tint.White); D.Right(D.Bold, r.Clean ? RouteRide.Time(Math.Floor(r.Clock)) : "no time", x + w - 8, 11, Tint.Yellow);
+        Box(x, 6, w, 88); D.Text(D.Plain, P.Company != null ? $"With {Race.Others} others" : r.Outing != null ? $"{t.LapAt(me) + 1} of {laps}: {r.Stretch}" : (laps > 1 ? $"Lap {t.LapAt(me) + 1} of {laps}, " : "") + (left > 1000 ? Km(left, foot) + " to go" : $"{(int)(left / 10) * 10} m to go"), x + 8, 11, Tint.White); D.Right(D.Bold, r.Outing != null ? $"{RouteWords.Minutes(r.Left)} left" : r.Clean ? RouteRide.Time(Math.Floor(r.Clock)) : "no time", x + w - 8, 11, Tint.Yellow);
         Hills(t, x + 8, 27, w - 16, 34, from, to, me, r.Clean && r.Mine != null ? r.Mine.At((float)r.Clock) : null, r.Clean && r.Pacer != null ? r.Pacer.At((float)r.Clock) : null);
         float slope = r.Slope; string said = $"{(int)MathF.Round(slope * 100)}%  "; int ink = Tint.White;
         if (r.Asking >= 0) { var (part, _, end) = t.Asks[r.Asking]; bool good = RouteRide.Good(part.What, P.Now); D.Bar(x + 8, 64, w - 16, 7, r.AskGoes, good ? 0x178A17 : 0xE0A020, 0x23201B); said = $"{part.Name}: {RouteRide.How(part.What, foot)}  {(int)MathF.Max(0, end - me)} m"; ink = good ? Tint.Green : Tint.Yellow; }

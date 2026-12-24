@@ -39,6 +39,8 @@ public sealed partial class Ears : IDisposable
     public IReadOnlyList<Phrase> Phrases { get; set; } = [];
     /// <summary>The name doesn't count: only a button or a question of the game (<see cref="Attend"/>) opens the ears.</summary>
     public bool OnlyAsked { get; set; }
+    /// <summary>The game itself is saying words that could be taken for a command: what comes in meanwhile is silence to the ears.</summary>
+    public bool Deaf { get; set; }
     /// <summary>For so many seconds from now a command counts without the name. For a button, and after a question.</summary>
     public void Attend(float seconds) => _attend = Math.Max(_attend, _clock + seconds);
     /// <summary>The microphone is open.</summary>

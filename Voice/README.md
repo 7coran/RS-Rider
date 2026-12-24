@@ -33,17 +33,19 @@ Made-up voices (68 speakers), mixed with recorded breathing, trainers, fans and 
 | trainer, fan, and hard breathing over the words | 52 % | 2 % |
 | all of it, as loud as the voice | 13 % | 2 % |
 | chess, trainer and fan | 80 %, four in ten of them after a "yes" | 0 % |
+| chess without the name, the words round the moves, quiet room | 88 % | 2 % |
+| the same, trainer | 83 % | 1 % |
 | chess, hard breathing too | 52 % | 7 %, all of them asked about first |
 
-- Chatter that isn't meant for the game (talk, meetings, television, readings, beside a trainer), waiting for the name: no false command in 2 hours and 20 minutes. The same with the ears open for chess moves all the time: nothing in 20 minutes.
+- Chatter that isn't meant for the game (talk, meetings, television, readings, beside a trainer), waiting for the name: no false command in 2 hours and 20 minutes. With the ears open for chess all the time, the name not needed: in 40 minutes of television and meetings one move was half heard, which is asked about, and none was made. (An earlier "nothing in 20 minutes" didn't count: open ears went deaf after the first sentence, mended on 24 December.)
 - Words that aren't commands, right after the name: 10 of 237 taken for one.
-- About 5 % of one processor core while it waits, 12 % while somebody speaks or it attends; 0.6 seconds to answer.
+- About 5 % of one processor core while it waits, 12 % while somebody speaks or it attends, 15 to 25 % with the ears open at a chessboard; 0.6 seconds to answer.
 
 ## Tests
 
 ```
 dotnet run -c Release --project Tests/Voice                                        45 seconds of made-up voices beside a made-up trainer, and the microphone opened and shut
-dotnet run -c Release --project Tests/Voice -- hear FILE.wav... -to DIR [-asked] [-chess]   what the ears make of recordings (16000 a second, one channel)
+dotnet run -c Release --project Tests/Voice -- hear FILE.wav... -to DIR [-asked] [-chess | -list FILE]   what the ears make of recordings (16000 a second, one channel)
 ```
 
 ## Models

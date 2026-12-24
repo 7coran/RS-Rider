@@ -79,8 +79,8 @@ sealed class RouteDolls(Scene scene, Dolls dolls, Ground land, Moved moved, Folk
         foreach (var o in near)
         {
             int i = Array.IndexOf(_on, o); if (i < 0) { _on[i = Array.IndexOf(_on, null)] = o; _rode[2 + i].Forget(); } var (metres, turned, across) = r.Race!.Seen(o); var (at, ahead) = r.Track!.At(metres, across); float yaw = Yaw(ahead), push = Math.Clamp(o.Effort - 0.5f, 0, 1);
-            if (folk == null) { if (p.Now.OnFoot) dolls.Runner(b, On(at), yaw, 0, turned, 0.8f, p.Hero, _steep[o.Number % 4]); else dolls.Bike(b, On(at), yaw, 0, 0, turned, metres / 0.34f, push, p.Hero, _steep[o.Number % 4]); continue; }
-            var body = folk.Racer1(o.Who.Model); if (p.Now.OnFoot) { folk.Rides(body.Walk(turned, 0.8f, (float)p.Time + i), On(at, 0), yaw, Quaternion.Identity, 3 + i, body); continue; }
+            if (folk == null) { if (p.Afoot) dolls.Runner(b, On(at), yaw, 0, turned, 0.8f, p.Hero, _steep[o.Number % 4]); else dolls.Bike(b, On(at), yaw, 0, 0, turned, metres / 0.34f, push, p.Hero, _steep[o.Number % 4]); continue; }
+            var body = folk.Racer1(o.Who.Model); if (p.Afoot) { folk.Rides(body.Walk(turned, 0.8f, (float)p.Time + i), On(at, 0), yaw, Quaternion.Identity, 3 + i, body); continue; }
             var rode = _rode[2 + i]; var (stands, wheel) = Rides(rode, body, 3 + i, p, metres, across, o.Speed, turned, o.Effort, dt); _field[i].Put(stands, rode.Saddle.Turn, wheel, o.Number % 8, (o.Number + 3) % 8, o.Number * 5 % 8, null, rode.Saddle.Seat.Steer);
         }
     }
@@ -116,9 +116,9 @@ sealed class RouteDolls(Scene scene, Dolls dolls, Ground land, Moved moved, Folk
             // never inside the rider, and not worth drawing far away or behind the camera
             if (m >= t.Length || m - r.Metres is < 2.5f and > -2.5f || m < r.Metres - 6 || m > r.Metres + 130) return false;
             var (at, ahead) = t.At(m, across); float yaw = Yaw(ahead);
-            if (folk == null) { if (p.Now.OnFoot) dolls.Runner(b, On(at), yaw, 0, m * 2.4f, 0.8f, p.Hero, tone); else dolls.Bike(b, On(at), yaw, 0, 0, m * 0.9f, m / 0.34f, 0.3f, p.Hero, tone); return true; }
+            if (folk == null) { if (p.Afoot) dolls.Runner(b, On(at), yaw, 0, m * 2.4f, 0.8f, p.Hero, tone); else dolls.Bike(b, On(at), yaw, 0, 0, m * 0.9f, m / 0.34f, 0.3f, p.Hero, tone); return true; }
             folk.Ghost(1 + which, tone);
-            if (p.Now.OnFoot) { folk.Rides(folk.Body.Walk(m * 2.4f, 0.8f, time), On(at, 0), yaw, Quaternion.Identity, 1 + which); return true; }
+            if (p.Afoot) { folk.Rides(folk.Body.Walk(m * 2.4f, 0.8f, time), On(at, 0), yaw, Quaternion.Identity, 1 + which); return true; }
             var rode = _rode[which]; float pace = dt > 0 && rode.Speed >= 0 ? Math.Clamp((m - rode.Metres) / dt, 0, 25) : p.Speed; rode.Metres = m;
             var (stands, wheel) = Rides(rode, folk.Body, 1 + which, p, m, across, rode.Speed < 0 ? pace : rode.Speed + (pace - rode.Speed) * (1 - MathF.Exp(-dt * 3)), m * 0.9f, 0.85f, dt); _bikes[which].Put(stands, rode.Saddle.Turn, wheel, p.Hero, tone, rode.Saddle.Seat.Steer);
             return true;
@@ -128,7 +128,7 @@ sealed class RouteDolls(Scene scene, Dolls dolls, Ground land, Moved moved, Folk
         if (t.Cart(r.Metres) is > 0 and var kilos)
         {
             // on foot it is pulled by hand
-            float far = p.Now.OnFoot ? 0.25f : 0.40f, high = p.Now.OnFoot ? 0.62f : 0.31f; pulls = true;
+            float far = p.Afoot ? 0.25f : 0.40f, high = p.Afoot ? 0.62f : 0.31f; pulls = true;
             _things.Cart(On(ride.At - Vector3.Normalize(way with { Y = 0 }) * far, high), way, kilos, p.Wheel, at => On(at, 0).Y);
         }
 
@@ -171,10 +171,10 @@ sealed class Hours(Renderer renderer, Sapien.Engine.Way way, Roads roads)
     {
         // brighter, clearer and more colourful than our engine's own weather: RuneScape's days are blue and gold
         Hour.Day => Bright(made),
-        Hour.Dawn => Bright(made) with { SunWay = Towards(80, 13), SkyTint = new(1.2f, 1.02f, 1.15f), Tint = new(1.05f, 0.99f, 0.91f), Haze = 1.4f, FogThick = 0.003f, FogColour = new(1, 0.95f, 0.92f), Clouds = 0.35f },
-        Hour.Dusk => Bright(made) with { SunWay = Towards(-75, 11), SkyTint = new(1.45f, 1.0f, 0.92f), Tint = new(1.09f, 0.985f, 0.84f), ShadowTint = new(1.0f, 0.97f, 1.05f), Haze = 1.8f, FogThick = 0.002f, FogColour = new(1, 0.93f, 0.86f), Clouds = 0.35f },
+        Hour.Dawn => Bright(made) with { SunWay = Towards(80, 13), SkyTint = new(1.2f, 1.02f, 1.15f), Tint = new(1.05f, 0.99f, 0.91f), Haze = 1.4f, FogThick = 0.003f, FogColour = new(0.86f, 0.98f, 1.24f), Clouds = 0.35f, Mist = 0.06f, MistHigh = 1.3f, Beams = 2.6f },
+        Hour.Dusk => Bright(made) with { SunWay = Towards(-75, 11), SkyTint = new(1.45f, 1.0f, 0.92f), Tint = new(1.09f, 0.985f, 0.84f), ShadowTint = new(1.0f, 0.97f, 1.05f), Haze = 1.8f, FogThick = 0.002f, FogColour = new(1, 0.93f, 0.86f), Clouds = 0.35f, Mist = 0.010f, MistHigh = 3.5f, Beams = 2.2f },
         // bright enough to see the road by the moon alone, dark enough that a lamp is worth riding to
-        Hour.Night => made with { SunWay = Towards(150, -35), MoonWay = Towards(-30, 48), MoonPower = new(0.30f, 0.38f, 0.58f), Stars = 0.5f, NightGlow = new(0.010f, 0.014f, 0.028f), Clouds = 0.2f, ExposeHigh = 5 },
+        Hour.Night => made with { SunWay = Towards(150, -35), MoonWay = Towards(-30, 48), MoonPower = new(0.30f, 0.38f, 0.58f), Stars = 0.5f, NightGlow = new(0.010f, 0.014f, 0.028f), Clouds = 0.2f, ExposeHigh = 5, Mist = 0.014f, MistHigh = 0.9f },
         _ => made,
     };
 
@@ -184,6 +184,8 @@ sealed class Hours(Renderer renderer, Sapien.Engine.Way way, Roads roads)
     /// <summary>What a white thing in the air looks like at this hour, less coloured than the sun that is behind clouds then.</summary>
     public Vector3 Gleam { get { if (_mood == null) return _now.Sky * 2; var c = _mood.Shining().colour * 0.15f + _mood.NightGlow; if (_mood.SunWay.Y < 0) c *= 14; return Vector3.Lerp(c, new(Vector3.Dot(c, new(0.3f, 0.6f, 0.1f))), 0.6f) * new Vector3(0.94f, 1, 1.10f); } }
     float _wild = -1; WeatherLook.Step _step; Mood? _wildOf, _seen, _lit;
+    /// <summary>How many fireflies are about, 0 to 1: all on a summer's night, some at dusk, none in the rain or when it gets cold.</summary>
+    public float Fireflies => Math.Clamp(_flies - Sky.Rain * 3 - Sky.Snow * 3 - Sky.Turn.Y * 0.7f - Sky.Turn.Z * 1.5f - Sky.White * 3, 0, 1); float _flies;
     static Mood Grim(Mood m) => m with { SkyTint = m.SkyTint * new Vector3(0.80f, 0.66f, 0.58f), SunPower = m.SunPower * 0.72f, Clouds = MathF.Max(m.Clouds, 0.72f), Saturation = m.Saturation * 0.92f, FogThick = m.FogThick + 0.0022f, FogColour = new(0.92f, 0.84f, 0.80f) };
     const float Wander = 8; Mood? _from, _to; float _since = Wander;
     static readonly System.Reflection.FieldInfo[] s_parts = typeof(Mood).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
@@ -218,12 +220,12 @@ sealed class Hours(Renderer renderer, Sapien.Engine.Way way, Roads roads)
             if (_since < Wander || wild != _wild || step != _step || !ReferenceEquals(_mood, _wildOf)) { (_wild, _step, _wildOf) = (wild, step, _mood); _seen = WeatherLook.Of(wild > 0 ? Between(_mood, Grim(_mood), wild) : _mood, Sky); _lit = _seen with { }; }
             if (Sky.Flash > 0) WeatherLook.Flash(_seen!, _lit!, Sky.Flash); renderer.Fine!.Mood = Sky.Flash > 0 ? _lit! : _seen!;
         }
-        _set = true;
+        _flies += ((hour switch { Hour.Night => 1, Hour.Dusk => 0.45f, _ => 0 }) - _flies) * part; _set = true;
         _now = new(_now.Sun, Vector3.Lerp(_now.SunColour, want.SunColour, part), Vector3.Lerp(_now.Around, want.Around, part), Vector3.Lerp(_now.Sky, want.Sky, part), _now.Lamps + (want.Lamps - _now.Lamps) * part);
         renderer.PlainLight(_now.Sun, _now.SunColour, _now.Around, _now.Sky);
         if (renderer.Fine is { } shines) shines.Dark = _now.Lamps;
         renderer.Lamps.Clear(); way.Lamps = _now.Lamps > 0.02f; if (!way.Lamps) return;
         renderer.Lamps.Add(new() { At = rider + ahead * 4.5f + Vector3.UnitY * 1.3f, Range = 13, Colour = new Vector3(1, 0.80f, 0.52f) * 3 * _now.Lamps, Closest = 1.8f });
-        foreach (var p in _posts) if (Vector3.DistanceSquared(p, rider) < 90 * 90) renderer.Lamps.Add(new() { At = p, Range = 14, Colour = new Vector3(1, 0.60f, 0.26f) * 7 * _now.Lamps, Closest = 0.7f });
+        for (int i = 0; i < _posts.Length; i++) if (Vector3.DistanceSquared(_posts[i], rider) < 90 * 90) renderer.Lamps.Add(new() { At = _posts[i], Range = AfterDark.Reach, Colour = new Vector3(1, 0.60f, 0.26f) * 7 * _now.Lamps, Closest = LampShades.Mark(i) });
     }
 }

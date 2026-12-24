@@ -13,7 +13,19 @@ sealed partial class OldScreen
     /// <summary>The page that lies on the board, or null when the board itself is there. Another part opens a page of its own with <see cref="ChessOpens"/>; Back leads from it to the first one.</summary>
     Action<int>? _chessAt; bool _chessList => _chessAt != null;
     void ChessOpens(Action<int>? page) { (_chessAt, _chessMenu, _chessSure, _held1, _at1) = (page, false, false, -1, -1); D.Forget(); _painted = -1; }
-    void ChessBack() { if (_chessAt == ChessFirst) Shut(); else ChessOpens(ChessFirst); }
+    void ChessBack() { if (_chessAt == ChessSays && (T.Going || T.Mode == ChessMode.Puzzles)) ChessOpens(null); else if (_chessAt == ChessFirst) Shut(); else ChessOpens(ChessFirst); }
+    /// <summary>For a voice: another page, or "" for the board itself.</summary>
+    void ChessTurns(string to)
+    {
+        if (!ChessWanted) { P.Menu.Close(); P.Sheet = false; OpenSheet("chess"); } if (to == "trophies") { Shut(); ChessShelf(); return; }
+        ChessOpens(to switch { "first" => ChessFirst, "people" => ChessPeople, "fast" => ChessMinutes, "kinds" => ChessKinds, "says" => ChessSays, _ => null });
+    }
+    /// <summary>What can be called out at the board. Back leads to it again.</summary>
+    void ChessSays(int x)
+    {
+        ChessTitle(x, _wants.VoiceByButton ? "Press H, then say" : T.HandsFree ? "On your move, just say" : $"Say \"{Rider.Voice.Ears.Name}\", then"); var all = Spoken.AtBoard; int each = (Tall - ChessHead - 8) / all.Length;
+        for (int i = 0; i < all.Length; i++) { int y = ChessHead + i * each, ty = y + (each - 14 * Big2) / 2; if (i % 2 == 0) C.Fill(x + 10, y, ChessW - 20, each, 0x000000, 60); D.Text(D.Bold, all[i].Say, x + 20, ty, Tint.Yellow, true, Big2); D.Right(D.Plain, all[i].For, x + ChessW - 20, ty, Tint.White, true, Big2); }
+    }
     /// <summary>For trials: the page that is open, as its method is called, empty for the board.</summary>
     public string ChessOpen => _chessAt?.Method.Name ?? "";
 

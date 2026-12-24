@@ -25,7 +25,7 @@ sealed partial class OldScreen
         // the small interface has finer lines, not smaller games
         bool fine = !C.Half && Tall > 900; int U(int v) => fine ? v * 3 / 2 : v; int B(int big) => fine ? big * 3 / 2 : big;
         // where the tabs are not
-        bool offer = g.Stage == PastimeStage.Offer; int w = U(400), h = U(offer ? 176 : 272), x = _away ? W - w - U(8) : U(8), y = Tall - h - U(8), in_ = U(12), iw = w - 2 * in_, foot = U(48), fy = y + h - foot - U(10);
+        bool offer = g.Stage == PastimeStage.Offer; int w = U(400), h = U(offer ? 176 : 272), x = _away ? W - w - U(8) : U(8), y = Bottom1 - h - U(8), in_ = U(12), iw = w - 2 * in_, foot = U(48), fy = y + h - foot - U(10);
         D.Cover(x, y, w, h); D.Framed(x, y, w, h);
         void Mid2(string s, int ty, int ink, int big = 2) => D.Middle(D.Bold, s, x, ty, w, ink, true, B(big));
         int Lines(string s, int tx, int ty, int tw, int ink, int big = 2) { var all = D.Bold.Break(s, tw / B(big)); foreach (string l in all) { D.Middle(D.Bold, l, tx, ty, tw, ink, true, B(big)); ty += 13 * B(big); } return ty; }

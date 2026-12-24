@@ -51,7 +51,7 @@ public sealed class Bunch
     /// <summary>Within this of what holds the wheel nothing changes; so many seconds outside of it and something does.</summary>
     public const float Band = .10f; const float Decides = 1.2f, Sideways = .85f;
 
-    public readonly Lane Lane; public readonly Level Level; readonly Member[] _all; readonly Wheel[] _at; readonly Random _dice; double _left; long _step;
+    public Lane Lane { get; private set; } public readonly Level Level; readonly Member[] _all; readonly Wheel[] _at; readonly Random _dice; double _left; long _step;
     /// <summary>From the first on the road to the last.</summary>
     public IReadOnlyList<Member> All => _all; public double Clock { get; private set; }
     /// <summary>The bunch itself: from its first wheel to its last, whoever is off the front or the back left out.</summary>
@@ -68,6 +68,9 @@ public sealed class Bunch
         foreach (var m in _all) { m.Mood = _dice.NextSingle() * 40; m.Shy = _dice.NextSingle(); m.Aim = m.Across; m.Turn = _dice.NextSingle() * 6; }
         Sort(); Look();
     }
+
+    /// <summary>The road ahead has become another one. Up to somewhat in front of the first of them it is the same.</summary>
+    public void Onto(Lane lane) { Lane = lane; int n = (int)(lane.Length / 2) + 2; Array.Resize(ref _went, n); Array.Resize(ref _evens, n); foreach (var m in _all) m.Done = null; }
 
     /// <summary>
     /// Made-up riders for these legs: the same watts for every kilogram as the guest has, from a little less to a quarter more, in bodies of their own. The strongest are the ones who like
@@ -288,7 +291,7 @@ public sealed class Bunch
     /// <summary>What it takes to sit in the bunch, of one-hour power: on the flat and on a real hill. Those in front need up to half more on the flat and nearly the same uphill.</summary>
     (float Flat, float Hill) Efforts => Level switch { Level.Easy => (.60f, .68f), Level.Steady => (.74f, .84f), Level.Hard => (.86f, .96f), _ => (.88f, 1.02f) };
     /// <summary>Where the front of it means to be, metres; how fast it went by every two metres behind that;</summary>
-    public double Ahead { get; private set; } readonly float[] _went, _evens; /// <summary>Where the last of the others is who hasn't been dropped.</summary>
+    public double Ahead { get; private set; } float[] _went, _evens; /// <summary>Where the last of the others is who hasn't been dropped.</summary>
     public double Tail { get; private set; }
     /// <summary>The bunch's speed at a place. Everybody rides a bend and a rise as the first did, so nobody at the back has to brake twice and jump twice.</summary>
     float Went(double metres) { int k = (int)(metres / 2); return metres >= Ahead || k < 0 || k >= _went.Length || _went[k] == 0 ? Pace : _went[k]; }

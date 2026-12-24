@@ -29,7 +29,7 @@ static class VoiceTrial
             Quick[] deeds = []; Voice = new(Play, Wants, ears => ears.Pretend(true)) { Window = () => Play.Menu.Shown ? "routes" : Window, Leaves = () => Left++, Changed = () => Kept.Add("changed"), Tone = Tones.Add };
             Voice.Offers = () => deeds.Length; Voice.Take = i => { Window = ""; deeds[i].Go(); }; Voice.Open = w => { if (w == "ask") Asked++; if (w == "next") { Play.Adventure(); deeds = Play.QuickDeeds(); } Window = w; }; Voice.Shut = () => { if (Play.Menu.Shown) { Play.Menu.Close(); return true; } bool was = Window != ""; Window = ""; return was; };
         }
-        public void Step() { Voice.Step(Dt, Rides); if (!Rides) return; Play.Bike.Pump(_t += Dt); Play.Step(Dt); if (Quiet && Play.Said != null) Play.Next(); if (Quiet && Play.Choices.Length > 0) Play.Choose(0); if (Play.Grown != null) Play.Read(); } double _t; public bool Quiet = true;
+        public void Step() { Voice.Step(Dt, Rides); if (!Rides) return; Play.Bike.Pump(_t += Dt); Play.Step(Dt); Play.Chess.Step(); if (Quiet && Play.Said != null) Play.Next(); if (Quiet && Play.Choices.Length > 0) Play.Choose(0); if (Play.Grown != null) Play.Read(); } double _t; public bool Quiet = true;
         public void Go(double seconds) { for (double s = 0; s < seconds; s += Dt) Step(); }
         public bool Until(Func<bool> done, double most) { for (double s = 0; !done() && s < most; s += Dt) Step(); return done(); }
         public void Say(string id) { Voice.Ears.Pretend(new Heard(id, id, 0.9f)); Step(); }
@@ -71,7 +71,7 @@ static class VoiceTrial
         if (Fork(20, Later)) { r.Say("left"); Good($"no road to the left at this one: it stands for the next that has one", !p.Riding.Picked && p.Riding.Called == -1); Good("and is taken there", r.Until(() => p.Riding.Called == null, 900)); }
 
         // ---- turn, stop, go on
-        bool forward = p.Riding.Forward; r.Say("round"); Good("turn round", p.Riding.Forward != forward); r.Say("undo"); Good("and back", p.Riding.Forward == forward);
+        r.Go(3); bool forward = p.Riding.Forward; r.Say("round"); Good("turn round", p.Riding.Forward != forward); r.Say("undo"); Good("and back", p.Riding.Forward == forward);
         r.Until(() => p.Speed > 3, 20); r.Say("stop"); double from = p.Time; r.Until(() => p.Speed == 0, 5); Good($"stop, after {p.Time - from:0.0} s", p.Paused && p.Speed == 0); double stood = p.Time; var at = p.Riding.At; r.Go(4); Good("the world waits, also while the legs still spin out", p.Time == stood && p.Riding.At == at && p.Paused); Good("and the pedals are light", p.Now.Easing == Easing.RiderStopped);
         r.Say("on"); r.Go(3); Good("go on", !p.Paused && p.Speed > 1); r.Say("stop"); r.Go(1); r.Say("undo"); Good("stop, taken back", !p.Paused); r.Say("stop"); r.Go(2); r.Legs.Effort = 0; r.Go(4); Good("whoever rests stays standing", p.Paused); r.Legs.Effort = 0.6f; r.Go(4); Good("and pedalling again goes on without a word", !p.Paused);
         r.Say("stop"); r.Go(2); p.Bike.Press(Press.Ok); r.Go(0.1); Good("so does Enter", !p.Paused);
@@ -135,6 +135,8 @@ static class VoiceTrial
         foreach (var (says, means) in new[] { ("knight to dee two", "Knight b1 to d2 or Knight f3 to d2"), ("knight bee to dee two", "Knight b1 to d2"), ("castle", "Castle king side or Castle queen side"), ("castle long", "Castle queen side"), ("take the pawn", "Pawn d4 takes e5 or Knight f3 takes e5"), ("take it", "Pawn d4 takes e5 or Knight f3 takes e5"), ("dee takes ee five", "Pawn d4 takes e5"), ("gee eight", "Pawn g7 to g8, queen"), ("gee eight knight", "Pawn g7 to g8, knight") }) Good($"\"{says}\": {Fits(says)}", Fits(says) == means);
         Good("no words stand twice", words.SelectMany(q => q.Says).GroupBy(q => q).All(g => g.Count() == 1) && ChessWords.Written("knight to eff three") == "knight to f3");
 
+        good &= Evening(r, Call, Can1, Start.Option(args, "-lists"));
+
         // ---- the list costs nothing while nothing changes
         r.Step(); long before = GC.GetAllocatedBytesForCurrentThread(); for (int i = 0; i < 1000; i++) v.Step(0, true); long bytes = (GC.GetAllocatedBytesForCurrentThread() - before) / 1000; Good($"{bytes} bytes a frame while nothing changes", bytes < 64);
         var twice = Spoken.All.SelectMany(c => c.Says).GroupBy(s => s).Where(g => g.Count() > 1).Select(g => g.Key).ToArray(); Good("no words belong to two commands" + string.Concat(twice.Select(t => " " + t)), twice.Length == 0);
@@ -143,6 +145,45 @@ static class VoiceTrial
         r.Say("finish"); r.Go(9); Good("finish the ride, and silence is a no", r.Left == 0 && v.Coming == ""); r.Say("finish"); r.Say("no"); Good("so is no", r.Left == 0); r.Say("finish"); r.Say("yes"); Good("only a yes ends it", r.Left == 1);
         r.Say("stop"); v.Leave(); r.Step(); Good("whoever leaves standing still has their pedals back", !p.Paused && p.Now.Easing != Easing.RiderStopped || !p.Paused); Good("nobody listens afterwards", !ears.Listening || w.VoiceAlone);
         return good;
+    }
+
+    /// <summary>An evening at the board by voice alone: open, puzzles, help, the next one, a game of three minutes, once more, close. Whoever plays it only speaks and pedals.</summary>
+    /// <param name="lists">A folder for all that could be said at four moments of it, for `Tests/Voice hear -list`.</param>
+    static bool Evening(Rider1 r, Action<string, bool> call, Func<string, bool> can, string? lists)
+    {
+        bool good = true; void Good(string what, bool ok) { good &= ok; Console.WriteLine((ok ? "ok     " : "WRONG  ") + what); }
+        var (p, v, ears) = (r.Play, r.Voice, r.Voice.Ears); var c = p.Chess; List<string> aloud = []; bool talks = false; string page = "ChessFirst"; c.Says1 = w => aloud.Add(string.Join(' ', w)); c.Speaks = () => talks;
+        // the pages of the board, as the screen turns them
+        c.StopPuzzles(); c.Shows = () => (c.Open, c.Page) = (c.Going || c.Mode == ChessMode.Puzzles, c.Going || c.Mode == ChessMode.Puzzles ? null : page); c.Shuts = () => (c.Open, c.Page) = (false, null); c.Turns = to => (c.Open, c.Page) = (to == "", to switch { "" => null, "first" => "ChessFirst", "people" => "ChessPeople", "fast" => "ChessMinutes", "kinds" => "ChessKinds", _ => "ChessSays" }); c.Sit = q => { c.Begin(q); c.Turns(""); };
+        void List(string name) { if (lists == null) return; r.Go(0.4); Directory.CreateDirectory(lists); File.WriteAllLines(Path.Combine(lists, name + ".txt"), ears.Phrases.Select(q => $"{q.Id}\t{(q.Guess ? 1 : 0)}\t{string.Join('|', q.Says)}")); }
+        void Say(string says, bool sure = true) { r.Go(0.4); call(says, sure); r.Go(0.4); } string Way((string From, string To, char Piece, char Taken, char Promotes) w) => ears.Phrases.Where(q => ChessWords.Of(q.Id, c.Ways).Count == 1 && ChessWords.Of(q.Id, c.Ways)[0] == w).Select(q => q.Says[0]).FirstOrDefault() ?? "";
+        void Solves() { for (int i = 0; i < 8 && !c.PuzzleOver; i++) { r.Until(() => c.MyTurn, 5); if (c.PuzzleOver) break; r.Go(0.4); var m = c.Puzzle!.Moves[c.Match.Moves.Count]; var way = c.Ways.First(w => w.From == Rules.Chess.Move.Name(m.From) && w.To == Rules.Chess.Move.Name(m.To) && w.Promotes == "\0PNBRQK"[(int)m.Promotes]); call(Way(way), true); r.Go(0.3); } }
+
+        // ---- hands-free: what is clear is done at once, what isn't is asked aloud
+        c.HandsFree = true; r.Until(() => p.Game.Doing == Doing.Riding && p.Choices.Length == 0, 60); c.Resign(); r.Go(1); Good("nobody listens for chess on the road", !can("take back") && can("chess puzzles"));
+        r.Say("chess"); r.Go(0.5); Good("play chess opens the first page, and its words need no name", c.Page == "ChessFirst" && ears.Attends && can("puzzles") && can("three minutes") && can("play gunther") && can("play the duck five minutes") && !can("knight to eff three"));
+        List("page"); Say("puzzles"); List("puzzle"); Good($"puzzles: {c.Puzzle?.Kind}", c is { Open: true, Mode: ChessMode.Puzzles, MyTurn: true } && can("skip") && can("show me") && can("hint") && !can("i resign")); aloud.Clear();
+        Say("hint"); Good($"a hint says which man: \"{string.Join(", ", aloud)}\"", c.Nudge != null && aloud.Count == 1 && !aloud[0].Contains(' ')); aloud.Clear(); Say("hint"); Good($"and once more the move: \"{string.Join(", ", aloud)}\"", c.Hinted != null && aloud.Count == 1 && !can("hint"));
+        var first = c.Puzzle; Solves(); Good($"solved by voice, {first!.Moves.Length} moves", c.PuzzleState == PuzzleState.Solved && c.Puzzle == first); r.Go(3); Good("the next one comes by itself", c.Puzzle != first && c.MyTurn); first = c.Puzzle; Say("next puzzle"); Good("skip, and another lies there", c.Puzzle != first && c.MyTurn);
+        Say("show me"); Good("show me plays the answer", r.Until(() => c.PuzzleOver, 15) && c.PuzzleState == PuzzleState.Shown); first = c.Puzzle; Say("next"); Good("next", c.Puzzle != first && c.PuzzleState == PuzzleState.Asks); Say("puzzles forks"); Good("only forks", c.Kind == "fork" && c.Puzzle?.Kind == "fork"); aloud.Clear(); Say("say it again"); Good($"say it again: \"{string.Join(", ", aloud)}\"", aloud.Count == 1);
+
+        // ---- a fast game
+        Say("three minutes"); Good($"a game of three minutes against {c.Other?.Name}", c is { Mode: ChessMode.Game, Going: true, Timed: 3, Open: true }); r.Until(() => c.MyTurn, 30); r.Go(0.5);
+        int n = c.Match.Moves.Count; Call1("ee four", "ee five"); Good("a move that was clear is made at once", c.Match.Moves.Count > n && v.Coming == ""); r.Until(() => c.MyTurn, 30); r.Go(0.3); List("game"); Good("and on the rider's move nobody has to say the name", ears.Attends && c.MyTurn);
+        n = c.Match.Moves.Count; aloud.Clear(); var some = c.Ways.First(w => w.Piece == 'N'); string said = Way(some); call(said, false); r.Go(0.1); Good($"half heard, it asks: \"{string.Join(", ", aloud)}\"", v.Asks && c.Match.Moves.Count == n && aloud.Count == 1 && aloud[0].StartsWith("did_you_say") && c.Shown != null);
+        talks = true; r.Go(2); Good("while it speaks nobody listens, and the question waits", ears.Deaf && v.Left > 0.95f); talks = false; r.Go(0.5); Good("then the ears are open again", !ears.Deaf && ears.Attends); r.Say("no"); Good("no, and the move never was", c.Match.Moves.Count == n && c.Shown == null); call(said, false); r.Say("yes"); Good("yes, and it is made", c.Match.Moves.Count > n);
+        r.Until(() => c.MyTurn, 30); r.Go(0.4); Say("whose move"); Good($"whose move: {v.Said}", v.Said.StartsWith("Your move")); aloud.Clear(); Say("say it again"); Good($"their last move once more: \"{string.Join(", ", aloud)}\", {v.Said}", aloud.Count == 1); Say("how much time"); Good($"the clock: {v.Said}", v.Said.Contains("for you"));
+        n = c.Match.Moves.Count; Say("take back"); Good("take back", c.Match.Moves.Count < n); var with = c.Other; Say("puzzles"); Good("puzzles in the middle of a game", c is { Mode: ChessMode.Puzzles, Waits: true }); Say("play reldo"); Good("another game asks first, because one waits", v.Asks && c.Other == with); r.Say("no"); Say("back to the game"); Good("and the game goes on as it was", c is { Going: true, Timed: 3 } && c.Other == with);
+        Say("what can i say"); Good("the list of words lies on the board", c.Page == "ChessSays"); Say("go on"); Good("and goes away", c.Open && c.Going); int moves = 0; double from = p.Time;
+        // to its end, every move by its words
+        while (c.Going && p.Time - from < 900) { if (!c.MyTurn) { r.Step(); continue; } r.Go(0.3); if (!c.MyTurn) continue; var ways = c.Ways; var way = ways.OrderByDescending(w => "PNBRQ".IndexOf(w.Taken) * 10 + (w.Promotes == 'Q' ? 50 : 0) + w.To[1] % 3).FirstOrDefault(w => Way(w) != ""); if (way.From == null) { c.Resign(); break; } call(Way(way), true); moves++; r.Go(0.1); }
+        Good($"played to the end, {moves} moves called out: {c.Match.Outcome} by {c.Match.Why}", !c.Going && moves > 0); aloud.Clear(); r.Go(0.5); List("over"); Good("once it is over: again, somebody else, or puzzles", can("again") && can("play the banker") && can("puzzles")); Say("again"); Good("again", c is { Going: true, Timed: 3 } && c.Other == with && c.Match.Moves.Count <= 1);
+        Say("i resign"); Good($"giving up asks aloud: \"{string.Join(", ", aloud)}\"", v.Asks && aloud.Contains("give_up")); r.Say("yes"); Good("and only a yes does it", !c.Going); Say("play gunther five minutes"); Good("somebody else, for longer", c is { Going: true, Timed: 5, Other.Id: "gunthor" }); Say("close"); Good("close, and the road is back", !c.Open && c.Page == null && can("turn round")); r.Go(3);
+
+        // ---- by hand as well: without hands-free nothing changes
+        c.HandsFree = false; r.Say("chess"); r.Go(0.5); r.Until(() => c.MyTurn, 30); Good("play chess goes back to the game that waits", c is { Open: true, Going: true }); n = c.Match.Moves.Count; Call1("ee four", "ee five"); Good("without hands-free there is a moment for a no", v.Coming != "" && c.Match.Moves.Count == n); r.Say("no"); Say("show the menu"); Say("fast game"); Good("the pages, one after the other", c.Page == "ChessMinutes"); Say("another player"); Say("romeo"); bool waited = v.Asks; if (waited) r.Say("yes"); Good($"a name on the page of people{(waited ? ", after a yes" : "")}", c is { Going: true, Timed: 0, Other.Id: "romeo" }); r.Say("close"); r.Go(1);
+        c.Says1 = null; c.Speaks = null; return good;
+        void Call1(params string[] any) { foreach (string s in any) if (can(s)) { call(s, true); return; } call(any[0], true); }
     }
 
     static void Pictures(string[] args, string dir, int ui)
@@ -160,6 +201,14 @@ static class VoiceTrial
         void Look() { for (int i = 0; i < 3; i++) { view.Frame(1 / 30f, null); Go(0.3); } } void Call(string says) { voice.Ears.Pretend(new Heard(voice.Ears.Phrases.First(q => q.Says.Contains(says)).Id, says, 0.9f)); Step(); } var chess = play.Chess;
         view.Frame(1 / 30f, null); wants.ChessColour = chess.Colour = 0; Say("chess"); Look(); chess.Begin(Rider.Rules.Chess.Players.All[0]); foreach (string m in new[] { "e2e4", "e7e5", "g1f3", "b8c6", "d2d4", "e5d4" }) chess.Match.Play(new((byte)Rider.Rules.Chess.Move.Square(m[..2]), (byte)Rider.Rules.Chess.Move.Square(m[2..]), Rider.Rules.Chess.Man.None));
         Say("close"); Say("chess"); Look(); voice.Ears.Attend(1e6f); Shot("chess"); Call("bishop to see four"); Shot("chess-move"); Say("no"); Call("take the pawn"); Shot("chess-which"); Say("2"); Shot("chess-made"); Say("close"); Look();
+        // the evening again, on the screen's own pages; what is wrong here is a page that didn't turn
+        void On(string what, bool ok) { if (!ok) Console.WriteLine($"WRONG  {what}: page \"{screen.ChessOpen}\", {chess.Mode}, {chess.Match.Moves.Count} moves"); } void Said(string says) { Look(); if (voice.Ears.Phrases.Any(q => q.Says.Contains(says))) Call(says); else On($"\"{says}\" can't be said", false); Look(); }
+        if (only == null || only.Contains("evening"))
+        {
+            wants.ChessHands = true; Say("chess"); Look(); On("the game that waits", chess is { Open: true, Going: true }); Said("show the menu"); On("the first page", screen.ChessOpen == "ChessFirst"); Shot("evening-first"); Said("what can i say"); On("the list", screen.ChessOpen == "ChessSays"); Shot("evening-says"); Said("go on"); On("back at the board", chess.Open);
+            Said("puzzles"); On("puzzles", chess is { Open: true, Mode: ChessMode.Puzzles }); Said("hint"); Shot("evening-puzzle"); var had = chess.Puzzle; Said("next puzzle"); On("the next one", chess.Puzzle != had && chess.Open); Said("play gunther three minutes"); On("a question first", voice.Asks); Shot("evening-asks"); Say("yes"); Look();
+            On("a game of three minutes", chess is { Open: true, Going: true, Timed: 3, Other.Id: "gunthor" }); if (chess.MyTurn) { Said("ee four"); On("a move at once", chess.Match.Moves.Count > 0); } Shot("evening-game"); Said("i resign"); Say("yes"); Look(); On("given up", !chess.Going); Shot("evening-over"); Said("again"); On("again", chess is { Going: true, Timed: 3 }); Said("show the menu"); Said("fast game"); On("the minutes", screen.ChessOpen == "ChessMinutes"); Said("another player"); On("the people", screen.ChessOpen == "ChessPeople"); Said("which puzzles"); On("the kinds", screen.ChessOpen == "ChessKinds"); Said("forks"); On("forks", chess is { Open: true, Kind: "fork" }); Said("close"); On("shut", !screen.SheetOpen("chess")); wants.ChessHands = false;
+        }
         Say("stop"); Go(6); Shot("standing"); Say("on"); Go(3); foot.Jogger.Who = new() { Ready = true }; foot.Jogger.Pretend(new Rider.Body.Sim.MadeUp { Middle = new(320, 215), PixelsAMetre = 190 }.Step(0, 1 / 30f), 640, 480); Go(0.2); Shot("camera"); foot.Leave(); Say("ride"); Say("yes"); Go(8); Shot("just");
         typeof(Ears).GetProperty(nameof(Ears.Trouble))!.SetValue(voice.Ears, "No microphone was found. Plug one in, or turn voice commands off."); Go(4); Shot("trouble"); Say("adventure"); Say("yes"); play.Do(play.Roads.Spots.First(s => s.What == "rat")); play.Travel(true, false); typeof(Ears).GetProperty(nameof(Ears.Trouble))!.SetValue(voice.Ears, null);
         for (double e = t + 1500; play.Game.Fight == null && t < e;) Step(); Go(4); Shot("fight"); play.Bike.DisposeAsync().AsTask().Wait(1000);

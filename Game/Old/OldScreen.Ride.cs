@@ -15,7 +15,7 @@ sealed partial class OldScreen
         if (!_rode) return false;
         // a click on the ground leads there, and the ride goes on from there
         { float px = D.X / (float)W * 2 - 1, py = 1 - D.Y / (float)Tall * 2; var ray = Vector3.Normalize(_eye.Ahead + _eye.Right * (px / _eye.Fx) + _eye.Up * (py / _eye.Fy)); if (ray.Y < -0.03f) { var to = _eye.At + ray * MathF.Min(90, (P.Riding.At.Y - _eye.At.Y) / ray.Y); D.Place(0, 0, W, Tall, new Option("Ride here", "", () => P.Lead(to))); } else D.Place(0, 0, W, Tall); }
-        RaceNames(); int y = Figures(); if (P.Routes is { Race: not null, Now: RouteRide.Stage.On or RouteRide.Stage.Waits }) { RaceBoard(y); y += P.Company != null ? GroupH + 4 : 134; } Reached(y);
+        RaceNames(); int y = Figures(); if (P.Routes is { Race: not null, Now: RouteRide.Stage.On or RouteRide.Stage.Waits }) { RaceBoard(y); y += P.Company != null ? GroupH + 4 : 134; } if (!P.Menu.Shown) y = BesideBox(6, y, RideW); Reached(y);
         int mid = Math.Max(Mid, Math.Min(W / 2, RideW + 14 + PushW / 2)), top = 6; var r = P.Riding; var now = P.Now;
         if (P.Routes.Now == RouteRide.Stage.On) { if (!P.Menu.Shown) top = P.Company is { } on ? GroupRoad(mid, on) : Strip(mid); } else if (!P.Menu.Shown) top = Land(mid);
         if (P.Need.Must && !P.Menu.Shown) top = PushBar(mid, top); top = CoachSays(mid, top); _low = top + 6;
@@ -28,7 +28,7 @@ sealed partial class OldScreen
         int bx = W - 168, by = 210; void Button(string name, string verb, string what, Action does, string tip) { if (!_away && by > PY - 30) return; if (D.Button(bx, by, 162, 24, name, false, verb, what, does)) D.Tip(tip); by += 27; }
         GroupButtons(Button); Button("Adventure (G)", "Switch", "to the adventure", P.Change, "Quests, skills and everybody who wants something.\nThe ride goes on without a stop"); Button("Routes (R)", "Choose", "a route", P.Menu.Open, "Routes and races. They begin at once"); if (P.Training.Run is { } run) Button("End the workout", "End", run.Workout.Name, P.Training.Leave, "What you rode counts all the same"); else if (P.Routes.Now != RouteRide.Stage.None) Button(P.Company != null ? "Leave the group" : "Leave the route", "Leave", P.Routes.Track!.Route.Name, P.Routes.Leave, P.Company != null ? "You ride on alone, at your own pace" : "It waits for you. The ride goes on");
         // real news, one line for a few seconds: a race won, a trainer that has to be calibrated, a ride that couldn't be saved
-        if (P.Chat.Count > 0 && P.Chat[^1] is { In: Channel.Game } l && l.At > P.RidesSince && P.Time - l.At < 6 + l.Text.Length * 0.04) { var lines = D.Bold.Break(l.Text, 460); int w = lines.Max(t => D.Bold.Wide(t)) + 28, h = lines.Count * 16 + 14, x = mid - w / 2, ny = Tall - h - 40; Box(x, ny, w, h); for (int i = 0; i < lines.Count; i++) D.Middle(D.Bold, lines[i], x, ny + 8 + i * 16, w, Tint.White); }
+        if (!TalksBeside(mid) && P.Chat.Count > 0 && P.Chat[^1] is { In: Channel.Game } l && l.At > P.RidesSince && P.Time - l.At < 6 + l.Text.Length * 0.04) { var lines = D.Bold.Break(l.Text, 460); int w = lines.Max(t => D.Bold.Wide(t)) + 28, h = lines.Count * 16 + 14, x = mid - w / 2, ny = Tall - h - 40; Box(x, ny, w, h); for (int i = 0; i < lines.Count; i++) D.Middle(D.Bold, lines[i], x, ny + 8 + i * 16, w, Tint.White); }
         SideGame(); return true;
     }
     int _reached; double _reachedAt = -100; bool _reaches;

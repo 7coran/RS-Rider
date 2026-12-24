@@ -21,6 +21,7 @@ public sealed partial class Ears
             while (_run)
             {
                 int n = from.Read(piece); Trouble = from.Trouble; if (n == 0) { Level *= 0.9f; Thread.Sleep(20); continue; }
+                if (Deaf) Array.Clear(piece, 0, n);
                 if (Phrases is var now && now != had) { mind.Phrases(now); had = now; }
                 mind.OnlyAsked = OnlyAsked; if (_attend > _clock) mind.Attend((float)(_attend - _clock)); _attend = 0;
                 float loud = 0; foreach (float s in piece.AsSpan(0, n)) loud += s * s; loud = Math.Clamp(1 + MathF.Log10(loud / n + 1e-9f) / 5, 0, 1); Level = loud > Level ? loud : Level + (loud - Level) * 0.2f;

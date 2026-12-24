@@ -41,6 +41,8 @@ public sealed partial class Play
         if (!JustRiding) return; if (Company != null) Routes.Leave();
         // what it taught and how far it went are both told since this door was opened, not since the first metre
         var (s0, m0, u0, j0) = _through; var sum = Sum() with { Seconds = _seconds - s0, Metres = _metres - m0, Climb = _up - u0, Kilojoules = (_joules - j0) / 1000 }; JustRiding = Game.Quiet = false; Menu.Close(); Riding.Drift = null; Lead((Spot?)null); Fresh(); Doors?.Invoke();
+        // whatever was asked on the way and not answered yet has been answered with the first thing
+        if (Choices.Length > 0 || _after.Length > 0) { var asked = Choices.Length > 0 ? Choices : _after; if (_picks == null) Game.Journal.Choose(asked[0]); (Choices, _after, _picks) = ([], [], null); }
         if (_talk is { } t) { (Said, Choices, _after, _picks) = (t.Said, t.Choices, t.After, t.Picks); foreach (var l in t.Lines) _lines.Enqueue(l); _later.AddRange(t.Later); _saidFor = 3; _chooseFor = 10; } _talk = null;
         _retold = true; foreach (var e in _heard.ToArray()) Hear(e); _retold = false; _heard.Clear();
         if (sum.Metres < 200) return; (Card, CardUntil) = (sum, Time + 14);
@@ -81,7 +83,7 @@ public sealed partial class Play
     void Rolls(float dt, float metres, float up)
     {
         // on foot good wheels stretch the city, not the legs' own metres; Far takes the rest out
-        float roll = Now.OnFoot && !ByKeys ? 1 / Hero.Roll : 1; _lift = Math.Max(0, _lift + up * roll / (Now.OnFoot && !ByKeys ? Rider.Body.RunModel.Reach : 1)); if (_lift > 0.5f) { _up += _lift; _lift = 0; }
+        float roll = Now.OnFoot && !ByKeys ? 1 / (Hero.Roll * Swift) : 1; _lift = Math.Max(0, _lift + up * roll / (Now.OnFoot && !ByKeys ? Rider.Body.RunModel.Reach : 1)); if (_lift > 0.5f) { _up += _lift; _lift = 0; }
         if (metres > 0.001f) { _seconds += dt; _metres += metres * roll; _joules += Now.Watts * dt; }
         if (JustRiding) Free.Step(Loose ? metres : 0); else if (Shown) Free.Step(metres); else Riding.Drift = null;
     }
@@ -101,19 +103,20 @@ public sealed partial class Play
     public Quick[] QuickRides()
     {
         // the page asks for every picture; the times on it are worked out once
-        var key = (Routes.Legs, Routes.Book.Waits?.Route, Routes.Book.Waits?.Share ?? 0, Routes.Book.TodayDone, Quick, Hero[Skill.Agility], Hero.Seals, Hero.Counts.GetValueOrDefault("race form"));
+        var key = (Routes.Legs, Routes.Book.Waits?.Route, Routes.Book.Waits?.Share ?? 0, Routes.Book.TodayDone + 7 * Routes.Outings.IndexOf(Routes.Ready!) + 77 * (Routes.Ready is { } ready ? Routes.Book.Halves.GetValueOrDefault(ready.Id)?.Clock.GetHashCode() ?? 0 : 0), Quick, Hero[Skill.Agility], Hero.Seals, Hero.Counts.GetValueOrDefault("race form"));
         if (_quick is { } had && had.Key.Equals(key)) return had.All;
         List<Quick> all = []; HashSet<string> told = [];
         var open = Routes.All.Where(r => Routes.Open(r) && r.Of == null).ToArray(); (Route Route, float Minutes)[] roads = [.. open.Where(r => r.Riders == 0).Select(r => (r, Minutes(r)))];
         if (Routes.Book.Waits is { } w && open.FirstOrDefault(r => r.Id == w.Route) is { } left) { float share = 1 - w.Share; Add(left, "Go on", true, share); }
-        if (Routes.Today is { } today && !told.Contains(today.Id)) Add(today, today.Riders > 0 ? "Today's race" : "Today's");
-        if (!Now.OnFoot) { told.Add(Tour1); all.Add(new("Automatic ride", $"With {Race.Others} others. You only pedal", "icon_bike", () => Automatic(Group))); }
+        if (Outing1() is { } two) all.Add(two with { Go = () => { JustRide(); two.Go(); JustRide(); } });
+        if (!Now.OnFoot) { told.Add(Tour1); all.Add(new("Automatic ride", Outing1() != null ? $"The same with {Race.Others} others" : $"With {Race.Others} others. You only pedal", "icon_bike", () => Automatic(Group))); }
         // one that fits before the shower and one that doesn't, those ridden least first
         if (roads.Where(r => r.Minutes is > 8 and < 26 && !told.Contains(r.Route.Id)).OrderBy(r => Routes.Finishes(r.Route.Id)).ThenBy(r => Math.Abs(r.Minutes - 18)).Select(r => r.Route).FirstOrDefault() is { } quick) Add(quick, "Short");
+        if (Routes.Today is { } today && !told.Contains(today.Id)) Add(today, today.Riders > 0 ? "Today's race" : "Today's");
         if (open.Where(r => r.Riders > 0 && !told.Contains(r.Id)).OrderBy(r => Routes.Won(r.Id) > 0).ThenBy(Minutes).FirstOrDefault() is { } race) Add(race, $"Race of {race.Riders + 1}");
         if (roads.Where(r => r.Minutes > 35 && !told.Contains(r.Route.Id)).OrderBy(r => Routes.Finishes(r.Route.Id)).ThenBy(r => r.Minutes).Select(r => r.Route).FirstOrDefault() is { } far) Add(far, "Long");
         foreach (var (r, _) in roads.OrderBy(r => r.Minutes)) if (all.Count < 3 && !told.Contains(r.Id)) Add(r, "Route");
-        Quick[] four = [.. all.Take(4)]; _quick = (key, four); return four;
+        QuickRace = all.FirstOrDefault(q => q.Line.Contains("race", StringComparison.OrdinalIgnoreCase)); Quick[] four = [.. all.Take(4)]; _quick = (key, four); return four;
 
         float Minutes(Route r) => Routes.Tell(r).Easy / 60 / Quick;
         void Add(Route r, string kind, bool again = false, float share = 1)
@@ -122,5 +125,7 @@ public sealed partial class Play
             string line = Line(true); all.Add(new(r.Name, line.Length <= 48 ? line : Line(false), "map_route", () => { JustRide(); if (Routes.Begin(r, again)) JustRide(); }));
         }
     }
+    /// <summary>The race that comes first, also when the four are full without it. QuickRides finds it.</summary>
+    public Quick? QuickRace { get; private set; }
     ((Mover, string?, float, int, float, int, int, int) Key, Quick[] All)? _quick;
 }

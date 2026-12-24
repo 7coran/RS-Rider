@@ -52,7 +52,7 @@ sealed class View
             // the light the place was made for
             _renderer.PlainSun = Town.Sun;
             _way.Fill = true; uint parts = Fine.Play; string level_ = play.Level!;
-            if (!play.Plain && Settled.Open(play.Light ?? Path.Combine(level_, play.Roads.Name + ".light")) is var ahead && (ahead != null || gpu.Rays)) { if (ahead != null) { parts = Fine.Still; Fine.Over = _town.Over; Fine.Shore = _town.Shore; Fine.Trees = Growing.Ground(play.Roads.Name, ahead.Box); } _renderer.UseFine(ahead, ahead == null || play.Rays && gpu.Rays); (_way.Fine, _way.HalfCorners, _way.Parts) = (true, true, parts); _renderer.Fine!.Beyond = _town.Beyond; }
+            if (!play.Plain && Settled.Open(play.Light ?? Path.Combine(level_, play.Roads.Name + ".light")) is var ahead && (ahead != null || gpu.Rays)) { if (ahead != null) { parts = Fine.Still; Fine.Over = _town.Over; Fine.Shore = _town.Shore; Fine.Mists = (_town.Mist.Lies, _town.Mist.Wide); Fine.Trees = Growing.Ground(play.Roads.Name, ahead.Box); Fine.Shades = AfterDark.Shades(play.Roads.Name); } _renderer.UseFine(ahead, ahead == null || play.Rays && gpu.Rays); (_way.Fine, _way.HalfCorners, _way.Parts) = (true, true, parts); _renderer.Fine!.Beyond = _town.Beyond; }
         }
         _hours = new(_renderer, _way, play.Roads);
         // loading leaves four times as much behind as the ride needs: handed back now, while nobody rides yet
@@ -86,8 +86,8 @@ sealed class View
         // chosen how to look: the rider alone, off the bike
         if (_poses != (_begin is { Open: true, Page: Page.Who } && _town != null)) { _poses = !_poses; _first = true; _follow.Cut(); _pose = 0; _cut = true; if (_poses) _stand = Mirror(); } _turns = 0.55f * MathF.Sin(_pose * 0.5f);
         float yaw = r.Yaw; var ahead = r.Ahead; var right = new Vector3(ahead.Z, 0, -ahead.X);
-        if (_town != null) { _town.Folk.Passes = (r.At, g.Doing == Doing.Riding && g.Fight == null ? Vector3.Normalize(ahead with { Y = 0 }) * p.Speed : default); Rider(yaw, dt); _workplace!.Frame(g.Work, r.At, g.Work != null && p.Bench is { } bench && _town.Beside(bench).At - r.At is var there_ && there_.LengthSquared() > 1 ? there_ : ahead, dt); _workplace.Finish(p.Routes, p.Time); _treasure!.Frame(p.ChestAt, p.Time, r.At, ahead, p.Speed, dt); }
-        else if (p.Now.OnFoot) _dolls.Runner(_boxes, r.At + Vector3.UnitY * 0.06f, yaw, g.Work == null ? r.Lean * 0.5f : 0, p.Turned, p.Now.Cadence > 0 ? 0.35f + p.Now.Knees * 0.65f : 0, p.Hero);
+        if (_town != null) { _town.Folk.Passes = (r.At, g.Doing == Doing.Riding && g.Fight == null ? Vector3.Normalize(ahead with { Y = 0 }) * p.Speed * p.Swift : default); Rider(yaw, dt); _workplace!.Frame(g.Work, r.At, g.Work != null && p.Bench is { } bench && _town.Beside(bench).At - r.At is var there_ && there_.LengthSquared() > 1 ? there_ : ahead, dt); _workplace.Finish(p.Routes, p.Time); _treasure!.Frame(p.ChestAt, p.Time, r.At, ahead, p.Speed, dt); }
+        else if (p.Afoot) _dolls.Runner(_boxes, r.At + Vector3.UnitY * 0.06f, yaw, g.Work == null ? r.Lean * 0.5f : 0, p.Turned, p.Now.Cadence > 0 ? 0.35f + p.Now.Knees * 0.65f : 0, p.Hero);
         else _dolls.Bike(_boxes, r.At + Vector3.UnitY * 0.06f, yaw, r.Slope, g.Work == null ? r.Lean : 0, p.Turned, p.Wheel, Math.Clamp(p.Now.Effort - 0.4f, 0, 1), p.Hero);
         if (g.Fight is { } f)
         {
@@ -110,7 +110,7 @@ sealed class View
             for (int i = 0; i < (Foes.Of(s.What).Boss ? 1 : 3); i++)
             {
                 float a = i * 2.1f + walk * 0.15f; var q = at + new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * (i == 0 ? 0.3f : 2.2f); q.Y = _land.Height(q.X, q.Z);
-                Foe(s.What, _spot * 4 + i, q, a + MathF.PI / 2, walk * 3 + i, i == 0 ? 0 : 0.33f, 0, false);
+                if (Covers(q, Folk.Tall(s.What))) continue; Foe(s.What, _spot * 4 + i, q, a + MathF.PI / 2, walk * 3 + i, i == 0 ? 0 : 0.33f, 0, false);
             }
         }
         }
@@ -129,7 +129,7 @@ sealed class View
         _boxes.End();
 
         _follow.Step(dt); (_at, _look) = (_follow.At, _follow.Look); var up = _follow.Up; _first = false;
-        if (_town != null) { People(dt); _town.Folk.End(_at, _still > 2.5f ? 0 : dt); }
+        if (_town != null) { People(dt); _town.Folk.End(_at, _still > 2.5f ? 0 : dt, covers: Covers); }
         // the first start: they stand, slowly turn from side to side and are looked at, to the right of the page with the choices
         if (_poses)
         {
@@ -143,6 +143,7 @@ sealed class View
         if (_things != null) _things.Eye = _at; _placed?.Frame(); var camera = _eye = Renderer.Camera(_at, _look - _at, wide + (_swollen = (_swollen + Swells) % 8), 0.15f, (float)p.Time, up); camera.Fx *= Closer; camera.Fy *= Closer; _eye = camera;
         _hours.Sky = p.Sky; _hours.Frame(At ?? Daytime.Now(p), r.At, ahead, dt, _cut); _cut = false;
         _way.Effects = _town != null && _falling.Fall(_renderer.Sparks, p.Sky, _at, _look - _at, p.Time, _hours.Gleam, _top ??= _town.Top);
+        if (_town != null && _hours.Fireflies > 0.02f && _renderer.Fine is { } l && _way.Fine && l.Does.HasFlag(Fine.Ways.Mist)) { _way.Effects = true; Fireflies.Fly(_renderer, _at, _look - _at, (float)p.Time, _hours.Fireflies, _town); }
         if (Try is { } parts) { bool fine = parts > 0 && _renderer.Fine != null; (_way.Fine, _way.Interface) = (fine, !Bare); if (fine) { _way.Parts = parts; if (Mood != null) _renderer.Fine!.Mood = _renderer.Fine.Mood.With(Mood); } }
         _renderer.MustSee = _town != null ? ((_poses ? _stand.At : r.At) + Vector3.UnitY * 1.2f, 1f) : default;
         _screen.Foe = g.Fight is { } now ? (_foeAt, Folk.Tall(now.Foe.Id)) : null; if (_moved != p.Moved) { _moved = p.Moved; Cut(); }
@@ -155,6 +156,12 @@ sealed class View
     /// <summary>For trials: everything moves, nothing is drawn. And what the last frame showed: the eye, and where the bike was, its heading and lean.</summary>
     public bool Dry; /// <summary>For trials: an eye that goes along with the rider, metres to the right, up and ahead of them.</summary>
     public Vector3? Beside; public Eye Sees => _eye; public (Vector3 At, float Yaw, float Lean) Bike => (_play.Riding.At, _play.Riding.Yaw, _play.Riding.Lean);
+    /// <summary>Somebody this tall, standing there, would hide the rider from the eye. The road leads right past some of them, and whoever rides behind their own back wants to see it: such a one isn't drawn for that moment.</summary>
+    bool Covers(Vector3 at, float tall)
+    {
+        var way = _play.Riding.At + Vector3.UnitY * 1.1f - _at; float flat = way.X * way.X + way.Z * way.Z; if (flat < 1) return false; float t = ((at.X - _at.X) * way.X + (at.Z - _at.Z) * way.Z) / flat, far = MathF.Sqrt(flat), wide = 0.3f + tall * 0.35f; if (t * far < -wide || t * far > far - 1) return false;
+        float x = at.X - _at.X - way.X * t, z = at.Z - _at.Z - way.Z * t; return x * x + z * z < wide * wide && at.Y + tall > _at.Y + way.Y * Math.Clamp(t, 0, 1);
+    }
     /// <summary>A wall stands between their head and the eye.</summary>
     public bool Hidden { get { var head = _play.Riding.At + Vector3.UnitY * 1.5f; float far = Vector3.Distance(head, _at); return _land.Free(head, _at) * far < far - 0.45f; } }
     bool _poses; float _pose, _turns, _near; (Vector3 At, Vector3 Ahead) _stand;
@@ -205,13 +212,13 @@ sealed class View
         var fight = p.Game.Fight; _blows!.Frame(fight, p.Hero, at + ahead * 0.65f + Vector3.UnitY * 1.35f, _foeAt + Vector3.UnitY * 0.6f * Folk.Tall(fight?.Foe.Id ?? _foe ?? ""), p.FoeAt < 9, dt); folk.Wears(Outfit.Of(p.Hero, _blows.How), _wants.Look);
         if (_poses) { _bike!.Hide(); folk.Rides(folk.Body.Walk(0, 0, (float)p.Time), _stand.At with { Y = _land.Height(_stand.At.X, _stand.At.Z) }, MathF.Atan2(_stand.Ahead.X, _stand.Ahead.Z) + _turns, Quaternion.Identity); return; }
         Puppet.Pose Fighting(Puppet.Pose pose, bool holds) => folk.Body.Named ? folk.Body.Fights(pose, _blows.Style, _blows.At, _blows.Back, _blows.Up, holds, (float)p.Time) : pose;
-        if (p.Now.OnFoot)
+        if (p.Afoot)
         {
             const double Trip = 0.9; double since = p.Time - p.TrippedAt; bool trips = since is >= 0 and < Trip, aside = p.Speed < 0.6f && p.Now.Cadence > 0 && MathF.Abs(p.Now.Steer) > 0.4f; _bike!.Hide();
             if (folk.Body.Named)
             {
                 // the feet keep the player's steps; what else there is to do is laid over them
-                var going = new Strides.Going(at, yaw, p.Game.Work == null ? p.Speed * p.Hero.Roll * Play.Pace : 0, p.Turned, p.Now.Cadence, p.Now.Knees, p.Now.Effort, r.Slope + p.Routes.Hill, lean, r.Bend); folk.Strides.Step(folk.Body.Model.Body(default), going, _land, dt);
+                var going = new Strides.Going(at, yaw, p.Game.Work == null ? p.Speed * p.Hero.Roll * p.Swift * Play.Pace : 0, p.Turned, p.Now.Cadence, p.Now.Knees, p.Now.Effort, r.Slope + p.Routes.Hill, lean, r.Bend); folk.Strides.Step(folk.Body.Model.Body(default), going, _land, dt);
                 if (aside) _way1 = -MathF.Sign(p.Now.Steer); _sidles += ((aside ? 1 : 0) - _sidles) * (1 - MathF.Exp(-dt * 12)); if (!aside && _sidles < 0.01f) _sidles = 0; float falls = trips ? MathF.Min(1, MathF.Min((float)since / 0.1f, (float)(Trip - since) / 0.2f)) : 0;
                 var over = _sidles > 0 ? folk.Body.Aside(p.Turned, _way1, (float)p.Time) : _blows.Up > 0 || trips ? folk.Strides.As(folk.Body) : default; over = Fighting(over, false); if (trips) over = folk.Body.Stumble(over, (float)(since / Trip));
                 folk.Walks(going, over, _blows.Up > 0 ? _blows.Up * _blows.Up * (3 - 2 * _blows.Up) : 0, MathF.Max(_sidles, falls)); return;
@@ -223,7 +230,7 @@ sealed class View
             return;
         }
         // the road a second ahead is where the eyes go, or the one that was chosen
-        bool works = p.Game.Work != null; float far = 4 + p.Speed * Play.Pace * 0.8f; if (r.Picked) far = Math.Clamp(r.ToNext + 4, far, 30); var (_, soon) = Along(r, far); float looks = works ? 0 : MathF.IEEERemainder(MathF.Atan2(soon.X, soon.Z) - yaw, MathF.Tau);
+        bool works = p.Game.Work != null; float far = 4 + p.Speed * p.Swift * Play.Pace * 0.8f; if (r.Picked) far = Math.Clamp(r.ToNext + 4, far, 30); var (_, soon) = Along(r, far); float looks = works ? 0 : MathF.IEEERemainder(MathF.Atan2(soon.X, soon.Z) - yaw, MathF.Tau);
         var now = new Saddle.Ridden(p.Turned, p.Now.Effort, works ? 0 : p.Speed, lean, works ? 0 : r.Bend, looks, r.Slope + p.Routes.Hill, Track.Under(p.Roads, r.At) == global::Rider.Bike.Surface.Dirt ? 1 : 0.5f);
         var (high, low) = _saddle.Wheels(_land, r.At, ahead, now, dt); _saddle.Step(now, dt); (at, var tilt) = _saddle.Stands(at, high, low);
         _bike!.Put(Pose.Turned(Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw) * tilt, at), _saddle.Turn, p.Wheel, p.Hero, null, _saddle.Seat.Steer);
@@ -252,7 +259,7 @@ sealed class View
         float before = _preyGap;
         if (_preyFled >= 0) { _preyFled += dt; _preyGap += 9 * dt; if (_preyFled > 3) { _preyFled = -1; _prey = null; return; } }
         else _preyGap += (hunt!.Gap - _preyGap) * MathF.Min(1, dt * 2.5f);
-        float pace = MathF.Max(0, p.Speed * Play.Pace + (dt > 0 ? (_preyGap - before) / dt : 0)); _preyPace += (pace - _preyPace) * MathF.Min(1, dt * 5);
+        float pace = MathF.Max(0, p.Speed * p.Swift * Play.Pace + (dt > 0 ? (_preyGap - before) / dt : 0)); _preyPace += (pace - _preyPace) * MathF.Min(1, dt * 5);
         var (at, ahead) = Along(r, MathF.Min(_preyGap + 4, 40)); at += new Vector3(ahead.Z, 0, -ahead.X) * 0.7f; at.Y = OnRoad(at); (_preyAt, _preyYaw) = (at, MathF.Atan2(ahead.X, ahead.Z));
         Foe(_prey, 2, at, _preyYaw, (float)p.Time * 11, _preyPace < 0.15f ? 0 : _preyPace, 0, false);
     }
