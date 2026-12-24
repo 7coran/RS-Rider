@@ -32,9 +32,9 @@ public sealed partial class Play
         // other ground comes under one wheel after the other
         if (!legs.OnFoot) { _rolls += (RideModel.Rolling(road.Surface) - RideModel.Rolling(Surface.Paved) - _rolls) * (1 - MathF.Exp(-dt * MathF.Max(Speed, 1))); road = road with { Surface = Surface.Paved, ExtraSlope = road.ExtraSlope + _rolls }; }
         // the sign shows early enough to stop for it, so the first pushes carry the rider right up to the rocks
-        if (stands && Now.Pedalling && Game.Work != null && Bench is { } bench) still = ToBench(bench.At) / (Pace * Hero.Roll * Quick);
+        if (stands && !Paused && Now.Pedalling && Game.Work != null && Bench is { } bench) still = ToBench(bench.At) / (Pace * Hero.Roll * Quick);
         // without legs nobody rolls away down a hill while something is read
-        float hard = stands ? 4 : ByKeys && Now.Cadence < 1 && Unmoved().Effort == 0 ? 3 : 0; if (Speed <= 1) _slows = false;
+        float hard = Paused ? 8 : stands ? 4 : ByKeys && Now.Cadence < 1 && Unmoved().Effort == 0 ? 3 : 0; if (Speed <= 1) _slows = false;
         for (float left = dt; left > 1e-6f; left -= 1 / 120f)
         {
             float h = MathF.Min(left, 1 / 120f), v = _earned;

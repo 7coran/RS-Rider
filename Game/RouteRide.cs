@@ -18,7 +18,7 @@ public sealed record Result(Track Track, double Seconds, bool Clean, int Medal, 
 /// Routes in the running game: choosing one, the way to its start, the ride itself, waiting while the rider is off somewhere else, and the finish.
 /// Whoever leaves the way has not failed: the route waits at that very place, and only its clock is lost.
 /// </summary>
-public sealed class RouteRide
+public sealed partial class RouteRide
 {
     public enum Stage : byte { None, ToStart, On, Waits }
     readonly Play _play; readonly Roads _roads; readonly ulong _seed; readonly Dictionary<string, Track> _tracks = [];
