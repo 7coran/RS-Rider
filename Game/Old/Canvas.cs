@@ -144,7 +144,7 @@ public sealed class Canvas(int w, int h)
     public static uint Ink(int c) => 0xFF000000 | (uint)(c & 255) << 16 | (uint)(c & 0xFF00) | (uint)(c >> 16 & 255);
     public void Dot(int x, int y, int colour) { if (Half) { x >>= 1; y >>= 1; } if (x >= _x0 && x < _x1 && y >= _y0 && y < _y1) Pixels[y * W + x] = Ink(Eyes.See(colour)); }
     /// <summary>A part of a letter, in exactly this colour.</summary>
-    public void Square(int x, int y, int side, int colour) { uint ink = Ink(colour); for (int v = Math.Max(y, _y0); v < Math.Min(y + side, _y1); v++) for (int u = Math.Max(x, _x0); u < Math.Min(x + side, _x1); u++) Pixels[v * W + u] = ink; }
+    public void Square(int x, int y, int side, int colour) { if (Half) { int to = (x + side) >> 1; x >>= 1; y >>= 1; side = to - x; } uint ink = Ink(colour); for (int v = Math.Max(y, _y0); v < Math.Min(y + side, _y1); v++) for (int u = Math.Max(x, _x0); u < Math.Min(x + side, _x1); u++) Pixels[v * W + u] = ink; }
     static uint Over(uint under, uint ink, int cover)
     {
         uint left = (uint)(255 - cover), c = (uint)cover;

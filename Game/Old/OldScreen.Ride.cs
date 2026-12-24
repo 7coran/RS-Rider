@@ -7,7 +7,7 @@ namespace Rider.Game.Old;
 /// <summary>What somebody sees who only rides: the numbers of the ride, the road ahead and a map. Nothing that wants something, and no chatbox.</summary>
 sealed partial class OldScreen
 {
-    bool _rode, _wasAway, _asksRide; int RideW => Large2 ? 190 : 150;
+    bool _rode, _wasAway, _asksRide; int RideW => Large2 || P.Company != null ? 190 : 150;
     /// <summary>Whether the rider only rides; then all of it is painted here.</summary>
     bool Rides1()
     {

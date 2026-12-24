@@ -11,7 +11,7 @@ namespace Rider.Game.Old;
 sealed partial class OldScreen
 {
     /// <summary>At a desk it is exactly as large as the bank and every other window.</summary>
-    int AllW => C.Half ? PaneW * 2 - 16 : 880; int AllH => C.Half ? PaneH * 2 - 16 : 500; int AllLine => C.Half ? 38 : 37;
+    int AllW => C.Half ? PaneW * 2 - 16 : 880; int AllH => C.Half ? PaneH * 2 - 16 : 500; int AllLine => C.Half ? 38 : _tight ? 33 : 37; bool _tight;
     public static int Pages => s_all.Length;
     static readonly (string Name, string Icon, string About)[] s_all =
     [

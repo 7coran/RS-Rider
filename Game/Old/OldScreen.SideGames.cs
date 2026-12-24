@@ -17,9 +17,13 @@ sealed partial class OldScreen
 
     void SideGame()
     {
-        if (P.Side is not { Shown: true } g || Pane != Pane.None) return; SidePaints++;
+        if (P.Side is not { Shown: true } g || Pane != Pane.None) return; SidePaints++; C.Half = !Large2; PaintSide(g); C.Half = false;
+    }
+
+    void PaintSide(SideGames g)
+    {
         // the small interface has finer lines, not smaller games
-        bool fine = Tall > 900; int U(int v) => fine ? v * 3 / 2 : v; int B(int big) => fine ? big * 3 / 2 : big;
+        bool fine = !C.Half && Tall > 900; int U(int v) => fine ? v * 3 / 2 : v; int B(int big) => fine ? big * 3 / 2 : big;
         // where the tabs are not
         bool offer = g.Stage == PastimeStage.Offer; int w = U(400), h = U(offer ? 176 : 272), x = _away ? W - w - U(8) : U(8), y = Tall - h - U(8), in_ = U(12), iw = w - 2 * in_, foot = U(48), fy = y + h - foot - U(10);
         D.Cover(x, y, w, h); D.Framed(x, y, w, h);
@@ -96,7 +100,7 @@ sealed partial class OldScreen
     /// <summary>A small picture made larger, pixel for pixel, in the middle of a box.</summary>
     void Enlarged(Sprite? s, int x, int y, int w, int h, int big)
     {
-        if (s == null) return; while (big > 1 && (s.W * big > w || s.H * big > h)) big--; x += (w - s.W * big) / 2; y += (h - s.H * big) / 2;
+        if (s == null) return; if (C.Half) big = Math.Max(2, big & ~1); while (big > (C.Half ? 2 : 1) && (s.W * big > w || s.H * big > h)) big--; x += (w - s.W * big) / 2; y += (h - s.H * big) / 2;
         for (int v = 0; v < s.H; v++) for (int u = 0; u < s.W; u++) { uint p = s[u, v]; if (p >> 24 > 100) C.Square(x + u * big, y + v * big, big, (int)((p & 255) << 16 | p & 0xFF00 | p >> 16 & 255)); }
     }
 

@@ -19,10 +19,10 @@ sealed partial class OldScreen
     /// <summary>Three things, from large to small: the place, the picture of it, and the wind that is saved.</summary>
     void Group(Race with, int y)
     {
-        const int w = RideW, r = w - 3; var pack = with.Pack!; var me = with.You; float back = with.Dropped; Box(6, y, w, GroupH); C.Clip(7, y + 1, w - 2, GroupH - 2);
+        int w = RideW, r = w - 3; var pack = with.Pack!; var me = with.You; float back = with.Dropped; Box(6, y, w, GroupH); C.Clip(7, y + 1, w - 2, GroupH - 2);
         string place = Race.Ordinal(with.PlaceNow); D.Text(D.Bold, place, 15, y + 5, Tint.Yellow, true, 2); D.Text(D.Plain, $"of {pack.All.Count}", 21 + D.Bold.Wide(place) * 2, y + 12, 0xE0D4B4); D.Right(D.Bold, with.Waits ? "They wait" : back > 0 ? "Behind" : me.Seat switch { Seat.Front => "Front", Seat.Tail => "Back", Seat.Alone => "Alone", _ => "Middle" }, r, y + 12, back > 0 ? Tint.Orange : Tint.White);
         // from above, the way ahead to the right. What is seen glides so that most of the group is in it, and the rider always
-        const int rx = 14, rw = w - 16, rh = 48; const float Long = 27, k = rw / Long; int ry = y + 34, mid = ry + rh / 2; var (left, right) = pack.Lane.Room(me.Metres); float wide = MathF.Max(left + right, 1), v = MathF.Min(10, (rh - 10) / wide), off = (right - left) / 2;
+        const int rx = 14, rh = 48; int rw = w - 16; const float Long = 27; float k = rw / Long; int ry = y + 34, mid = ry + rh / 2; var (left, right) = pack.Lane.Room(me.Metres); float wide = MathF.Max(left + right, 1), v = MathF.Min(10, (rh - 10) / wide), off = (right - left) / 2;
         var near = pack.All.Where(m => m.Done == null && Math.Abs(m.Metres - me.Metres) < 30).Select(m => (float)(m.Metres - me.Metres)).ToArray(); float want = Math.Clamp((near.Min() + near.Max()) / 2, -Long * .36f, Long * .36f);
         if (_clock - _seesAt > 1) (_sees, _seesPace) = (want, 0); else Course.Settle(ref _sees, ref _seesPace, want, .8f, (float)(_clock - _seesAt)); _seesAt = _clock;
         C.Fill(rx, ry, rw, rh, 0x23201B); int half = Math.Min(rh / 2, (int)(wide / 2 * v) + 5); C.Fill(rx, mid - half, rw, 2 * half, 0x4A4640); C.Clip(rx, ry, rw, rh);
