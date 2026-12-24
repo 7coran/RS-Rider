@@ -35,9 +35,11 @@ public static class JustTrial
     static void Free(Say s)
     {
         var p = s.Game(); s.Go(p, 1); p.JustRide(); int lines = p.Chat.Count; double began = p.Time; bool rolled = s.Until(p, () => p.Sum().Metres > 30, 12); s.Good($"thirty metres after {p.Time - began:0.0} s without a hand", rolled);
-        double[] last = new double[p.Roads.All.Length]; Array.Fill(last, -1e9); double me = 0, soon = 0, wild = 0, steep = 0, down = 0, stood = 0, was = p.Sum().Metres, from = p.Hero.Points[(int)Skill.Agility]; int road = p.Riding.Road; bool ahead = p.Riding.Forward, quiet = true; string loud = ""; int back = 0; float most = 0; var ways = new HashSet<(int, int)>();
+        double[] last = new double[p.Roads.All.Length]; Array.Fill(last, -1e9); double me = 0, soon = 0, wild = 0, steep = 0, down = 0, stood = 0, was = p.Sum().Metres, from = p.Hero.Points[(int)Skill.Agility]; int[] knew = [.. Enum.GetValues<Skill>().Select(k => p.Hero[k])]; int road = p.Riding.Road; bool ahead = p.Riding.Forward, quiet = true; string loud = ""; int back = 0; float most = 0; var ways = new HashSet<(int, int)>();
         while (p.Time < began + 3600)
         {
+            // as people ride: up a hill with a push, now and then a tempo that is held, and a sprint
+            double t = p.Time - began; s.Effort = t % 420 is > 380 and < 396 ? 1.35f : t % 1500 is > 700 and < 1200 ? 0.86f : p.Routes.Slope > 0.015f ? 0.78f : 0.66f;
             s.Step(p); double m = p.Sum().Metres, d = m - was; was = m; me += d; if (p.Speed < 0.5f) stood += 1 / 60.0;
             if (p.Riding.Road != road) { if (s.Tells) s.Lines.Add($"   {me,6:0} {p.Riding.Sign(new(road, ahead, 0))}"); last[road] = me; ways.Add((road, p.Riding.Road)); (road, ahead) = (p.Riding.Road, p.Riding.Forward); if (me - last[road] < 800) soon += p.Roads.All[road].Length / Play.Pace; }
             else if (p.Riding.Forward != ahead) { back++; ahead = p.Riding.Forward; }
@@ -47,7 +49,8 @@ public static class JustTrial
         s.Good($"an hour is {me / 1000:0.0} km, {sum.Climb:0} m up, {sum.Watts:0} W; never stood still", me > (p.Now.OnFoot ? 5000 : 15000) && stood < 1); s.Good($"{used:P0} of all roads used, {ways.Count} different corners", used > 0.75);
         s.Good($"{soon / me:P1} on a road ridden less than 800 m ago", soon / me < (p.Roads.All.Length < 60 ? 0.07 : 0.04)); s.Good($"{wild / me:P0} in the Wilderness", wild / me is > 0.2 and < 0.6); s.Good($"{steep / me:P0} uphill, {down / me:P0} downhill, never steeper than {most:P0}", steep / me is > 0.12 and < 0.52 && most < 0.1f);
         s.Good($"turned round in the road {back} times", back == 0); s.Good("nobody wanted anything " + loud, quiet); s.Good($"no word in the chat{string.Join("; ", p.Chat.Skip(lines).Select(l => " " + l.Text))}", p.Chat.Count == lines);
-        double got = p.Hero.Points[(int)Skill.Agility] - from; s.Good($"{got:N0} Agility experience came in quietly, {sum.Levels.Length} levels", got > 100 && sum.Levels.Length > 0); p.Adventure(); s.Good("and is told at the end: " + p.Chat[^1].Text, p.Card != null && p.Chat.Count > lines);
+        double got = p.Hero.Points[(int)Skill.Agility] - from; s.Good($"{got:N0} Agility experience came in quietly, {sum.Levels.Length} levels", got > 100 && sum.Levels.Length > 0); Skill[] taught = [Skill.Strength, Skill.Hitpoints, Skill.Defence, Skill.Attack];
+        s.Good($"how it was ridden taught {string.Join(", ", taught.Select(k => $"{k} {knew[(int)k]} to {p.Hero[k]}"))}", taught.All(k => p.Hero[k] > knew[(int)k] && p.Hero[k] < knew[(int)k] + 12) && taught.Count(k => p.Hero[k] > knew[(int)k] + 1) >= 3); s.Good("every level is there to be shown, and every skill on the card", taught.Append(Skill.Agility).All(k => sum.Learnt.Any(l => l.Skill == k) && sum.Levels.Count(l => l.Skill == k) == p.Hero[k] - knew[(int)k] && sum.Levels.Last(l => l.Skill == k).Level == p.Hero[k])); s.Effort = 0.7f; p.Adventure(); s.Good("and is told at the end: " + p.Chat[^1].Text, p.Card != null && p.Chat.Count > lines && taught.All(k => p.Chat.Skip(lines).Any(l => l.Text.Contains($"{k} experience") || l.Text.Contains($" {k}"))));
     }
 
     /// <summary>Hands that take another way every now and then: the bike goes where they want and finds on from there.</summary>
@@ -97,7 +100,7 @@ public static class JustTrial
     /// <summary>Without legs it goes by itself just the same, only slowly.</summary>
     static void Keys(Say s)
     {
-        s.ByKeys = true; var p = s.Game(); p.JustRide(); s.Go(p, 120); double m = p.Sum().Metres; s.Good($"by keyboard {m:0} m in two minutes, untouched", m > 60 && Still(p)); foreach (var q in p.QuickRides()) s.Lines.Add($"       {q.Name}, {q.Line}");
+        s.ByKeys = true; var p = s.Game(); p.JustRide(); s.Go(p, 120); double m = p.Sum().Metres; s.Good($"by keyboard {m:0} m in two minutes, untouched", m > 60 && Still(p)); s.Go(p, 1200); s.Good($"and learns, slowly: {string.Join(", ", p.Sum().Learnt.Select(l => $"{l.Points} {l.Skill}"))}", p.Sum().Learnt is { Length: >= 3 } l && l.Any(k => k.Skill == Skill.Defence)); foreach (var q in p.QuickRides()) s.Lines.Add($"       {q.Name}, {q.Line}");
     }
 
     /// <summary>What was going on is neither done twice nor forgotten.</summary>

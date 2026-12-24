@@ -68,7 +68,7 @@ public sealed partial class Adventure
         {
             if (_owed[s] < 1) continue;
             // work says it with every piece, the road three times a minute, fists every few seconds
-            if (++_wait[s] >= (s == (int)Skill.Agility ? 20 : Doing == Doing.Working && Work!.Job.Skill == (Skill)s ? 60 : 3)) Say(s);
+            if (++_wait[s] >= (s == (int)Skill.Agility || Doing == Doing.Riding ? 20 : Doing == Doing.Working && Work!.Job.Skill == (Skill)s ? 60 : 3)) Say(s);
         }
         Grow(_grew); _grew = 0;
         if (p.Effort > 0.05f && ++_minute >= 60) { _minute = 0; Wait(); }
