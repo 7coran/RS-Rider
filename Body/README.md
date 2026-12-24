@@ -25,7 +25,7 @@ link.Body = jogger;                                        // link.Body = null a
 | `Gait/Pace.cs` | whether somebody walks or jogs |
 | `Sim/MadeUp.cs` | a made-up person for tests and pictures |
 
-**Privacy.** A picture is held in one buffer in memory and written over by the next. No code here writes or sends one; the screen gets joints only. The camera is off until the player says yes, and `Watching` is true for as long as it is on. `jog.json` keeps a handful of numbers.
+**Privacy.** A picture is held in one buffer in memory and written over by the next. No code here writes or sends one; the screen gets joints only. The camera is off until the player says yes, which is asked once after every start of the game, also of whoever was measured another day; it goes off again with J, on the way back to the bike and after three seconds of pedalling. And `Watching` is true for as long as it is on. `jog.json` keeps a handful of numbers.
 
 The game's pages can't reach a picture at all: its bytes are internal to this project, and what comes out is joints, so the most a page can draw is the stick figure.
 
