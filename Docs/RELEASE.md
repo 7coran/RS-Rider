@@ -38,7 +38,7 @@ The first ride on a trainer starts with a one-minute check that rides along. Sta
 
 ## What stays on your computer
 
-Everything. There is no account. Pictures of the camera and sound of the microphone are worked out on your computer and never stored or sent; the game asks before it switches either on. It goes online only to look for a newer version.
+Everything. There is no account. Pictures of the camera and sound of the microphone are worked out on your computer and never stored or sent; the game asks before it switches either on. It goes online for two things only: to look for a newer version, and, if you switch commands by voice on, to fetch the speech recognition once (71 MB, from its makers' page on Hugging Face).
 
 ## Something broke?
 
