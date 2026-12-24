@@ -44,7 +44,9 @@ static class SwapTrial
         play.Bike.Steer(1); Go(0.2); Good("steering by keys works beside them", play.Now.Steer > 0.9f); play.Bike.Steer(0);
         pedals.Effort = 0; Go(12); Good($"a rest is a rest ({play.Speed:0.0} m/s)", !begin.Keys); legs.More = true; Go(0.1); Good("but W then acts at once", begin.Keys); Go(3); legs.More = false; Good($"and rides ({play.Speed:0.0} m/s)", play.Speed > 2);
         pedals.Effort = 0.7f; Until(() => !begin.Keys, 8); Go(3); Good("the pedals win again", !begin.Keys && begin.At == Mode.Bike); pedals.Effort = 0; Go(8);
-        var spots = play.Roads.Spots; play.Do(spots.First(s => s.What == "mine")); Go(0.2); Good("a click while the legs rest rides there too", begin.Keys); play.Lead((Spot?)null); if (play.Game.Doing != Rules.Doing.Riding) play.Game.Leave();
+        var spots = play.Roads.Spots; play.Do(spots.First(s => s.What == "mine")); Go(0.2); Good("a click while the legs rest rides there too", begin.Keys);
+        // then the long way to the farthest mine: whoever arrives stands and works, and what follows is about moving
+        play.Do(spots.Where(s => s.What == "mine").MaxBy(s => System.Numerics.Vector3.Distance(s.At, play.Riding.At))!);
 
         // on foot: the question first, and no is no
         begin.To(Mode.Foot); Go(0.2); Good("the camera asks", foot.Now == OnFoot.Page.Ask && !foot.Jogger.Watching); foot.Leave(); Go(0.2); Good("no leaves the bike, and the keys", begin.At == Mode.Bike && play.ByKeys);
