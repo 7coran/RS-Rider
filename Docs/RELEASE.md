@@ -5,9 +5,22 @@ You can play it three ways, and change between them at any moment:
 - **On foot**, walking or jogging on the spot in front of a webcam. Lift an arm to turn.
 - **With mouse and keyboard.** You go at walking pace and sprint with Shift, but earn half of what legs earn. It is a cycling game.
 
+## New in this update
+
+**You have the game already?** Then there is nothing to do. It fetches the update while you play (about 23 MB), and it is there the next time you start. Your rider, rides and settings stay.
+
+- **Walk anywhere.** With W, A, S and D you go wherever there is room, off the roads too, with your own camera. Shift runs. Following the roads and being shown the way are now options.
+- **Better by keyboard.** Space goes on with a talk, 1 to 9 and the arrows answer. You see a walker, and the bicycle only when you ride one.
+- **A smaller interface at the desk.** Large letters appear while you pedal or jog, or always, or never: Options, Picture. The minimap shows more.
+- **An automatic ride with company.** You pedal, the riders around you share the wind, and the ride looks after itself.
+- **Outings of two hours** that go on by themselves, and a quick menu to jump from them into games, chess, quests and races.
+- **Chess** with puzzles, quests with spoken lines, rewards, and all of it by voice if you like.
+- **A better looking world.** New water, mist with sunbeams, fireflies, short grass, and a day and night that last an hour.
+- **Mended:** rivals glide instead of jumping, Shift no longer wins every race, lanterns no longer shine through walls, short voice commands no longer count twice, and Windows lists the right version number.
+
 ## What is in it
 
-- Adventure: roam freely, or take a ready-made outing of 15 minutes, 40 minutes or an hour and a half.
+- Adventure: roam freely, or take a ready-made outing, from 15 minutes to two hours.
 - Just ride: routes and races with times, records and other riders, when you want nothing but the road. It still teaches your skills.
 - 23 skills, voiced quests with rude jokes, bosses, 24 sets of armour, a clue scroll or two, and chess against eight people of Varrock while you pedal.
 - Four difficulties. Harder pays better.
@@ -29,7 +42,7 @@ If **Smart App Control** is on (Windows 11, some computers only), Windows stops 
 
 ## What nobody has tried yet
 
-This is the first full version, and it was tested with made-up riders only. Nobody has used it with:
+The game was tested with made-up riders only. Nobody has used it with:
 - a real smart trainer or bike sensor,
 - a real webcam,
 - a real microphone.
