@@ -29,3 +29,5 @@ If something goes wrong: "Save a report", at the lower right of the first page o
 
 Your rider is kept in %LOCALAPPDATA%\RS Rider.
   Backups are made by themselves, and a second copy lies in Saved Games. To take your rider to another computer: "Your rider" on the first page, Save, and open that file there.
+
+A free fan game. RuneScape and its names, characters and music belong to Jagex Ltd. Who made what: Credits.txt. The licences of what it is built with: Licences.txt.
