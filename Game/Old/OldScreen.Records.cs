@@ -11,7 +11,7 @@ sealed partial class OldScreen
 {
     /// <summary>One thing in the cabinet. Without a value it is a gap on the shelf, and <paramref name="Under"/> says how to fill it.</summary>
     /// <param name="Told">The headline when it is the one to talk about.</param><param name="Share">Of the bar at its foot, or less than 0 for none.</param>
-    readonly record struct Mark(string Name, string Value, string Under, Sprite? Icon, DateTime Day = default, Outing? Ride = null, string Told = "", string Small = "", float Share = -1, bool Brought = false)
+    readonly record struct Mark(string Name, string Value, string Under, Sprite? Icon, DateTime Day = default, Outing? Ride = null, string Told = "", string Small = "", float Share = -1)
     {
         public bool Has => Value != ""; public bool New => Day != default && (DateTime.Today - Day.Date).Days is >= 0 and < 7;
     }
@@ -21,10 +21,10 @@ sealed partial class OldScreen
     void RecordsPage(int x, int y, int wide, int high)
     {
         bool low = high < 500; var watts = Known("watt marks", WattMarks); var rides = Known("ride marks", RideMarks); var routes = Known("route rows", RouteRows); var deeds = Known("deed marks", DeedMarks);
-        // whoever has no watts yet begins where something stands
-        if (!_shelved && _record == 0 && watts.Length == 0) _record = rides.Any(r => r.Has) ? 1 : deeds.Take(5).Any(d => d.Has) ? 3 : 0;
+        // the adventure comes first, unless only the legs have done something yet
+        if (!_shelved) _record = deeds.Take(5).Any(d => d.Has) && !P.JustRiding ? 3 : watts.Length > 0 ? 0 : rides.Any(r => r.Has) ? 1 : 3;
         string[] names = ["Power", "Rides", "Routes", "Adventure"]; bool[] news = [watts.Any(m => m.New), rides.Any(m => m.New), routes.Any(r => r.New), deeds.Any(m => m.New)]; int cw = Math.Min(172, (wide - 24) / 4);
-        for (int i = 0; i < 4; i++) { int n = i, cx = x + i * (cw + 8); Choice(cx, y, cw, names[i], _record == i, () => (_record, _listAt, _shelved) = (n, 0, true)); if (news[i]) Twinkle(cx + cw - 14, y + 11, 2, i); }
+        for (int k = 0; k < 4; k++) { int i = (k + 3) % 4, n = i, cx = x + k * (cw + 8); Choice(cx, y, cw, names[i], _record == i, () => (_record, _listAt, _shelved) = (n, 0, true)); if (news[i]) Twinkle(cx + cw - 14, y + 11, 2, i); }
         y += low ? 40 : 46; int end = y + high - (low ? 40 : 46);
         switch (_record)
         {
@@ -53,7 +53,7 @@ sealed partial class OldScreen
     /// <summary>One trophy on its shelf: beside its words in a wide place, over them in a high one. OK on it opens the ride it comes from.</summary>
     void Trophy(Mark m, int x, int y, int w, int h, int turn)
     {
-        if (m.Icon is not { } s) return; Action? open = m.Ride == null ? null : () => { (_stat, _ride, _brought) = (1, P.Training.Ledger.Outings.Whole(m.Ride), m.Brought); _stands = true; };
+        if (m.Icon is not { } s) return; Action? open = m.Ride == null ? null : () => { (_stat, _ride) = (1, P.Training.Ledger.Outings.Whole(m.Ride)); _stands = true; };
         bool on = open != null && D.Place(x, y, w, h, new Option("Open", m.Name, open)), beside = w > h * 1.85f; var (above, foot) = Solid(s); int tall = foot - above, big, px, tx, tw, ty, shelf; string name = m.Name;
         if (beside) { shelf = y + h - 9; big = Math.Clamp(Math.Min(118, h - 24) / tall, 1, Math.Max(2, w * 36 / 100 / s.W)); int pw = Math.Max(s.W * big, w * 26 / 100); (px, tx, tw) = (x + 10 + pw / 2, x + 16 + pw, w - pw - 24); ty = y + Math.Max(2, (h - 9 - 96 - (m.Share >= 0 ? 20 : 0)) / 2); }
         else { shelf = y + h - (h < 200 ? 108 : 113); big = Math.Clamp((shelf - y + 1) / tall, 1, tall < 20 ? 6 : 4); (px, tx, tw, ty) = (x + w / 2, x + 6, w - 12, shelf + 9); }
@@ -62,7 +62,7 @@ sealed partial class OldScreen
         if (D.Plain.Wide(name) * 2 > tw) name = name.Replace(" at once", ""); D.Middle(D.Plain, name, tx, ty, tw, Tint.Orange, true, 2);
         if (!m.Has) { var lines = D.Plain.Break(m.Under, tw / 2); for (int i = 0; i < Math.Min(3, lines.Count); i++) D.Middle(D.Plain, lines[i], tx, ty + 30 + i * 25, tw, Soft, true, 2); return; }
         void Fits(Face f, string t, int ly, int ink, int size = 2) { if (f.Wide(t) * size <= tw) D.Middle(f, t, tx, ly, tw, ink, true, size); else Short(f, t, tx, ly, tw, ink); }
-        bool huge = D.Bold.Wide(m.Value) * 3 <= tw; Fits(D.Bold, m.Value, ty + (huge ? 26 : 30), Tint.White, huge ? 3 : 2); Fits(D.Plain, m.New ? Fresh(m.Day) : m.Under, ty + (beside || h >= 200 ? 64 : 61), m.New ? Tint.Green : Soft); if (m.Share >= 0) D.Bar(tx + 6, beside ? ty + 98 : y + h - 11, tw - 12, 8, m.Share, Won1, 0x23201B);
+        bool huge = D.Bold.Wide(m.Value) * 3 <= tw; Fits(D.Bold, m.Value, ty + (huge ? 26 : 30), Tint.White, huge ? 3 : 2); Fits(D.Plain, m.New ? Whole1(tw, Fresh(m.Day), Fresh(m.Day).Replace("New ", "").Replace("New! ", "") is var brief ? char.ToUpper(brief[0]) + brief[1..] : "") : m.Under, ty + (beside || h >= 200 ? 64 : 61), m.New ? Tint.Green : Soft); if (m.Share >= 0) D.Bar(tx + 6, beside ? ty + 98 : y + h - 11, tw - 12, 8, m.Share, Won1, 0x23201B);
     }
     /// <summary>Light that wanders over a trophy from corner to corner, and a spark where it leaves.</summary>
     void Glint(Sprite s, int mx, int my, int big, int turn)
@@ -81,7 +81,7 @@ sealed partial class OldScreen
     /// <summary>What a view says first: the newest of the last days, else the one given.</summary>
     int Boast(IEnumerable<Mark> all, Mark other, int x, int y, int w, bool low, string more = "")
     {
-        var news = all.Where(m => m.New).OrderByDescending(m => m.Day).ToArray(); var m = news.Length > 0 ? news[0] : other; string small = m.Small + (news.Length > 1 ? $" {Many(news.Length, "record")} in seven days!" : more);
+        var news = all.Where(m => m.New).OrderByDescending(m => m.Day).ToArray(); var m = news.FirstOrDefault(n => n.Name != "Best week", other); string small = m.Small + (news.Length > 1 ? $" {Many(news.Length, "record")} in seven days!" : more);
         return Boast(m.Told, low ? null : small, x, y, w);
     }
     /// <summary>The tall letters have air above and hooks below: moved up a little, and the plain line kept clear of the hooks.</summary>
@@ -151,7 +151,7 @@ sealed partial class OldScreen
     }
     void Rides1(Mark[] all, int x, int y, int wide, int end, bool low)
     {
-        var first = all.Where(m => m.Has).MaxBy(m => m.Name == "Farthest" ? 1 : 0); y = Boast(all.Where(m => m.Name != "Best week"), first, x, y, wide, low, all.Any(m => m.Ride != null) ? " OK on a trophy opens its ride." : ""); const int side = 62; int w = (wide - side - 24) / 4, h = (end - y - 8) / 2;
+        var first = all.Where(m => m.Has).MaxBy(m => m.Name == "Farthest" ? 1 : 0); y = Boast(all, first, x, y, wide, low, all.Any(m => m.Ride != null) ? " OK on a trophy opens its ride." : ""); const int side = 62; int w = (wide - side - 24) / 4, h = (end - y - 8) / 2;
         for (int row = 0; row < 2; row++)
         {
             int ry = y + row * (h + 8); bool any = all.Skip(row * 4).Take(4).Any(m => m.Has); D.Sunk(x, ry, side - 8, h); Giant(Art[row == 0 ? "icon_bike" : "icon_foot"], x + side / 2 - 4, ry + h / 2, 2, any ? 255 : 90);
@@ -244,10 +244,10 @@ sealed partial class OldScreen
             var o = Every.Where(e => by(e.Earned) > 0).MaxBy(e => by(e.Earned)); if (o == null) { all.Add(new(name, "", none, icon)); return; } double much = by(o.Earned), before = Every.Where(b => b.Start < o.Start).Select(b => by(b.Earned)).DefaultIfEmpty().Max();
             all.Add(new(name, say(much), Day(o.Day), icon, o.Day, o == P.Training.Now ? null : o, $"{told}: {say(much)}, {On(o.Day)}", before > 0 ? $"The best outing before that brought {say(before)}." : "The first of its kind.", -1, true));
         }
-        Most("Most XP at once", "Your best lesson", Art["skill_total"], e => e.Points.Values.Sum(), v => $"{v:N0} XP", "Work, fight or finish a route"); Most("Most wins at once", "Your best day in battle", Art["tab_combat"], e => e.Beaten.Values.Sum(), v => Many((long)v, "win"), "Ride up to a rat and win"); Most("Most coins at once", "Your richest outing", D.Coins(10000), e => e.Coins, v => $"{v:N0}", "Sell something, or win it");
+        Most("Most XP at once", "Most XP in one outing", Art["skill_total"], e => e.Points.Values.Sum(), v => $"{v:N0} XP", "Work, fight or finish a route"); Most("Most wins at once", "Your best day in battle", Art["tab_combat"], e => e.Beaten.Values.Sum(), v => Many((long)v, "win"), "Ride up to a rat and win"); Most("Most coins at once", "Your richest outing", D.Coins(10000), e => e.Coins, v => $"{v:N0}", "Sell something, or win it");
         var finds = Every.SelectMany(o => o.Earned.Finds.Select(f => (Name: f, Ride: o))).Where(f => s_rare.ContainsKey(f.Name)).OrderByDescending(f => s_rare[f.Name].OneIn).ThenByDescending(f => f.Ride.Start).FirstOrDefault();
         if (finds.Name != null) { var (name, icon, one) = s_rare[finds.Name]; all.Add(new("Rarest find", name, $"One in {one}", Art[icon], finds.Ride.Day, finds.Ride == P.Training.Now ? null : finds.Ride, $"Rarest find: {name}, one in {one}", $"Found {On(finds.Ride.Day)}.", -1, true)); } else all.Add(new("Rarest find", "", "Foes drop odd things. Win some", Art["flag_ghost"]));
-        var (got, of) = Log.Done(H); int rank = Log.RankOf(H); all.Add(got == 0 ? new("Collection", "", "Keep one of everything", Art["tab_magic"]) : new("Collection", $"{got} of {of}", rank < Log.Ranks.Length ? $"{Log.Ranks[rank].Count - H.Got.Count:N0} to the next rank" : "Nobody has more", Art["tab_magic"], default, null, "", "", got / (float)of)); return [.. all];
+        var (got, of) = Log.Done(H); int rank = Log.RankOf(H); all.Add(got == 0 ? new("Collection", "", "Keep one of everything", Art["tab_magic"]) : new("Collection", $"{got} of {of}", rank < Log.Ranks.Length ? $"{Log.Ranks[rank].Count - H.Got.Count:N0} to the next rank" : "Nobody has more", Art["tab_magic"], default, null, "", "", rank < Log.Ranks.Length && (rank > 0 ? Log.Ranks[rank - 1].Count : 0) is var had ? (H.Got.Count - had) / (float)(Log.Ranks[rank].Count - had) : 1)); return [.. all];
     }
     void Deeds1(Mark[] all, int x, int y, int wide, int end, bool low)
     {

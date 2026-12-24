@@ -67,8 +67,9 @@ public sealed record Outing
     /// <summary>The bike's part of an outing out of its log.</summary>
     public static (Went, Power, Lines?) Of(RideLog log, bool known, bool estimated)
     {
-        var s = log.Sum(); var zones = new int[7]; if (log.Ftp > 0) foreach (var x in log.Samples) if (x.Watts > 0) zones[Math.Clamp(Zones.Of(x.Watts / log.Ftp), 1, 7) - 1]++;
-        return (new(s.Seconds, s.Metres, s.Climbed, s.Cadence, s.Heart, s.TopHeart), new(s.Watts, s.Weighted, s.TopWatts, s.Kilojoules, s.Load, log.Ftp, known, estimated, log.Bests(), zones), Lines.Of(log));
+        // the zones are those of its line as it is drawn, so that a list and the picture never say different things
+        var s = log.Sum(); var lines = Lines.Of(log); var zones = lines == null ? new int[7] : Statistics.Settled(Statistics.Zoned(lines, log.Ftp).Zone, lines.Every).Seconds;
+        return (new(s.Seconds, s.Metres, s.Climbed, s.Cadence, s.Heart, s.TopHeart), new(s.Watts, s.Weighted, s.TopWatts, s.Kilojoules, s.Load, log.Ftp, known, estimated, log.Bests(), zones), lines);
     }
     /// <summary>A ride from before outings were kept: what its note says, and no more.</summary>
     public static Outing Of(RideNote n) => new() { Start = n.Day, File = n.File, Bike = new(n.Seconds, n.Metres, n.Climbed), Power = new(n.Watts, n.Weighted, 0, n.Kilojoules, n.Load, n.Ftp, false, false, n.Bests, []) };

@@ -15,7 +15,7 @@ sealed partial class OldScreen
 
     static int WayInk(Way w) => w switch { Way.Bike => BikeInk, Way.Foot => FootInk, _ => KeysInk };
     static int MovedBy(Outing o) => (o.Bike?.Seconds ?? 0) + (o.Foot?.Seconds ?? 0);
-    void Look(Outing o) { (_ride, _brought) = (P.Training.Ledger.Outings.Whole(o), false); (_turns, _back) = (true, true); }
+    void Look(Outing o) { _ride = P.Training.Ledger.Outings.Whole(o); (_turns, _back) = (true, true); }
 
     void HistoryPage(int x, int y, int wide, int high)
     {
@@ -123,7 +123,7 @@ sealed partial class OldScreen
             if (one == null) { D.Text(D.Bold, head, x + 10, ly + 6, Tint.Yellow, true, 2); int room = inner - 30 - D.Bold.Wide(head) * 2; D.Right(D.Plain, D.Plain.Wide(also) * 2 <= room ? also : sum, r - 4, ly + 6, Soft, true, 2); D.Thin(x + 8, ly + line - 3, inner - 8); continue; }
             if (ly + line / 2 > y && ly + line / 2 < y + h) { if (upper == default) upper = one.Day; lower = one.Day; }
             bool quiet = one.Chief == Way.Keys, on = D.Row(x + 4, ly, inner, line - 2, y + 2, y + h - 2, new Option("Open", Day(one.Day), () => Look(one))); if (on) { C.Fill(x + 4, ly, inner, line - 2, Tint.White, 24); seen = one.Day; } else if (i % 2 == 0) C.Fill(x + 4, ly, inner, line - 2, 0, 30);
-            var m = one.Main; int ink = quiet ? Tint.Grey : Tint.White, ty = ly + 5, at = x + 178; C.Mid(Art[WayIcon(one.Chief)], x + 6, ly, 34, line - 2, quiet ? 150 : 255); D.Text(D.Plain, Day(one.Day), x + 46, ty, on ? Tint.White : quiet ? Tint.Grey : Tint.Orange, true, 2);
+            var m = one.Main; int ink = quiet ? Tint.Grey : Tint.White, ty = ly + 5, at = x + 190; C.Mid(Art[WayIcon(one.Chief)], x + 6, ly, 34, line - 2, quiet ? 150 : 255); D.Text(D.Plain, Day(one.Day), x + 46, ty, on ? Tint.White : quiet ? Tint.Grey : Tint.Orange, true, 2);
             D.Right(D.Plain, Hours(m.Seconds), at + 78, ty, ink, true, 2); D.Right(D.Plain, Km(m.Metres), at + 178, ty, ink, true, 2); at += 178;
             if (broad)
             {
@@ -153,7 +153,7 @@ sealed partial class OldScreen
         Sheet(o, Day(Outings.Here(o.Start)) + When(Outings.Here(o.Start), ", H:mm"), x, y, wide, high - 46, () => _ride = null);
         void To(int n, int bx, bool back)
         {
-            if (at < 0 || n < 0 || n >= Every.Count) return; var one = Every[n]; bool on = D.Place(bx, foot, half, 38, new Option("Open", Day(one.Day), () => { bool was = _brought; Look(one); _brought = was; _back = back; })); D.Raised(bx, foot, half, 38, on); string say = $"{Day(one.Day)}, {Km(one.Main.Metres)}"; if (half > 480) say += $" in {Hours(one.Main.Seconds)}"; int ink = on ? Tint.White : Tint.Orange;
+            if (at < 0 || n < 0 || n >= Every.Count) return; var one = Every[n]; bool on = D.Place(bx, foot, half, 38, new Option("Open", Day(one.Day), () => { Look(one); _back = back; })); D.Raised(bx, foot, half, 38, on); string say = $"{Day(one.Day)}, {Km(one.Main.Metres)}"; if (half > 480) say += $" in {Hours(one.Main.Seconds)}"; int ink = on ? Tint.White : Tint.Orange;
             C.Mid(Art[back ? "arrow_left" : "arrow_right"], back ? bx + 8 : bx + half - 32, foot, 24, 38); C.Mid(Art[WayIcon(one.Chief)], back ? bx + 38 : bx + half - 72, foot, 34, 38); if (back) D.Text(D.Plain, say, bx + 80, foot + 6, ink, true, 2); else D.Right(D.Plain, say, bx + half - 80, foot + 6, ink, true, 2);
         }
         To(at - 1, x, true); To(at + 1, x + wide - half, false); if (_turns) { _turns = false; D.Stand(_back ? x + half / 2 : x + wide - half / 2, foot + 19); }

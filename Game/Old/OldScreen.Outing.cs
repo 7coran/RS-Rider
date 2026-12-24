@@ -39,6 +39,7 @@ sealed partial class OldScreen
     /// <summary>One outing on one sheet, the same everywhere: what was best about it in large letters, the ride on the left, the adventure on the right.</summary>
     void Sheet(Outing o, string head, int x, int y, int w, int h, Action? back = null, After after = After.Nothing)
     {
+        if (h >= 500 && (back != null || after == After.Goal) && P.Training.HasFile(o)) { h -= 54; FileRow(o, x, y + h + 6, w); }
         bool low = h < 500; int end = y + h, top = low ? 108 : 116, hx = x, side = low ? 88 : 104; var praise = Praise(o); var (big, small, icon) = praise[0];
         if (back != null) { bool on = D.Place(x, y, 44, top - 12, new Option("Back", "to all", back)); D.Raised(x, y, 44, top - 12, on); C.Mid(Art["arrow_left"], x, y, 44, top - 12); hx += 54; }
         if (Art[icon] is { } s) Giant(s, hx + side / 2 - 4, y + top / 2 - 6, Math.Clamp((side - 8) / Math.Max(s.W, s.H), 1, 4)); hx += side + 6;
@@ -49,6 +50,14 @@ sealed partial class OldScreen
         for (int i = 0; i < more.Length; i++) { int px = x + w - pw, py = y + i * (ph + 6); D.Sunk(px, py, pw, ph); C.Mid(Art[more[i].Icon], px + 4, py, 40, ph); Short(D.Plain, more[i].Big, px + 50, py + (ph - 28) / 2, pw - 58, Tint.Yellow); }
         y += top; bool story = !o.Earned.Nothing || after != After.Nothing; int rw = story ? Math.Clamp(w * 38 / 100, 330, 430) : 0;
         Moved(o, x, y, w - (story ? rw + 10 : 0), end - y, low); if (story) Story(o, x + w - rw, y, rw, end - y, low, after);
+    }
+
+    (long Of, string Said, string? Folder) _filed;
+    /// <summary>The file other programs read: a button that writes it, what came of it, and then the way to its folder.</summary>
+    void FileRow(Outing o, int x, int y, int w)
+    {
+        var (of, said, folder) = _filed; if (of != o.Start.Ticks) (said, folder) = ("Upload it to Strava, Garmin Connect or TrainingPeaks yourself.", null);
+        Large(x, y, 260, folder != null ? "Open the folder" : "Save ride file", () => { if (folder != null) RideFiles.Show(folder); else { var (what, where) = P.Training.SaveFiles(o); _filed = (o.Start.Ticks, what, where); } }); Short(D.Plain, said, x + 274, y + 8, w - 280, Soft);
     }
 
     /// <summary>The legs' side of it: three large numbers, a few small ones, and the line of the ride with its zones. Without a line, the outings before it stand there.</summary>
@@ -125,7 +134,8 @@ sealed partial class OldScreen
     void Story(Outing o, int x, int y, int w, int h, bool low, After after)
     {
         var e = o.Earned; int end = y + h, big = low ? 62 : 84, line = low ? 32 : 36; const int row = 46; var skills = e.Points.OrderByDescending(k => e.Levels.ContainsKey(k.Key)).ThenByDescending(k => k.Value).ToArray(); var brought = Known("brought" + o.Start.Ticks, () => Lines1(e, false)); if (brought.Length > 5) brought = Known("few" + o.Start.Ticks, () => Lines1(e, true));
-        bool goal = after == After.Goal && o.Chief != Way.Keys && Week(o.Chief).Goal > 0; var near = after == After.Nothing ? [] : Nexts(4).Where(n => !goal || n.What != "This week's goal").ToArray();
+        // how far a level is today is no part of a day long ago
+        bool past = after == After.Nothing, goal = after == After.Goal && o.Chief != Way.Keys && Week(o.Chief).Goal > 0; var near = after == After.Nothing ? [] : Nexts(4).Where(n => !goal || n.What != "This week's goal").ToArray();
         if (!e.Nothing)
         {
             int up = e.Levels.Values.Sum(l => l[1] - l[0]), half = up > 0 ? w * 38 / 100 : 0; if (skills.Length > 0) { Plate(x, y, w - (half > 0 ? half + 6 : 0), big, "Earned", $"{skills.Sum(k => k.Value):N0} XP"); if (half > 0) Plate(x + w - half, y, half, big, up == 1 ? "Level up" : "Levels up", $"+{up}", null, Tint.Green); y += big + 6; }
@@ -141,13 +151,13 @@ sealed partial class OldScreen
             int room = high - 12, least = Math.Min(skills.Length, low ? 2 : 3), says = Math.Min(brought.Length, Math.Max(0, (room - least * row) / line)), learnt = Math.Min(skills.Length, (room - says * line) / row); bool rest = learnt < skills.Length; if (rest) { if (says * line + (learnt + 1) * line > room - learnt * (row - line)) { if (says > 0) says--; else learnt--; } }
             int lines = says + (rest ? 1 : 0), each = learnt == 0 ? row : Math.Clamp((room - lines * line) / learnt, row, learnt <= 2 ? 132 : 60), free1 = room - lines * line - learnt * each, ly = y + 6 + (learnt <= 2 ? Math.Max(0, free1 / 2) : 0); bool card = each >= 84;
             // a single skill with the panel to itself stands in its middle
-            if (learnt == 1 && lines == 0 && room >= 240) { var (name, points) = skills[0]; int at = Enum.TryParse(name, out Skill s) ? Levels.Of(H.Points[(int)s]) : 1; double from = Levels.Total(at), to = Levels.Total(Math.Min(Levels.Most, at + 1)), have = H.Points[(int)s]; int my = y + (high - 226) / 2; Giant(Art["skill_" + Low(name)], x + w / 2, my + 66, 5); D.Middle(D.Bold, e.Levels.TryGetValue(name, out var l) ? $"{name} level {l[1]}!" : name, x, my + 140, w, l != null ? Tint.Green : Tint.Orange, true, 2); D.Bar(x + 40, my + 176, w - 80, 14, at >= Levels.Most ? 1 : (float)((have - from) / Math.Max(1, to - from)), 0x22A52A, 0x23201B); D.Middle(D.Plain, at >= Levels.Most ? "The highest level there is" : $"{Math.Ceiling(to - have):N0} XP to level {at + 1}", x, my + 196, w, Tint.White, true, 2); learnt = 0; }
+            if (learnt == 1 && lines == 0 && room >= 240) { var (name, points) = skills[0]; int at = Enum.TryParse(name, out Skill s) ? Levels.Of(H.Points[(int)s]) : 1; double from = Levels.Total(at), to = Levels.Total(Math.Min(Levels.Most, at + 1)), have = H.Points[(int)s]; int my = y + (high - 226) / 2; Giant(Art["skill_" + Low(name)], x + w / 2, my + 66, 5); D.Middle(D.Bold, e.Levels.TryGetValue(name, out var l) ? $"{name} level {l[1]}!" : name, x, my + 140, w, l != null ? Tint.Green : Tint.Orange, true, 2); if (past) D.Middle(D.Plain, $"{points:N0} XP earned", x, my + 172, w, Tint.White, true, 2); else { D.Bar(x + 40, my + 176, w - 80, 14, at >= Levels.Most ? 1 : (float)((have - from) / Math.Max(1, to - from)), 0x22A52A, 0x23201B); D.Middle(D.Plain, at >= Levels.Most ? "The highest level there is" : $"{Math.Ceiling(to - have):N0} XP to level {at + 1}", x, my + 196, w, Tint.White, true, 2); } learnt = 0; }
             for (int i = 0; i < learnt; i++, ly += each)
             {
                 var (name, points) = skills[i]; string xp = $"{points:N0} XP"; double have = Enum.TryParse(name, out Skill s) && (int)s < H.Points.Length ? H.Points[(int)s] : 0; int at = Levels.Of(have); double from = Levels.Total(at), to = Levels.Total(Math.Min(Levels.Most, at + 1)); float part = at >= Levels.Most ? 1 : (float)((have - from) / Math.Max(1, to - from));
-                int tx = x + (card ? 92 : 52), ty = card ? ly + (each - 84) / 2 : ly - 2; if (card) Giant(Art["skill_" + Low(name)], x + 46, ty + 40, 3); else C.Mid(Art["skill_" + Low(name)], x + 6, ly, 38, 40); D.Text(D.Plain, name, tx, ty, Tint.Orange, true, 2); D.Right(D.Plain, xp, x + w - 12, ty, Tint.White, true, 2);
+                int tx = x + (card ? 92 : 52), ty = card ? ly + (each - (past ? 32 : 84)) / 2 : past ? ly + 8 : ly - 2; if (card) Giant(Art["skill_" + Low(name)], x + 46, ty + (past ? 14 : 40), 3); else C.Mid(Art["skill_" + Low(name)], x + 6, ly, 38, 40); D.Text(D.Plain, name, tx, ty, Tint.Orange, true, 2); D.Right(D.Plain, xp, x + w - 12, ty, Tint.White, true, 2);
                 if (e.Levels.TryGetValue(name, out var l)) { int lx = tx + 8 + D.Plain.Wide(name) * 2, free = x + w - 20 - D.Plain.Wide(xp) * 2 - lx; string now = $"level {l[1]}!"; if (D.Bold.Wide(now) * 2 > free) now = $"{l[1]}!"; if (D.Bold.Wide(now) * 2 <= free) D.Text(D.Bold, now, lx, ty, Tint.Green, true, 2); }
-                D.Bar(tx, ty + 32, x + w - 12 - tx, card ? 14 : 9, part, 0x22A52A, 0x23201B); if (card) Short(D.Plain, at >= Levels.Most ? "The highest level there is" : $"{Math.Ceiling(to - have):N0} XP to level {at + 1}", tx, ty + 50, x + w - 12 - tx, Tint.White);
+                if (past) continue; D.Bar(tx, ty + 32, x + w - 12 - tx, card ? 14 : 9, part, 0x22A52A, 0x23201B); if (card) Short(D.Plain, at >= Levels.Most ? "The highest level there is" : $"{Math.Ceiling(to - have):N0} XP to level {at + 1}", tx, ty + 50, x + w - 12 - tx, Tint.White);
             }
             if (learnt > 0 && lines > 0 && !card) { D.Thin(x + 8, ly - 2, w - 16); ly += 1; }
             void Say(Sprite? icon, string what, string value, bool won) { C.Mid(icon, x + 6, ly, 38, line); Short(D.Plain, what, x + 52, ly + line / 2 - 14, w - 72 - D.Plain.Wide(value) * 2, won ? Tint.Green : Tint.Orange); D.Right(D.Plain, value, x + w - 12, ly + line / 2 - 14, won ? Tint.Green : Tint.White, true, 2); ly += line; }

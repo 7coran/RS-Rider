@@ -148,7 +148,7 @@ public static class StatisticsTests
     {
         // of 200 watts: 100 is 50 %, 140 70 %, 170 85 %, 200 100 %, 230 115 %, 280 140 %, 400 200 %. Rolling isn't training
         var log = new RideLog(At(2026, 12, 1), 200); uint t = 0; foreach (var (w, n) in new[] { (100, 1), (140, 2), (170, 3), (200, 4), (230, 5), (280, 6), (400, 7), (0, 8) }) for (int i = 0; i < n; i++) log.Samples.Add(new(++t, (ushort)w, 0, 0, 5, t * 5, 0, 0, 0));
-        var (leg, p, _) = Outing.Of(log, true, true); Check.That(p.Zones is [1, 2, 3, 4, 5, 6, 7], string.Join(' ', p.Zones)); Check.That(p is { Top: 400, Known: true, Estimated: true, Ftp: 200 } && leg is { Seconds: 36, Metres: 180, Cadence: 0, Heart: 0, TopHeart: 0 }, "" + leg); Check.Near(p.Kilojoules, 7.32, 0.001, "work"); // 100 + 280 + 510 + 800 + 1150 + 1680 + 2800 joules
+        var (leg, p, line) = Outing.Of(log, true, true); Check.That(p.Zones.SequenceEqual(Statistics.Settled(Statistics.Zoned(line!, 200).Zone, line!.Every).Seconds) && p.Zones.Sum() is >= 28 and <= 36, string.Join(' ', p.Zones)); Check.That(p is { Top: 400, Known: true, Estimated: true, Ftp: 200 } && leg is { Seconds: 36, Metres: 180, Cadence: 0, Heart: 0, TopHeart: 0 }, "" + leg); Check.Near(p.Kilojoules, 7.32, 0.001, "work"); // 100 + 280 + 510 + 800 + 1150 + 1680 + 2800 joules
         Check.That(Outing.Of(new RideLog(At(2026, 12, 1), 0) { Samples = { new(1, 100, 0, 0, 5, 5, 0, 0, 0) } }, false, false).Item2.Zones.Sum() == 0, "no zones without a one-hour power");
     }
     public static void CalmLines()

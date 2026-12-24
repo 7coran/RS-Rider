@@ -16,12 +16,12 @@ sealed partial class OldScreen
     static readonly int[] s_zones = [0x8A8A8A, 0x3E7BD0, 0x35A045, 0xE0C020, 0xE07A20, 0xD02A20, 0xA848C8];
     static readonly string[] s_spans = ["5 seconds", "15 seconds", "30 seconds", "1 minute", "2 minutes", "5 minutes", "10 minutes", "20 minutes", "30 minutes", "1 hour"];
     const int StatW = AllW - 208, StatH = AllH - 70, Soft = 0xD8D0B0;
-    int _stat, _span, _measure, _record, _listAt, _broughtAt; bool _onFoot, _brought, _stands; Outing? _ride; double _read; readonly Dictionary<string, object?> _known = [];
+    int _stat, _span, _measure, _record, _listAt; bool _onFoot, _stands; Outing? _ride; double _read; readonly Dictionary<string, object?> _known = [];
     /// <summary>Every outing there was, with the one going on as the last: what somebody rides now counts now.</summary>
     IReadOnlyList<Outing> Every { get { if (!_known.TryGetValue("every", out object? e)) _known["every"] = e = P.Training.Now is { } o && o.Main.Metres >= 50 ? [.. P.Training.Ledger.Outings.All, o] : P.Training.Ledger.Outings.All.ToArray(); return (IReadOnlyList<Outing>)e!; } }
 
     /// <summary>Opens the statistics, over the first page as well: 0 now, 1 history, 2 progress, 3 records, 4 lifetime.</summary>
-    public void AllStatistics(int page = -1) { if (page >= 0) _stat = page; (Pane, _fromAll, _ride, _brought) = (Pane.Statistics, false, null, false); D.Forget(); _stands = true; _known.Clear(); _painted = -1; }
+    public void AllStatistics(int page = -1) { if (page >= 0) _stat = page; (Pane, _fromAll, _ride) = (Pane.Statistics, false, null); D.Forget(); _stands = true; _known.Clear(); _painted = -1; }
 
     /// <summary>The key for them.</summary>
     public void ToggleStatistics() { if (Pane == Pane.Statistics) { _ride = null; Shut(); } else if (Pane != Pane.Summary) { P.Menu.Close(); AllStatistics(); } }
@@ -30,7 +30,7 @@ sealed partial class OldScreen
     public bool Sums()
     {
         if (Pane == Pane.Summary || P.Training.Now is not { } o || (o.Bike?.Seconds ?? 0) + (o.Foot?.Seconds ?? 0) + (o.Keys?.Seconds ?? 0) < Ledger.Least) return false;
-        (Pane, _brought, P.Reading, _walksFirst) = (Pane.Summary, false, true, true); P.Menu.Close(); D.Forget(); _known.Clear(); _painted = -1; return true;
+        (Pane, P.Reading, _walksFirst) = (Pane.Summary, true, true); P.Menu.Close(); D.Forget(); _known.Clear(); _painted = -1; return true;
     }
     /// <summary>"Save and finish" on the summary.</summary>
     public Action? Finished;
@@ -63,7 +63,7 @@ sealed partial class OldScreen
     /// <summary>The window of the statistics: nearly the whole screen, whatever size the interface has.</summary>
     (int X, int Y, int W, int H) Frame1() { int w = Math.Min(1160, W - 16), h = Math.Min(668, Tall - 12); return ((W - w) / 2, (Tall - h) / 2, w, h); }
     /// <summary>The rest of the screen steps back, so that nothing small competes with it.</summary>
-    void Frame2(int x, int y, int w, int h) { C.Fill(0, 0, W, Tall, 0x0A0704, 150); D.Only(); D.Cover(0, 0, W, Tall); D.Framed(x, y, w, h); }
+    void Frame2(int x, int y, int w, int h) { C.Fill(0, 0, W, Tall, 0x0A0704, 150); D.Only(); D.TipSize = 2; D.Cover(0, 0, W, Tall); D.Framed(x, y, w, h); }
 
     void StatisticsPage()
     {
@@ -114,8 +114,8 @@ sealed partial class OldScreen
         var trained = P.Training.Now?.Earned.Points; var skills = Enum.GetValues<Skill>().Where(s => (int)s < Levels.Count && H.Points[(int)s] > 0 && Levels.Of(H.Points[(int)s]) < Levels.Most && (trained is not { Count: > 0 } || trained.ContainsKey(s.ToString())));
         foreach (var s in skills) { double p = H.Points[(int)s]; int l = Levels.Of(p); double from = Levels.Total(l), to = Levels.Total(l + 1); all.Add(new("skill_" + Low(s.ToString()), $"{s} {l + 1}", $"{Math.Ceiling(to - p):N0} XP", (float)((p - from) / (to - from)))); }
         all = [.. all.OrderByDescending(n => n.Share).Take(2)];
-        var way = P.Training.Now?.Chief == Way.Foot ? Way.Foot : Way.Bike; var (done, goal) = Week(way); if (goal > 0 && done < goal) all.Add(new(WayIcon(way), "This week's goal", $"{Hours(goal - done)}", done / (float)goal));
-        if (Statistics.Milestone(Total.Of(Every, way).Metres) is var (last, next, have) && have > 0) all.Add(new("map_flag", $"{next / 1000:N0} km in all", Km(next - have), (float)((have - last) / (next - last))));
+        var way = P.Training.Now?.Chief == Way.Foot ? Way.Foot : Way.Bike; var (done, goal) = Week(way); if (goal > 0 && done < goal) all.Add(new(WayIcon(way), "This week's goal", Hours(goal - done) + " left", done / (float)goal));
+        if (Statistics.Milestone(Total.Of(Every, Way.Bike).Metres + Total.Of(Every, Way.Foot).Metres) is var (last, next, have) && have > 0) all.Add(new("map_flag", $"{next / 1000:N0} km in all", Km(next - have) + " left", (float)((have - last) / (next - last))));
         return all.OrderByDescending(n => n.Share).ToArray();
     }).Take(most)];
     /// <summary>Seconds moved this week, and how many the rider wants: what they set, or what is usual for them.</summary>
@@ -126,7 +126,7 @@ sealed partial class OldScreen
     {
         List<(int Weight, string Big, string Small, string Icon)> all = []; var m = o.Main; var before = Every.Where(b => b.Start < o.Start).ToArray();
         foreach (string q in o.Earned.Quests) all.Add((100, "Quest complete!", q, "tab_quests"));
-        foreach (var (s, l) in o.Earned.Levels.OrderByDescending(l => l.Value[1])) all.Add((60 + l[1] / 4, $"{s} level {l[1]}!", l[1] - l[0] > 1 ? $"{l[1] - l[0]} levels in one outing" : $"{o.Earned.Points.GetValueOrDefault(s):N0} XP earned", "skill_" + Low(s)));
+        foreach (var (s, l) in o.Earned.Levels.OrderByDescending(l => l.Value[1])) all.Add((60 + l[1] / 4, $"{s} level {l[1]}!", l[1] - l[0] > 1 ? $"{l[1] - l[0]} {s} levels in one outing" : $"{o.Earned.Points.GetValueOrDefault(s):N0} XP earned", "skill_" + Low(s)));
         foreach (var r in o.Earned.Routes) if (r.Place == 1) all.Add((92, "You won!", $"{r.Name} in {Clock(r.Seconds)}", "medal_gold")); else if (r.Best) all.Add((84, "Best time!", $"{r.Name} in {Clock(r.Seconds)}", "sub_routes"));
         // a best is one only for somebody who has ridden a few times
         if (o.Power is { Estimated: false } p && before.Count(b => b.Power is { Estimated: false }) >= 3)
@@ -135,7 +135,7 @@ sealed partial class OldScreen
             foreach (var (i, w) in new[] { (7, 9), (5, 8), (3, 6), (0, 4) }) if (p.Bests[i] > 0) { float ever = Statistics.Best(before, i).Watts, six = Statistics.Best(late, i).Watts; if (ever > 0 && p.Bests[i] >= ever + 1) { all.Add((80 + w, $"Best {s_spans[i]} ever!", $"{p.Bests[i]:0} watts, {p.Bests[i] - ever:0} more than before", "medal_gold")); break; } if (six > 0 && p.Bests[i] >= six + 1) { all.Add((50 + w, $"Best {s_spans[i]} in six weeks", $"{p.Bests[i]:0} watts", "medal_silver")); break; } }
         }
         if (m.Seconds >= 600 && before.Where(b => b[o.Chief] != null).ToArray() is { Length: >= 3 } same && same.Max(b => b[o.Chief]!.Metres) is var far && m.Metres > far) all.Add((78, $"Farthest {(o.Chief == Way.Foot ? "run" : "ride")} ever!", $"{Km(m.Metres)}, {Km(m.Metres - far)} more than before", "medal_gold"));
-        if (o.Earned.Finds.Count > 0) all.Add((40, "Look what you found", string.Join(", ", o.Earned.Finds.Distinct().Take(3)), "map_flag"));
+        if (o.Earned.Finds.Count > 0) all.Add((40, "Found: " + o.Earned.Finds[0], o.Earned.Finds.Distinct().Count() is > 1 and var n ? $"and {Many(n - 1, "other thing")}" : "It is yours now", "map_flag"));
         string far1 = Km(m.Metres); all.Add((10, o.Chief switch { Way.Bike => $"{far1} ridden", Way.Foot => $"{far1} on foot", _ => $"{far1} by keyboard" }, Fair(o) ?? $"In {Hours(m.Seconds)}", WayIcon(o.Chief)));
         return all.OrderByDescending(a => a.Weight).Select(a => (a.Big, a.Small, a.Icon)).ToArray();
     });

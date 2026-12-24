@@ -24,7 +24,7 @@ sealed partial class OldScreen
         }
         if (strip > 0)
         {
-            int ty = y + high - strip; string so = $"{days.Days} days with {days.Days} km or more", more = $"{days.Missing} more for {days.Days + 1}"; D.Sunk(x, ty, w, strip); int at = x + 12, room = w - 24; if (!low) { C.Mid(Art["star_gold"], x + 8, ty, 26, strip); at += 28; room -= 28; }
+            int ty = y + high - strip; string so = $"{days.Days} days with {days.Days} km or more", more = $"{Many(days.Missing, "more day")} for {days.Days + 1}"; D.Sunk(x, ty, w, strip); int at = x + 12, room = w - 24; if (!low) { C.Mid(Art["star_gold"], x + 8, ty, 26, strip); at += 28; room -= 28; }
             bool both = (D.Plain.Wide(so) + D.Plain.Wide(more)) * 2 + 16 <= room; Short(D.Plain, both ? so : Whole1(room, $"{days.Days} days of {days.Days} km, {more}", so), at, ty + (strip - 26) / 2, room, Tint.White); if (both) D.Right(D.Plain, more, x + w - 12, ty + (strip - 26) / 2, Soft, true, 2);
         }
         Adventure1(rx, y, wide - w - gap, high, low, keys);
@@ -98,9 +98,9 @@ sealed partial class OldScreen
         void Flag(int u, int v, int ink) { int pole = rows < 70 ? 7 : 9; for (int i = 0; i < pole; i++) Dot(u, v - i, 0x1C1410); for (int i = 1; i < 7; i++) for (int j = 0; j < 4; j++) if (i + j < 8) Dot(u + i, v - pole + 1 + j, ink); }
         // a golden flag stands on the top for whoever has been there
         if (times > 0) Flag(peak, rows - tall, 0xF0C030); int hx = Math.Max(1, here), hv = rows - 1 - Ridge(here); if (climbed >= 1) Flag(hx, hv, 0xD02A20);
-        D.Text(D.Plain, climbed >= 1 ? "Climbed" : "Mount Everest", px + 8, py + 4, Tint.Orange, true, 2); string much = climbed >= 1 ? $"{climbed:N0} m" : "8,849 m"; D.Text(D.Bold, much, px + 8, py + 28, Tint.White, true, D.Bold.Wide(much) * 3 < (peak - 14) * P ? 3 : 2);
+        D.Text(D.Plain, "Climbed", px + 8, py + 4, Tint.Orange, true, 2); string much = $"{climbed:N0} m"; D.Text(D.Bold, much, px + 8, py + 28, Tint.White, true, D.Bold.Wide(much) * 3 < (peak - 14) * P ? 3 : 2);
         string often = times switch { 1 => "Everest once", 2 => "Everest twice", _ => $"Everest {times} times" }, now = $"{Math.Floor(share * 100):0}%";
-        Short(D.Plain, climbed < 1 ? "Every hill counts" : times == 0 ? Whole1(w - 24, $"{now} of the way up Everest", $"{now} up Everest") : Whole1(w - 24, $"{often}, now at {now}", $"{often} and {now}", often), x + 12, y + h - 31, w - 24, Tint.White);
+        Short(D.Plain, climbed < 1 ? Whole1(w - 24, "8,849 m make an Everest", "Everest: 8,849 m") : times == 0 ? Whole1(w - 24, $"{now} of the way up Everest", $"{now} up Everest") : Whole1(w - 24, $"{often}, now at {now}", $"{often} and {now}", often), x + 12, y + h - 31, w - 24, Tint.White);
     }
 
     /// <summary>For somebody new: what makes this page grow.</summary>
@@ -117,7 +117,7 @@ sealed partial class OldScreen
         // the head: the total as large as it goes, and the level that lacks the least
         D.Sunk(x, ly, w, head); Giant(Art["skill_total"], x + (low ? 34 : 48), ly + head / 2, low ? 2 : 3); int tx = x + (low ? 68 : 96); D.Text(D.Plain, "Total level", tx, ly + (low ? 4 : 10), Tint.Orange, true, 2); D.Text(D.Bold, $"{H.Total:N0}", tx, ly + (low ? 28 : 36), Tint.Yellow, true, low ? 2 : 3);
         int nx = tx + D.Plain.Wide("Total level") * 2 + 22, nw = x + w - 12 - nx; var near = Nexts(99).FirstOrDefault(n => n.Icon.StartsWith("skill_"));
-        if (near.What != null && nw > 120) { C.Mid(Art[near.Icon], nx, ly + (low ? 4 : 10), 30, 26); Short(D.Plain, near.What, nx + 36, ly + (low ? 4 : 10), nw - 36, Tint.White); D.Bar(nx, ly + (low ? 38 : 42), nw, 10, near.Share, 0x22A52A, 0x23201B); if (!low) Short(D.Plain, near.Left + " to go", nx, ly + 56, nw, Soft); }
+        if (near.What != null && nw > 120) { C.Mid(Art[near.Icon], nx, ly + (low ? 4 : 10), 30, 26); Short(D.Plain, "To " + near.What, nx + 36, ly + (low ? 4 : 10), nw - 36, Tint.White); D.Bar(nx, ly + (low ? 38 : 42), nw, 10, near.Share, 0x22A52A, 0x23201B); if (!low) Short(D.Plain, near.Left + " to go", nx, ly + 56, nw, Soft); }
         ly += head + Gap;
         for (int i = 0; i < 24; i++)
         {

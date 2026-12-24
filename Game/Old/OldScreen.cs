@@ -107,7 +107,7 @@ sealed partial class OldScreen
             case Bike.Press.Map when Pane == Pane.Options: _all = (_all + 1) % s_all.Length; D.Forget(); break;
             case Bike.Press.Map when Pane == Pane.Try: _tries = (Bench.With)(((int)_tries + 1) % 3); D.Forget(); break;
             case Bike.Press.Map when Pane == Pane.Next: Shut(); break;
-            case Bike.Press.Map when Pane == Pane.Statistics: (_stat, _ride, _brought, _listAt) = ((_stat + 1) % s_pages.Length, null, false, 0); _known.Clear(); _stands = true; break;
+            case Bike.Press.Map when Pane == Pane.Statistics: (_stat, _ride, _listAt) = ((_stat + 1) % s_pages.Length, null, 0); _known.Clear(); _stands = true; break;
             case Bike.Press.Map when OverFirst || Pane is Pane.Summary or Pane.Own: break;
             case Bike.Press.Map: Pane = Pane.None; Open(s_row[(Array.IndexOf(s_row, Tab) + 1) % s_row.Length]); break;
             case Bike.Press.Back: if (Pane == Pane.None) return false; Shut(); break;
