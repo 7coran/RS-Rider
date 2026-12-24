@@ -5,6 +5,7 @@
 #   bash tools/card/draw.sh /tmp/a film-route OUT race_town -at 1,20 -size 1920x1080
 #   bash tools/card/draw.sh /tmp/a pace OUT/ride.csv -light still          (the FPS are that card's: fine for comparing two trees, never for coran's laptop)
 #   bash tools/card/draw.sh -jobs               who is drawing what
+# LONGEST=900 before it lets it draw for 900 seconds, the most there is, instead of 600.
 # Where the machine is and its key: the file CARD (else /mnt/project-files/rs-rider/card/address), two lines. The key never goes into the repository.
 set -o pipefail
 card=${CARD:-/mnt/project-files/rs-rider/card/address}; { read -r url; read -r key; } < "$card" || { echo "No machine at the moment: $card is missing"; exit 1; }
@@ -24,7 +25,7 @@ else
 fi
 # who asks gets the same working copy again: every clone in the cloud lies in the same place, so each keeps a number of its own
 mine=$(git rev-parse --git-common-dir)/card-who; [ -s "$mine" ] || python3 -c 'import secrets; print(secrets.token_hex(4))' > "$mine"
-job=$(python3 -c 'import json,sys; print(json.dumps({"who": sys.argv[1], "commit": sys.argv[2], "words": sys.argv[3:]}))' "${WHO:-$(cat "$mine"):${PWD##*/}}" "$commit" "$@")
+job=$(python3 -c 'import json,sys; print(json.dumps({"who": sys.argv[1], "commit": sys.argv[2], "words": sys.argv[4:], "seconds": int(sys.argv[3])}))' "${WHO:-$(cat "$mine"):${PWD##*/}}" "$commit" "${LONGEST:-600}" "$@")
 id=$(ask -X POST -H "X-Job: $job" --data-binary "@$tmp/bundle" "$url/job" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])') || exit 1
 said=
 while :; do
