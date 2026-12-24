@@ -237,7 +237,7 @@ static class Rides
         var mode = SDL3.SDL_GetDesktopDisplayMode(SDL3.SDL_GetPrimaryDisplay()); return mode == null ? (1920, 1080) : ((uint)(mode->w * mode->pixel_density) & ~1u, (uint)(mode->h * mode->pixel_density) & ~1u);
     }
 
-    /// <summary>`Rider`: the game itself, on the whole screen; `-window` keeps it in a window. Keys: W and S more and less, Space sprint, C coast, A and D steer, Enter, Backspace, Down turns round, Up, Tab. J jogs in front of the camera, Shift and J measures anew. L steers by leaning on the bike. `-note FILE` keeps a diary of a jogging try-out, `-free` doesn't wait for the screen.</summary>
+    /// <summary>`Rider`: the game itself, on the whole screen; `-window` keeps it in a window. Keys: W and S more and less, Shift sprints, Space sprints with all the effort there is, C coast, A and D steer, Enter, Backspace, Down turns round, Up, Tab. J jogs in front of the camera, Shift and J measures anew. L steers by leaning on the bike. `-note FILE` keeps a diary of a jogging try-out, `-free` doesn't wait for the screen.</summary>
     public static int Window(string[] args)
     {
         string home = Report.Home, save = Start.Option(args, "-save") ?? Path.Combine(home, "rider.save");
@@ -293,7 +293,7 @@ static class Rides
             if (!begin.Open && !play.Testing) foreach (var (key, tab) in s_tabs) if (Hit(key)) screen.Toggle(tab);
             view.Hand = view.Hand.With(new() { At = window.Point, Down = window.Fire, Pressed = window.FirePressed, Released = window.FireReleased, Right = window.AimPressed, Wheel = window.Wheel, Typed = window.Typed, Erase = window.Back }); window.Wheel = 0;
             (legs.More, legs.Less, legs.Sprint, legs.Coast) = (Down(SDL_Scancode.SDL_SCANCODE_W), Down(SDL_Scancode.SDL_SCANCODE_S), Down(SDL_Scancode.SDL_SCANCODE_SPACE), Down(SDL_Scancode.SDL_SCANCODE_C));
-            play.ByKeys = !begin.Open && play.Bike.Pretend == legs && play.Bike.Body == null; (legs.Alone, legs.From, legs.To) = play.ByKeys ? play.Unmoved() : (0, 0, 0);
+            play.ByKeys = !begin.Open && play.Bike.Pretend == legs && play.Bike.Body == null; play.Runs = legs.Sprint || Down(SDL_Scancode.SDL_SCANCODE_LSHIFT) || Down(SDL_Scancode.SDL_SCANCODE_RSHIFT); (legs.Alone, legs.From, legs.To) = play.ByKeys ? play.Unmoved() : (0, 0, 0);
             float left = Down(SDL_Scancode.SDL_SCANCODE_A) || Down(SDL_Scancode.SDL_SCANCODE_LEFT) || Down(SDL_Scancode.SDL_SCANCODE_PAGEUP) ? 1 : 0, right = Down(SDL_Scancode.SDL_SCANCODE_D) || Down(SDL_Scancode.SDL_SCANCODE_RIGHT) || Down(SDL_Scancode.SDL_SCANCODE_PAGEDOWN) ? 1 : 0;
             screen.SteersByKey = right != left; play.Bike.Steer(right - left, Down(SDL_Scancode.SDL_SCANCODE_B) ? 1 : play.ByKeys ? legs.Brake : 0);
             window.Writing = begin.Open && begin.Writing;

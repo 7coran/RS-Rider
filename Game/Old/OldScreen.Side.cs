@@ -354,7 +354,7 @@ sealed partial class OldScreen
         ly += 68; var form = P.Training.Records.FormOn(DateTime.Today); int weeks = P.Training.Records.WeeksInARow(DateTime.Today); var best = P.Training.Records.Best();
         if (D.Place(x + 4, ly - 3, 182, y + 246 - ly, new Option("Open", "Statistics", () => AllStatistics(2)))) D.Tip("All statistics (T)");
         void Fact(string name, string value) { D.Text(D.Small, name, x + 8, ly, Tint.Orange); D.Right(D.Small, value, x + 183, ly, Tint.Green); ly += 14; }
-        if (P.ByKeys) Fact("World's pace", $"{P.Quick * 100:0}%"); Fact("Today", $"{G.Session.Seconds / 60:0} min"); Fact("Form", P.Training.Records.Rides.Count == 0 ? "first ride" : form.Freshness < -20 ? "tired" : form.Freshness > 8 ? "fresh" : "in training"); if (weeks > 1) Fact("In a row", $"{weeks} weeks");
+        if (P.ByKeys) Fact("Keyboard pays", $"{Play.Keyed * 100:0}%"); Fact("Today", $"{G.Session.Seconds / 60:0} min"); Fact("Form", P.Training.Records.Rides.Count == 0 ? "first ride" : form.Freshness < -20 ? "tired" : form.Freshness > 8 ? "fresh" : "in training"); if (weeks > 1) Fact("In a row", $"{weeks} weeks");
         foreach (var (s, n) in new[] { (5, "5 seconds"), (300, "5 minutes"), (1200, "20 minutes") }) if (best[Array.IndexOf(Records.Spans, s)] is > 0 and var w && ly < y + 246) Fact("Best " + n, $"{w:0} watts");
     }
     void Logout(int x, int y)

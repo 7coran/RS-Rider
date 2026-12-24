@@ -49,7 +49,7 @@ public static class Trial
         Directory.Delete(dir, true); return good ? 0 : 1;
     }
 
-    /// <summary>`Rider keys`: nobody pedals. Clicks alone send somebody to the mine and to a fight, at the slow pace of a beginner and at the whole one of a master.</summary>
+    /// <summary>`Rider keys`: nobody pedals. Clicks alone send somebody to the mine and to a fight, as a beginner and as a master, both at the pace of a walk; Shift sprints, and it earns a share.</summary>
     public static int Keys(string[] args)
     {
         bool good = true; void Good(string what, bool ok) { good &= ok; Console.WriteLine((ok ? "ok     " : "WRONG  ") + what); }
@@ -65,9 +65,19 @@ public static class Trial
             while (play.Hero.Load + 3 < play.Hero.Room) Hero.Add(play.Hero.Bag, "ore0", 1);
             int banked = play.Hero.Bank.GetValueOrDefault("ore0");
             Good(who + "full bags are banked by themselves", Until(() => play.Hero.Bank.GetValueOrDefault("ore0") > banked + 2, 2400)); Good(who + "and the digging goes on", Until(() => play.Game.Work?.Job.Skill == Skill.Mining, 2400));
-            play.Do(rat); Good(who + "a click on a rat fights it", Until(() => play.Hero.Killed.GetValueOrDefault("rat") > 0, 2400)); Good(who + "and then stands still", Until(() => play.Speed < 0.1f && play.Game.Doing == Doing.Riding, 60)); Console.WriteLine($"       pace {play.Quick:P0}, mine reached and dug in {took / 60:0.0} min, at the mine after {(there - began) / 60:0.0}"); return took;
+            play.Do(rat); Good(who + "a click on a rat fights it", Until(() => play.Hero.Killed.GetValueOrDefault("rat") > 0, 2400)); Good(who + "and then stands still", Until(() => play.Speed < 0.1f && play.Game.Doing == Doing.Riding, 60)); Console.WriteLine($"       mine reached and dug in {took / 60:0.0} min, at the mine after {(there - began) / 60:0.0}"); return took;
         }
-        Good("a master is at least three times as quick", Rides(false) > 3 * Rides(true)); return good ? 0 : 1;
+        Rides(false); Rides(true);
+        // on the flat the keys go as fast as somebody who walks before the camera, and with Shift as fast as a jog; whoever pedals is as fast as ever, and paid in full
+        {
+            var legs = new KeyLegs(); var play = Start.Game(args, legs, null); float Goes(double s) { float most = 0, all = 0; int n = 0; for (double end = play.Time + s; play.Time < end;) { play.Bike.Pump(play.Time); play.Step(1 / 60f); if (play.Time > end - s / 2) { most = MathF.Max(most, play.Speed); all += play.Speed; n++; } } return all / n; }
+            legs.Effort = 0.7f; float bike = Goes(30); Good($"a bike rides ({bike:0.0} m/s) and is paid in full", bike > 4 && play.Game.Share == 1);
+            float Foot(bool walks) { float v = 0; for (int i = 0; i < 600; i++) v = Body.RunModel.Step(v, 1 / 60f, 0.65f, 0, walks); return v; }
+            play.ByKeys = true; float walk = Goes(20); Good($"the keys go as fast as a walk ({walk:0.0} m/s, a walk {Foot(true):0.0})", MathF.Abs(walk / Foot(true) - 1) < 0.15f); Good($"and earn {play.Game.Share:P0}", play.Game.Share == Play.Keyed);
+            play.Runs = true; float jog = Goes(20); Good($"Shift sprints ({jog:0.0} m/s, a jog {Foot(false):0.0})", MathF.Abs(jog / Foot(false) - 1) < 0.15f); play.Runs = false; float again = Goes(20); Good($"and lets go again ({again:0.0} m/s)", again < jog * 0.8f);
+            legs.Effort = 0; Goes(6); Good("no key, no way", play.Speed < 0.1f); legs.Effort = 0.7f; play.ByKeys = false; float after = Goes(30); Good($"pedals are as fast as before ({after:0.0} m/s), and paid in full", MathF.Abs(after / bike - 1) < 0.15f && play.Game.Share == 1);
+        }
+        return good ? 0 : 1;
     }
 
     public static int Run(string[] args)
