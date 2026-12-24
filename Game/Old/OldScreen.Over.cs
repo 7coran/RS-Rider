@@ -72,7 +72,7 @@ sealed partial class OldScreen
     bool Under(int x, int y, int wide) => y < 40 || y > Tall - 40 || x - wide / 2 < 176 && y < 226 || x + wide / 2 > MX - (_xp ? 200 : 140) && y < 210 || Math.Abs(x - Mid) < PushW / 2 + wide / 2 && y < _low || !_away && x + wide / 2 > PX && y > PY - 4 || x - wide / 2 < ChatW && y > Tall - 168 || Pane != Pane.None && x > WX - 30 && x < WX + PaneW + 30;
     /// <summary>The middle of what is told over the ride: the picture's own, unless the canvas is so narrow that the minimap is in the way.</summary>
     int _low = 148;
-    int Mid => Math.Min(W / 2, W - 347 - PushW / 2);
+    int Mid => ChessUp ? ChessMid : Math.Min(W / 2, W - 347 - PushW / 2);
     (int X, int Y, double At, bool Thing) _click = (0, 0, -10, false);
     string Look(Spot s) => s.Kind switch { "foe" => Foes.Of(s.What) is var f && f.Says != "" ? f.Says : $"Fighting level {Foes.Of(s.What).Level}. It hasn't noticed you. Yet.", "talk" => $"It's {s.What}. {(_gives.Contains(s.What) ? "They have something on their mind." : "They look busy looking busy.")}", "bank" => "Your money is safe here. So they say.", _ => s.Say + "." };
 
@@ -117,7 +117,7 @@ sealed partial class OldScreen
         }
         if (Pane == Pane.None && !P.Menu.Shown) { if (P.Routes is { Race: not null, Now: RouteRide.Stage.On or RouteRide.Stage.Waits }) RaceBoard(y); else Goal(y); }
         int top = 6; var f = G.Fight;
-        if (f != null) top = FoeBar(mid, f.Foe.Name, f.FoeHealth / f.Foe.Health, $"{MathF.Ceiling(f.FoeHealth * H[Skill.Hitpoints] / f.MaxHealth):0} / {f.Foe.Health * H[Skill.Hitpoints] / f.MaxHealth:0}", f.Foe.Boss ? f.Foe.Says : f.Foe.Superior ? "A superior foe. Better drops!" : "");
+        if (f != null) top = FoeBar(mid, f.Foe.Name, f.FoeHealth / f.Foe.Health, $"{MathF.Ceiling(f.FoeHealth * H[Skill.Hitpoints] / f.MaxHealth):0} / {MathF.Ceiling(f.Foe.Health * H[Skill.Hitpoints] / f.MaxHealth):0}", f.Foe.Boss ? f.Foe.Says : f.Foe.Superior ? "A superior foe. Better drops!" : "");
         else if (G.Doing == Doing.Hunted && G.Chase is { } c) top = FoeBar(mid, "Somebody wants your bags", c.Gap / Chase.Away, $"{(int)c.Gap} m behind you", "");
         else if (P.Routes.Now == RouteRide.Stage.On && G.Doing == Doing.Riding && !P.Menu.Shown) top = Strip(mid);
         else if (now.Easing is Easing.RiderStopped or Easing.LegsEmpty or Easing.LegsBogged or Easing.HeartHigh) { string easy = now.Easing switch { Easing.RiderStopped => "Pedals let go", Easing.HeartHigh => "Pulse high, easing", _ => "Lighter for a moment" }; int w = D.Plain.Wide(easy) + 20; Box(mid - w / 2, 6, w, 20); D.Middle(D.Plain, easy, mid - w / 2, 10, w, Tint.Yellow); top = 30; }
@@ -126,7 +126,7 @@ sealed partial class OldScreen
         // how hard, against how hard it needs to be. Always there while somebody rides, larger when something is asked
         bool begun = now.Effort > 0.02f || now.Cadence > 0 || P.Need.Must; if (begun && !P.Menu.Shown) top = PushBar(mid, top); top = CoachSays(mid, top); _low = top + 6;
 
-        var ways = r.Ways(); if (f == null && G.Doing is Doing.Riding or Doing.Hunted && ways.Length > 1 && r.ToNext < MathF.Max(r.Within, 45) && Pane == Pane.None) { Ways(mid, top + 4, ways); top += 40; }
+        var ways = r.Ways(); if (f == null && G.Doing is Doing.Riding or Doing.Hunted && P.Choices.Length == 0 && ways.Length > 1 && r.ToNext < MathF.Max(r.Within, 45) && Pane == Pane.None) { Ways(mid, top + 4, ways); top += 40; }
         if (P.Steers is { Length: > 0 } steers) { Told2(mid, top + 4, steers); top += 26; }
 
         // what is called out in a fight, and other big words
@@ -169,7 +169,7 @@ sealed partial class OldScreen
         if (riddle.Count > 0) { D.Text(D.Bold, "Clue scroll", 11, ly + 4, Tint.Orange); ly += 19; foreach (string l in riddle) { D.Text(D.Plain, l, 11, ly, 0xE8DCB8); ly += 13; } }
         // and always, under it, what else there is, and the way out of it
         int ny = y + h + 3; if (Stops(ny) || G.Doing != Doing.Riding) return; if (p.Routes.Now == RouteRide.Stage.None) { Row(ny, "What next?", p.ByKeys ? "N" : "Back button", Tint.Orange, "Open", "What next?", Next); ny += 23; } else if (!p.Tour.On) return;
-        Row(ny, "Drop this goal", "O", Tint.Orange, "Drop", "the goal, and roam freely", () => p.Roam(true));
+        Row(ny, "Drop this goal", "Key O", Tint.Orange, "Drop", "the goal, and roam freely", () => p.Roam(true));
     }
 
     int FoeBar(int mid, string name, float part, string numbers, string under)

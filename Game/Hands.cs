@@ -47,7 +47,7 @@ public sealed partial class Play
     {
         get
         {
-            if (Game.Doing != Doing.Riding) return ""; bool foot = Now.OnFoot && !ByKeys; string how = ByKeys ? "Press A or D" : foot ? "Step or lean aside" : Bike.Lean != null ? "Lean" : "Steer";
+            if (Game.Doing != Doing.Riding || Choices.Length > 0) return ""; bool foot = Now.OnFoot && !ByKeys; string how = ByKeys ? "Press A or D" : foot ? "Step or lean aside" : Bike.Lean != null ? "Lean" : "Steer";
             if (Rounding > 0) return "Hold it to turn round"; if (Riding.Leaving > 0.3f) return "Hold it to turn off. The route waits";
             if (Riding.NoRoad != 0) return $"No road to the {(Riding.NoRoad < 0 ? "left" : "right")}";
             if (Best(how) is { Length: > 0 } best) return best;

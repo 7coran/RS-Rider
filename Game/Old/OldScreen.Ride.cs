@@ -21,7 +21,7 @@ sealed partial class OldScreen
         if (P.Need.Must && !P.Menu.Shown) top = PushBar(mid, top); top = CoachSays(mid, top); _low = top + 6;
         if (now.Easing is Easing.RiderStopped or Easing.LegsEmpty or Easing.LegsBogged or Easing.HeartHigh) { string easy = now.Easing switch { Easing.RiderStopped => "Pedals let go", Easing.HeartHigh => "Pulse high, easing", _ => "Lighter for a moment" }; int w = D.Plain.Wide(easy) + 20; Box(mid - w / 2, top, w, 20); D.Middle(D.Plain, easy, mid - w / 2, top + 4, w, Tint.Yellow); top += 24; }
         // the ways of a junction only for hands that want one: whoever holds still is never asked
-        string steers = P.Steers; if (MathF.Abs(now.Steer) > 0.2f || steers != "") _leans = _clock; var ways = r.Ways(); if ((_clock - _leans < 2.5 || r.Picked) && ways.Length > 1 && r.ToNext < r.Within && Pane == Pane.None) { Ways(mid, top + 4, ways); top += 40; }
+        string steers = P.Steers; if (MathF.Abs(now.Steer) > 0.2f || steers != "") _leans = _clock; var ways = r.Ways(); if ((_clock - _leans < 2.5 || r.Picked) && P.Choices.Length == 0 && ways.Length > 1 && r.ToNext < r.Within && Pane == Pane.None) { Ways(mid, top + 4, ways); top += 40; }
         Told2(mid, top + 4, steers);
         int wy = Math.Max(112, top + 40); if (P.Time < P.BigUntil && P.Big != "" && P.BigUntil > P.RidesSince) D.Middle(D.Large, P.Big, mid - 250, wy, 500, Tint.Orange); else if (P.Time < P.Routes.WordUntil && !P.Menu.Shown) D.Middle(D.Large, P.Routes.Word, mid - 250, wy, 500, Tint.Yellow);
         Round(); if (First is { Began: true, Open: false } begun) Movers(begun, W - 117, 178);
