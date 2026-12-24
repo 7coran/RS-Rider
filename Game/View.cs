@@ -9,7 +9,7 @@ namespace Rider.Game;
 /// <summary>The world, the bodies, the camera and the screen of one running game.</summary>
 sealed class View
 {
-    readonly Play _play; readonly Dolls _dolls; readonly Boxes _boxes; readonly Stage _stage; readonly Old.OldScreen _screen; int _moved; readonly Ground _land; readonly Town? _town; readonly Bicycle? _bike; readonly RouteDolls _route; readonly Hours _hours; bool _cut;
+    readonly Play _play; readonly Dolls _dolls; readonly Boxes _boxes; readonly Stage _stage; readonly Old.OldScreen _screen; int _moved; readonly Ground _land; readonly Town? _town; readonly Bicycle? _bike; readonly RouteDolls _route; readonly Hours _hours; readonly Falling _falling = new(); Func<float, float, float>? _top; bool _cut;
     readonly Renderer _renderer; readonly Way _way = new() { Sun = true, Corners = true, KeepSun = true, Interface = true, Fill = false };
     Vector3 _at, _look; bool _first = true; float _still, _fell = -1; string? _foe; Vector3 _foeAt; float _foeYaw; int _spot; Line? _told; Folk.Person? _waved;
 
@@ -30,7 +30,7 @@ sealed class View
             scene.Close();
             _dolls = new(scene); _land = _town = new(scene, level, play.Roads.Name, play.Roads);
             var moved = new Moved(scene); _bike = new(scene); _things = Things.Of(scene); _workplace = new(scene, _land); _workplace.Open(); _treasure = new(scene, _land); _treasure.Open(play.Roads); _placed = new(scene, _land); _blows = new(scene); _spoils = new(scene); _route = new(scene, _dolls, _land, moved, _town.Folk); _boxes = new(scene, 1100);
-            AfterDark.Tell(scene); Growing.Tell(scene); _town.Open(gpu, scene);
+            AfterDark.Tell(scene); Growing.Tell(scene, level, play.Roads.Name); _town.Open(gpu, scene);
         }
         else
         {
@@ -52,7 +52,7 @@ sealed class View
             // the light the place was made for
             _renderer.PlainSun = Town.Sun;
             _way.Fill = true; uint parts = Fine.Play; string level_ = play.Level!;
-            if (!play.Plain && Settled.Open(play.Light ?? Path.Combine(level_, play.Roads.Name + ".light")) is var ahead && (ahead != null || gpu.Rays)) { if (ahead != null) { parts = Fine.Still; Fine.Roofs = _town.Tops; } _renderer.UseFine(ahead, ahead == null || play.Rays && gpu.Rays); (_way.Fine, _way.HalfCorners, _way.Parts) = (true, true, parts); _renderer.Fine!.Beyond = _town.Beyond; }
+            if (!play.Plain && Settled.Open(play.Light ?? Path.Combine(level_, play.Roads.Name + ".light")) is var ahead && (ahead != null || gpu.Rays)) { if (ahead != null) { parts = Fine.Still; Fine.Over = _town.Over; Fine.Trees = Growing.Ground(play.Roads.Name, ahead.Box); } _renderer.UseFine(ahead, ahead == null || play.Rays && gpu.Rays); (_way.Fine, _way.HalfCorners, _way.Parts) = (true, true, parts); _renderer.Fine!.Beyond = _town.Beyond; }
         }
         _hours = new(_renderer, _way, play.Roads);
         // loading leaves four times as much behind as the ride needs: handed back now, while nobody rides yet
@@ -142,7 +142,7 @@ sealed class View
         if (Watch is { } w) (_at, _look, up, wide) = (w.Eye, w.Look, Vector3.UnitY, 58);
         if (_things != null) _things.Eye = _at; _placed?.Frame(); var camera = _eye = Renderer.Camera(_at, _look - _at, wide + (_swollen = (_swollen + Swells) % 8), 0.15f, (float)p.Time, up); camera.Fx *= Closer; camera.Fy *= Closer; _eye = camera;
         _hours.Sky = p.Sky; _hours.Frame(At ?? Daytime.Now(p), r.At, ahead, dt, _cut); _cut = false;
-        _way.Effects = _town != null && p.Sky.Rain > 0.03f; if (_way.Effects) Rainfall.Fall(_renderer, _at, _look - _at, (float)p.Time, p.Sky.Rain, _hours.Gleam, _town!.Top);
+        _way.Effects = _town != null && _falling.Fall(_renderer.Sparks, p.Sky, _at, _look - _at, p.Time, _hours.Gleam, _top ??= _town.Top);
         if (Try is { } parts) { bool fine = parts > 0 && _renderer.Fine != null; (_way.Fine, _way.Interface) = (fine, !Bare); if (fine) { _way.Parts = parts; if (Mood != null) _renderer.Fine!.Mood = _renderer.Fine.Mood.With(Mood); } }
         _renderer.MustSee = _town != null ? ((_poses ? _stand.At : r.At) + Vector3.UnitY * 1.2f, 1f) : default;
         _screen.Foe = g.Fight is { } now ? (_foeAt, Folk.Tall(now.Foe.Id)) : null; if (_moved != p.Moved) { _moved = p.Moved; Cut(); }

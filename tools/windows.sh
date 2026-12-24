@@ -21,4 +21,5 @@ exe = open(out + '/game/Rider.exe', 'rb').read(); old, new = b'Rider.dll\0', b'g
 at = exe.index(old); assert not any(exe[at + len(old):at + len(new)]); open(out + '/RS Rider.exe', 'wb').write(exe[:at] + new + exe[at + len(new):])
 P
 rm -rf "$1/vc"; sed 's/$/\r/' tools/readme.txt > "$out/Read me.txt"
+sed -E 's/\[([^]]+)\]\(([^)]+)\)/\1 (\2)/g; s/`//g; s/^#+ //; s/$/\r/' Docs/CREDITS.md > "$out/Credits.txt"; python3 tools/licences.py "$out/Licences.txt"
 du -sh "$out"

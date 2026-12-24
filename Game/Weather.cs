@@ -25,6 +25,8 @@ public sealed class Sky
     public float Flash { get; private set; }
     /// <summary>Goes up by one when thunder is to be heard, and how many metres off it struck.</summary>
     public int Thunder { get; private set; } public float ThunderFar { get; private set; }
+    /// <summary>Which way the last lightning was, as an angle from the south: X is its sine, Z its cosine.</summary>
+    public float Struck { get; private set; }
 
     /// <summary>What the player chose; null: it changes by itself.</summary>
     public Weather? Weather { get; private set; } public Season? Always { get; private set; } public bool Lightning = true;
@@ -33,7 +35,8 @@ public sealed class Sky
     /// <summary>A choice shows within seconds; before the first step it is simply so.</summary>
     public void Choose(Weather? weather, Season? season) { if ((weather, season) == (Weather, Always)) return; (Weather, Always) = (weather, season); _hurry = 8; }
     /// <summary>For pictures: all of it at once, as it is after a while.</summary>
-    public void Show(Weather weather, Season season) { (Weather, Always, _begun, Lightning) = (weather, season, false, false); Step(0, _clock, null); (Flash, Wet) = (0, weather is Game.Weather.Rain or Game.Weather.Storm ? 1 : 0); if (weather == Game.Weather.Snow) White = 1; }
+    /// <param name="flash">How much of a lightning.</param><param name="struck">Which way it was.</param>
+    public void Show(Weather weather, Season season, float flash = 0, float struck = 0) { (Weather, Always, _begun, Lightning) = (weather, season, false, false); Step(0, _clock, null); (Flash, Struck, Wet) = (flash, struck, weather is Game.Weather.Rain or Game.Weather.Storm ? 1 : 0); if (weather == Game.Weather.Snow) White = 1; }
 
     /// <param name="clock">Seconds this character has been played.</param>
     /// <param name="lap">On a route: whether this lap has rain. Rain makes a route's road slow, so there it only falls when the lap says so. Null in free riding.</param>
@@ -64,7 +67,7 @@ public sealed class Sky
         if (_heard >= 0 && (_heard -= dt) < 0) { Thunder++; ThunderFar = _far; }
         if (Storm < 0.6f || _heard >= 0) return;
         if ((_strikes -= dt) > 0) return;
-        int n = ++_struck; _far = 350 + 3600 * Chance(n, 11) * Chance(n, 12); _heard = _far / 340; _since = 0; _strikes = 7 + 22 * Chance(n, 13);
+        int n = ++_struck; _far = 350 + 3600 * Chance(n, 11) * Chance(n, 12); _heard = _far / 340; Struck = MathF.Tau * Chance(n, 14); _since = 0; _strikes = 7 + 22 * Chance(n, 13);
     }
 
     /// <summary>The first ride begins in summer, in the land as it was made.</summary>
@@ -111,6 +114,7 @@ public sealed class Sky
         foreach (var s in took.GroupBy(k => k.Key.Split(' ')[0])) Console.WriteLine($"{s.Key}: {string.Join(", ", s.OrderByDescending(k => k.Value).Select(k => $"{k.Key.Split(' ')[1]} {k.Value / s.Sum(o => o.Value):P0}"))}"); Console.WriteLine($"{thunder} thunders");
         // on a route it rains when the lap says so, and only then
         var other = new Sky(); other.Choose(Game.Weather.Storm, Season.Autumn); other.Step(0, 0, false); Must(other.Rain == 0 && other.Storm == 0, "no rain on a dry lap"); for (int i = 0; i < 1200; i++) other.Step(dt, i * dt, true); Must(other.Rain > 0.7f && other.Wet > 0.9f && other.Turn == Vector3.UnitY, "rain on a wet lap"); other.Choose(Game.Weather.Clear, Season.Summer); for (int i = 0; i < 600; i++) other.Step(dt, i * dt, null); Must(other.Rain == 0 && other.Cloud == 0 && other.Turn.Length() < 0.01f, "a choice shows within a minute");
+        Falling.Told(Must);
         foreach (string w in wrong) Console.WriteLine("WRONG: not so: " + w); return wrong.Count == 0 ? 0 : 1;
     }
 }

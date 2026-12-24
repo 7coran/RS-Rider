@@ -120,7 +120,8 @@ sealed partial class OldScreen
 
     void TakePage(int x, int wide)
     {
-        Go(x, "Take it to another computer", "Puts your rider into one file. Your rider stays here as well.", _saves != null ? "Saving" + Dots : "", Tint.Yellow, "Save", SaveRider, _saves == null);
+        // the button stays while it saves: whoever walks by buttons would find themselves on the cross that shuts the page
+        Go(x, "Take it to another computer", "Puts your rider into one file. Your rider stays here as well.", _saves != null ? "Saving" + Dots : "", Tint.Yellow, "Save", SaveRider);
         int y = _ay + 6; D.Sunk(x, y, wide, 316); y += 10;
         void Tell(string text, int ink) { foreach (string line in D.Plain.Break(text, (wide - 28) / 2)) { D.Text(D.Plain, line, x + 14, y, ink, true, 2); y += 27; } y += 10; }
         if (_saved is { } s) { Tell($"Saved {s.Words}:", Tint.Green); y -= 8; Tell(Path.GetFileName(s.File), Tint.White); }
