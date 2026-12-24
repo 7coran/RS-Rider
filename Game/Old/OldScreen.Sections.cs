@@ -23,7 +23,7 @@ sealed partial class OldScreen
 
     readonly Dictionary<string, int> _section = [];
     /// <summary>The options at one part of one page.</summary>
-    public void ShowSection(string page, string name) { _section[page] = Math.Max(0, Array.FindIndex(s_sections[page], s => s.Name == name)); AllOptions(Array.FindIndex(s_all, p => p.Name == page)); }
+    public void ShowSection(string page, string name) { _section[page] = Math.Max(0, Array.FindIndex(s_sections[page], s => s.Name == name)); AllOptions(Array.FindIndex(s_all, p => p.Name == page)); _painted = -1; }
     /// <summary>The lines of the open page reach into what is told below them.</summary>
     public bool TooLong { get; private set; }
 
