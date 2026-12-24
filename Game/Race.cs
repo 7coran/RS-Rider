@@ -132,7 +132,7 @@ public sealed class Race
             float aside = Math.Clamp(r.Across + Math.Clamp(push * 1.1f + (push == 0 ? (r.Lane - r.Across) * 0.3f : 0), -1.4f, 1.4f) * Dt, -MathF.Min(left, 2.4f), MathF.Min(right, 2.4f));
             // where the way gets narrow they come in quickly, but nobody is suddenly somewhere else
             r.Across += Math.Clamp(aside - r.Across, -Aside * Dt, Aside * Dt);
-            r.Metres += r.Speed * Dt * _legs.Roll * _pace; (r.From, r.To) = (r.To, (r.Metres + r.Speed * Dt * _legs.Roll * _pace, r.Across)); r.Turned += Dt * Spins(r);
+            r.Metres += r.Speed * Dt * _legs.Roll * _pace; (r.From, r.To) = (r.To, (MathF.Max(r.To.Metres, r.Metres + r.Speed * Dt * _legs.Roll * _pace), r.Across)); /* a hard brake in an alley is no way back */ r.Turned += Dt * Spins(r);
             if (r.Metres >= _track.Length) { r.Done = Clock - (r.Metres - _track.Length) / (r.Speed * _legs.Roll * _pace); r.Metres = _track.Length; }
             if (Done != null) continue;
             bool behind = r.Metres < Metres - 0.7f || r.Behind && r.Metres < Metres + 0.7f; if (behind == r.Behind) continue; r.Behind = behind;
