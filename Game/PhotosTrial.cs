@@ -80,13 +80,13 @@ static class PhotosTrial
     [Verb("film-photos")]
     static int Film(string[] args)
     {
-        string dir = args[1]; Directory.CreateDirectory(dir); string[] only = (Start.Option(args, "-only") ?? "ride,race,fight,album").Split(','); if (Start.Option(args, "-size")?.Split('x').Select(uint.Parse).ToArray() is { } size) (Renderer.Width, Renderer.Height) = (size[0], size[1]);
+        string dir = args[1]; Directory.CreateDirectory(dir); if (!args.Contains("-world")) args = [.. args, "-world", "gielinor"]; string[] only = (Start.Option(args, "-only") ?? "ride,race,fight,album").Split(','); if (Start.Option(args, "-size")?.Split('x').Select(uint.Parse).ToArray() is { } size) (Renderer.Width, Renderer.Height) = (size[0], size[1]);
         string home = Path.Combine(Path.GetTempPath(), $"rider-film-photos-{Environment.ProcessId}"); Directory.CreateDirectory(home); const float dt = 1 / 30f; bool good = true; void Good(string what, bool ok) { good &= ok; Console.WriteLine((ok ? "ok     " : "WRONG  ") + what); }
         using var gpu = new Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0); var who = new Somebody("film", 220, 75, 0.74f, 1); var (play, legs) = RouteTrial.Game([.. args, "-ftp", "200"], who, 90, 8); play.Guided = false; var robot = new RouteRobot(play, legs, who, 4); foreach (var q in play.Game.Journal.All.Keys) play.Hero.Quests[q] = -1; play.JustRide();
         foreach (var s in Enum.GetValues<Slot>()) for (int w = 0; w < (s >= Slot.Frame ? 1 : 3); w++) play.Hero.Worn[w, (int)s] = new(s, 4, (Style)w);
         var view = new View(gpu, play, 0, null, null, new Old.Wants()); var album = new Album(Path.Combine(home, "Pictures"), home); var photos = view.Photographs(album, new Old.Wants()); photos.Step(0);
         void Ride(double seconds) { view.Dry = true; for (double end = play.Time + seconds; play.Time < end;) { robot.Step(); play.Bike.Pump(play.Time); play.Step(dt); view.Frame(dt, null); photos.Step(dt); } view.Dry = false; }
-        void Picture(string name) { view.Frame(1e-4f, null); view.Fresh(); view.Load(); for (int i = 0; i < view.Settles + 3; i++) { view.Frame(1e-4f, null); if (i % 10 == 0) Thread.Sleep(20); } Rides.Save(Path.Combine(dir, name + ".png"), view.Picture()); Console.WriteLine(name); }
+        void Picture(string name) { view.Screen.Look1(view.Screen.Looked); view.Frame(1e-4f, null); view.Fresh(); view.Load(); view.Screen.Look1(view.Screen.Looked); for (int i = 0; i < view.Settles + 3; i++) { view.Frame(1e-4f, null); if (i % 10 == 0) Thread.Sleep(20); } Rides.Save(Path.Combine(dir, name + ".png"), view.Picture()); Console.WriteLine(name); }
         void Replay(string name, params double[] at) { if (!photos.Watch()) { Good($"{name}: a replay opens", false); return; } var r = photos.Now!; r.Paused = true; foreach (double t in at) foreach (var lens in Cameras.All) { (r.At, r.Lens) = (r.Take.Length * t, lens); Picture($"{name}-{t * 100:00}-{lens.ToString().ToLowerInvariant()}"); } r.Lens = null; r.Paused = false; r.At = r.Take.Length * 0.3; view.Frame(dt, null); r.Paused = true; Picture(name + "-director"); }
         void Shot(string words) { view.Frame(1e-4f, null); view.Fresh(); view.Load(); for (int i = 0; i < view.Settles; i++) view.Frame(1e-4f, null); int had = album.Photos.Count; Good($"a photo of {words}", photos.Shoot(words)); for (int i = 0; i < 6; i++) view.Frame(1e-4f, null); for (int i = 0; i < 300 && album.Photos.Count == had; i++) { Thread.Sleep(20); album.Wait(2000); } Good("is in the album", album.Photos.Count == had + 1); }
 
@@ -94,7 +94,7 @@ static class PhotosTrial
         if (only.Contains("ride")) { Ride(20); Picture("before"); Replay("ride", 0.35, 0.8); photos.Stop(); Ride(0.1); Picture("after"); Shot("On the road"); Picture("sign"); if (album.Photos.Count > 0) File.Copy(album.Photos[0].File, Path.Combine(dir, "a-photo.jpg"), true); }
         if (only.Contains("race"))
         {
-            play.Hero.Seals = 8; var race = play.Routes.All.First(r => r.Riders > 0 && play.Routes.Open(r)); play.Routes.Begin(race); play.Routes.Last = null; for (int i = 0; i < 400 && play.Routes.Metres < 260 && play.Routes.Last == null; i++) Ride(1); Good($"{race.Name}: {play.Routes.Metres:0} m", play.Routes.Now == RouteRide.Stage.On); Ride(2); Shot(race.Name); play.Routes.Leave(); Ride(0.2); Replay("race", 0.5, 0.9); photos.Keep(); photos.Stop();
+            play.Hero.Seals = 8; var race = play.Routes.All.Where(r => r.Riders > 0 && play.Routes.Open(r)).MinBy(r => r.Km)!; play.Routes.Begin(race); play.Routes.Last = null; for (int i = 0; i < 400 && play.Routes.Metres < 260 && play.Routes.Last == null; i++) Ride(1); Good($"{race.Name}: {play.Routes.Metres:0} m", play.Routes.Now == RouteRide.Stage.On); Ride(2); Shot(race.Name); play.Routes.Leave(); Ride(0.2); Replay("race", 0.5, 0.9); photos.Keep(); photos.Stop();
         }
         if (only.Contains("fight"))
         {

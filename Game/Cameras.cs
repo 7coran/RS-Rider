@@ -21,7 +21,7 @@ sealed class Cameras(Func<Vector3, Vector3, float> free, Func<float, float, floa
         var mid = fights ? Vector3.Lerp(who, foe + Vector3.UnitY * tall * 0.55f, 0.5f) : who; float far = fights ? Vector3.Distance(foe, f.Rider) : 0; Vector3 look = mid, eye; float wide = 50;
         switch (lens)
         {
-            case Lens.Behind: eye = who - ahead * (3.9f + far * 0.15f) + Vector3.UnitY * 1.15f + side * (fights ? 1.1f : 0.4f); look = fights ? Vector3.Lerp(who, mid, 1.3f) : who + ahead * 2; break;
+            case Lens.Behind: eye = who - ahead * (4.6f + far * 0.15f) + Vector3.UnitY * 1.25f + side * (fights ? 1.1f : 0.4f); look = fights ? Vector3.Lerp(who, mid, 1.3f) : who + ahead * 2 - Vector3.UnitY * 0.55f; break;
             case Lens.Front: eye = fights ? mid + ahead * (2.2f + far * 0.35f) + side * (2.4f + far * 0.55f) + Vector3.UnitY * 0.7f : who + ahead * 3.9f + side * 1.3f + Vector3.UnitY * 0.35f; break;
             case Lens.Side: eye = mid + side * (3.7f + far * 0.75f) + ahead * 0.5f + Vector3.UnitY * 0.25f; break;
             default:

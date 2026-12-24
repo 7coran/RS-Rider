@@ -65,7 +65,8 @@ sealed partial class OldScreen
         if (album.Trouble is { } bad) D.Text(D.Plain, Fits(D.Plain, bad, AllW - 40), x + 20, y + 40, 0xFF6040); Cross(x, y);
     }
     int _reel;
-    /// <summary>For pictures: one photo open in the album, or none.</summary>
+    /// <summary>For pictures: one photo open in the album, or none; painted anew with the next frame.</summary>
+    public Photo? Looked => _shot;
     public void Look1(Photo? p) { _shot = p; _painted = -1; }
 
     /// <summary>What lies under a replay, and nothing else of the interface does: what it is, how far it has come, and six buttons that bars and keys go through.</summary>
