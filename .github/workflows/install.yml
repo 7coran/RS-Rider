@@ -1,5 +1,6 @@
 # The whole way of a player on a Windows machine that never saw the game: packed as for a release, installed, started, updated, mended, removed. It publishes nothing: the package
-# goes from one machine to the next through the cache, which nobody can download. With "whole level" in the commit's message, or by hand, the real city is in it.
+# goes from one machine to the next through the cache, which nobody can download. With "whole level" in the commit's message, or by hand, the real city is in it; with "same package" the last one is
+# tried again.
 name: Installing on Windows
 on:
   workflow_dispatch:
@@ -29,6 +30,7 @@ jobs:
       - run: tools/clean/guard.ps1 "$pwd\packed\RS Rider.exe" ${{ matrix.which }}
         shell: powershell
   pack:
+    if: ${{ !contains(github.event.head_commit.message, 'same package') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env: { WHOLE: "${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'whole level') }}" }
@@ -53,12 +55,13 @@ jobs:
         with: { path: package, key: "package-${{ github.run_id }}-${{ github.run_attempt }}", enableCrossOsArchive: true }
   player:
     needs: pack
+    if: ${{ !cancelled() && needs.pack.result != 'failure' }}
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache/restore@v4
-        with: { path: package, key: "package-${{ github.run_id }}-${{ github.run_attempt }}", enableCrossOsArchive: true, fail-on-cache-miss: true }
+        with: { path: package, key: "package-${{ github.run_id }}-${{ github.run_attempt }}", restore-keys: "package-51470808636\npackage-", enableCrossOsArchive: true, fail-on-cache-miss: true }
       - name: A machine without .NET, with a driver that draws without a card
         shell: pwsh
         env: { GH_TOKEN: "${{ github.token }}" }
