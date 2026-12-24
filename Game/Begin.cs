@@ -46,7 +46,7 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, KeyLegs legs, Mode mode)
     public Old.Wants Wants = new(); public Rules.Hero Hero = new();
     /// <summary>The name is being typed: letters are letters then.</summary>
     public bool Writing; public int Row;
-    public void Meet(string name = "", Page page = Page.Home) { (New, Page, Writing) = (true, page, page == Page.Who); Hero.Name = name; if (page != Page.Home) _go = Play == null ? null : Play.Adventure; }
+    public void Meet(string name = "", Page page = Page.Home) { (New, Page, Writing) = (true, page, page == Page.Who); Hero.Name = name; if (page != Page.Home && Play is { } p) _go = () => { p.Adventure(); if (!Wants.Roams) Deeds.FirstOrDefault()?.Go(); }; }
     /// <summary>To the mirror and back again, with nothing else behind it.</summary>
     public void Mirror() { (Page, Row, _go) = (Page.Who, 1, null); }
     const int LongestName = 12; const string Nameless = "Rider";
@@ -67,8 +67,14 @@ public sealed class Begin(BikeLink bike, OnFoot? foot, KeyLegs legs, Mode mode)
     /// <param name="roams">Which kind of adventure, free-roam or one that leads; left out it is the kind of last time.</param>
     public void Go(bool adventure, Quick? to = null, bool? roams = null)
     {
-        if (Waiting || Play is not { } play) return; (Wants.Adventures, Wants.Roams) = (adventure, roams ?? Wants.Roams); _pedals = 0; bool free = Wants.Roams; if (adventure && !free) to ??= Deeds.FirstOrDefault();       // the door itself, and pedalling, begin the best of them
-        _go = () => { if (adventure) { play.Adventure(); if (free || play.Roams) play.Roam(free, false); } else play.JustRide(); to?.Go(); };
+        if (Waiting || Play is not { } play) return; (Wants.Adventures, Wants.Roams) = (adventure, roams ?? Wants.Roams); _pedals = 0; bool free = Wants.Roams;
+        _go = () =>
+        {
+            if (roams == true && adventure) { play.Adventure(); play.Roam(true, false); return; }
+            play.Remember(free); if (!adventure) { play.JustRide(); to?.Go(); return; }
+            // the door itself, and pedalling, begin the best adventure there is; whoever is in the middle of a route or a race rides on
+            play.Adventure(); (to ?? (free || play.Routes.Now != RouteRide.Stage.None ? null : Deeds.FirstOrDefault()))?.Go();
+        };
         if (At == Mode.Bike && !HasBike && Around.Length == 1 && !bike.Settings.Asks && Offered is { } only) bike.Pair(only);        // the only trainer far and wide needs no question
         if (adventure && (New || _nobody || Hero.Name == Nameless) && !Wants.Met) { (Page, Writing, Row) = (Page.Who, true, 0); if (Hero.Name == Nameless) _nobody = true; return; }
         if (Hero.Name.Trim() == "") (Hero.Name, _nobody) = (Nameless, true); Waiting = true;

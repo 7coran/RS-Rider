@@ -10,7 +10,7 @@ sealed partial class OldScreen
     {
         if (Pane == Pane.Next) { Shut(); return; } if (G.Doing is not (Doing.Riding or Doing.Working)) return;
         // whoever only rides and asks this wants the other door
-        P.Adventure(); P.Menu.Close(); _deeds = P.QuickDeeds(); (Pane, _fromAll, P.Sheet, _walksFirst) = (Pane.Next, false, true, true); D.Forget(); _painted = -1;
+        P.Adventure(); P.Seen(); P.Menu.Close(); _deeds = P.QuickDeeds(); (Pane, _fromAll, P.Sheet, _walksFirst) = (Pane.Next, false, true, true); D.Forget(); _painted = -1;
     }
     void Next1(int x, int y)
     {

@@ -67,7 +67,7 @@ public sealed partial class Play
         public void Errand(IEnumerable<Stop> stops, string title = "")
         {
             // one quick thing takes the place of another, and so does one preset adventure; but a quick thing in the middle of an adventure only comes before it
-            var aside = Quick && (Title == "" || title != "") ? _aside : Stops.Count > 0 ? Now : null; if (Goes) Leave(); (On, Held, Quick, _aside, Round) = (false, false, true, aside, false); Free(); Stops.Clear(); Stops.AddRange(stops); (Title, _from) = (title, title == "" ? null : new(_p.Hero.Seconds, _p.Hero.Metres, _p.Hero.Has("coins"), [.. _p.Hero.Points], _p.Hero.Quests.Count(q => q.Value < 0))); _past.Clear(); Go();
+            var aside = Quick && (Title == "" || title != "") ? _aside : Stops.Count > 0 ? Now : null; if (title != "") while (aside is { Title.Length: > 0 }) aside = aside.Aside; if (Goes) Leave(); (On, Held, Quick, _aside, Round) = (false, false, true, aside, false); Free(); Stops.Clear(); Stops.AddRange(stops); (Title, _from) = (title, title == "" ? null : new(_p.Hero.Seconds, _p.Hero.Metres, _p.Hero.Has("coins"), [.. _p.Hero.Points], _p.Hero.Quests.Count(q => q.Value < 0))); _past.Clear(); Go();
         }
 
         bool Known(Stop s) => s.At == Contract || (s.Led ? s.Goals || _p.Game.Journal.All.ContainsKey(s.Quest) : s.Route != "" ? _p.Routes.All.Any(r => r.Id == s.Route) : Where(s) != null);
@@ -96,7 +96,7 @@ public sealed partial class Play
         public void Add(string at) { var s = new Stop(at); if (!Known(s)) return; if (Stops.Count >= 20) { _p.Put("Twenty stops are plenty for one trip."); return; } Stops.Add(Lengths(s)[0]); _p.Put($"Trip, stop {Stops.Count}: {Names(Stops[^1])}, {Long(Stops[^1])}."); Write(); }
         public void Take(int i) { if (On && i == At) { if (Stops.Count == 1) { bool quick = Quick; Stop(); if (!quick) Stops.Clear(); Write(); return; } Leave(); Stops.RemoveAt(i); if (At >= Stops.Count) At = 0; Fresh(); } else { Stops.RemoveAt(i); if (i < At) At--; } Write(); }
         public void Up(int i) { if (i == 0) return; (Stops[i - 1], Stops[i]) = (Stops[i], Stops[i - 1]); if (On) At = At == i ? i - 1 : At == i - 1 ? i : At; Write(); }
-        public void Clear() { Stop(); Stops.Clear(); _aside = null; Quick = false; Write(); }
+        public void Clear() { _aside = null; Stop(); Stops.Clear(); (_aside, Quick, On, Held, Title, _from) = (null, false, false, false, "", null); _past.Clear(); Write(); }
 
         /// <summary>Trips that are ready to go, made for this rider now.</summary>
         public IEnumerable<(string Name, string About, Stop[] Stops, bool Round)> Ready()
@@ -141,11 +141,11 @@ public sealed partial class Play
 
         // ---- riding it
 
-        public void Go(int from = 0) { if (Stops.Count == 0) return; _p.Adventure(); if (_p.Routes.Now != RouteRide.Stage.None) _p.Routes.Leave(); (On, Held, At, Did, Time) = (true, false, from, 0, 0); Fresh(); if (!Quick && !_p.Guided && !_p.Travels) _p.Put($"A trip travels by itself: experience, coins and rare finds are {Less} less until it is over. Its routes pay in full."); if (_p.Game.Doing is Doing.Working or Doing.Hunting) Leave(); Write(); }
+        public void Go(int from = 0) { if (Stops.Count == 0) return; _p.Adventure(); _p.Seen(); if (_p.Routes.Now != RouteRide.Stage.None) _p.Routes.Leave(); (On, Held, At, Did, Time) = (true, false, from, 0, 0); Fresh(); if (!Quick && !_p.Guided && !_p.Travels) _p.Put($"A trip travels by itself: experience, coins and rare finds are {Less} less until it is over. Its routes pay in full."); if (_p.Game.Doing is Doing.Working or Doing.Hunting) Leave(); Write(); }
         public void Stop() { if (!On) return; if (Goes) Leave(); On = Held = false; Free(); if (Quick) Return(); Write(); }
         /// <summary>Somebody took it into their own hands.</summary>
         public void Hold() { if (!Goes) return; Held = true; _calm = 0; _now = Doing1.Rides; Free(); _p.Put($"{(Quick ? "This waits" : "Your trip waits at")}: {Names(Stops[At])}. OK goes on with it, or some quiet riding."); }
-        public void GoOn() { if (!On) return; _p.Adventure(); if (Rode()) return; if (_p.Wish != null) _p.Wish = null; if (_p.Routes.Now != RouteRide.Stage.None) _p.Routes.Leave(); Held = false; Fresh(); }
+        public void GoOn() { if (!On) return; _p.Adventure(); if (Goes) return; _p.Seen(); if (Rode()) return; Leave(); if (_p.Wish != null) _p.Wish = null; if (_p.Routes.Now != RouteRide.Stage.None) _p.Routes.Leave(); Held = false; Fresh(); }
         /// <summary>The route of this stop went on while the trip waited, or came to its end: it counts, and isn't ridden again.</summary>
         bool Rode()
         {

@@ -17,6 +17,8 @@ namespace Rider.Game
         /// <summary>Told when it changes, for whoever remembers it.</summary>
         public Action? Roamed;
 
+        /// <summary>The kind of last time, and nothing that is going on ends for it.</summary>
+        public void Remember(bool free) { Roams = free; Fresh(); }
         /// <summary>Free from now on, or led again. Going free lets go of whatever goal there was; a trip of the rider's own keeps its stops.</summary>
         public void Roam(bool free, bool say = true)
         {
@@ -49,7 +51,7 @@ namespace Rider.Game
     sealed class RoamKeys : Extra
     {
         public override IEnumerable<Shortcut> Keys => [new(SDL_Scancode.SDL_SCANCODE_O, "O", "no goal, or goals", () => S.Play.Roam(!S.Play.Roaming), () => S.Play.MayRoam)];
-        protected override void Opened() { S.Play.Roam(S.Wants.Roams, false); S.Play.Roamed = () => { if (S.Wants.Roams == S.Play.Roams) return; S.Wants.Roams = S.Play.Roams; S.Remember(); }; }
+        protected override void Opened() { S.Play.Remember(S.Wants.Roams); S.Play.Roamed = () => { if (S.Wants.Roams == S.Play.Roams) return; S.Wants.Roams = S.Play.Roams; S.Remember(); }; }
     }
 }
 

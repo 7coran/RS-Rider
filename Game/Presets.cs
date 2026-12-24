@@ -91,6 +91,6 @@ public sealed partial class Play
     /// <summary>The buttons of the bike on the card at the end: OK asks what next, Back shuts it.</summary>
     bool Closes(Rider.Bike.Press press)
     {
-        if (Ended == null || press is not (Rider.Bike.Press.Ok or Rider.Bike.Press.Back)) return false; _ended = null; if (press == Rider.Bike.Press.Ok) { Sheet = true; Opens?.Invoke("next"); } return true;
+        if (Ended == null || Game.Doing != Doing.Riding || Said != null || Choices.Length > 0 || Sheet || Reading || press is not (Rider.Bike.Press.Ok or Rider.Bike.Press.Back)) return false; _ended = null; if (press == Rider.Bike.Press.Ok) { Sheet = true; Opens?.Invoke("next"); } return true;
     }
 }
