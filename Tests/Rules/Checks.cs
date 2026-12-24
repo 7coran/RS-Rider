@@ -103,7 +103,7 @@ static class Checks
         }
         foreach (var b in Enum.GetValues<Blow>()) foreach (bool foot in new[] { false, true }) Is(Fight.Call(b, foot).Split(' ').Length <= 3 && (!foot || !Bikish(Fight.Call(b, true))), $"{b} is called badly");
         Feet(); Tired(); Fighting(quests); Trade(); Said(quests, passers); Riddles(clues, riddles, quests); Leaves();
-        More.Run(Is, quests, diaries, folder, old); Charms.Run(Is); ChessChecks.Run(Is); Keeping.Run(Is, old);
+        More.Run(Is, quests, diaries, folder, old); Charms.Run(Is); Keeping.Run(Is, old); ChessChecks.Run(Is);
 
         var hero = Equal(99, 7, Style.Melee); hero.Seals = 3;
         Is(!new Adventure(hero, quests, 1).Begin(Foes.Of("gate8")), "the last boss opens without its seals");
