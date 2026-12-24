@@ -81,5 +81,5 @@ public static class Eyes
 /// <summary>The same switches for whoever makes pictures: -ui 0/1/2, -sight 0/1/2, -contrast, -large.</summary>
 static class Asked
 {
-    public static Wants Wants(string[] args) => new() { Size = int.Parse(Start.Option(args, "-ui") ?? "1"), Sight = (Sight)int.Parse(Start.Option(args, "-sight") ?? "0"), Contrast = args.Contains("-contrast"), LargePush = args.Contains("-large") };
+    public static Wants Wants(string[] args) => new() { Size = int.Parse(Start.Option(args, "-ui") ?? "1"), Sight = (Sight)int.Parse(Start.Option(args, "-sight") ?? "0"), Contrast = args.Contains("-contrast"), LargePush = args.Contains("-large"), Letters = (Letters)int.Parse(Start.Option(args, "-letters") ?? "0") };
 }

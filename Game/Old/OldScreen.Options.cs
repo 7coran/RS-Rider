@@ -5,12 +5,13 @@ using Sapien.Engine;
 namespace Rider.Game.Old;
 
 /// <summary>
-/// Everything that can be set, in one window with a page for each kind. The letters are twice as large as elsewhere: it is read from the saddle, two metres away.
+/// Everything that can be set, in one window with a page for each kind. It is laid out in letters of twice the size, to be read from the saddle, two metres away; at a desk it is painted half as large (<see cref="Canvas.Half"/>).
 /// It opens from the settings tab and over the first page, and what a line does is told at the bottom, for the mouse and for whoever walks through it with the bars.
 /// </summary>
 sealed partial class OldScreen
 {
-    const int AllW = 880, AllH = 500, AllLine = 37;
+    /// <summary>At a desk it is exactly as large as the bank and every other window.</summary>
+    int AllW => C.Half ? PaneW * 2 - 16 : 880; int AllH => C.Half ? PaneH * 2 - 16 : 500; int AllLine => C.Half ? 38 : _tight ? 33 : 37; bool _tight;
     public static int Pages => s_all.Length;
     static readonly (string Name, string Icon, string About)[] s_all =
     [
@@ -35,9 +36,9 @@ sealed partial class OldScreen
 
     void PaintOverFirst()
     {
-        D.Walks = _walksFirst; D.Begin(_hand, _clock); _dim += ((First!.Ready ? 0.5f : 1) - _dim) * 0.04f; C.Fill(0, 0, W, Tall, 0x0A0704, (int)(_dim * 255));
+        D.Walks = _walksFirst; D.Begin(_hand, _clock); _dim += ((First!.Ready ? 0.5f : 1) - _dim) * 0.04f; C.Fill(0, 0, W, Tall, 0x0A0704, (int)(_dim * 255)); SizeWindow();
         if (Pane == Pane.Test) TestPage(); else if (Pane == Pane.Options) All((W - AllW) / 2, (Tall - AllH) / 2); else if (Pane == Pane.Own) PaintSheet((W - AllW) / 2, (Tall - AllH) / 2); else if (Pane == Pane.Try) TryPage((W - AllW) / 2, (Tall - AllH) / 2); else if (Pane == Pane.Statistics) StatisticsPage(); else Trainer((W - AllW) / 2, (Tall - AllH) / 2);
-        C.Whole(); D.End(); if (D.Clicked) _painted = -1;
+        C.Half = false; C.Whole(); D.End(); if (D.Clicked) _painted = -1;
     }
 
     void All(int x, int y)
@@ -55,9 +56,10 @@ sealed partial class OldScreen
         Cross(x, y);
     }
     /// <summary>A window for the saddle. What lies round it is not walked through.</summary>
-    void Sheet2(int x, int y, string name) { D.Only(); D.Cover(x, y, AllW, AllH); D.Framed(x, y, AllW, AllH); D.Rule(x + 6, y + 41, AllW - 12); D.Middle(D.Bold, name, x, y + 11, AllW, Tint.Orange, true, 2); }
+    void Sheet2(int x, int y, string name) { D.Only(); if (C.Half) { D.Cover(x - 8, y - 8, AllW + 16, AllH + 16); D.Framed(x - 8, y - 8, AllW + 16, AllH + 16); D.Rule(x + 4, y + 36, AllW - 8); } else { D.Cover(x, y, AllW, AllH); D.Framed(x, y, AllW, AllH); D.Rule(x + 6, y + 41, AllW - 12); } D.Middle(D.Bold, name, x, y + 11, AllW, Tint.Orange, true, 2); }
     /// <summary>Its cross, painted last, so that whoever walks begins with what the window is for.</summary>
-    void Cross(int x, int y) { bool on = D.Place(x + AllW - 34, y + 13, 21, 21, new Option("Close", "", Shut)); C.Mid(Art[on ? "close_lit" : "close"], x + AllW - 34, y + 13, 21, 21); }
+    void Cross(int x, int y) => Cross(x + AllW - 34, y + 13, 21, Shut);
+    void Cross(int x, int y, int side, Action shut) { if (C.Half) (x, y, side) = (x + side - 42 + 6, y - 9, 42); bool on = D.Place(x, y, side, side, new Option("Close", "", shut)); C.Mid(Art[on ? "close_lit" : "close"], x, y, side, side); }
 
     // ---- the kinds of line
 
@@ -116,6 +118,7 @@ sealed partial class OldScreen
     {
         Tick(x, "Full screen", "Off puts the game in a window.", _wants.Whole, () => _wants.Whole = !_wants.Whole);
         Pick(x, "Size of the interface", "Large is easiest to read from the bike.", ["Small", "Normal", "Large"], _wants.Size, 104, i => _wants.Size = i);
+        Pick(x, "Large letters in windows", "To read them from the bike or in front of the camera. At a desk they are as small as the rest.", ["Riding", "Always", "Never"], (int)_wants.Letters, 104, i => _wants.Letters = (Letters)i);
         Pick(x, "Most FPS", "Fewer keep the computer cooler and quieter.", ["60", "120", "No limit"], Array.IndexOf(s_frames, _wants.Frames), 118, i => _wants.Frames = s_frames[i]);
         { bool every = _wants.EveryPixel && _wants.Share == 1; Tick(x, "Every pixel", "Sharper, and more work for the graphics card. It counts from the next start.", every, () => { if (Renderer.Height > 1080) (_wants.EveryPixel, _wants.Share) = (!every, 1); else (_wants.EveryPixel, _wants.Share) = (true, every ? 0.7f : 1); }); }
         Tick(x, "Watts and rpm on screen", "The numbers of your legs, at the upper left.", _wants.Numbers, () => _wants.Numbers = !_wants.Numbers);

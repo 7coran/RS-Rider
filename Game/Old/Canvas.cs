@@ -37,6 +37,7 @@ public sealed class Face
 
     public void Draw(Canvas on, ReadOnlySpan<char> s, int x, int y, int colour, bool shadow, int big = 1)
     {
+        if (on.Half) { on.Half = false; Draw(on, s, x >> 1, y >> 1, colour, shadow, Math.Max(1, big / 2)); on.Half = true; return; }
         if (Canvas.Heard is { } heard) heard(s.ToString(), x, y);
         colour = Eyes.Letter(colour, shadow); if (shadow && Eyes.Contrast) { Rim(on, s, x, y, big); Letters(on, s, x, y, colour, false, true, big); } else Letters(on, s, x, y, colour, shadow, shadow, big);
     }
@@ -123,6 +124,13 @@ public sealed class Canvas(int w, int h)
     public static Action<string, int, int>? Heard;
     public readonly int W = w, H = h; public uint[] Pixels { get; private set; } = new uint[w * h]; uint[] _next = new uint[w * h];
     int _x0, _y0, _x1 = w, _y1 = h;
+    /// <summary>
+    /// Windows that can be read from the saddle are laid out for letters of twice the size. With this they are painted for a desk: every place counts half, letters are as large as
+    /// everywhere else, lines stay one pixel wide and pictures keep their size as long as their box holds them. So one layout serves both.
+    /// </summary>
+    public bool Half;
+    /// <summary>A box of a halved window as it lies on the canvas: what touched still touches, and nothing vanishes.</summary>
+    public static void Halve(ref int x, ref int y, ref int w, ref int h) { int r = x + w >> 1, b = y + h >> 1; x >>= 1; y >>= 1; w = w <= 0 ? 0 : Math.Max(1, r - x); h = h <= 0 ? 0 : Math.Max(1, b - y); }
 
     /// <summary>What was painted is given away, and an empty one takes its place at once. Whoever got it hands it back empty with <see cref="Back"/> before the next is given away.</summary>
     public uint[] Give() { var all = Pixels; (Pixels, _next) = (_next, all); return all; }
@@ -130,22 +138,24 @@ public sealed class Canvas(int w, int h)
     public static void Back(uint[] all) => Array.Clear(all);
     /// <summary>Part of a row, for whoever has a colour for every pixel of it. It must lie on the canvas.</summary>
     public Span<uint> Row(int x, int y, int w) => Pixels.AsSpan(y * W + x, w);
-    public void Clip(int x, int y, int w, int h) => (_x0, _y0, _x1, _y1) = (Math.Max(0, x), Math.Max(0, y), Math.Min(W, x + w), Math.Min(H, y + h));
+    public void Clip(int x, int y, int w, int h) { if (Half) Halve(ref x, ref y, ref w, ref h); (_x0, _y0, _x1, _y1) = (Math.Max(0, x), Math.Max(0, y), Math.Min(W, x + w), Math.Min(H, y + h)); }
     public void Whole() => (_x0, _y0, _x1, _y1) = (0, 0, W, H);
 
     public static uint Ink(int c) => 0xFF000000 | (uint)(c & 255) << 16 | (uint)(c & 0xFF00) | (uint)(c >> 16 & 255);
-    public void Dot(int x, int y, int colour) { if (x >= _x0 && x < _x1 && y >= _y0 && y < _y1) Pixels[y * W + x] = Ink(Eyes.See(colour)); }
+    public void Dot(int x, int y, int colour) { if (Half) { x >>= 1; y >>= 1; } if (x >= _x0 && x < _x1 && y >= _y0 && y < _y1) Pixels[y * W + x] = Ink(Eyes.See(colour)); }
     /// <summary>A part of a letter, in exactly this colour.</summary>
-    public void Square(int x, int y, int side, int colour) { uint ink = Ink(colour); for (int v = Math.Max(y, _y0); v < Math.Min(y + side, _y1); v++) for (int u = Math.Max(x, _x0); u < Math.Min(x + side, _x1); u++) Pixels[v * W + u] = ink; }
+    public void Square(int x, int y, int side, int colour) { if (Half) { int to = (x + side) >> 1; x >>= 1; y >>= 1; side = to - x; } uint ink = Ink(colour); for (int v = Math.Max(y, _y0); v < Math.Min(y + side, _y1); v++) for (int u = Math.Max(x, _x0); u < Math.Min(x + side, _x1); u++) Pixels[v * W + u] = ink; }
     static uint Over(uint under, uint ink, int cover)
     {
         uint left = (uint)(255 - cover), c = (uint)cover;
         return ((ink & 255) * c + (under & 255) * left) / 255 | ((ink >> 8 & 255) * c + (under >> 8 & 255) * left) / 255 << 8 | ((ink >> 16 & 255) * c + (under >> 16 & 255) * left) / 255 << 16 | (255 * c + (under >> 24) * left) / 255 << 24;
     }
-    public void Blend(int x, int y, int colour, int cover) { if (x >= _x0 && x < _x1 && y >= _y0 && y < _y1) { ref uint p = ref Pixels[y * W + x]; p = Over(p, Ink(Eyes.See(colour)), cover); } }
+    public void Blend(int x, int y, int colour, int cover) { if (Half) { if (((x | y) & 1) != 0) return; x >>= 1; y >>= 1; } if (x >= _x0 && x < _x1 && y >= _y0 && y < _y1) { ref uint p = ref Pixels[y * W + x]; p = Over(p, Ink(Eyes.See(colour)), cover); } }
 
     public void Fill(int x, int y, int w, int h, int colour, int cover = 255)
     {
+        // of two see-through columns that fall together only one is painted, or a picture made of columns would come out darker
+        if (Half) { if (w == 1 && cover < 255 && (x & 1) != 0) return; Halve(ref x, ref y, ref w, ref h); }
         int a = Math.Max(x, _x0), b = Math.Min(x + w, _x1), c = Math.Max(y, _y0), d = Math.Min(y + h, _y1); if (a >= b) return; Eyes.Shut(ref colour, ref cover); uint ink = Ink(Eyes.See(colour));
         for (int v = c; v < d; v++)
         {
@@ -166,14 +176,14 @@ public sealed class Canvas(int w, int h)
             int from = u & Tile - 1, many = Math.Min(b - u, Tile - from); tile.AsSpan((v & Tile - 1) * Tile + from, many).CopyTo(Pixels.AsSpan(v * W + u, many)); u += many;
         }
     }
-    public void Edge(int x, int y, int w, int h, int colour, int cover = 255) { Fill(x, y, w, 1, colour, cover); Fill(x, y + h - 1, w, 1, colour, cover); Fill(x, y + 1, 1, h - 2, colour, cover); Fill(x + w - 1, y + 1, 1, h - 2, colour, cover); }
+    public void Edge(int x, int y, int w, int h, int colour, int cover = 255) { bool half = Half; if (half) { Halve(ref x, ref y, ref w, ref h); Half = false; } Fill(x, y, w, 1, colour, cover); Fill(x, y + h - 1, w, 1, colour, cover); Fill(x, y + 1, 1, h - 2, colour, cover); Fill(x + w - 1, y + 1, 1, h - 2, colour, cover); Half = half; }
     /// <summary>Dark below, as behind the lines of a chat over the world.</summary>
-    public void Fade(int x, int y, int w, int h, int colour, int from, int to) { for (int v = 0; v < h; v++) Fill(x, y + v, w, 1, colour, from + (to - from) * v / Math.Max(1, h - 1)); }
+    public void Fade(int x, int y, int w, int h, int colour, int from, int to) { bool half = Half; if (half) { Halve(ref x, ref y, ref w, ref h); Half = false; } for (int v = 0; v < h; v++) Fill(x, y + v, w, 1, colour, from + (to - from) * v / Math.Max(1, h - 1)); Half = half; }
 
     /// <param name="shade">Of 255: darker than it is, for what is shut or missing.</param><param name="cover">Of 255: how much of it shows.</param>
     public void Show(Sprite? s, int x, int y, int cover = 255, int shade = 255)
     {
-        if (s == null) return; int a = Math.Max(0, _x0 - x), n = Math.Min(s.W, _x1 - x) - a; if (n <= 0) return;
+        if (s == null) return; if (Half) { x >>= 1; y >>= 1; } int a = Math.Max(0, _x0 - x), n = Math.Min(s.W, _x1 - x) - a; if (n <= 0) return;
         for (int v = Math.Max(0, _y0 - y); v < s.H && y + v < _y1; v++)
         {
             var from = s.Pixels.AsSpan((s.Top + v) * s.Wide + s.Left + a, n); var onto = Pixels.AsSpan((y + v) * W + x + a, n);
@@ -186,12 +196,29 @@ public sealed class Canvas(int w, int h)
         }
     }
     /// <summary>In the middle of a box.</summary>
-    public void Mid(Sprite? s, int x, int y, int w, int h, int cover = 255, int shade = 255) { if (s != null) Show(s, x + (w - s.W) / 2, y + (h - s.H) / 2, cover, shade); }
+    public void Mid(Sprite? s, int x, int y, int w, int h, int cover = 255, int shade = 255)
+    {
+        if (s == null) return; bool half = Half; if (half) { Halve(ref x, ref y, ref w, ref h); Half = false; if (s.W > w + 4 || s.H > h + 4) s = Smaller(s); }
+        Show(s, x + (w - s.W) / 2, y + (h - s.H) / 2, cover, shade); Half = half;
+    }
+    static readonly Dictionary<Sprite, Sprite> s_smaller = [];
+    /// <summary>The same picture half as wide and high, for a box that is too small for it.</summary>
+    static Sprite Smaller(Sprite s)
+    {
+        if (s_smaller.TryGetValue(s, out var had)) return had; int w = (s.W + 1) / 2, h = (s.H + 1) / 2; var all = new uint[w * h];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
+        {
+            uint a = 0, b = 0, c = 0, d = 0; for (int k = 0; k < 4; k++) { int u = x * 2 + (k & 1), v = y * 2 + (k >> 1); if (u >= s.W || v >= s.H) continue; uint p = s[u, v]; a += p & 255; b += p >> 8 & 255; c += p >> 16 & 255; d += p >> 24; }
+            all[y * w + x] = a / 4 | b / 4 << 8 | c / 4 << 16 | d / 4 << 24;
+        }
+        return s_smaller[s] = new(all, w, 0, 0, w, h);
+    }
 
     /// <summary>A picture turned about a point of its own, in a round window: the map and the compass.</summary>
     /// <param name="cu">The point of the picture that lies in the middle.</param><param name="sin">Of the turn, clockwise.</param><param name="step">Pixels of the picture for one here.</param>
     public void Turned(Sprite s, int mx, int my, int radius, float cu, float cv, float sin, float cos, float step, int outside = -1)
     {
+        if (Half) { mx >>= 1; my >>= 1; radius /= 2; step *= 2; }
         for (int y = -radius; y <= radius; y++)
         {
             int half = (int)MathF.Sqrt(radius * radius + radius * 0.6f - y * y);
@@ -208,16 +235,18 @@ public sealed class Canvas(int w, int h)
 
     public void Disc(int mx, int my, float radius, int colour, int cover = 255, float from = 0, int top = int.MinValue)
     {
-        int r = (int)MathF.Ceiling(radius);
+        bool half = Half; if (half) { mx >>= 1; my >>= 1; radius /= 2; from /= 2; if (top != int.MinValue) top >>= 1; Half = false; } int r = (int)MathF.Ceiling(radius);
         for (int y = -r; y <= r; y++) for (int x = -r; x <= r; x++) { float d = x * x + y * y; if (d <= radius * radius && d >= from * from && my + y >= top) { if (cover >= 255) Dot(mx + x, my + y, colour); else Blend(mx + x, my + y, colour, cover); } }
+        Half = half;
     }
     public void Line(Vector2 a, Vector2 b, float wide, int colour, Func<int, int, bool>? within = null)
     {
-        var d = b - a; float l = MathF.Max(0.001f, d.LengthSquared()), r = wide / 2;
+        bool half = Half; if (half) { a /= 2; b /= 2; wide = MathF.Max(1.5f, wide / 2); Half = false; } var d = b - a; float l = MathF.Max(0.001f, d.LengthSquared()), r = wide / 2;
         for (int y = (int)MathF.Floor(MathF.Min(a.Y, b.Y) - r); y <= MathF.Max(a.Y, b.Y) + r; y++) for (int x = (int)MathF.Floor(MathF.Min(a.X, b.X) - r); x <= MathF.Max(a.X, b.X) + r; x++)
         {
             var p = new Vector2(x + 0.5f, y + 0.5f); float t = Math.Clamp(Vector2.Dot(p - a, d) / l, 0, 1);
             if (Vector2.DistanceSquared(p, a + d * t) <= r * r + 0.1f && within?.Invoke(x, y) != false) Dot(x, y, colour);
         }
+        Half = half;
     }
 }

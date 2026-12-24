@@ -42,7 +42,7 @@ static class FilmSafe
         string junk = Path.Combine(papers, "holiday.rider"); File.WriteAllText(junk, "not a rider at all");
 
         var radio = new SimRadio(new SimTrainer(SimKind.Kickr, "sim:1", new SimRider("0.6 at 0")) { Rolls = 75, Ratio = 2.27f }); using var gpu = new Sapien.Engine.Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0); var play = Start.Game([.. args, "-ftp", "200"], null, save, null, Path.Combine(tmp, "Game", "Rides"), radio);
-        var wants = new Old.Wants { Size = int.Parse(Start.Option(args, "-ui") ?? "1") }; var begin = new Begin(play.Bike, null, new KeyLegs(), Mode.Bike) { Play = play, Wants = wants, Hero = play.Hero, Grey = play.Level == null, Ready = true }; begin.Show(); var view = new View(gpu, play, 0, null, begin, wants); var screen = view.Screen;
+        var wants = new Old.Wants { Size = int.Parse(Start.Option(args, "-ui") ?? "1"), Letters = Old.Asked.Wants(args).Letters }; var begin = new Begin(play.Bike, null, new KeyLegs(), Mode.Bike) { Play = play, Wants = wants, Hero = play.Hero, Grey = play.Level == null, Ready = true }; begin.Show(); var view = new View(gpu, play, 0, null, begin, wants); var screen = view.Screen;
         int again = 0; (screen.Safe, screen.Restarts, screen.Reports) = (safe, () => again++, () => "RS Rider report.zip"); screen.Folders = () => [(desk, "on your desktop"), (papers, "in your Documents"), (loads, "in your Downloads")]; double t = 0; var wrong = new List<string>(); string? chosen = null; screen.ChoosesFile = () => Old.OldScreen.Hand1(chosen ?? "");
         void Wait(int frames) { for (int i = 0; i < frames; i++) { t += 0.05; radio.Step(t); play.Bike.Pump(t); begin.Step(0.05f); view.Frame(0.05f, null); } }
         // files are read beside the picture

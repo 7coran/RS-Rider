@@ -27,7 +27,11 @@ public static class Tint
 public sealed class Desk
 {
     public readonly Canvas C; public readonly Sprites Art; public readonly Face Small, Plain, Bold, Quill, Large;
-    public Hand Hand; public int X, Y; public double Time;
+    public Hand Hand; public double Time;
+    // where the mouse is on the canvas; a halved window (Canvas.Half) is told it in its own measure
+    int _x, _y; public int X { get => C.Half ? _x * 2 + 1 : _x; set => _x = C.Half ? value >> 1 : value; } public int Y { get => C.Half ? _y * 2 + 1 : _y; set => _y = C.Half ? value >> 1 : value; }
+    /// <summary>A place as the canvas has it.</summary>
+    (int X, int Y, int W, int H) Own(int x, int y, int w, int h) { if (C.Half) Canvas.Halve(ref x, ref y, ref w, ref h); return (x, y, w, h); }
     readonly List<Option> _now = []; List<Option>? _menu; int _menuX, _menuY, _menuW; string? _tip; Action? _does;
     (int Id, List<Option> What, int X, int Y)? _armed; int _over = -1; Action<int, int>? _drop; int _held = -1, _pull; string? _pulls;
 
@@ -51,11 +55,11 @@ public sealed class Desk
     /// <summary>What a press would do now, in words: for trials that look for something by its name.</summary>
     public string Under => _now.Count > 0 ? $"{_now[0].Verb} {_now[0].What}" : "";
     /// <summary>Whoever walks goes on from here.</summary>
-    public void Stand(int x, int y) => _walker = new(x, y);
+    public void Stand(int x, int y) => _walker = C.Half ? new(x >> 1, y >> 1) : new(x, y);
     /// <summary>Whoever starts to walk starts here, at the place painted next.</summary>
     public void Prefer() => _first = _cells.Count; int _first;
     /// <summary>The same for a place that is there already.</summary>
-    public void Prefer2(int x, int y, int w, int h) => _first = Math.Max(0, _cells.IndexOf((x, y, w, h)));
+    public void Prefer2(int x, int y, int w, int h) => _first = Math.Max(0, _cells.IndexOf(Own(x, y, w, h)));
 
     public void Begin(in Hand hand, double time)
     {
@@ -103,7 +107,7 @@ public sealed class Desk
     /// <summary>A place that can be clicked. True while the mouse is on it.</summary>
     public bool Place(int x, int y, int w, int h, params ReadOnlySpan<Option> options)
     {
-        if (options.Length > 0 && !Aside) _cells.Add((x, y, w, h));
+        if (options.Length > 0 && !Aside) _cells.Add(Own(x, y, w, h));
         if (Aside && Walks || !Over(x, y, w, h)) return false;
         _now.Clear(); foreach (var o in options) _now.Add(o); return true;
     }
@@ -111,7 +115,7 @@ public sealed class Desk
     /// <summary>The same for something that can be carried to another place: it acts when the button is let go.</summary>
     public bool Carry(int id, int x, int y, int w, int h, Action<int, int> drop, params ReadOnlySpan<Option> options)
     {
-        _drop = drop; if (Walks && options.Length > 0) _cells.Add((x, y, w, h)); if (!Over(x, y, w, h)) return false;
+        _drop = drop; if (Walks && options.Length > 0) _cells.Add(Own(x, y, w, h)); if (!Over(x, y, w, h)) return false;
         _over = id; _now.Clear(); foreach (var o in options) _now.Add(o);
         if (Hand.Pressed && options.Length > 0) { _armed = (id, [.. _now], X, Y); }
         return true;
@@ -167,9 +171,11 @@ public sealed class Desk
 
     // ---- words
 
-    public void Text(Face f, string s, int x, int y, int colour, bool shadow = true, int big = 1) => f.Draw(C, s, x, y, colour, shadow, big);
-    public void Middle(Face f, string s, int x, int y, int w, int colour, bool shadow = true, int big = 1) => f.Draw(C, s, x + (w - f.Wide(s) * big) / 2, y, colour, shadow, big);
-    public void Right(Face f, string s, int x, int y, int colour, bool shadow = true, int big = 1) => f.Draw(C, s, x - f.Wide(s) * big, y, colour, shadow, big);
+    /// <summary>In a halved window the letters are the usual ones; the tall heading that stood there in its plain size gives way to the bold ones.</summary>
+    Face Fit(Face f, ref int big) { if (!C.Half) return f; if (f == Large && big == 1) f = Bold; big = Math.Max(1, big / 2) * 2; return f; }
+    public void Text(Face f, string s, int x, int y, int colour, bool shadow = true, int big = 1) => Fit(f, ref big).Draw(C, s, x, y, colour, shadow, big);
+    public void Middle(Face f, string s, int x, int y, int w, int colour, bool shadow = true, int big = 1) { f = Fit(f, ref big); f.Draw(C, s, x + (w - f.Wide(s) * big) / 2, y, colour, shadow, big); }
+    public void Right(Face f, string s, int x, int y, int colour, bool shadow = true, int big = 1) { f = Fit(f, ref big); f.Draw(C, s, x - f.Wide(s) * big, y, colour, shadow, big); }
     /// <summary>Words broken into lines; how high they are.</summary>
     public int Wrapped(Face f, string s, int x, int y, int w, int colour, bool shadow = true, bool middle = false, int line = 13) { var all = f.Break(s, w); for (int i = 0; i < all.Count; i++) if (middle) Middle(f, all[i], x, y + i * line, w, colour, shadow); else Text(f, all[i], x, y + i * line, colour, shadow); return all.Count * line; }
 
@@ -188,8 +194,8 @@ public sealed class Desk
         }
         return tile;
     }
-    public void Stone(int x, int y, int w, int h) => C.Tiled(Eyes.Contrast ? _stone1 : _stone, x, y, w, h);
-    public void Dark(int x, int y, int w, int h) => C.Tiled(Eyes.Contrast ? _dark1 : _dark, x, y, w, h);
+    public void Stone(int x, int y, int w, int h) { (x, y, w, h) = Own(x, y, w, h); C.Tiled(Eyes.Contrast ? _stone1 : _stone, x, y, w, h); }
+    public void Dark(int x, int y, int w, int h) { (x, y, w, h) = Own(x, y, w, h); C.Tiled(Eyes.Contrast ? _dark1 : _dark, x, y, w, h); }
     public void PaperGround(int x, int y, int w, int h)
     {
         C.Tiled(Eyes.Contrast ? _paper1 : _paper, x, y, w, h);
@@ -198,13 +204,14 @@ public sealed class Desk
     /// <summary>Raised stone: light above and to the left, dark below.</summary>
     public void Raised(int x, int y, int w, int h, bool lit = false)
     {
-        Stone(x, y, w, h); if (lit) C.Fill(x + 1, y + 1, w - 2, h - 2, 0x7A6A54, 90);
-        C.Edge(x, y, w, h, 0x0E0E0C); C.Fill(x + 1, y + 1, w - 2, 1, 0x7D705C); C.Fill(x + 1, y + 1, 1, h - 2, 0x6E6250); C.Fill(x + 1, y + h - 2, w - 2, 1, 0x2E281F); C.Fill(x + w - 2, y + 1, 1, h - 2, 0x2E281F);
+        bool half = C.Half; if (half) { Canvas.Halve(ref x, ref y, ref w, ref h); C.Half = false; } Stone(x, y, w, h); if (lit) C.Fill(x + 1, y + 1, w - 2, h - 2, 0x7A6A54, 90);
+        C.Edge(x, y, w, h, 0x0E0E0C); C.Fill(x + 1, y + 1, w - 2, 1, 0x7D705C); C.Fill(x + 1, y + 1, 1, h - 2, 0x6E6250); C.Fill(x + 1, y + h - 2, w - 2, 1, 0x2E281F); C.Fill(x + w - 2, y + 1, 1, h - 2, 0x2E281F); C.Half = half;
     }
-    public void Sunk(int x, int y, int w, int h) { Dark(x, y, w, h); C.Edge(x, y, w, h, 0x0E0E0C); C.Fill(x + 1, y + 1, w - 2, 1, 0x2A241B); C.Fill(x + 1, y + 1, 1, h - 2, 0x2A241B); C.Fill(x + 1, y + h - 2, w - 2, 1, 0x5A4F40); C.Fill(x + w - 2, y + 1, 1, h - 2, 0x5A4F40); }
+    public void Sunk(int x, int y, int w, int h) { bool half = C.Half; if (half) { Canvas.Halve(ref x, ref y, ref w, ref h); C.Half = false; } Dark(x, y, w, h); C.Edge(x, y, w, h, 0x0E0E0C); C.Fill(x + 1, y + 1, w - 2, 1, 0x2A241B); C.Fill(x + 1, y + 1, 1, h - 2, 0x2A241B); C.Fill(x + 1, y + h - 2, w - 2, 1, 0x5A4F40); C.Fill(x + w - 2, y + 1, 1, h - 2, 0x5A4F40); C.Half = half; }
     /// <summary>A frame of dressed stone as round every panel, <paramref name="thick"/> wide, with something dark inside.</summary>
     public void Framed(int x, int y, int w, int h, int thick = 7, bool inside = true)
     {
+        if (C.Half) { Canvas.Halve(ref x, ref y, ref w, ref h); C.Half = false; Framed(x, y, w, h, thick, inside); C.Half = true; return; }
         Stone(x, y, w, thick); Stone(x, y + h - thick, w, thick); Stone(x, y + thick, thick, h - 2 * thick); Stone(x + w - thick, y + thick, thick, h - 2 * thick);
         if (inside) Dark(x + thick, y + thick, w - 2 * thick, h - 2 * thick);
         C.Edge(x, y, w, h, 0x0E0E0C); C.Fill(x + 1, y + 1, w - 2, 1, 0x7D705C); C.Fill(x + 1, y + 1, 1, h - 2, 0x6E6250); C.Fill(x + 1, y + h - 2, w - 2, 1, 0x2E281F); C.Fill(x + w - 2, y + 1, 1, h - 2, 0x2E281F);
@@ -221,15 +228,15 @@ public sealed class Desk
         if (shut != null) { bool on = Place(x + w - 29, y + 7, 21, 21, new Option("Close", "", shut)); C.Mid(Art[on ? "close_lit" : "close"], x + w - 29, y + 7, 21, 21); }
     }
     /// <summary>A line of stone across a panel.</summary>
-    public void Rule(int x, int y, int w) { Stone(x, y, w, 5); C.Fill(x, y, w, 1, 0x0E0E0C); C.Fill(x, y + 1, w, 1, 0x7D705C); C.Fill(x, y + 3, w, 1, 0x2E281F); C.Fill(x, y + 4, w, 1, 0x0E0E0C); }
+    public void Rule(int x, int y, int w) { if (C.Half) { C.Half = false; Rule(x >> 1, y >> 1, w >> 1); C.Half = true; return; } Stone(x, y, w, 5); C.Fill(x, y, w, 1, 0x0E0E0C); C.Fill(x, y + 1, w, 1, 0x7D705C); C.Fill(x, y + 3, w, 1, 0x2E281F); C.Fill(x, y + 4, w, 1, 0x0E0E0C); }
     public bool Button(int x, int y, int w, int h, string text, bool chosen, string verb, string what, Action does, Face? face = null, bool may = true)
     {
         bool on = may ? Place(x, y, w, h, verb, what, does) : Over(x, y, w, h); Raised(x, y, w, h, on && may); if (chosen) C.Fill(x + 2, y + 2, w - 4, h - 4, 0x8A1E10, 150);
         Middle(face ?? Plain, text, x, y + (h - 12) / 2 - 1, w, !may ? Tint.Grey : on ? Tint.White : Tint.Orange); return on;
     }
     /// <summary>The thin brown line with a light one under it that parts things inside a panel.</summary>
-    public void Thin(int x, int y, int w) { C.Fill(x, y, w, 1, 0x2E2B23); C.Fill(x, y + 1, w, 1, 0x5A5245); }
-    public void Bar(int x, int y, int w, int h, float part, int full, int empty) { C.Fill(x, y, w, h, 0); C.Fill(x + 1, y + 1, w - 2, h - 2, empty); int n = (int)MathF.Round((w - 2) * Math.Clamp(part, 0, 1)); C.Fill(x + 1, y + 1, n, h - 2, full); C.Fill(x + 1, y + 1, n, 1, Tint.White, 60); }
+    public void Thin(int x, int y, int w) { if (C.Half) { C.Half = false; Thin(x >> 1, y >> 1, w >> 1); C.Half = true; return; } C.Fill(x, y, w, 1, 0x2E2B23); C.Fill(x, y + 1, w, 1, 0x5A5245); }
+    public void Bar(int x, int y, int w, int h, float part, int full, int empty) { bool half = C.Half; if (half) { Canvas.Halve(ref x, ref y, ref w, ref h); C.Half = false; } C.Fill(x, y, w, h, 0); C.Fill(x + 1, y + 1, w - 2, h - 2, empty); int n = (int)MathF.Round((w - 2) * Math.Clamp(part, 0, 1)); C.Fill(x + 1, y + 1, n, h - 2, full); C.Fill(x + 1, y + 1, n, 1, Tint.White, 60); C.Half = half; }
 
     /// <summary>A list that is longer than its window: the bar at its right, and how far it is scrolled. Clip to the window yourself.</summary>
     public int Scroll(string name, ref int at, int x, int y, int w, int h, int high)
@@ -243,7 +250,7 @@ public sealed class Desk
         // whoever walks through the list without a mouse pulls it along
         if (Walks && Over(x, y - 14, w, 28)) at -= 14; if (Walks && Over(x, y + h - 14, w, 28)) at += 14;
         at = Math.Clamp(at, 0, most); int ty = Pos(at);
-        C.Fill(bx, y + 16, 16, track, 0x23201B); C.Show(Art["scroll_up"], bx, y); C.Show(Art["scroll_down"], bx, y + h - 16);
+        C.Fill(bx, y + 16, 16, track, 0x23201B); C.Mid(Art["scroll_up"], bx, y, 16, 16); C.Mid(Art["scroll_down"], bx, y + h - 16, 16, 16);
         C.Fill(bx, ty, 16, thumb, 0x4D4233); C.Fill(bx, ty, 1, thumb, 0x766654); C.Fill(bx + 1, ty, 1, thumb - 1, 0x766654); C.Fill(bx, ty, 16, 1, 0x766654); C.Fill(bx, ty + 1, 15, 1, 0x766654); C.Fill(bx + 15, ty, 1, thumb, 0x332D25); C.Fill(bx + 14, ty + 1, 1, thumb - 1, 0x332D25); C.Fill(bx, ty + thumb - 1, 16, 1, 0x332D25); C.Fill(bx + 1, ty + thumb - 2, 15, 1, 0x332D25);
         return at;
     }

@@ -6,7 +6,7 @@ namespace Rider.Game.Old;
 /// <summary>The minimap with its compass and orbs, and the experience beside it.</summary>
 sealed partial class OldScreen
 {
-    const int Round1 = 74; int MX => W - 84; int MY => 82; float _zoom = 2; bool _xp = true;
+    const int Round1 = 74; int MX => W - 84; int MY => 82; float _zoom => _wants.MapZoom; bool _xp = true;
     /// <summary>The level from above, if there is one: a picture, the place of its corner, and pixels a metre.</summary>
     public (Sprite Picture, float X, float Z, float Scale)? Chart;
     (Vector2 A, Vector2 B, float Wide, bool Wild)[] _roads = [];
@@ -31,7 +31,7 @@ sealed partial class OldScreen
     void Round()
     {
         int mx = MX, my = MY; var r = P.Riding; float yaw = P.Rambles ? P.EyeYaw : r.Yaw, c = MathF.Cos(yaw), s = MathF.Sin(yaw); Vector2 me = new(r.At.X, r.At.Z);
-        bool on = (D.X - mx) * (D.X - mx) + (D.Y - my) * (D.Y - my) < Round1 * Round1; if (on) { D.Cover(mx - Round1, my - Round1, Round1 * 2, Round1 * 2); if (D.Hand.Wheel != 0) _zoom = Math.Clamp(_zoom * MathF.Pow(1.2f, D.Hand.Wheel), 0.8f, 5); }
+        bool on = (D.X - mx) * (D.X - mx) + (D.Y - my) * (D.Y - my) < Round1 * Round1; if (on) { D.Cover(mx - Round1, my - Round1, Round1 * 2, Round1 * 2); if (D.Hand.Wheel != 0) { _wants.MapZoom = Math.Clamp(_zoom * MathF.Pow(1.2f, D.Hand.Wheel), 0.6f, 5); Changed?.Invoke(); } }
         // ahead is up, and up is less on a screen
         Vector2 To(Vector2 at) { var d = at - me; return new(mx + (d.X * c - d.Y * s) * _zoom, my - (d.X * s + d.Y * c) * _zoom); }
         bool In(int x, int y) => (x - mx) * (x - mx) + (y - my) * (y - my) <= Round1 * Round1;

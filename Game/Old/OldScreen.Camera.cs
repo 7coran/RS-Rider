@@ -16,7 +16,8 @@ sealed partial class OldScreen
 
     void CameraPage(OnFoot f)
     {
-        int x = (W - AllW) / 2, y = (Tall - AllH) / 2, lx = x + 14, w = AllW - 28; var j = f.Jogger; C.Fill(0, 0, W, Tall, 0x0A0704, 110);
+        C.Fill(0, 0, W, Tall, 0x0A0704, 110); C.Half = _wants.Letters != Letters.Always && f.Now is OnFoot.Page.Ask or OnFoot.Page.Light;
+        int x = (W - AllW) / 2, y = (Tall - AllH) / 2, lx = x + 14, w = AllW - 28; var j = f.Jogger;
         switch (f.Now)
         {
             case OnFoot.Page.Ask: Question(x, y, "Walk or jog with your camera?", Setup.Promise, "Before you start", Setup.Safety, f); break;
@@ -27,6 +28,7 @@ sealed partial class OldScreen
                 Follow(x, y, "Steer by leaning", LeanTry.Names, t.Unclear ? -1 : (int)t.Part, t.Title, f.Leaner.Trouble ?? t.Help, f.Leaner.Trouble != null || t.Unclear, t.Progress, f.Leaner.Shown, false);
                 if (t.Unclear) Large(lx + w - 450, y + AllH - 62, 220, "Again", () => f.Yes(false)); Large(lx + w - 220, y + AllH - 62, 220, "Leave it off", f.Leave); Cross(x, y); break;
         }
+        C.Half = false;
         void Cross(int cx, int cy) { bool on = D.Place(cx + AllW - 34, cy + 13, 21, 21, new Option("Close", "", f.Leave)); C.Mid(Art[on ? "close_lit" : "close"], cx + AllW - 34, cy + 13, 21, 21); }
     }
 

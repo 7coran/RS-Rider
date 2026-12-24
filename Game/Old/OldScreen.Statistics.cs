@@ -15,7 +15,7 @@ sealed partial class OldScreen
     static readonly (string Name, string Icon)[] s_pages = [("Today", "icon_bike"), ("History", "sub_diaries"), ("Progress", "orb_xp"), ("Records", "medal_gold"), ("Lifetime", "orb_globe")];
     static readonly int[] s_zones = [0x8A8A8A, 0x3E7BD0, 0x35A045, 0xE0C020, 0xE07A20, 0xD02A20, 0xA848C8];
     static readonly string[] s_spans = ["5 seconds", "15 seconds", "30 seconds", "1 minute", "2 minutes", "5 minutes", "10 minutes", "20 minutes", "30 minutes", "1 hour"];
-    const int StatW = AllW - 208, StatH = AllH - 70, Soft = 0xD8D0B0;
+    const int Soft = 0xD8D0B0;
     int _stat, _span, _measure, _record, _listAt; bool _onFoot, _stands; Outing? _ride; double _read; readonly Dictionary<string, object?> _known = [];
     /// <summary>Every outing there was, with the one going on as the last: what somebody rides now counts now.</summary>
     IReadOnlyList<Outing> Every { get { if (!_known.TryGetValue("every", out object? e)) _known["every"] = e = P.Training.Now is { } o && o.Main.Metres >= 50 ? [.. P.Training.Ledger.Outings.All, o] : P.Training.Ledger.Outings.All.ToArray(); return (IReadOnlyList<Outing>)e!; } }
@@ -63,7 +63,7 @@ sealed partial class OldScreen
     /// <summary>The window of the statistics: nearly the whole screen, whatever size the interface has.</summary>
     (int X, int Y, int W, int H) Frame1() { int w = Math.Min(1160, W - 16), h = Math.Min(668, Tall - 12); return ((W - w) / 2, (Tall - h) / 2, w, h); }
     /// <summary>The rest of the screen steps back, so that nothing small competes with it.</summary>
-    void Frame2(int x, int y, int w, int h) { C.Fill(0, 0, W, Tall, 0x0A0704, 150); D.Only(); D.TipSize = 2; D.Cover(0, 0, W, Tall); D.Framed(x, y, w, h); }
+    void Frame2(int x, int y, int w, int h) { C.Fill(0, 0, W, Tall, 0x0A0704, 150); D.Only(); D.TipSize = C.Half ? 1 : 2; D.Cover(0, 0, W, Tall); if (C.Half) D.Framed(x - 6, y - 6, w + 12, h + 12); else D.Framed(x, y, w, h); }
 
     void StatisticsPage()
     {
@@ -73,7 +73,7 @@ sealed partial class OldScreen
             int n = i, tx = x + 14 + i * tw; Knob(tx, y + 12, tw - 6, 42, i == _stat); string name = s_pages[i].Name; int room = D.Bold.Wide(name) * 2 + 40, at = tx + (tw - 6 - room) / 2; C.Mid(Art[s_pages[i].Icon], at, y + 12, 32, 42); D.Text(D.Bold, name, at + 40, y + 19, i == _stat ? Tint.White : Tint.Orange, true, 2);
             D.Place(tx, y + 12, tw - 6, 42, new Option("Open", name, () => { (_stat, _ride, _listAt) = (n, null, 0); _known.Clear(); }));
         }
-        bool on = D.Place(x + w - 46, y + 18, 30, 30, new Option("Close", "", () => { _ride = null; Shut(); })); C.Mid(Art[on ? "close_lit" : "close"], x + w - 46, y + 18, 30, 30); D.Rule(x + 7, y + 60, w - 14);
+        Cross(x + w - 46, y + 18, 30, () => { _ride = null; Shut(); }); D.Rule(x + 7, y + 60, w - 14);
         int px = x + 16, py = y + 74, pw = w - 32, ph = h - 90;
         switch (_stat) { case 0: NowPage(px, py, pw, ph); break; case 1: HistoryPage(px, py, pw, ph); break; case 2: ProgressPage(px, py, pw, ph); break; case 3: RecordsPage(px, py, pw, ph); break; default: LifetimePage(px, py, pw, ph); break; }
     }
@@ -100,7 +100,7 @@ sealed partial class OldScreen
     /// <summary>A picture several times its size, for trophies.</summary>
     void Giant(Sprite? s, int mx, int my, int big, int shade = 255)
     {
-        if (s == null) return; int x = mx - s.W * big / 2, y = my - s.H * big / 2;
+        if (s == null) return; if (C.Half) big = Math.Max(2, big & ~1); int x = mx - s.W * big / 2, y = my - s.H * big / 2;
         for (int v = 0; v < s.H; v++) for (int u = 0; u < s.W; u++) { uint p = s[u, v]; if (p >> 24 < 128) continue; int c = (int)(p & 255) * shade / 255 << 16 | (int)(p >> 8 & 255) * shade / 255 << 8 | (int)(p >> 16 & 255) * shade / 255; C.Fill(x + u * big, y + v * big, big, big, c); }
     }
 

@@ -28,7 +28,7 @@ sealed partial class OldScreen
     /// <summary>For pictures and trials: whether the board stands there, and the square the bars are on.</summary>
     public bool ChessStands => ChessUp; public int ChessMark => _at1 < 0 ? -1 : _at1 & 63;
     // a square is as large as its men were drawn for, and large letters go with it wherever there is room
-    int Cell => Tall >= 1000 ? 94 : Tall >= 680 ? 62 : 46; int Big2 => Tall >= 680 ? 2 : 1; int Rim => Tall >= 680 ? 22 : 13; int ChessW => Cell * 8 + Rim * 2; int ChessX => W - ChessW;
+    int Cell => Tall >= 1000 ? 94 : Tall >= 680 ? 62 : 46; int Big2 => Tall >= 680 && Large2 ? 2 : 1; int Rim => Tall >= 680 ? 22 : 13; int ChessW => Cell * 8 + Rim * 2; int ChessX => W - ChessW;
     /// <summary>What is free beside the board, between the numbers of the ride and its edge.</summary>
     int ChessFree => Math.Min(460, ChessX - (P.JustRiding ? RideW + 6 : 0) - 16); int ChessMid => ((P.JustRiding ? RideW + 6 : 0) + ChessX) / 2;
 
@@ -186,7 +186,7 @@ sealed partial class OldScreen
     /// <summary>Everybody who plays, the easiest on top, each with a word about them and the score so far.</summary>
     void ChessPeople(int x)
     {
-        int head = 14 * Big2 + 16, rows = Players.All.Length, line = (Tall - head - 8) / rows, r = Math.Min(line / 2 - 5, 40); D.Middle(D.Bold, T.Minutes > 0 ? $"{T.Minutes} minute{(T.Minutes == 1 ? "" : "s")} each. Who with?" : "Who do you want to play?", x, 9, ChessW, Tint.Orange, true, Big2);
+        int head = 14 * Big2 + 16, rows = Players.All.Length, line = Math.Min((Tall - head - 8) / rows, Big2 == 1 ? 64 : 200), r = Math.Min(line / 2 - 5, 40); D.Middle(D.Bold, T.Minutes > 0 ? $"{T.Minutes} minute{(T.Minutes == 1 ? "" : "s")} each. Who with?" : "Who do you want to play?", x, 9, ChessW, Tint.Orange, true, Big2);
         for (int i = 0; i < rows; i++)
         {
             var p = Players.All[i]; int y = head + i * line; bool goes = T.Waits && T.Other == p && T.Timed == T.Minutes, on = D.Place(x + 10, y, ChessW - 20, line - 3, new Option(goes ? "Go on" : "Play", p.Name, () => { if (goes) { T.StopPuzzles(); ChessOpens(null); T.GoesOn(); } else Sits(p); })); if (p == T.Other || T.Other == null && i == 1) D.Prefer2(x + 10, y, ChessW - 20, line - 3);

@@ -55,7 +55,7 @@ sealed partial class OldScreen
         rows.Add(("Fast game", "One to five minutes each", Watch, ChessMinutesPage));
         rows.Add(("Puzzles", T.Solved(null) is > 0 and var n ? $"Rating {T.Rating}, {n} solved" : "One good move, or a few", Man("knight"), () => ChessOpens(ChessKinds)));
         rows.Add(("Trophies", $"{Log.Done(G.Hero, Log.Chess).Have} of {Log.Chess.Entries.Length}", Man("queen"), () => { Shut(); ChessShelf(); }));
-        ChessTitle(x, "Chess"); int each = Math.Min((Tall - ChessHead - 8) / rows.Count, Tall / 4), big = Big2 + 1;
+        ChessTitle(x, "Chess"); int each = Math.Min((Tall - ChessHead - 8) / rows.Count, Big2 == 1 ? 72 : Tall / 4), big = Big2 + 1;
         for (int i = 0; i < rows.Count; i++)
         {
             var (name, about, paints, does) = rows[i]; int y = ChessHead + i * each, h = each - 6, r = Math.Min(h / 2 - 8, 52), tx = x + 34 + 2 * r, ty = y + (h - 14 * big - 13 * Big2 - 4) / 2; bool on = D.Place(x + 10, y, ChessW - 20, h, new Option(name, "", does));
@@ -75,7 +75,7 @@ sealed partial class OldScreen
     /// <summary>The kinds of puzzles in two columns, the easiest first, with how many of each are done.</summary>
     void ChessKinds(int x)
     {
-        ChessTitle(x, $"Puzzles: rating {T.Rating}"); string?[] kinds = [null, .. ChessDeeds.Kinds]; int rows = (kinds.Length + 1) / 2, high = (Tall - ChessHead - 8) / rows, wide = (ChessW - 20) / 2;
+        ChessTitle(x, $"Puzzles: rating {T.Rating}"); string?[] kinds = [null, .. ChessDeeds.Kinds]; int rows = (kinds.Length + 1) / 2, high = Math.Min((Tall - ChessHead - 8) / rows, Big2 == 1 ? 60 : 200), wide = (ChessW - 20) / 2;
         for (int i = 0; i < kinds.Length; i++)
         {
             string? kind = kinds[i]; var (name, about, _) = KindOf(kind); int cx = x + 10 + i % 2 * wide, y = ChessHead + i / 2 * high, w = wide - 4, h = high - 4, had = T.Solved(kind), all = HowMany(kind); bool on = D.Place(cx, y, w, h, new Option("Puzzles", name, () => { T.StartPuzzles(kind); ChessOpens(null); }));

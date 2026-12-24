@@ -7,7 +7,7 @@ namespace Rider.Game.Old;
 /// <summary>The bar that says how hard the rider pushes and how hard they need to: the one thing to look at while the legs work.</summary>
 sealed partial class OldScreen
 {
-    int PushW => ChessUp ? ChessFree : _wants.LargePush ? Math.Min(640, W - 527) : W < 1100 ? 430 : 460; const float Fullest = 1.6f;
+    int PushW => ChessUp ? ChessFree : C.Half ? 620 : _wants.LargePush ? Math.Min(640, W - 527) : W < 1100 ? 430 : 460; const float Fullest = 1.6f;
     const int Low1 = 0x3E8BE0, Fits1 = 0x22A52A, Over1 = 0xE04020, Grey1 = 0x7C8088;
     float _shown; double _shownAt;
 
@@ -15,7 +15,9 @@ sealed partial class OldScreen
     /// what is needed, a tick when they are there) and in colours, so it reads without any one of them.</summary>
     int PushBar(int mid, int y)
     {
-        var n = P.Need; var now = P.Now; bool foot = now.OnFoot, big = _wants.LargePush; float ftp = now.Ftp; int push = n.Push(now), turn = n.Turn(now);
+        var n = P.Need; var now = P.Now; if (n.Must && !C.Half && !Large2 && !_wants.LargePush && !ChessUp) { C.Half = true; int to = PushBar(mid * 2, y * 2); C.Half = false; return to >> 1; }
+        // at a desk it is the large one, halved: the same shapes with the usual letters
+        bool foot = now.OnFoot, big = _wants.LargePush || C.Half; float ftp = now.Ftp; int push = n.Push(now), turn = n.Turn(now);
         _shown += (now.Effort - _shown) * (1 - MathF.Exp(-12 * (float)Math.Clamp(P.Time - _shownAt, 0, 1))); _shownAt = P.Time; string you = foot ? $"{now.Effort * 100:0}%" : $"{now.Effort * ftp:0} W"; int ink = !n.Must ? Grey1 : push < 0 ? Low1 : push > 0 ? Over1 : Fits1;
         int w = ChessUp ? PushW : Math.Min(PushW, W - 380), x = mid - w / 2, bx = x + 10, bw = w - 20; int At(float e) => bx + 1 + (int)((bw - 2) * Math.Clamp(e / Fullest, 0, 1));
         int from1 = At(n.Low), to1 = n.High >= Need.Open ? bx + bw - 1 : At(n.High);
@@ -48,8 +50,8 @@ sealed partial class OldScreen
         if (n.Steer != 0) { int s = big ? 18 : 10, wide = s * 4, top = y + (big ? 28 : 17) - s; Running(bx, bx + wide, top, s * 2, n.Steer > 0, call); Running(bx + bw - wide, bx + bw, top, s * 2, n.Steer > 0, call); }
         // you, and what is needed, in the same units, side by side
         int mine1 = n.Steer != 0 ? Tint.White : push < 0 ? 0x80C0FF : push > 0 ? 0xFF7050 : 0x60FF60; string need = n.Steer != 0 ? n.Steer < 0 ? "to the left" : "to the right" : n.Band(foot, ftp);
-        int nf = big ? 4 : 2; while (nf > 2 && (D.Bold.Wide(you) + D.Bold.Wide(need)) * nf + 90 > bw) nf--; int many = y + manyAt + (big ? (4 - nf) * 6 : 0), small = many + nf * 11 - 14;
-        D.Text(D.Small, "You", bx, small, 0xC8C0B0); D.Text(D.Bold, you, bx + 26, many, mine1, true, nf); D.Right(D.Bold, need, bx + bw, many, Tint.White, true, nf); D.Right(D.Small, "Need", bx + bw - D.Bold.Wide(need) * nf - 6, small, 0xC8C0B0);
+        int nf = big && !C.Half ? 4 : 2; while (nf > 2 && (D.Bold.Wide(you) + D.Bold.Wide(need)) * nf + 90 > bw) nf--; int many = y + manyAt + (big ? (4 - nf) * 6 : 0), small = C.Half ? many + 2 : many + nf * 11 - 14;
+        D.Text(D.Small, "You", bx, small, 0xC8C0B0); D.Text(D.Bold, you, bx + (C.Half ? 48 : 26), many, mine1, true, nf); D.Right(D.Bold, need, bx + bw, many, Tint.White, true, nf); D.Right(D.Small, "Need", bx + bw - D.Bold.Wide(need) * nf - (C.Half ? 12 : 6), small, 0xC8C0B0);
         int by = y + barAt; C.Fill(bx, by, bw, barH, 0); C.Fill(bx + 1, by + 1, bw - 2, barH - 2, 0x15120E); Zone(by, barH); You(by, barH);
         // the one thing to change, with its sign before it
         int vf = big ? 2 : 1, sign = big ? 10 : 6, sx = says == "" ? 0 : sign * 2 + 6, vw = D.Bold.Wide(says) * vf + sx, vx = n.For == "" ? x + (w - vw) / 2 : bx, vy = y + saysAt, my = vy + 7 * vf, vink = turn != 0 && push == 0 && n.For != "" ? Tint.Yellow : mine1;

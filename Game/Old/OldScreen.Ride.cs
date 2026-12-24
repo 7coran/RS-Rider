@@ -7,7 +7,7 @@ namespace Rider.Game.Old;
 /// <summary>What somebody sees who only rides: the numbers of the ride, the road ahead and a map. Nothing that wants something, and no chatbox.</summary>
 sealed partial class OldScreen
 {
-    bool _rode, _wasAway, _asksRide; const int RideW = 190;
+    bool _rode, _wasAway, _asksRide; int RideW => Large2 || P.Company != null ? 190 : 150;
     /// <summary>Whether the rider only rides; then all of it is painted here.</summary>
     bool Rides1()
     {
@@ -58,19 +58,19 @@ sealed partial class OldScreen
         else if (P.Routes.Now == RouteRide.Stage.None && P.Wish == null) foreach (var at in P.Free.Line(200)) yield return at;
     }
 
-    /// <summary>The numbers of the ride, large enough for somebody who sits on a bike a metre and a half away.</summary>
+    /// <summary>The numbers of the ride, large enough for somebody who sits on a bike a metre and a half away; as large as everything else for whoever sits at the desk.</summary>
     /// <returns>Where they end.</returns>
     int Figures()
     {
-        var n = P.Now; var sum = P.Outing; bool foot = n.OnFoot; const int x = 6; int y = 6; float e = n.Effort;
+        var n = P.Now; var sum = P.Outing; bool foot = n.OnFoot; const int x = 6; int y = 6; float e = n.Effort; bool far = Large2; int big = far ? 3 : 2, line = far ? 26 : 16;
         var (zone, ink) = e < 0.02f ? ("", 0x8A8A8A) : e < 0.55f ? ("Easy", 0x9A9A9A) : e < 0.76f ? ("All day", 0x3E7BD0) : e < 0.91f ? ("Tempo", 0x35A045) : e < 1.06f ? ("Threshold", 0xE0C020) : e < 1.21f ? ("Very hard", 0xE07A20) : ("All out", 0xD02A20);
-        Box(x, y, RideW, 74); string large = foot ? $"{e * 100:0}" : $"{e * n.Ftp:0}"; D.Text(D.Bold, large, x + 9, y + 7, Tint.Yellow, true, 3); int lx = x + 12 + D.Bold.Wide(large) * 3; D.Text(D.Bold, foot ? "%" : "W", lx, y + 31, 0xE8DCB8);
-        D.Right(D.Bold, foot ? "effort" : $"{e * n.Ftp / P.Bike.Rider.Mass:0.0} W/kg", x + RideW - 9, y + 10, Tint.White); D.Right(D.Bold, zone, x + RideW - 9, y + 27, ink);
-        D.Bar(x + 8, y + 54, RideW - 16, 11, e / 1.6f, ink, 0x23201B); C.Fill(x + 8 + (int)((RideW - 16) / 1.6f), y + 54, 1, 11, Tint.White, 170); y += 78;
+        int low = far ? 54 : 42; Box(x, y, RideW, low + 20); string large = foot ? $"{e * 100:0}" : $"{e * n.Ftp:0}"; D.Text(D.Bold, large, x + 9, y + 7, Tint.Yellow, true, big); int lx = x + 12 + D.Bold.Wide(large) * big; D.Text(D.Bold, foot ? "%" : "W", lx, y + (far ? 31 : 19), 0xE8DCB8);
+        D.Right(D.Bold, foot ? "effort" : $"{e * n.Ftp / P.Bike.Rider.Mass:0.0} W/kg", x + RideW - 9, y + (far ? 10 : 7), Tint.White); D.Right(D.Bold, zone, x + RideW - 9, y + (far ? 27 : 23), ink);
+        D.Bar(x + 8, y + low, RideW - 16, 11, e / 1.6f, ink, 0x23201B); C.Fill(x + 8 + (int)((RideW - 16) / 1.6f), y + low, 1, 11, Tint.White, 170); y += low + 24;
         List<(string Name, string Value, string Unit)> rows = [foot ? ("Steps", $"{Feet?.Pace ?? n.Cadence * 2:0}", "a min") : ("Cadence", $"{n.Cadence:0}", "rpm")]; if (n.Heart > 0) rows.Add(("Heart", $"{n.Heart:0}", "bpm")); if (n.Gear > 0 && !foot) rows.Add(("Gear", $"{n.Gear}", $"of {Bike.Gears.Count}"));
         rows.Add(("Speed", $"{P.Speed * 3.6f / (foot ? RunModel.Reach : 1):0.0}", "km/h")); rows.Add(("Distance", $"{sum.Metres / (foot ? RunModel.Reach : 1) / 1000:0.00}", "km")); rows.Add(("Climb", $"{sum.Climb:0}", "m")); rows.Add(("Time", RouteRide.Time(Math.Floor(sum.Seconds)), ""));
-        if (P.ByKeys) rows.Add(("Keyboard", $"{Play.Keyed * 100:0}", "% pay")); int h = rows.Count * 26 + 8; Box(x, y, RideW, h);
-        for (int i = 0; i < rows.Count; i++) { int ry = y + 5 + i * 26; var (name, value, unit) = rows[i]; D.Text(D.Plain, name, x + 9, ry + 8, 0xE0D4B4); int ux = x + RideW - 9; if (unit != "") { D.Text(D.Small, unit, ux - 31, ry + 11, 0xC8C0B0); ux -= 35; } D.Right(D.Bold, value, ux, ry, name == "Keyboard" ? Tint.Orange : Tint.White, true, 2); }
+        if (P.ByKeys) rows.Add(("Keyboard", $"{Play.Keyed * 100:0}", "% pay")); int h = rows.Count * line + 8; Box(x, y, RideW, h);
+        for (int i = 0; i < rows.Count; i++) { int ry = y + 5 + i * line, drop = far ? 8 : 0; var (name, value, unit) = rows[i]; D.Text(D.Plain, name, x + 9, ry + drop, 0xE0D4B4); int ux = x + RideW - 9; if (unit != "") { D.Text(D.Small, unit, ux - 31, ry + drop + (far ? 3 : 1), 0xC8C0B0); ux -= 35; } D.Right(D.Bold, value, ux, ry, name == "Keyboard" ? Tint.Orange : Tint.White, true, far ? 2 : 1); }
         return y + h + 4;
     }
 
@@ -97,7 +97,7 @@ sealed partial class OldScreen
         bool foot = s.OnFoot; List<(string, string)> rows = [(foot ? "Average steps" : "Average", foot ? "" : $"{s.Watts:0} W"), ("Climbed", $"{s.Climb:0} m"), ("Energy", $"{s.Kilojoules:0} kJ")]; if (foot) rows.RemoveAll(r => r.Item1 is "Average steps" or "Energy");
         var learnt = s.Learnt.Take(8).ToArray(); int w = 380, h = 116 + rows.Count * 17 + (learnt.Length > 0 ? 26 + learnt.Length * 16 : 0) + (_asksRide ? 40 : 6), x = Mid - w / 2, y = 108;
         Paper(x, y, w, h, Close); D.Middle(D.Large, _asksRide ? "Your ride so far" : "Your ride", x, y + 14, w, Tint.Name, false); int ly = y + 44;
-        D.Middle(D.Bold, $"{Play.Far(s.Metres, foot)} in {RouteRide.Time(Math.Floor(s.Seconds))}", x, ly, w, 0x000080, false, 2); ly += 36;
+        D.Middle(D.Bold, $"{Play.Far(s.Metres, foot)} in {RouteRide.Time(Math.Floor(s.Seconds))}", x, ly, w, 0x000080, false, Large2 ? 2 : 1); ly += Large2 ? 36 : 24;
         foreach (var (a, b) in rows) { D.Text(D.Plain, a, x + 90, ly, 0, false); D.Right(D.Bold, b, x + w - 90, ly, 0x5A3A10, false); ly += 17; }
         if (learnt.Length > 0) { ly += 6; D.Middle(D.Bold, "Learnt by the way", x, ly, w, 0x000080, false); ly += 18; }
         foreach (var (k, n) in learnt)
