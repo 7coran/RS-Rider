@@ -6,13 +6,14 @@ namespace Rider.Game;
 /// <summary>What is done at places beside fighting, work and talk: beds, the home, the sawmill, the Exchange, scrolls, lamps, and what is said of it all.</summary>
 public sealed partial class Play
 {
-    double _placeAt; Action<int>? _picks;
+    double _placeAt, _lampAt; Action<int>? _picks;
     static readonly string[] s_preys = ["rabbit", "fox", "kebbit", "swamp lizard", "blue drake", "red salamander", "black drake", "hellhound"];
 
     /// <summary>Twice a second: where this is, for diaries and scrolls, and a scroll to follow when there is none.</summary>
     void Places()
     {
-        int near = Roads.Nearest(Riding.At); string here = Vector3.Distance(Roads.At[near], Riding.At) < 16 ? Roads.Nodes[near] : "";
+        // whoever works is where the work is, on whichever side of it they stopped
+        var at = Game.Doing == Doing.Working && Bench is { } bench ? bench.At : Riding.At; int near = Roads.Nearest(at); string here = Vector3.Distance(Roads.At[near], at) < 16 ? Roads.Nodes[near] : "";
         Game.News.Clear(); Game.Arrive(here);
         if (Game.Doing == Doing.Riding && Speed > 1.5f) foreach (var s in Roads.Spots)
         {
@@ -33,7 +34,7 @@ public sealed partial class Play
         foreach (string item in Hero.Bag.Keys.Concat(Hero.Bank.Keys).Where(i => Items.Of(i).Kind == Kind.Find).Distinct().ToArray()) { Tell("Opened: " + Items.Of(item).Name, 1); while (Hero.Has(item) > 0 && Game.Open(item)) { } }
         foreach (var e in Game.News.ToArray()) Hear(e);
         Game.News.Clear();
-        int lamp = Array.FindLastIndex(Hero.Lamps, n => n > 0); if (lamp < 0 || Choices.Length > 0 || Said != null) return;
+        int lamp = Array.FindLastIndex(Hero.Lamps, n => n > 0); if (lamp < 0 || Choices.Length > 0 || Said != null || Time < _lampAt) return;
         // the skill at hand, or the one that lags behind the most
         var open = Enum.GetValues<Skill>().Where(s => Hero[s] < Levels.Most).OrderByDescending(s => Hero.Points[(int)s]).ToArray(); if (open.Length < 2) return;
         Skill a = _learnt is { } l && open.Contains(l) ? l : open[0], b = open.Last(s => s != a);

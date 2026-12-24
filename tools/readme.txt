@@ -1,8 +1,7 @@
 RS Rider
 
-First unpack the whole zip: right-click it, Extract All. It doesn't run from inside the zip.
-
-Double-click "RS Rider". Windows may say it protected your PC, because nobody paid for a signature: More info, Run anyway.
+Installed by "RS Rider Setup": it is on your desktop and in the start menu, and keeps itself up to date.
+From a zip: unpack all of it first (right-click, Extract All), then double-click "RS Rider". Windows may say it protected your PC, because nobody paid for a signature: More info, Run anyway.
 It fills the screen; the wrench (F10), All options, Picture puts it in a window. Esc closes what is open, then goes to the first page, and from there out of the game.
 
 The first time it asks your name, your look, how you ride and what you weigh. All of it can be changed later.
@@ -29,3 +28,4 @@ If something goes wrong: "Save a report", at the lower right of the first page o
   After a crash the file is there by itself.
 
 Your rider is kept in %LOCALAPPDATA%\RS Rider.
+  Backups are made by themselves, and a second copy lies in Saved Games. To take your rider to another computer: "Your rider" on the first page, Save, and open that file there.

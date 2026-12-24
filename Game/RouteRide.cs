@@ -55,7 +55,7 @@ public sealed class RouteRide
 
     public Track Lay(Route r) { float share = Track.ShareFor(Legs); return _tracks.TryGetValue(r.Id, out var t) && t.Share == share ? t : _tracks[r.Id] = new(_roads, r, share); }
     Gait Way => !_foot ? Gait.Wheels : _walks ? Gait.Walk : Gait.Jog;
-    public Mover Legs { get { var b = _play.Bike; return new(b.Rider.FtpInUse, b.Rider.Mass + _play.Hero.Load, _play.Hero.Roll, _play.Now.OnFoot, _play.Now.Walks); } }
+    public Mover Legs { get { var b = _play.Bike; return new(b.Rider.FtpInUse, b.Rider.Mass + _play.Hero.Felt, _play.Hero.Roll, _play.Now.OnFoot, _play.Now.Walks); } }
     public bool Open(Route r) => _play.Hero.Seals >= r.Seals && _play.Hero[Skill.Agility] >= r.Agility && (r.Of == null || Finishes(r.Of) > 0);
     /// <summary>Why not, in few words.</summary>
     public string Shut(Route r) => _play.Hero.Seals < r.Seals ? $"Needs {r.Seals} {(r.Seals == 1 ? "seal" : "seals")}" : _play.Hero[Skill.Agility] < r.Agility ? $"Agility {r.Agility}" : r.Of != null && Finishes(r.Of) == 0 ? "Finish it forwards first" : "";
@@ -63,7 +63,15 @@ public sealed class RouteRide
     public int Won(string id) => _play.Hero.Counts.GetValueOrDefault("won " + id);
     public int Medal(string id) => _play.Hero.Counts.GetValueOrDefault("medal " + id);
     /// <summary>One of the open ones, another every day. It pays half as much again, once.</summary>
-    public Route? Today { get { var open = All.Where(r => Open(r) && r.Of == null).ToArray(); return open.Length == 0 ? null : open[(int)((uint)(Day * 7919) % (uint)open.Length)]; } }
+    public Route? Today
+    {
+        get
+        {
+            if (Book.Day == Day && All.FirstOrDefault(r => r.Id == Book.DayRoute) is { } drawn && Open(drawn)) return drawn;
+            var open = All.Where(r => Open(r) && r.Of == null).ToArray(); if (open.Length == 0) return null;
+            var today = open[(int)((uint)(Day * 7919) % (uint)open.Length)]; (Book.Day, Book.DayRoute) = (Day, today.Id); Book.Write(); return today;
+        }
+    }
     public bool TodayPays => Book.TodayDone != Day;
 
     /// <summary>Off to the start of a route, or back to where it waits.</summary>

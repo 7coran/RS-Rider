@@ -24,12 +24,14 @@ sealed partial class OldScreen
         switch (b.Page) { case Page.Who: WhoPage(b); break; case Page.Legs: LegsPage(b); break; default: HomePage(b); break; }
         // whoever comes without a bike is told so; a little to the left, or the last letter hangs over the name of the fourth page
         Eyes.Plainly = true; (_placard ??= new(D.Bold)).Paint(C, W / 2 - 38, Tight ? 60 : 98, _clock, b.At == Mode.Foot, !Tight, Slams); Eyes.Plainly = false;
+        if (b.Page == Page.Home) Banner(Middle().Y + PageH);
         int low = Tight ? Tall - 29 : Tall - 38; const string Shapes = "The real Varrock is not on this computer. Grey shapes stand in for it."; if (b.Grey && _reported == null) { if (Tight) D.Text(D.Small, Shapes, 8, Tall - 30, Tint.Orange); else D.Middle(D.Plain, Shapes, 0, Tall - 36, W, Tint.Orange); }
         if (Tight) D.Text(D.Small, "A fan game. RuneScape and its names belong to Jagex.", 8, Tall - 16, 0x9A8A70); else D.Middle(D.Small, "A fan game. RuneScape and its names belong to Jagex.", 0, Tall - 18, W, 0x9A8A70);
         D.Button(W - 262, low, 110, 26, "Options", false, "Open", "everything that can be set", () => AllOptions(), D.Bold); if (Reports != null) { D.Button(W - 384, low, 114, 26, "Save a report", false, "Save", "a report to send when something is wrong", SaveReport, D.Small); if (_reported != null) D.Middle(D.Small, _reported, 0, Tall - 34, Tight ? W - 390 : W, Tint.Yellow); }
+        if (Safe != null) D.Button(W - 146, low, 98, 26, "Your rider", false, "Open", "backups, and the way to another computer", () => YourRider(), D.Bold);
         // the sound, where it always was
         C.Mid(Art[_wants.Volume > 0 ? "sound_on" : "sound_off"], W - 40, low - 2, 30, 30); D.Place(W - 40, low - 2, 30, 30, new Option(_wants.Volume > 0 ? "Mute" : "Unmute", "Sound", () => { _wants.Volume = _wants.Volume > 0 ? 0 : 1; Changed?.Invoke(); }));
-        D.End(); if (D.Clicked) _painted = -1;
+        D.End(); if (D.Clicked) { _painted = -1; if (b.Page == Page.Home) _safeSays = null; }
     }
 
     // the first page is this large, the other one that it leads to as well
@@ -91,7 +93,7 @@ sealed partial class OldScreen
             {
                 var it = all[row]; bool best = deeds && row == 0; int tall = best ? 50 : deeds ? 36 : 42; on = D.Place(bx + 6, by, w - 12, tall, new Option("Start", it.Name, () => b.Go(deeds, it)));
                 D.Raised(bx + 6, by, w - 12, tall, on); if (best) C.Edge(bx + 7, by + 1, w - 14, tall - 2, 0xC8A030); C.Mid(Art[it.Icon], bx + 10, by, 36, tall); int tx = bx + 52, up = best ? 3 : deeds ? 4 : 7;
-                D.Text(D.Bold, it.Name, tx, by + up, on ? Tint.White : Tint.Orange); if (deeds) D.Right(D.Bold, (best ? "Best next" : "") + (it.Minutes > 0 ? (best ? ", " : "") + Play.Mins(it.Minutes) : ""), bx + w - 14, by + up, 0xF0C850);
+                D.Text(D.Bold, it.Name, tx, by + up, on ? Tint.White : Tint.Orange); if (deeds) D.Right(D.Bold, (best ? "Best next" : "") + (it.Minutes > 0 ? (best ? ", " : "") + (P is { } now ? now.Mine(it.Minutes) : Play.Mins(it.Minutes)) : ""), bx + w - 14, by + up, 0xF0C850);
                 if (deeds) D.Text(D.Plain, it.Line, tx, by + up + 15, 0xD8D0B0); else Short(D.Plain, it.Line.Replace(" minutes", " min"), tx, by + up + 16, w - 64, 0xD8D0B0, 1); if (best) Short(D.Plain, it.Why.Length > 0 ? it.Why : it.More, tx, by + up + 30, w - 64, 0xA8C890, 1);
                 by += tall + 3;
             }
