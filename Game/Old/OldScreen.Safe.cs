@@ -23,7 +23,7 @@ sealed partial class OldScreen
         return [(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "on your desktop"), (Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "in your Documents"), (downloads, "in your Downloads")];
     };
     /// <summary>Opens the computer's own window for choosing a file, which ends in <see cref="Hand1"/>. Tests have their own.</summary>
-    public Action Chooses = AskFile;
+    public Action ChoosesFile = AskFile;
 
     static readonly (string Name, string About)[] s_safes = [("Take along", "Take your rider to another computer, as one file."), ("Bring here", "Bring in a rider from another computer."), ("Earlier days", "Your rider is kept by itself, again and again. Here you can go back.")];
     const int SafeRows = 9;
@@ -133,7 +133,7 @@ sealed partial class OldScreen
     {
         if (_chosen is { } c) Row(c); foreach (var k in _near ?? []) if (k.Mark != _chosen?.Mark) Row(k);
         if (_near is not { Length: > 0 } && _chosen == null) { int y = _ay; _ay += AllLine * 2; D.Sunk(x, y, wide, AllLine * 2 - 3); int ly = y + 8; foreach (string line in D.Plain.Break(_near == null ? "Looking" + Dots : "No rider's file lies on your desktop, in your Documents or in your Downloads.", (wide - 28) / 2)) { D.Text(D.Plain, line, x + 14, ly, 0xD8D0B0, true, 2); ly += 27; } }
-        Go(x, "Choose a file", "Shows your folders, to look for a file that ends in .rider.", "", Tint.Grey, "Choose", () => { if (Busy || _asking || _leaving) return; (_asking, _says, _sure) = (true, null, null); Chooses(); });
+        Go(x, "Choose a file", "Shows your folders, to look for a file that ends in .rider.", "", Tint.Grey, "Choose", () => { if (Busy || _asking || _leaving) return; (_asking, _says, _sure) = (true, null, null); ChoosesFile(); });
         int ty = _ay + 6; D.Sunk(x, ty, wide, 120); ty += 10; foreach (string line in D.Plain.Break("On the other computer, press Save on the page Take along. Bring that file here, and it shows up in this list.", (wide - 28) / 2)) { D.Text(D.Plain, line, x + 14, ty, 0xD8D0B0, true, 2); ty += 27; }
         void Row(Kept k) => Who(x, $"{k.Name}, level {k.Total:N0}", OnDay(k.When), $"From {Folder(k.File)}. {Ridden(k.Hours)} in the saddle.", "Bring in", k);
     }
