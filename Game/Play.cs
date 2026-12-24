@@ -293,7 +293,7 @@ public sealed partial class Play
     {
         if (!_retold) Training.Ledger.Hear(e);
         // whoever only rides learns just as much, and hears of it at the end
-        if (JustRiding) { if (e.What == What.Level) _levels.Add((e.Skill, e.Count)); else if (e.What is What.Find or What.Pet or What.Logged or What.Rank or What.Errand or What.Page or What.Ripe or What.Enough) _heard.Add(e); return; }
+        if (JustRiding) { if (e.What == What.Level) _levels.Add((e.Skill, e.Count)); else if (e.What is What.Find or What.Sent or What.Pet or What.Logged or What.Rank or What.Errand or What.Page or What.Ripe or What.Enough) _heard.Add(e); return; }
         Heard?.Invoke(e); Tour.Hear(e);
         switch (e.What)
         {
@@ -383,7 +383,7 @@ public sealed partial class Play
         if (Game.Journal.Lacks is { } l && l.Level - Hero[l.Skill] <= 3 && Trains(l.Skill, find) is { } at) return ("Learn", $"{l.Skill} {l.Level} opens {l.Quest.Name}", at);
         if (Lacking() is { } gear && ToGet(gear, find) is { } way) return way;
         var prey = Foes.List.Where(f => !f.Boss && f.Level <= MathF.Max(1, Hero.Best + 1 - 4 * MathF.Max(0, _beaten - 1)) && Game.MayFight(f) && find("foe", f.Id) != null).MaxBy(f => f.Level); if (prey == null) return ("", "", null);
-        string why = Game.Journal.Soon is { } soon && (gate == null || soon.Level < gate.Level) ? $"Fighting level {soon.Level} opens {soon.Quest.Name}" : gate != null ? $"Fighting level {gate.Level} for {gate.Name}, now {(int)Hero.Best}" : $"Every level counts, now {(int)Hero.Best}";
+        string why = Game.Journal.Later is { } later && later.Total - Hero.Total <= 10 ? $"Total level {later.Total} opens {later.Name}, now {Hero.Total}" : Game.Journal.Soon is { } soon && (gate == null || soon.Level < gate.Level) ? $"Fighting level {soon.Level} opens {soon.Quest.Name}" : gate != null ? $"Fighting level {gate.Level} for {gate.Name}, now {(int)Hero.Best}" : $"Every level counts, now {(int)Hero.Best}";
         return ("Get stronger", why, find("foe", prey.Id));
     }
     /// <summary>What is being gathered: a workplace that has several kinds gives this one.</summary>

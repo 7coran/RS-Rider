@@ -3,7 +3,7 @@ kind job
 giver Horvik
 tier 5
 seals 4
-needs Smithing 49
+total 920
 teaches Smithing 14
 teaches Agility 18
 gives bell_squeak 1

@@ -105,7 +105,7 @@ public static class Jobs
             all.Add(new("cookcrop" + t, Skill.Cooking, Items.Of("pie" + t).Name, l, 10, [("crop" + t, 1)], ("pie" + t, 1)));
             all.Add(new("cookfish" + t, Skill.Cooking, Items.Of("dish" + t).Name, l, 10, [("fish" + t, 1)], ("dish" + t, 1)));
             all.Add(new("fire" + t, Skill.Firemaking, "Fire of " + Items.Of("log" + t).Name.ToLowerInvariant(), l, 20, [("log" + t, 1)], ("coins", 0)));
-            all.Add(new("fletch" + t, Skill.Fletching, Items.Of("arrow" + t).Name, l, 20, [("log" + t, 1)], ("arrow" + t, 25), 1.7f));
+            all.Add(new("fletch" + t, Skill.Fletching, Items.Of("arrow" + t).Name, l, 20, [("log" + t, 1)], ("arrow" + t, 25), 2.2f));
             all.Add(new("brew" + t, Skill.Herblore, Items.Of("potion" + t).Name, l, 20, [("herb" + t, 1)], ("potion" + t, 1), 1.3f));
             all.Add(new("sow" + t, Skill.Farming, Items.Of("crop" + t).Name, l, 30, [("seed" + t, 1)], ("coins", 0), 2));
             all.Add(new("reap" + t, Skill.Farming, "Harvest of " + Items.Of("crop" + t).Name.ToLowerInvariant(), l, 6 + t / 2, [], ("crop" + t, 1)));
@@ -132,9 +132,9 @@ public static class Jobs
 
     /// <summary>
     /// The level that makes a piece of gear: the one that wears it. Tailors and bow makers learn two crafts where a smith learns one, so from the sixth tier on
-    /// they are let in four levels early.
+    /// they are let in early, by four levels, six and ten, and whoever makes staffs by three and five for the last two; or the way to a late seal takes a bow half as long again as a sword.
     /// </summary>
-    public static int Makes(in Gear g) => Tiers.All[g.Tier].Level - (g.Tier >= 5 && Recipe(g).Skill is (Skill.Crafting or Skill.Fletching) ? 4 : 0);
+    public static int Makes(in Gear g) => Tiers.All[g.Tier].Level - (Recipe(g).Skill, g.Tier) switch { (Skill.Crafting or Skill.Fletching, 5) => 4, (Skill.Crafting or Skill.Fletching, 6) => 6, (Skill.Crafting or Skill.Fletching, 7) => 10, (Skill.Runecraft, 6) => 3, (Skill.Runecraft, 7) => 5, _ => 0 };
 
     /// <summary>What one piece of gear is made from, and the skill that makes it.</summary>
     public static ((string Item, int Count)[] In, Skill Skill) Recipe(in Gear g)

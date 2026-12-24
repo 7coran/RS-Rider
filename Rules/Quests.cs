@@ -14,7 +14,8 @@ public sealed record Choice(string Says, string Mark, Line[] After);
 /// <param name="Hands">What the rider is given when the step is done, for the next one.</param>
 /// <param name="Along">A named route to ride for it, or nothing: the way there leads over that route, and the step is a detour off it.</param>
 public sealed record Step(Aim Aim, string What, int Count, string Short, Line[] Lines, Choice[] Choices, (string Item, int Count)[] Hands, string Along = "");
-public sealed record Quest(string Id, string Name, string Giver, int Tier, (Skill Skill, int Level)[] Needs, string[] After, int Seals, Step[] Steps, (Skill Skill, int Minutes)[] Teaches, (string Item, int Count)[] Gives, Gear[] Wear, int Points = 1, Sort Sort = Sort.City);
+/// <param name="Total">Total level needed. Every evening moves it, whatever it was spent on, so this is what spreads quests over the hours between two seals.</param>
+public sealed record Quest(string Id, string Name, string Giver, int Tier, (Skill Skill, int Level)[] Needs, string[] After, int Seals, Step[] Steps, (Skill Skill, int Minutes)[] Teaches, (string Item, int Count)[] Gives, Gear[] Wear, int Points = 1, Sort Sort = Sort.City, int Total = 0);
 
 /// <summary>
 /// Quests are text files (Content/quests, how to write one: its README). Riders hear the lines while they ride, nobody has to stop,
@@ -26,7 +27,7 @@ public static class QuestText
 
     public static Quest Read(string id, string text)
     {
-        string name = id, giver = ""; int tier = 0, seals = 0, points = 0; var sort = Sort.City;
+        string name = id, giver = ""; int tier = 0, seals = 0, total = 0, points = 0; var sort = Sort.City;
         List<(Skill, int)> needs = [], teaches = []; List<string> after = []; List<(string, int)> gives = []; List<Gear> wear = []; List<Step> steps = []; List<(string, int)> hands = [];
         List<Line> lines = [], own = []; List<Choice> choices = [];
         (Aim aim, string what, int count, string goal)? open = null;
@@ -81,6 +82,7 @@ public static class QuestText
                 case "tier": tier = Number(w[1]); break;
                 case "points": points = Number(w[1]); break;
                 case "seals": seals = Number(w[1]); break;
+                case "total": total = Number(w[1]); break;
                 case "after": after.AddRange(w[1..]); break;
                 case "needs": needs.Add((Enum.Parse<Skill>(w[1]), Number(w[2]))); break;
                 case "teaches": teaches.Add((Enum.Parse<Skill>(w[1]), Number(w[2]))); break;
@@ -102,7 +104,7 @@ public static class QuestText
         }
         EndStep();
         if (steps.Count == 0) throw Bad("no steps");
-        return new(id, name, giver, tier, [.. needs], [.. after], seals, [.. steps], [.. teaches], [.. gives], [.. wear], points > 0 ? points : 1 + tier / 2, sort);
+        return new(id, name, giver, tier, [.. needs], [.. after], seals, [.. steps], [.. teaches], [.. gives], [.. wear], points > 0 ? points : 1 + tier / 2, sort, total);
     }
 
     /// <summary>All quests of a folder, checked against each other.</summary>
@@ -129,7 +131,7 @@ public sealed class Journal(Hero hero, IReadOnlyDictionary<string, Quest> all)
     public IReadOnlyDictionary<string, Quest> All => all;
     public bool Finished(string id) => hero.Quests.TryGetValue(id, out int s) && s < 0;
     public bool Open(Quest q) => Known(q) && Hardest(q) <= hero.Best + 3;
-    bool Known(Quest q) => !hero.Quests.ContainsKey(q.Id) && hero.Seals >= q.Seals && q.After.All(Finished) && q.Needs.All(n => hero[n.Skill] >= n.Level);
+    bool Known(Quest q) => !hero.Quests.ContainsKey(q.Id) && hero.Seals >= q.Seals && hero.Total >= q.Total && q.After.All(Finished) && q.Needs.All(n => hero[n.Skill] >= n.Level);
     /// <summary>The level of the hardest foe in it. Nobody offers a job that would only get the rider killed.</summary>
     static int Hardest(Quest q) => q.Steps.Where(s => s.Aim == Aim.Kill).Select(s => Foes.Of(s.What).Level).DefaultIfEmpty(0).Max();
     /// <summary>What would be offered if the rider fought a little better, the story first, and the fighting level it takes.</summary>
@@ -139,8 +141,10 @@ public sealed class Journal(Hero hero, IReadOnlyDictionary<string, Quest> all)
     /// <summary>All that would be offered now, in the order of <see cref="Next"/>.</summary>
     public IEnumerable<Quest> Offers => all.Values.Where(Open).OrderBy(q => (q.Sort != Sort.Story, q.Tier, q.Sort));
     /// <summary>The quest a little skill would open soonest: what it lacks, and how many levels of it.</summary>
-    public (Quest Quest, Skill Skill, int Level)? Lacks => all.Values.Where(q => !hero.Quests.ContainsKey(q.Id) && hero.Seals >= q.Seals && q.After.All(Finished) && q.Needs.Any(n => hero[n.Skill] < n.Level))
+    public (Quest Quest, Skill Skill, int Level)? Lacks => all.Values.Where(q => !hero.Quests.ContainsKey(q.Id) && hero.Seals >= q.Seals && hero.Total >= q.Total && q.After.All(Finished) && q.Needs.Any(n => hero[n.Skill] < n.Level))
         .Select(q => (Quest: q, Need: q.Needs.Where(n => hero[n.Skill] < n.Level).MaxBy(n => n.Level - hero[n.Skill]))).OrderBy(x => x.Need.Level - hero[x.Need.Skill]).Select(x => ((Quest, Skill, int)?)(x.Quest, x.Need.Skill, x.Need.Level)).FirstOrDefault();
+    /// <summary>The next one that only waits for a higher total level.</summary>
+    public Quest? Later => all.Values.Where(q => !hero.Quests.ContainsKey(q.Id) && hero.Seals >= q.Seals && hero.Total < q.Total && q.After.All(Finished)).MinBy(q => q.Total);
     /// <summary>Quest points of all that is finished.</summary>
     public int Points => all.Values.Where(q => Finished(q.Id)).Sum(q => q.Points);
     public IEnumerable<(Quest Quest, Step Step, int Count)> Running
