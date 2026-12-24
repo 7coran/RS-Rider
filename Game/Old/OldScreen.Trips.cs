@@ -39,11 +39,12 @@ sealed partial class OldScreen
     {
         int n = l.Table.Count, rows = (n + 1) / 2, w = 460, h = 148 + rows * 14, x = WX + 14, y = Math.Max(4, Math.Min(WY + 20, Tall - h - 30)); Paper(x, y, w, h, () => P.Routes.LastUntil = 0);
         D.Middle(D.Large, l.Place == 1 ? "You won!" : $"{Race.Ordinal(l.Place)} of {n}", x, y + 10, w, Tint.Name, false); D.Middle(D.Bold, l.Track.Route.Name + (l.Clean ? $", {RouteRide.Time(l.Seconds)}" : ""), x, y + 36, w, 0x000080, false); if (l.Medal > 0) C.Mid(Art["medal_" + Low(s_medals[l.Medal])], x + 24, y + 14, 30, 30);
-        double first = l.Table[0].Seconds; int top = y + 58;
+        // by keyboard the others race slower, on a clock of their own: here everybody has the time that the rider saw
+        double mine = l.Table.Find(t => t.You).Seconds, real = l.Clean && mine > 0 ? l.Seconds / mine : 1, first = l.Table[0].Seconds; int top = y + 58;
         for (int i = 0; i < n; i++)
         {
             var (name, s, you) = l.Table[i]; int cx = x + 26 + i / rows * 210, ly = top + i % rows * 14; if (you) C.Fill(cx - 4, ly - 1, 202, 14, 0xE8C860, 130);
-            D.Text(you ? D.Bold : D.Plain, $"{i + 1}  {(you ? "You" : name)}", cx, ly, you ? 0x7A1010 : 0, false); D.Right(D.Plain, i == 0 ? RouteRide.Time(s) : "+" + Gap((float)(s - first)), cx + 194, ly, 0x5A3A10, false);
+            D.Text(you ? D.Bold : D.Plain, $"{i + 1}  {(you ? "You" : name)}", cx, ly, you ? 0x7A1010 : 0, false); D.Right(D.Plain, i == 0 ? RouteRide.Time((float)(s * real)) : "+" + Gap((float)((s - first) * real)), cx + 194, ly, 0x5A3A10, false);
         }
         int ty = top + rows * 14 + 8; void Say(string s) { if (s == "") return; D.Middle(D.Plain, s, x, ty, w, 0, false); ty += 15; }
         Say($"{l.Coins:N0} coins and {l.Lesson:N0} Agility XP{(l.First ? ", more for the first win" : "")}{(l.Today ? ", race of the day" : "")}"); Say(l.Won > 0 ? $"{l.Won:0.0} s faster than your best here" : l.Row > 0 ? $"Number {l.Row} of your own times here" : ""); Say(l.Place == 1 ? "They'll train for next time" : RoutePrizes.Next(H) is { } p ? $"{RoutePrizes.Medals(H)} of {p.Medals} medals to the {Name(p.Item)}" : "");
