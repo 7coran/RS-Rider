@@ -40,13 +40,16 @@ sealed class Album : IDisposable
     void Look()
     {
         List<Photo> all = []; if (Directory.Exists(Pictures)) foreach (var f in new DirectoryInfo(Pictures).EnumerateFiles("*.jpg")) all.Add(Of(f)); _photos = [.. all.OrderByDescending(p => p.When)];
-        List<Reel> reels = []; if (Directory.Exists(Replays)) foreach (var f in new DirectoryInfo(Replays).EnumerateFiles("*" + Kind)) if (Head(f.FullName) is { } r) reels.Add(r); _reels = [.. reels.OrderByDescending(r => r.When)]; _changes++;
+        List<Reel> reels = []; if (Directory.Exists(Replays)) foreach (var f in new DirectoryInfo(Replays).EnumerateFiles("*" + Kind)) if (Known(f) is { } r) reels.Add(r); _reels = [.. reels.OrderByDescending(r => r.When)]; _changes++;
     }
     static Photo Of(FileInfo f)
     {
         // 2026-12-24 18.30.05 Boss beaten.jpg
         string n = Path.GetFileNameWithoutExtension(f.Name); return n.Length >= 19 && DateTime.TryParseExact(n[..19], "yyyy-MM-dd HH.mm.ss", null, System.Globalization.DateTimeStyles.None, out var when) ? new(f.FullName, n.Length > 20 ? n[20..] : "", when) : new(f.FullName, n, f.LastWriteTime);
     }
+    /// <summary>A file that didn't change since is not read again: twenty of them are fifty megabytes, and that would be felt while riding.</summary>
+    Reel? Known(FileInfo f) { if (_known.TryGetValue(f.FullName, out var had) && had.Bytes == f.Length && had.When == f.LastWriteTimeUtc) return had.Reel; var r = Head(f.FullName); _known[f.FullName] = (f.Length, f.LastWriteTimeUtc, r); return r; }
+    readonly Dictionary<string, (long Bytes, DateTime When, Reel? Reel)> _known = [];
     static Reel? Head(string file) { try { if (new FileInfo(file).Length > Take.Most) return null; var (t, s) = Take.Open(File.ReadAllBytes(file), false); return new(file, t.Kind, t.Title, t.World, t.When, s); } catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException) { Sapien.Core.Log.Warn($"{Path.GetFileName(file)} is damaged and left out: {e.Message}"); return null; } }
     static string Free(string folder, DateTime when, string words, string kind)
     {
@@ -60,7 +63,7 @@ sealed class Album : IDisposable
     public Photo Save(byte[] pixels, int w, int h, string words, DateTime when)
     {
         string file = Free(Pictures, when, words, ".jpg"); Put(file, to => { using var many = new BufferedStream(to, 1 << 16); new ImageWriter().WriteJpg(pixels, w, h, ColorComponents4, many, 93); });
-        var photo = Of(new(file)) with { Words = words }; var small = Smaller(pixels, w, h, ThumbW, ThumbH); Write(photo, small); _thumbs[file] = Shown(small, ThumbW, ThumbH); Do(() => { _photos = [photo, .. _photos.Where(p => p.File != file)]; _changes++; }); return photo;
+        var photo = Of(new(file)) with { Words = words }; var small = Smaller(pixels, w, h, ThumbW, ThumbH); Write(photo, small); _thumbs[file] = Shown(small, ThumbW, ThumbH); Do(() => { _photos = [.. _photos.Where(p => p.File != file).Append(photo).OrderByDescending(p => p.When)]; _changes++; }); return photo;
     }
     const StbImageWriteSharp.ColorComponents ColorComponents4 = StbImageWriteSharp.ColorComponents.RedGreenBlueAlpha;
     string Small(string file) => Path.Combine(_small, Path.GetFileName(file));
