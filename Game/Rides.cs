@@ -241,6 +241,9 @@ static class Rides
     public static int Window(string[] args)
     {
         string home = Report.Home, save = Start.Option(args, "-save") ?? Path.Combine(home, "rider.save");
+        // before anything reads or writes the rider: what is damaged comes back, whoever was chosen last time comes in, and what is there is kept once more
+        var safe = new Keepsafe(save, Start.Option(args, "-save") == null ? Report.Afar : null, Sapien.Core.Log.Warn);
+        string? refused = args.FirstOrDefault(Report.Brought) is { } brought ? safe.Offer(brought) : null, mended = safe.Open() ?? refused; safe.KeepBoth("start"); double kept = 0;
         string self = Path.Combine(home, "person.json"); var person = Person.Load(self); bool whole = !args.Contains("-window") && (args.Contains("-full") || person.Wants.Whole);
         Nvidia.Ask(Start.Option(args, "-nvidia")); Gpu.Without = Start.Option(args, "-lacks"); float falls = Start.Number(args, "-falls", 0);        // both for trials: a card that can't, and a fault after so many seconds
         var (wide, high) = Screens(); bool small = high < 1160; int across = Math.Min(small ? 1600 : 1920, wide > 0 ? (int)wide * 9 / 10 : 1600); using var window = new Window("RS Rider", across, across * 9 / 16, whole, !args.Contains("-free")) { OwnEscape = true, Free = true };
@@ -255,7 +258,7 @@ static class Rides
         using var foot = new OnFoot(play.Bike, Path.Combine(home, "jog.json"));
         using var note = Start.Option(args, "-note") is { } to ? new FootNote(to, foot, play.Bike) : null;
         var wants = person.Wants; var begin = new Begin(play.Bike, foot, legs, person.Mode) { Play = play, Grey = play.Level == null, Wants = wants, Hero = play.Hero }; begin.Show(); if (!File.Exists(save)) begin.Meet(wants.HalfName, wants.HalfPage);
-        var view = new View(gpu, play, 1, foot, begin, wants); var screen = view.Screen; play.Bike.Start();
+        var view = new View(gpu, play, 1, foot, begin, wants); var screen = view.Screen; play.Bike.Start(); bool again = false;
         using var noise = new Noise(play, Path.Combine(Start.Content, "sound")) { Feet = () => view.Strides }; if (!args.Contains("-silent")) noise.Open(); (view.Screen.Slams, view.Screen.Music) = (noise.Slam, noise.Music);
         // the coach gives way to whoever tells a quest, and is silent while nobody rides
         var coach = screen.Coach = new Coach(Start.Content) { Say = (line, urgent) => noise.Say(line, Talk.Coach, urgent), Quest = () => noise.SpeakingAs(Talk.Quest) || play.Said != null, Busy = () => noise.SpeakingAs(Talk.Coach) };
@@ -264,13 +267,13 @@ static class Rides
         void Leave() { if (!screen.Sums()) Finish(); }
         void Finish() { screen.Pane = Old.Pane.None; play.Sheet = play.Reading = false; play.Training.End(); play.Anew(); play.Keep(); Remember(); foot.StopLean(); foot.Leave(); begin.Show(); Extras.Each("the end of a ride", p => p.Rode()); }
         bool asked = wants.Whole; void Want() { noise.Volume(wants); if (coach.How != wants.Coach && (coach.How = wants.Coach) == Talks.Off) noise.Quiet(Talk.Coach); if (wants.Whole != asked) window.Full = asked = wants.Whole; (play.Game.Grade, play.Game.EatsAlone, play.BanksAlone) = (Grade.Of(wants.Level), wants.EatsAlone, wants.BanksAlone); (play.SteerBike, play.SteerFoot, play.SteerKeys) = (wants.SteerBike, wants.SteerFoot, wants.SteerKeys); play.Travel(wants.AutoTravel, false); play.Sky.Choose(wants.Weather, wants.Season); play.Sky.Lightning = wants.Lightning; }
-        play.Guided = false; play.Travelled = () => { wants.AutoTravel = play.Travels; Remember(); }; Want(); screen.Changed = () => { Want(); Remember(); }; (screen.Leaves, screen.Finished) = (Leave, Finish); screen.Reports = () => Report.Save(play.Bike); screen.Tested = text => Report.Keep(text); (screen.Leans, screen.Lean) = (() => foot.Leans, foot.ToggleLean);
+        play.Guided = false; play.Travelled = () => { wants.AutoTravel = play.Travels; Remember(); }; Want(); screen.Changed = () => { Want(); Remember(); }; (screen.Leaves, screen.Finished) = (Leave, Finish); (screen.Safe, screen.Restarts) = (safe, () => again = true); screen.Reports = () => Report.Save(play.Bike); screen.Tested = text => Report.Keep(text); (screen.Leans, screen.Lean) = (() => foot.Leans, foot.ToggleLean);
         begin.Swapped = to => { play.Swap(to); Remember(); };
         var session = new Session { Args = args, Home = home, Play = play, View = view, Foot = foot, Begin = begin, Wants = wants, Noise = noise, Remember = Remember, Down = k => window.Down.Contains(k) }; Extras.Each("the start", p => p.Open(session));
-        var clock = Stopwatch.StartNew(); double was = 0, told = 0; bool sent = false; int drawn = 0;
+        var clock = Stopwatch.StartNew(); double was = 0, told = 0; bool sent = false; int drawn = 0; if (mended != null) screen.Say(mended);
         var fit = new Fit(wants, $"{gpu.Name} {Renderer.Width}x{Renderer.Height}", Start.Option(args, "-drawn") != null || Nvidia.Dlss || !view.Fills);
         Sapien.Calm.Begin();        // no cleaning of memory in the middle of a ride; again while the first pages are open
-        while (!window.Closed && !(fit.Again && begin.Open && !play.Testing))
+        while (!window.Closed && !again && !(fit.Again && begin.Open && !play.Testing))
         {
             Sapien.Calm.Tend(begin.Open);
             if ((begin.Open ? 60 : wants.Frames) is > 0 and var most) window.Rest((Nvidia.Frames ? 2d : 1d) / most - (clock.Elapsed.TotalSeconds - was));        // a made-up frame counts too
@@ -305,16 +308,17 @@ static class Rides
             }
             else if (play.Choices.Length > 0 && s_numbers.Take(play.Choices.Length).ToList().FindIndex(Hit) is >= 0 and var chosen) play.Choose(chosen);
             else if (!asks) foreach (var (key, press) in Keys) if (Hit(key)) play.Bike.Press(press);
-            double now = clock.Elapsed.TotalSeconds, before = was; float dt = (float)Math.Min(now - was, 0.1); was = now;
+            double now = clock.Elapsed.TotalSeconds, before = was; if (now - kept > 1200) { kept = now; if (!begin.Open) safe.Keep(); } float dt = (float)Math.Min(now - was, 0.1); was = now;
             foot.Step(dt); bool opened = begin.Open; begin.Step(dt); if (opened && !begin.Open) { (wants.HalfName, wants.HalfPage) = ("", default); Remember(); } begin.Ride(!play.Testing && (legs.More || legs.Sprint || sent)); sent = false; if (!begin.Open) { play.Step(dt); if (foot.Now == OnFoot.Page.None) coach.Step(play, dt); } var wish = play.Wish; var drew = view.Frame(dt, window); sent = play.Wish != null && play.Wish != wish; if (begin.Ready) { fit.Frame(drew?.Gpu ?? 0, dt); if (fit.Told is { } word) { Remember(); if (!begin.Open) play.Put(word); } } Report.Frame(dt, play, !begin.Open); noise.Frame(view.Ear, view.Looks, dt, begin.Open || play.Testing); note?.Frame((float)(now - before)); Extras.Each("a frame", p => p.Frame(dt));
         }
         view.Finish();
         // whoever never got through the first pages is still new next time, and goes on where they were
-        if (begin.New) (wants.HalfName, wants.HalfPage) = (play.Hero.Name, begin.Page); else { play.Training.End(); play.Settle(); play.Keep(); }
-        Remember(); Extras.Each("the end", p => p.Close());
+        if (begin.New) (wants.HalfName, wants.HalfPage) = (play.Hero.Name, begin.Page); else { play.Training.End(); play.Settle(); for (int i = 0; i < 8 && !play.Keep(); i++) Thread.Sleep(250); }        // the last chance: a virus scanner lets go again
+        Remember(); Extras.Each("the end", p => p.Close()); safe.KeepBoth("end");
         play.Bike.DisposeAsync().AsTask().Wait(3000);        // the trainer goes flat before we go
-        // too slow a card: once more with fewer pixels, while nobody rides yet
-        if (fit.Again && begin.Open && !window.Closed && Environment.ProcessPath is { } program) { var next = new ProcessStartInfo(program); foreach (string a in args) next.ArgumentList.Add(a); Process.Start(next); }
+        safe.Wait();
+        // another rider was chosen, or the card is too slow and draws fewer pixels from now on: once more from the start
+        if ((again || fit.Again && begin.Open) && !window.Closed && Environment.ProcessPath is { } program) { var next = new ProcessStartInfo(program); foreach (string a in args) if (!Report.Brought(a)) next.ArgumentList.Add(a); Process.Start(next); }
         return 0;
     }
     /// <summary>The tabs of the side panel on the keys above the numbers.</summary>

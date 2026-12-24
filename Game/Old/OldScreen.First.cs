@@ -24,12 +24,14 @@ sealed partial class OldScreen
         switch (b.Page) { case Page.Who: WhoPage(b); break; case Page.Legs: LegsPage(b); break; default: HomePage(b); break; }
         // whoever comes without a bike is told so; a little to the left, or the last letter hangs over the name of the fourth page
         Eyes.Plainly = true; (_placard ??= new(D.Bold)).Paint(C, W / 2 - 38, Tight ? 60 : 98, _clock, b.At == Mode.Foot, !Tight, Slams); Eyes.Plainly = false;
+        if (b.Page == Page.Home) Banner(Middle().Y + PageH);
         int low = Tight ? Tall - 29 : Tall - 38; const string Shapes = "The real Varrock is not on this computer. Grey shapes stand in for it."; if (b.Grey && _reported == null) { if (Tight) D.Text(D.Small, Shapes, 8, Tall - 30, Tint.Orange); else D.Middle(D.Plain, Shapes, 0, Tall - 36, W, Tint.Orange); }
         if (Tight) D.Text(D.Small, "A fan game. RuneScape and its names belong to Jagex.", 8, Tall - 16, 0x9A8A70); else D.Middle(D.Small, "A fan game. RuneScape and its names belong to Jagex.", 0, Tall - 18, W, 0x9A8A70);
         D.Button(W - 262, low, 110, 26, "Options", false, "Open", "everything that can be set", () => AllOptions(), D.Bold); if (Reports != null) { D.Button(W - 384, low, 114, 26, "Save a report", false, "Save", "a report to send when something is wrong", SaveReport, D.Small); if (_reported != null) D.Middle(D.Small, _reported, 0, Tall - 34, Tight ? W - 390 : W, Tint.Yellow); }
+        if (Safe != null) D.Button(W - 146, low, 98, 26, "Your rider", false, "Open", "backups, and the way to another computer", () => YourRider(), D.Bold);
         // the sound, where it always was
         C.Mid(Art[_wants.Volume > 0 ? "sound_on" : "sound_off"], W - 40, low - 2, 30, 30); D.Place(W - 40, low - 2, 30, 30, new Option(_wants.Volume > 0 ? "Mute" : "Unmute", "Sound", () => { _wants.Volume = _wants.Volume > 0 ? 0 : 1; Changed?.Invoke(); }));
-        D.End(); if (D.Clicked) _painted = -1;
+        D.End(); if (D.Clicked) { _painted = -1; if (b.Page == Page.Home) _safeSays = null; }
     }
 
     // the first page is this large, the other one that it leads to as well
