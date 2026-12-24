@@ -356,7 +356,7 @@ sealed unsafe class Fine
         if (_misty = Mists != null) _aheadIn(15, _g.Solid(MemoryMarshal.AsBytes(Mists!.Value.Of.AsSpan()), (uint)Mists.Value.Wide, (uint)(Mists.Value.Of.Length / Mists.Value.Wide), 1, Format.R32G32Sfloat).View);
         (_aheadHours, _aheadOf, _aheadTo) = ([.. of.Names.Take(4)], of, new(_g)); _aheadWants = _aheadHours[0]; _aheadRests = 4;
         for (uint i = 0; i < 2; i++) for (uint k = 0; k < 4; k++) { var p = _g.Solid(default, (uint)s.X, (uint)s.Y, (uint)s.Z, k == 0 ? Format.B10G11R11UfloatPack32 : Format.R8G8B8A8SNorm); _aheadRoom[i, k] = p.Image; _aheadIn(5 + i * 4 + k, p.View); }
-        if (Shades is { } lamps) { _aheadIn(15, _g.Solid(lamps.Far, LampShades.Side, LampShades.Side, (uint)lamps.Count, Format.R8Unorm).View); _f.LampsFar = lamps.Range; }
+        if (Shades is { } lamps) { _aheadIn(16, _g.Solid(lamps.Far, LampShades.Side, LampShades.Side, (uint)lamps.Count, Format.R8Unorm).View); _f.LampsFar = lamps.Range; }
         Load("light", "light ahead", _kinds | 2048); Load("fog", "fog ahead", _kinds | 2048); _aheadIn = null!;
     }
     bool HasAhead => _aheadHours.Length > 0;
