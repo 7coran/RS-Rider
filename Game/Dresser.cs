@@ -9,7 +9,7 @@ namespace Rider.Game;
 /// Dresses our own people while the game runs. A body (Content/models/people/rider_m.pack and the folder beside it) is made of pieces, one a slot, on the same named bones; a piece of gear stands in for the piece
 /// of its slot, so nothing has to be hidden under anything. All pieces are read once, at the start: what somebody wears is then only a list of them, and changes from one frame to the next.
 /// </summary>
-sealed class Dresser(People people, Scene scene)
+sealed partial class Dresser(People people, Scene scene)
 {
     public static readonly string[] Slots = ["hair", "helm", "top", "legs", "hands", "shoes", "cape", "weapon", "back"];
     /// <summary>Hue: of what the rider chooses a colour for, or -1; Hues: the material in each of those colours.</summary>

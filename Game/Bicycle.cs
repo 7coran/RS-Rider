@@ -10,6 +10,8 @@ sealed class Moved(Scene scene)
 {
     readonly List<(int Object, Shape Shape)> _all = [];
     public int Add(Shape shape, uint tone) { _all.Add((scene.Objects.Count, shape)); scene.Place(shape, tone, Pose.Still, Scene.None, 1); Hide(_all.Count - 1); return _all.Count - 1; }
+    /// <summary>Where they are among the scene's objects.</summary>
+    public IEnumerable<int> Objects => _all.Select(a => a.Object);
     public void Hide(int i) => CollectionsMarshal.AsSpan(scene.BoundsList)[_all[i].Object].Sphere = new(0, 0, 0, -1e9f);
     public void Put(int i, in Pose at, uint? tone = null)
     {

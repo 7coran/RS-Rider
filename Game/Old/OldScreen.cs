@@ -164,7 +164,7 @@ sealed partial class OldScreen
         D.Walks = P.Reading ? _walksFirst && (!ChessUp || _chessList || _chessMenu) : P.Sheet && _walksFirst && G.Doing is Doing.Riding or Doing.Working && !P.Menu.Shown;
         if (Pane == Pane.Next && !P.Sheet) Shut();
         if (P.Sheet && !P.JustRiding && Pane != Pane.Next || Pane is Pane.Bank or Pane.Shop) { if (_away) Open(Tab); }
-        D.Begin(_hand, _clock);
+        D.Begin(_hand, _clock); if (SheetOpen(ReplaySheet)) { PaintSheet(0, 0); D.End(); if (D.Clicked) _painted = -1; return; }
         D.Aside = true;
         bool rides = Rides1(); if (!rides) { World(); Over(); Round(); Chat(); }
         D.Aside = false;
@@ -172,7 +172,7 @@ sealed partial class OldScreen
         if (Pane != Pane.None) Panes();
         D.Aside = true; Done(); RideCard(); EndCard(); D.Aside = false;
         if (Camera is { } eyes) { if (eyes.Now != OnFoot.Page.None) CameraPage(eyes); else CameraSign(eyes); }
-        VoiceSign();
+        PhotoSign(); VoiceSign();
         if (_spell != null) { D.C.Show(Art["spell_" + _spell.Id], D.X - 12, D.Y - 12); }
         D.End();
         if (D.Clicked) _painted = -1;

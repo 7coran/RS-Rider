@@ -24,7 +24,7 @@ sealed class Placed
     {
         if ((_things = Things.Of(scene)) == null) return;
         foreach (var p in Read())
-            if (_things.Has(p.Model)) { var made = _things.Get(p.Model); _all.Add((_things.Place(made), made, Pose.Yaw(p.Yaw, p.At with { Y = land.Height(p.At.X, p.At.Z) }).Scaled(p.Size))); }
+            if (_things.Has(p.Model)) { var made = _things.Get(p.Model); var place = _things.Place(made); place.Still = true; _all.Add((place, made, Pose.Yaw(p.Yaw, p.At with { Y = land.Height(p.At.X, p.At.Z) }).Scaled(p.Size))); }
     }
 
     /// <summary>Metres between each of them and the nearest place the middle of a rider can steer to, and how many it takes: 0.4 for the rider, and a hand's breadth. Arms of a signpost hang over their heads, but count as well.</summary>

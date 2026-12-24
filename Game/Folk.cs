@@ -8,7 +8,7 @@ using Pose = Sapien.Engine.Pose;
 namespace Rider.Game;
 
 /// <summary>Everybody with a finished body: those the level has standing about, whoever is fought or runs, and the rider. Names of models are known here and nowhere else.</summary>
-sealed class Folk
+sealed partial class Folk
 {
     public sealed class Person { public required string Who, Model; public Vector3 At, Home, Moved; public float Yaw, Size, Tall, Faces, Turn, Busy; public int Doing = -1; public int Number; public bool Gone; }
 

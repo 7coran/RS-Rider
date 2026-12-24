@@ -7,17 +7,17 @@ using Way = Sapien.Engine.Way;
 namespace Rider.Game;
 
 /// <summary>The world, the bodies, the camera and the screen of one running game.</summary>
-sealed class View
+sealed partial class View
 {
     readonly Play _play; readonly Dolls _dolls; readonly Boxes _boxes; readonly Stage _stage; readonly Old.OldScreen _screen; int _moved; readonly Ground _land; readonly Town? _town; readonly Bicycle? _bike; readonly RouteDolls _route; readonly Hours _hours; readonly Falling _falling = new(); Func<float, float, float>? _top; bool _cut;
     readonly Renderer _renderer; readonly Way _way = new() { Sun = true, Corners = true, KeepSun = true, Interface = true, Fill = false };
     Vector3 _at, _look; bool _first = true; float _still, _fell = -1; string? _foe; Vector3 _foeAt; float _foeYaw; int _spot; Line? _told; Folk.Person? _waved;
 
-    readonly Begin? _begin; double _loading;
+    readonly Begin? _begin; readonly Gpu _gpu; double _loading;
     /// <summary>The interface, and what the mouse and the keyboard do to it in this picture.</summary>
     public Old.OldScreen Screen => _screen; public Old.Hand Hand;
     readonly Follow _follow;
-    readonly Scene _scene; readonly Things? _things; readonly Blows? _blows; readonly Spoils? _spoils; readonly Workplace? _workplace; readonly Treasure? _treasure; readonly Placed? _placed; Eye _eye;
+    readonly Scene _scene; readonly Things? _things; readonly Moved _moves; readonly int _boxFrom; readonly Blows? _blows; readonly Spoils? _spoils; readonly Workplace? _workplace; readonly Treasure? _treasure; readonly Placed? _placed; Eye _eye;
 
     readonly Old.Wants _wants;
     public View(Gpu gpu, Play play, int inFlight, OnFoot? foot = null, Begin? begin = null, Old.Wants? wants = null)
@@ -29,7 +29,7 @@ sealed class View
             var scene = _scene = Scene.Empty(Path.Combine(level, "packs"));
             scene.Close();
             _dolls = new(scene); _land = _town = new(scene, level, play.Roads.Name, play.Roads);
-            var moved = new Moved(scene); _bike = new(scene); _things = Things.Of(scene); _workplace = new(scene, _land); _workplace.Open(); _treasure = new(scene, _land); _treasure.Open(play.Roads); _placed = new(scene, _land); _blows = new(scene); _spoils = new(scene); _route = new(scene, _dolls, _land, moved, _town.Folk); _boxes = new(scene, 1100);
+            var moved = _moves = new Moved(scene); _bike = new(scene); _things = Things.Of(scene); _workplace = new(scene, _land); _workplace.Open(); _treasure = new(scene, _land); _treasure.Open(play.Roads); _placed = new(scene, _land); _blows = new(scene); _spoils = new(scene); _route = new(scene, _dolls, _land, moved, _town.Folk); _boxFrom = scene.Objects.Count; _boxes = new(scene, 1100);
             AfterDark.Tell(scene); Growing.Tell(scene, level, play.Roads.Name); _town.Open(gpu, scene);
         }
         else
@@ -37,15 +37,15 @@ sealed class View
             var scene = _scene = Scene.Empty("");
             _land = new Land(scene, play.Roads); _dolls = new(scene);
             scene.Close();
-            _route = new(scene, _dolls, _land, new(scene), null);
-            _boxes = new(scene, 1100);
+            _route = new(scene, _dolls, _land, _moves = new(scene), null);
+            _boxFrom = scene.Objects.Count; _boxes = new(scene, 1100);
         }
         _follow = new(play, _land, _town != null, wants);
         _stage = new(Path.Combine(AppContext.BaseDirectory, "look"));
         _begin = begin; if (begin != null) (begin.Wants, begin.Hero, begin.Play) = (wants, play.Hero, play);
         // only the finer light makes a whole picture of fewer pixels
         Fills = _town != null && !play.Plain && (gpu.Rays || File.Exists(play.Light ?? Path.Combine(play.Level!, play.Roads.Name + ".light"))); if (!Fills) Renderer.Drawn = 1;
-        _renderer = new(gpu, _scene, inFlight) { Over = new(gpu, _stage, inFlight) };
+        _gpu = gpu; _renderer = new(gpu, _scene, inFlight) { Over = new(gpu, _stage, inFlight) };
         _screen = new(gpu, _stage, _renderer.Over, play, _land, _town?.Folk, wants, inFlight) { Emote = Emote, First = begin, Camera = foot }; if (_town != null) { var faces = new Old.Faces(Town.Find(play.Level, "gielinor")!, _town.Folk); (_screen.Head, _screen.Chart) = (faces.Of, faces.Land()); }
         if (_town != null)
         {
@@ -81,6 +81,7 @@ sealed class View
     public Timing? Frame(float dt, IShow? to)
     {
         var p = _play; var r = p.Riding; var g = p.Game;
+        if (Replays(dt, to, out var replayed)) return replayed;
         _boxes.Begin(); _town?.Folk.Begin(); _spot = 0;
         if (_town != null) _town.Folk.Rider = _wants.Rider;
         // chosen how to look: the rider alone, off the bike
@@ -129,7 +130,7 @@ sealed class View
         _boxes.End();
 
         _follow.Step(dt); (_at, _look) = (_follow.At, _follow.Look); var up = _follow.Up; _first = false;
-        if (_town != null) { People(dt); _town.Folk.End(_at, _still > 2.5f ? 0 : dt); }
+        if (_town != null) { People(dt); _town.Folk.End(_at, _still > 2.5f ? 0 : dt); } Notes(dt);
         // the first start: they stand, slowly turn from side to side and are looked at, to the right of the page with the choices
         if (_poses)
         {

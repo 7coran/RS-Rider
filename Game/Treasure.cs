@@ -28,7 +28,7 @@ sealed class Treasure(Scene scene, Ground land)
                 if (best is not { } b || Vector3.DistanceSquared(at, clerk) < Vector3.DistanceSquared(b, clerk)) best = at;
             }
             if (best is not { } stands) continue;
-            var back = s.At - stands; _things.Place(board).Put(board, Pose.Yaw(MathF.Atan2(back.X, back.Z) * 180 / MathF.PI, stands with { Y = land.Height(stands.X, stands.Z) }));
+            var back = s.At - stands; var place = _things.Place(board); place.Still = true; place.Put(board, Pose.Yaw(MathF.Atan2(back.X, back.Z) * 180 / MathF.PI, stands with { Y = land.Height(stands.X, stands.Z) }));
         }
     }
 

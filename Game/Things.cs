@@ -54,25 +54,29 @@ sealed class Things
     }
 
     /// <summary>A place for one of these models, whichever; it shows nothing until something is put there.</summary>
-    public Thing Place(params Made[] either) => new(this, _scene, either.Max(m => m.Parts.Length));
+    public Thing Place(params Made[] either) { var thing = new Thing(this, _scene, either.Max(m => m.Parts.Length)); All.Add(thing); return thing; }
+    /// <summary>Every place there is, for <see cref="Taker"/>; and a model by its name and back, of those that were read.</summary>
+    public readonly List<Thing> All = []; public Made? Known(string name) => _made.GetValueOrDefault(name); public string? Called(Made made) { foreach (var (name, m) in _made) if (m == made) return name; return null; }
 
     public sealed class Thing
     {
         readonly Things _of; readonly Scene _scene; readonly int _first, _count; int _shown;
         /// <summary>Drawn even between the eye and the rider, where leaves and small things give way.</summary>
         public bool Stays;
+        /// <summary>What it shows now and where; and whether it stands in the level for good.</summary>
+        public (Made What, Sapien.Engine.Pose At, int Tier, uint? All)? Now { get; private set; } public bool Still;
         internal Thing(Things of, Scene scene, int count)
         {
             (_of, _scene, _first, _count) = (of, scene, scene.Objects.Count, count); var none = new Shape(0, 0, 0, 0, default, 0, default, default);
             for (int i = 0; i < count; i++) scene.Place(none, 0, Sapien.Engine.Pose.Still, Scene.None, 1); _shown = count; Hide();
         }
-        public void Hide() { var b = CollectionsMarshal.AsSpan(_scene.BoundsList); for (int i = 0; i < _shown; i++) b[_first + i].Sphere = new(0, 0, 0, -1e9f); _shown = 0; }
+        public void Hide() { var b = CollectionsMarshal.AsSpan(_scene.BoundsList); for (int i = 0; i < _shown; i++) b[_first + i].Sphere = new(0, 0, 0, -1e9f); _shown = 0; Now = null; }
 
         /// <param name="tier">0 to 7: the metal its metal parts are of.</param>
         /// <param name="all">One tone for all of it.</param>
         public void Put(Made what, in Sapien.Engine.Pose at, int tier = 0, uint? all = null)
         {
-            var objects = CollectionsMarshal.AsSpan(_scene.Objects); var bounds = CollectionsMarshal.AsSpan(_scene.BoundsList); int used = 0;
+            var objects = CollectionsMarshal.AsSpan(_scene.Objects); var bounds = CollectionsMarshal.AsSpan(_scene.BoundsList); int used = 0; Now = (what, at, tier, all);
             foreach (var p in what.Parts)
             {
                 if (used == _count) break; float share = 2f * p.Size * at.Widest / (MathF.Max(Vector3.Distance(at.Move(p.Middle), _of.Eye), 0.1f) * _of.Tall); int level = 0;
