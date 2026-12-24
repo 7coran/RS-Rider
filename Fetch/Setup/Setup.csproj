@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- "RS Rider Setup.exe", and the same file again as "RS Rider.exe" in the game's folder: one program that puts the game on a computer, starts it and keeps it new. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>RS Rider</AssemblyName>
+    <RootNamespace>Rider.Setup</RootNamespace>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <PublishTrimmed>true</PublishTrimmed>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <ApplicationManifest>setup.manifest</ApplicationManifest>
+    <ApplicationIcon>rider.ico</ApplicationIcon>
+    <Product>RS Rider</Product><FileVersion>1.0.0.0</FileVersion><AssemblyTitle>RS Rider</AssemblyTitle><Company>A fan game</Company><Description>RS Rider</Description>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys><EventSourceSupport>false</EventSourceSupport><DebugType>none</DebugType>
+    <!-- a computer with little memory gets through settled light -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection><GarbageCollectionConserveMemory>7</GarbageCollectionConserveMemory>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="../Rider.Fetch.csproj" /></ItemGroup>
+  <ItemGroup><RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" /></ItemGroup>
+</Project>

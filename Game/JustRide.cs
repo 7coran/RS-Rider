@@ -30,7 +30,7 @@ public sealed partial class Play
         {
             Tour.Hold(); Routes.Undetour(); Game.Calm(); Lead((Spot?)null); Menu.Close(); (Offer, Here, Bench, _again, _back, Sheet, Finished, Called) = (null, null, null, null, null, false, null, null);
             _talk = (Said, Choices, _after, [.. _lines], [.. _later], _picks); (Said, Choices, _after, _picks) = (null, [], [], null); _lines.Clear(); _later.Clear();
-            (Goal, GoalName, GoalText) = (null, "", ""); JustRiding = Game.Quiet = true; _levels.Clear(); _points = [.. Hero.Points]; RidesSince = Time; Doors?.Invoke();
+            (Goal, GoalName, GoalText) = (null, "", ""); JustRiding = Game.Quiet = true; _levels.Clear(); _points = [.. Hero.Points]; RidesSince = Time; _through = (_seconds, _metres, _up, _joules); Doors?.Invoke();
         }
         // a push to start with: nobody should have to look for the pedals to see that it goes
         if (Game.Doing == Doing.Riding) Speed = _earned = MathF.Max(Speed, Now.OnFoot ? 1.5f : 4);
@@ -39,7 +39,8 @@ public sealed partial class Play
     public void Adventure()
     {
         if (!JustRiding) return;
-        var sum = Sum(); JustRiding = Game.Quiet = false; Menu.Close(); Riding.Drift = null; Lead((Spot?)null); Fresh(); Doors?.Invoke();
+        // what it taught and how far it went are both told since this door was opened, not since the first metre
+        var (s0, m0, u0, j0) = _through; var sum = Sum() with { Seconds = _seconds - s0, Metres = _metres - m0, Climb = _up - u0, Kilojoules = (_joules - j0) / 1000 }; JustRiding = Game.Quiet = false; Menu.Close(); Riding.Drift = null; Lead((Spot?)null); Fresh(); Doors?.Invoke();
         if (_talk is { } t) { (Said, Choices, _after, _picks) = (t.Said, t.Choices, t.After, t.Picks); foreach (var l in t.Lines) _lines.Enqueue(l); _later.AddRange(t.Later); _saidFor = 3; _chooseFor = 10; } _talk = null;
         _retold = true; foreach (var e in _heard.ToArray()) Hear(e); _retold = false; _heard.Clear();
         if (sum.Metres < 200) return; (Card, CardUntil) = (sum, Time + 14);
@@ -59,7 +60,7 @@ public sealed partial class Play
     readonly List<Event> _heard = [];
 
     (Line? Said, Choice[] Choices, Choice[] After, Line[] Lines, Line[] Later, Action<int>? Picks)? _talk;
-    double[] _points = []; readonly List<(Skill, int)> _levels = []; double _seconds, _metres, _up, _joules;
+    double[] _points = []; readonly List<(Skill, int)> _levels = []; double _seconds, _metres, _up, _joules; (double Seconds, double Metres, double Up, double Joules) _through; float _lift;
     /// <summary>When the riding began, so that nobody is told what was said before.</summary>
     public double RidesSince { get; private set; }
     /// <summary>The ride so far, whichever door it went through: as long as the file of the ride.</summary>
@@ -68,7 +69,7 @@ public sealed partial class Play
     public Ridden Outing { get { if (_outing is not { } o || Math.Abs(Time - _outingAt) > 0.4) (_outing, _outingAt) = (o = Sum(), Time); return o; } }
     Ridden? _outing; double _outingAt;
     /// <summary>The next metre is the first of a new ride.</summary>
-    public void Anew() { (_seconds, _metres, _up, _joules, _outing) = (0, 0, 0, 0, null); _levels.Clear(); if (JustRiding) _points = [.. Hero.Points]; RidesSince = Time; }
+    public void Anew() { (_seconds, _metres, _up, _joules, _outing) = (0, 0, 0, 0, null); _through = default; _levels.Clear(); if (JustRiding) _points = [.. Hero.Points]; RidesSince = Time; }
     public Ridden? Card; public double CardUntil;
     /// <summary>"12.4 km in 31 minutes, 85 m up".</summary>
     public static string Say(Ridden r) => $"{Far(r.Metres, r.OnFoot)} in {RouteWords.Minutes((float)r.Seconds)}" + (r.Climb >= 5 ? $", {r.Climb:0} m up" : "");
@@ -76,9 +77,12 @@ public sealed partial class Play
     public static string Far(double metres, bool foot) => $"{metres / (foot ? Rider.Body.RunModel.Reach : 1) / 1000:0.0} km";
 
     /// <summary>Counts, and goes on with the free way.</summary>
+    /// <param name="up">What the road rose or fell. As in the ride's file, half a metre has to be climbed before it counts, so that both say the same.</param>
     void Rolls(float dt, float metres, float up)
     {
-        if (metres > 0.001f) { _seconds += dt; _metres += metres; _up += up; _joules += Now.Watts * dt; }
+        // on foot good wheels stretch the city, not the legs' own metres; Far takes the rest out
+        float roll = Now.OnFoot && !ByKeys ? 1 / Hero.Roll : 1; _lift = Math.Max(0, _lift + up * roll / (Now.OnFoot && !ByKeys ? Rider.Body.RunModel.Reach : 1)); if (_lift > 0.5f) { _up += _lift; _lift = 0; }
+        if (metres > 0.001f) { _seconds += dt; _metres += metres * roll; _joules += Now.Watts * dt; }
         if (JustRiding) Free.Step(Loose ? metres : 0); else if (Shown) Free.Step(metres); else Riding.Drift = null;
     }
     /// <summary>What the bars and buttons do for somebody who only rides.</summary>

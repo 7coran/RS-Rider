@@ -45,7 +45,7 @@ public sealed class Training
         File.Delete(Journal); File.Delete(FootJournal);
     }
     /// <summary>The account is written once a minute, the journal every ten seconds.</summary>
-    static Went Longer(Went? told, RideSum s) => told != null && told.Seconds >= s.Seconds ? told : new(s.Seconds, s.Metres * Rider.Body.RunModel.Reach, told?.Climbed ?? s.Climbed * Rider.Body.RunModel.Reach, s.Cadence, s.Heart, s.TopHeart);
+    static Went Longer(Went? told, RideSum s) => told != null && told.Seconds >= s.Seconds ? told : new(s.Seconds, s.Metres, told?.Climbed ?? s.Climbed, s.Cadence, s.Heart, s.TopHeart);
     /// <summary>What this outing came to so far, and all that were before it.</summary>
     public Ledger Ledger { get; }
     public Outing? Now => Ledger.Now(_log);
