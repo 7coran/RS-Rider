@@ -24,7 +24,8 @@ static class FilmFiles
             }
             using var gpu = new Sapien.Engine.Gpu(args.Contains("-validate"), Start.Option(args, "-card"), 0, 0); var play = Start.Game([.. args, "-ftp", "200"], null, null, null, rides); var begin = new Begin(play.Bike, null, new KeyLegs(), Mode.Bike); begin.Show();
             var wants = new Old.Wants { Size = int.Parse(Start.Option(args, "-ui") ?? "1") }; var view = new View(gpu, play, 0, null, begin, wants); var screen = view.Screen; void Wait(int n) { for (int i = 0; i < n; i++) view.Frame(0.05f, null); }
-            void Press(params Press[] all) { foreach (var p in all) { screen.PressFirst(p); Wait(4); } } void Picture(string name) { Wait(3); Rides.Save(Path.Combine(dir, name + ".png"), view.Picture()); Console.WriteLine(name); }
+            // the interface is painted beside the pictures, in its own time
+            void Press(params Press[] all) { foreach (var p in all) { screen.PressFirst(p); for (int i = 0; i < 5; i++) { Thread.Sleep(20); Wait(1); } } } void Picture(string name) { Wait(3); Rides.Save(Path.Combine(dir, name + ".png"), view.Picture()); Console.WriteLine(name); }
             bool There(string name) => File.Exists(Path.Combine(RideFiles.Folder, name)) && File.ReadAllBytes(Path.Combine(RideFiles.Folder, name)).SequenceEqual(File.ReadAllBytes(Path.Combine(rides, name)));
             Wait(5); screen.ShowSection("Game", "Ride files"); Picture("files-before"); void Until(Func<bool> done, string what) { for (int i = 0; i < 24 && !done(); i++) { Press(Bike.Press.Ok); if (!done()) { screen.ShowSection("Game", "Ride files"); Wait(2); Press([.. Enumerable.Repeat(Bike.Press.Right, i + 1)]); } } Must(done(), what); }
             Until(() => There("b RS Rider on foot.fit"), "the last run wasn't saved"); Must(!There("a RS Rider.fit"), "the ride came along unasked"); Picture("files-last");
