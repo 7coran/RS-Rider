@@ -15,8 +15,8 @@ function Listed { (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVer
 Run $starter '-quiet', '-no-start'; Must ((Listed) -eq $now.Split(' ')[0]) 'Windows lists it'; $q = Start-Process $rider -ArgumentList 'extras' -PassThru -Wait; Must ($q.ExitCode -eq 0) 'the newer version runs'
 # and one more, in which the new starter replaces itself while the game was played: the same files, a starter one byte longer
 robocopy $home_ "$pwd\next" /E /XF RS-Rider.list source.txt *.old /NFL /NDL /NJH /NJS | Out-Null; $s = [IO.File]::Open("$pwd\next\RS Rider.exe", 'Append'); $s.WriteByte(0); $s.Dispose()
-dotnet run -c Release --project Fetch/Pack -- "$pwd\next" "$pwd\next give" -version 9999.1.2 -before "$Newer\RS-Rider.list" | Out-Host; $give = "$pwd\next give"; if (Test-Path "$give\9999.1.2") { $give = "$give\9999.1.2" }
-[IO.File]::WriteAllText("$home_\source.txt", $give); Run $starter '-quiet', 'extras'; Must ((Listed) -eq '9999.1.2') 'after the next one Windows lists it at once'; Must ((Get-Item $starter).Length -eq (Get-Item "$pwd\next\RS Rider.exe").Length) 'the starter was replaced'
+dotnet run -c Release --project Fetch/Pack -- "$pwd\next" "$pwd\next give" -version 9999.1.2 -before "$Newer\RS-Rider.list" | Out-Host
+[IO.File]::WriteAllText("$home_\source.txt", "$pwd\next give"); Run $starter '-quiet', 'extras'; Must ((Listed) -eq '9999.1.2') 'after the next one Windows lists it at once'; Must ((Get-Item $starter).Length -eq (Get-Item "$pwd\next\RS Rider.exe").Length) 'the starter was replaced'
 Must (@(Select-String -Path $log -Pattern 'Not yet in place').Count -le 1) 'only the public starter stumbled'
 # every file is what the newer list says, looked at byte by byte; what an update didn't touch comes from the public page if it is hurt
 Run $starter '-repair', '-quiet'; Must ([IO.File]::ReadAllText("$saves\Rides\old.fit") -eq 'a ride') 'the rides are untouched'
