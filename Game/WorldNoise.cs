@@ -28,8 +28,8 @@ sealed class WorldNoise
     /// <summary>Seconds between two looks at everything, and at the least between two single sounds, so that a busy corner never rattles; and what is too soft to be worth it.</summary>
     const float Tick = 0.25f, Breath = 0.45f, Faint = 0.025f;
 
-    readonly SoundEngine _sound; readonly Play _play; readonly Place[] _all, _loops, _singles; float _tick, _breath, _alive = 1, _hush = 1, _rain; double _clock; uint _dice = 88172645;
-    public Hour? At; public bool? Wet;
+    readonly SoundEngine _sound; readonly Play _play; readonly Place[] _all, _loops, _singles; float _tick, _breath, _alive = 1, _hush = 1; double _clock; uint _dice = 88172645;
+    public Hour? At;
 
     public WorldNoise(SoundEngine sound, Play play)
     {
@@ -93,8 +93,6 @@ sealed class WorldNoise
         bool moves = _play.Now.Cadence > 1 || _play.Speed > 0.5f || _play.Game.Doing != Rules.Doing.Riding;
         _alive = Ease(_alive, moves ? 1 : 0.25f, dt / 1.5f); _hush = Ease(_hush, hushed ? 0.5f : 1, dt / 1.5f);
         if ((_tick -= dt) <= 0) { _tick += Tick; if (_tick < 0) _tick = Tick; Look(ear, loud, hushed); }
-        // as slowly as the clouds draw in (Look)
-        if ((_rain = Ease(_rain, Wet is { } wet ? wet ? 1 : 0 : _play.Sky.Rain, dt / 12)) > 0 && loud > 0) _sound.Bed("RainOpen", 0.55f * _rain * loud * _hush);
         foreach (var p in _loops)
         {
             p.Now = Ease(p.Now, p.Want, dt / 1.2f); if (p.Now < 0.002f || loud <= 0) continue;
@@ -117,6 +115,7 @@ sealed class WorldNoise
             if (!p.Asked && far < p.Heard + 25) Ask(p);
             p.Want = p.Loud * (p.Kind == Kind.Air ? Smooth((p.Heard - far) / (p.Heard - p.Near)) : Hearing.Gain(far, p.Near, p.Heard));
         }
+        foreach (var p in _loops) if (p.Want > 0) p.Want *= WeatherNoise.Left(p.Name, p.Folk, _play.Sky);
         // two circles of one air are one air, and only the loudest loops get to sound
         foreach (var p in _loops) if (p.Kind <= Kind.Wild && p.Want > 0) foreach (var o in _loops) if (o != p && o.Kind <= Kind.Wild && o.Want > 0 && o.Name == p.Name) { if (o.Want > p.Want) p.Want = 0; else o.Want = 0; }
         for (int many = 0; ; many++)
@@ -143,7 +142,8 @@ sealed class WorldNoise
                 if (p.Clock) { if (Math.Floor(before / p.From) < Math.Floor(_clock / p.From) && far < carries) Sound(p, p.At[0], loud); continue; }
             }
             if (!p.Asked) Ask(p);
-            p.Next -= Tick * (0.35f + 0.65f * chance) * (p.Folk ? _alive : 1); if (p.Next <= 0 && (turn == null || p.Next < turn.Next)) turn = p;
+            float left = WeatherNoise.Left(p.Name, p.Folk, _play.Sky); if (left < 0.05f) continue;
+            p.Next -= Tick * (0.35f + 0.65f * chance) * (p.Folk ? _alive : 1) * left; if (p.Next <= 0 && (turn == null || p.Next < turn.Next)) turn = p;
         }
         if (turn == null || _breath > 0) return;
         turn.Next = Between(turn.From, turn.To); _breath = Breath + Between(0, 0.5f);
