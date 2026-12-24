@@ -27,6 +27,7 @@ sealed partial class OldScreen
     /// <summary>Names over those who ride close by.</summary>
     void RaceNames()
     {
+        if (P.Company is { } with) { GroupNames(with); return; }
         if (P.Routes is not { Race: { } race, Track: { } t, Now: RouteRide.Stage.On } routes || G.Fight != null) return; List<(int X, int Y, int W)> taken = [];
         foreach (var r in race.Field.Where(r => r.Done == null && r.Metres > routes.Metres - 2 && r.Metres < routes.Metres + 45).OrderBy(r => r.Metres))
         {
