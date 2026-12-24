@@ -1,0 +1,67 @@
+# The whole way of a player on a Windows machine that never saw the game: packed as for a release, installed, started, updated, mended, removed. It publishes nothing: the package
+# goes from one machine to the next through the cache, which nobody can download. With "whole level" in the commit's message, or by hand, the real city is in it.
+name: Installing on Windows
+on:
+  workflow_dispatch:
+  push:
+    paths: ["Fetch/**", "Tests/Fetch/**", "tools/clean/**", "tools/release.sh", ".github/workflows/install.yml"]
+permissions:
+  contents: read
+jobs:
+  parts:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "10.0.x" }
+      - run: dotnet run -c Release --project Tests/Fetch
+  protection:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "10.0.x" }
+      - run: dotnet publish Fetch/Setup -c Release -v q -o packed
+      - run: tools/clean/guard.ps1 "$pwd\packed\RS Rider.exe"
+        shell: powershell
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env: { WHOLE: "${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'whole level') }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "10.0.x" }
+      - uses: actions/checkout@v4
+        if: env.WHOLE == 'true'
+        with: { ref: level, path: level-in-pieces }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq glslang-tools && pip install --break-system-packages -q zstandard
+      - if: env.WHOLE == 'true'
+        run: python3 level-in-pieces/join.py ../level && rm -rf level-in-pieces
+      - name: One version, and a newer one with a few files changed
+        run: |
+          export LEVEL=none; [ "$WHOLE" = true ] && LEVEL=$(realpath ../level)
+          bash tools/release.sh ../out 2026.1.1; cd ../out; game="RS Rider/game"; mkdir -p ../package; mv give ../package/first; before=../package/first/RS-Rider.list
+          echo "2026.1.2 changed" > "$game/version.txt"; echo "A new line." >> "RS Rider/Read me.txt"; echo new > "$game/new.txt"
+          dotnet run -c Release --project "$GITHUB_WORKSPACE/Fetch/Pack" -- "RS Rider" ../package/second -version 2026.1.2 -before $before
+          cd ../package/second; mv 2026.1.2/* . && rmdir 2026.1.2; cp -l ../first/*.bin .; ls -la . ../first; mv ../../package "$GITHUB_WORKSPACE/package"
+      - uses: actions/cache/save@v4
+        with: { path: package, key: "package-${{ github.run_id }}-${{ github.run_attempt }}", enableCrossOsArchive: true }
+  player:
+    needs: pack
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with: { path: package, key: "package-${{ github.run_id }}-${{ github.run_attempt }}", enableCrossOsArchive: true, fail-on-cache-miss: true }
+      - name: A machine without .NET, with a driver that draws without a card
+        shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          Rename-Item "$env:ProgramFiles\dotnet" dotnet-away
+          gh release download -R pal1000/mesa-dist-win -p '*release-msvc.7z' -O mesa.7z; 7z x mesa.7z -omesa | Select-Object -Last 3
+      - run: tools/clean/check.ps1 "$pwd\package\first" "$pwd\package\second" "$pwd\mesa"
+        shell: powershell
