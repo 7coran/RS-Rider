@@ -1,0 +1,29 @@
+name One Move Ahead
+kind job
+giver Aris
+tier 0
+after five_a_day
+teaches Magic 3
+gives coins 60
+
+talk Aris Ask Aris why she's staring at your hands
+  Aris: I can see your next move, love. It's bad.
+  You: I haven't made it yet.
+  Aris: No. I went on ahead, and I've come back disappointed.
+  Aris: I used to see whole lives. Now I get one move, and I make up the rest.
+  Aris: Come on. I'll teach you chess. You ride, I'll wince.
+  ? I can't play chess. -> chess_new
+    Aris: I know. I watched you not play it, just now.
+  ? I'm actually quite good. -> chess_good
+    Aris: You're about to say "whoops".
+
+solve mate1 2 Puzzles: end the game in one move
+  Aris: We'll start at the end. One move, and the king can't get out.
+  Aris: It's the bit everyone enjoys. The rest is mostly worrying about a horse.
+
+talk Aris Tell Aris the kings are dead
+  Aris: Two dead kings, and your hands are still clean. You'd do well in politics.
+  You: What happened to all those lives you could see?
+  Aris: I bet them on a game. Everybody in this city's lost something at that table.
+  You: Who to?
+  Aris: ... Quack.

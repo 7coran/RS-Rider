@@ -1,0 +1,28 @@
+name A Long-Term Duck
+kind job
+giver Banker
+tier 2
+after other_direction
+teaches Thieving 4
+gives coins 320
+
+talk Banker Ask the banker what the bank has lost
+  Banker: The bank has never made a loss.
+  You: Everybody's lost something to that duck.
+  Banker: One coin. It isn't a loss. It's in the books as a long-term duck.
+  Banker: We've sold it to ourselves four times since. It's worth more than the palace.
+
+solve skewer 3 Puzzles: chase one off, take the next
+  Banker: You threaten somebody important, and he steps aside. Then you take whoever was behind him.
+  You: That's horrible.
+  Banker: Only from behind.
+
+beat banker 1 Beat the banker at chess
+  Banker: I'll swap with you, man for man, until neither of us has anything.
+  You: Who wins that?
+  Banker: There's a small fee for asking.
+
+talk Banker Ask the banker to write the loss down
+  Banker: I've lost. Would you mind not saying so near the window?
+  You: It's one game. It's one COIN.
+  Banker: Please don't bring it back. People would see it's a coin.

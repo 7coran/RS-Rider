@@ -74,6 +74,8 @@ public static class Items
         Look("cape_fur", "Genuine Olaf"); Look("hat_apple", "Apple, never hit"); Look("flag_sandwich", "Sandwich, four thousand years old"); Look("hat_egg", "Harald, possibly"); Look("flag_potato", "Share of a potato, framed"); Look("flag_vote", "I voted"); Look("bell_squeak", "The mouse who steers"); Look("cape_season", "Season pass, gold trim"); Look("flag_correction", "Yesterday's corrections");
         // for medals on routes
         Look("bell_cow", "Cowbell"); Look("flag_lantern", "Lantern of the last"); Look("cape_dots", "Cape of many dots"); Look("cape_yellow", "Yellow cape");
+        // from the chessboard
+        Look("bell_pawn", "Pawn that dings"); Look("flag_fallen", "The flag that fell"); Look("hat_knight", "Knight's head, hollow"); Look("cape_board", "The board, worn");
         // out of nests, stones, boxes and other people's pockets
         Look("hat_nest", "Nest, tenant included"); Look("bell_geode", "Rock that goes ding"); Look("flag_sock", "The other sock"); Look("hat_fez", "Fez, no questions"); Look("hat_ears", "Ears, borrowed"); Look("flag_scarecrow", "Scarecrow's sleeve"); Look("bell_glove", "Glove with a bell in it"); Look("cape_parcel", "Bubble wrap");
         // off the bounty clerk

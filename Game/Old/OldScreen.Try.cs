@@ -22,7 +22,8 @@ sealed partial class OldScreen
         Go(x, "Your camera", "Which one looks at you. OBS stands for the virtual camera of OBS.", name, all.Length > 1 ? Tint.Green : Tint.Yellow, "Change", () => f.Choose(all[(at + 1) % all.Length]), all.Length > 1);
         Go(x, "Measure me again", "For new shoes, another room or somebody else. It takes about a minute.", "", Tint.Grey, "Start", () => { Shut(); f.Again(); }, Rides);
         Tick(x, "The camera is mirrored", "Turn it over when a step to the left takes you to the right.", who.Mirrored, () => f.Mirror());
-        Tick(x, "Raised hands are buttons", "One hand held up is yes, both are back.", Feels.Hands, () => Feels = Feels with { Hands = !Feels.Hands });
+        Tick(x, "Walk or jog by doing it", "Off, only the K key and the button change it.", Feels.Follows, () => Feels = Feels with { Follows = !Feels.Follows });
+        Tick(x, "Raised hands are buttons", "One hand held up is yes while you stand or are asked something, both are back.", Feels.Hands, () => Feels = Feels with { Hands = !Feels.Hands });
         Tell("While you stream", "If OBS has your webcam, press Start Virtual Camera in OBS. The game then finds that picture by itself.", "read below");
         Tell("Your privacy", "Nobody ever sees your picture: the game shows a stick figure, and keeps and sends nothing.", "read below");
         void Tell(string what, string text, string say) { int y = Line(x, what, text); D.Right(D.Plain, say, x + AllW - 220, y + 3, Tint.Grey, true, 2); D.Place(x, y, AllW - 208, AllLine - 3); }
@@ -37,11 +38,11 @@ sealed partial class OldScreen
         Set(x, "Your movement is worth", "More when it is too hard for you, less when it is too easy. 100% is as you were measured.", $"{f.Worth * 100:0}%", d => Feels = f with { Worth = Math.Clamp(MathF.Round(f.Worth * 20 + d) / 20, 0.5f, 1.5f) });
         Pick(x, "Quick feet", "Hard: your steps must be much quicker than at your easy pace.", three, f.Quick, 98, i => Feels = f with { Quick = i });
         Pick(x, "High knees", "Hard: your knees must come much higher than at your easy pace.", three, f.High, 98, i => Feels = f with { High = i });
-        Pick(x, "You steer by", "Both, a step to the side, leaning over, or the keys alone.", ["Both", "Steps", "Leaning", "Keys"], f.Steers, 96, i => Feels = f with { Steers = i });
+        Pick(x, "You steer by", "Both, a step to the side, leaning over, or neither: then an arm or the keys.", ["Both", "Steps", "Leaning", "Neither"], f.Steers, 96, i => Feels = f with { Steers = i });
         Pick(x, "Turning begins", "Late: you may drift far from your place before it turns you.", ["Soon", "Normal", "Late"], f.Middle, 98, i => Feels = f with { Middle = i });
+        Pick(x, "Lift an arm to turn", "The left arm turns left, the right arm right, for as long as it is up.", ["Off", "Gentle", "Normal", "Strong"], f.Arms, 96, i => Feels = f with { Arms = i });
         Set(x, "Strength of turning", "More: a smaller step or lean is enough.", $"{_wants.SteerFoot * 100:0}%", d => _wants.SteerFoot = Math.Clamp(MathF.Round(_wants.SteerFoot * 10 + d) / 10, 0.5f, 2));
-        Tick(x, "Walk or jog by doing it", "Off, only the K key and the button change it.", f.Follows, () => Feels = f with { Follows = !f.Follows });
-        Go(x, "As it was", "Puts the lines above back to how they were on the first day. What was measured of you stays.", "", Tint.Grey, "Reset", () => { Feels = new() { Hands = f.Hands }; _wants.SteerFoot = 1; Changed?.Invoke(); });
+        Go(x, "As it was", "Puts the lines above back to how they were on the first day. What was measured of you stays.", "", Tint.Grey, "Reset", () => { Feels = new() { Hands = f.Hands, Follows = f.Follows }; _wants.SteerFoot = 1; Changed?.Invoke(); });
     }
 
     static readonly (string Name, string Icon)[] s_tries = [("Bike", "icon_bike"), ("On foot", "icon_foot"), ("Keys", "icon_keys")];

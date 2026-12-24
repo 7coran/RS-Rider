@@ -23,7 +23,9 @@ public enum What : byte { Made, Level, Ran_Out, Blow, Won, Lost, Seal, Drop, Hun
     /// <summary>Something came along in passing (Who, Count of it), or a seed went into the ground (Count -1).</summary>
     Passed,
     /// <summary>A parcel (Who) turned up because nothing new had happened for a long while.</summary>
-    Sent }
+    Sent,
+    /// <summary>Something was won at the chessboard (Who, a <see cref="Chess.Feat"/>), Count of them now. The day's puzzles are done (Count coins). And a title came with it (Who).</summary>
+    Feat, Daily, Titled }
 /// <param name="Worth">Worth telling: a rare thing, not the tenth hide.</param>
 /// <summary>Something happened. The picture, the sound and the words over the road are made from these.</summary>
 public readonly record struct Event(What What, string Who = "", int Count = 0, Told Told = Told.Nothing, Quest? Quest = null, Step? Step = null, Skill Skill = default, bool Worth = false);
@@ -268,10 +270,23 @@ public sealed partial class Adventure
     /// <summary>For talking, arriving and choosing; everything else tells the quests by itself.</summary>
     public void Tell(Aim aim, string what, int count = 1)
     {
-        if (Quiet) return;
-        foreach (var (q, s, whole) in Journal.Did(aim, what, count)) News.Add(new(whole ? What.QuestDone : What.QuestStep, q.Id, 0, Told.Nothing, q, s));
+        // the board is played by hand, so it counts for whoever only wants to ride, too
+        bool board = aim is Aim.Solve or Aim.Beat; if (Quiet && !board) return;
+        foreach (var (q, s, whole) in Journal.Did(aim, what, count))
+        {
+            // a move is made between two steps, and the next one would clear away what it brought before anybody heard
+            (board ? _late : News).Add(new(whole ? What.QuestDone : What.QuestStep, q.Id, 0, Told.Nothing, q, s));
+            if (!whole) Beaten(q);
+        }
         if (Hero.Scroll != null) Follow(aim, what, count);
         if (Deeds(aim) is { } deed) Did(deed, what, count);
+    }
+    /// <summary>What the chessboard brought since the last step.</summary>
+    readonly List<Event> _late = [];
+    /// <summary>Somebody who was beaten before the quest asked for it doesn't have to be beaten again.</summary>
+    void Beaten(Quest q)
+    {
+        if (q.Steps[Hero.Quests[q.Id]] is { Aim: Aim.Beat, Count: 1, What: not "any" } next && Hero.Counts.GetValueOrDefault("chess beat " + next.What) > 0) Tell(Aim.Beat, next.What);
     }
     void Learn(Skill s, double points)
     {
@@ -288,7 +303,8 @@ public sealed partial class Adventure
     public void Step(in Pedal legs, float metres = 0, float climbed = 0)
     {
         foreach (var e in News) if (Fresh(e)) { Hero.Counts.Remove(Dull); break; }
-        News.Clear();
+        // what the chessboard told between two steps would be wiped away here, so it waited
+        News.Clear(); News.AddRange(_late); _late.Clear(); News.AddRange(_board); _board.Clear();
         Session.Step(legs); var p = legs with { Effort = legs.Effort / Grade.Asks };
         Hero.Seconds += Ride.Dt; Hero.Metres += metres; Hero.Climbed += climbed;
         if (Hero.Warm > 0) Hero.Warm -= Ride.Dt;

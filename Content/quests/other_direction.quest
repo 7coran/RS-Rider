@@ -1,0 +1,28 @@
+name The Other Direction
+kind job
+giver Gunthor
+tier 1
+after two_hearts
+teaches Defence 3
+gives coins 180
+
+talk Gunthor Ask Gunthor which word he has lost
+  Gunthor: It was a good word. It is when you go, but with the heels first.
+  You: Backwards?
+  Gunthor: You coughed. What did you say?
+  You: BACKWARDS.
+  Gunthor: Again, only the cough. The duck has it.
+
+solve pin 3 Puzzles: pin a man to the spot
+  Gunthor: This man may not move. Behind him stands his king. If he steps away, the king is struck.
+  Gunthor: I know this man. I have BEEN this man. It was my mother who stood behind me.
+
+beat gunthor 1 Beat Gunthor at chess
+  Gunthor: Now we fight. My men go forward. If they cannot, they go forward LOUDER.
+  You: And if you have to retreat?
+  Gunthor: You should see somebody about that cough.
+
+talk Gunthor Ask Gunthor why he needs the word so badly
+  Gunthor: In spring my cousin Ulf walked into a cupboard. He is still in there.
+  You: Couldn't he just step ba... Oh.
+  Gunthor: We pass him soup.
