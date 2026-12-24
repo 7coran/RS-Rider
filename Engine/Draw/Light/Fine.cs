@@ -325,12 +325,18 @@ sealed unsafe class Fine
     /// <summary>Set before a level's light is handed over. For a place, x and z: the highest thing over it, which keeps rain and snow off (Mood.Wet, White), metres to the edge of the nearest road, less than nothing on it, and metres to its middle, for trodden snow.
     /// It is asked by place, because the light may have been worked out over other spots than the roofs were found over: once everything stayed dry 32 m beside its roof.</summary>
     public static Func<float, float, Vector3>? Over;
+    /// <summary>Set before as well, one for each spot of the light, for trees: how near one stands (0 to 1), and which of the autumn's colours it has; null without any.</summary>
+    public static Vector2[]? Trees;
+    /// <summary>How far the trees have dropped their leaves.</summary>
+    public float Bare => (_ways & Ways.Season) != 0 ? Now.Season.Z : 0;
     /// <summary>Hands over what was worked out for a level, at most four hours of it; from then on <see cref="Ahead"/> among the parts takes it.</summary>
     void UseAhead(Settled of)
     {
         var s = of.Box; (_f.AheadBox, _f.AheadSize) = (new(s.X0, s.Z0, s.Cell, s.High), new(s.X, s.Y, s.Z, s.Under));
-        var ground = new Vector4[s.Ground.Length]; for (int i = 0; i < ground.Length; i++) ground[i] = With(s.Ground[i], Over?.Invoke(s.X0 + i % s.X * s.Cell, s.Z0 + i / s.X * s.Cell) ?? new(-100, 8, 8));
-        static Vector4 With(float y, Vector3 over) => new(y, over.X, over.Y, over.Z);
+        // the highest thing over a spot in 32nds of a metre above -128, and behind the point how near a tree stands (5 bits) and its colour (6 bits): TopOf and TreeOf in fine.glsl
+        static float Packed(float top, Vector2 tree) => MathF.Floor((Math.Clamp(top, -120, 120) + 128) * 32) + (MathF.Round(tree.X * 31) * 64 + MathF.Round(tree.Y * 63)) / 2048;
+        var ground = new Vector4[s.Ground.Length]; bool trees = Trees != null && Trees.Length == ground.Length;
+        for (int i = 0; i < ground.Length; i++) { var over = Over?.Invoke(s.X0 + i % s.X * s.Cell, s.Z0 + i / s.X * s.Cell) ?? new(-100, 8, 8); ground[i] = new(s.Ground[i], Packed(over.X, trees ? Trees![i] : default), over.Y, over.Z); }
         _aheadIn(4, _g.Solid(MemoryMarshal.AsBytes(ground.AsSpan()), (uint)s.X, (uint)s.Z, 1, Format.R32G32B32A32Sfloat).View);
         (_aheadHours, _aheadOf, _aheadTo) = ([.. of.Names.Take(4)], of, new(_g)); _aheadWants = _aheadHours[0]; _aheadRests = 4;
         for (uint i = 0; i < 2; i++) for (uint k = 0; k < 4; k++) { var p = _g.Solid(default, (uint)s.X, (uint)s.Y, (uint)s.Z, k == 0 ? Format.B10G11R11UfloatPack32 : Format.R8G8B8A8SNorm); _aheadRoom[i, k] = p.Image; _aheadIn(5 + i * 4 + k, p.View); }

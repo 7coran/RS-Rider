@@ -58,7 +58,9 @@ layout(set = 1, binding = 3) uniform sampler2D sheet[50];
 layout(set = 1, binding = 4) uniform writeonly image3D cloudOut[4];
 layout(set = 1, binding = 5) uniform sampler3D cloud[21];
 
-const int C_GROUND = 4;             // among the pictures `cloud`: how high the ground lies, and the highest thing over it (UseAhead)
+const int C_GROUND = 4;             // among the pictures `cloud`: how high the ground lies; the highest thing over it and what tree stands near, packed (TopOf, TreeOf); metres to the edge of the nearest road and to its middle (UseAhead)
+vec4 TopOf(vec4 packed_) { return floor(packed_) / 32 - 128; }
+vec2 TreeOf(float packed_) { uint k = uint(fract(packed_) * 2048 + 0.5); return vec2(k >> 6, k & 63u) / vec2(31, 63); }        // how near, and which colour
 // beyond an edge: the place it is a copy of, in metres from that edge inwards; way: whether it is turned over; up: how far it has risen
 float Fold(float out_, inout float way, inout float up)
 {
@@ -79,7 +81,7 @@ float Rained(vec3 at)
     if (g.aheadBox.z <= 0) return 1;
     vec2 over = vec2(1); Folded(at, over); vec2 q = (at.xz - g.aheadBox.xy) / g.aheadBox.z, u = fract(q); vec4 top;
     for (int k = 0; k < 4; k++) top[k] = texelFetch(cloud[C_GROUND], ivec3(clamp(ivec2(floor(q)) + ivec2(k & 1, k >> 1), ivec2(0), ivec2(g.aheadSize.xz) - 1), 0), 0).g;
-    vec4 dry = smoothstep(vec4(0.35), vec4(0.9), top - at.y); return 1 - mix(mix(dry.x, dry.y, u.x), mix(dry.z, dry.w, u.x), u.y);
+    vec4 dry = smoothstep(vec4(0.35), vec4(0.9), TopOf(top) - at.y); return 1 - mix(mix(dry.x, dry.y, u.x), mix(dry.z, dry.w, u.x), u.y);
 }
 layout(set = 1, binding = 6) uniform sampler2DArray sunDepth;
 
