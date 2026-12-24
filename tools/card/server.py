@@ -53,7 +53,7 @@ def work(job):
         git(job, "checkout", "-q", "--force", "--detach", ref, dir=copy["dir"])
         git(job, "clean", "-fdq", "-e", "bin", "-e", "obj", "-e", "built", dir=copy["dir"])
         built = copy["dir"] + "/built"
-        if run(job, ["dotnet", "build", "Rider.csproj", "-c", "Release", "-o", built, "-v", "q", "-nodeReuse:false"], 600, cwd=copy["dir"]):
+        if run(job, ["dotnet", "build", "Rider.csproj", "-c", "Release", "-o", built, "-v", "q", "-nodeReuse:false", "-clp:ErrorsOnly"], 600, cwd=copy["dir"]):
             raise RuntimeError("it does not build")
         job["built"] = round(time.time() - began); job["state"] = "waiting for the card"
         words = [w.replace("OUT", job["out"], 1) if re.match(r"OUT($|[/.])", w) else w for w in job["words"]]

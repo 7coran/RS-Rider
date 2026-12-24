@@ -21,7 +21,7 @@ sealed partial class OldScreen
             case Pane.Trainer: Trainer((W - AllW) / 2, Math.Clamp(y, 0, Tall - AllH - 8)); break; case Pane.Options: All((W - AllW) / 2, Math.Clamp(y, 0, Tall - AllH - 8)); break; case Pane.Loot: Loot(x, y); break; case Pane.Next: Next1((W - AllW) / 2, Math.Clamp(y, 0, Tall - AllH - 8)); break;
             case Pane.Own: PaintSheet((W - AllW) / 2, Math.Clamp(y, 0, Tall - AllH - 8)); break;
             case Pane.Try: TryPage((W - AllW) / 2, Math.Clamp(y, 0, Tall - AllH - 8)); break;
-            case Pane.Statistics: StatisticsPage((W - AllW) / 2, Math.Clamp(y, 0, Tall - AllH - 8)); break; case Pane.Summary: SummaryPage((W - AllW) / 2, (Tall - AllH) / 2); break;
+            case Pane.Statistics: StatisticsPage(); break; case Pane.Summary: SummaryPage(); break;
         }
         C.Whole();
     }
