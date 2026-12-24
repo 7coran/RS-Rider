@@ -21,6 +21,6 @@ sealed class StepSound(Play play, Action<string, float, float> own)
         // the takes are not equally loud, and planks are stone struck lower: there are no steps on wood among them
         var (name, take, tone) = under switch { Surface.Grass => ("StepGrass", 1.25f, 1f), Surface.Mud => ("StepGrass", 1.1f, 0.85f), Surface.Wood => ("StepStone", 0.8f, 0.72f), Surface.Paved => ("StepStone", 0.8f, 1), Surface.Cobbles => ("StepCobble", 0.8f, 1), _ => ("StepGravel", 1, 1) };
         loud *= much; own(name, loud * take, pitch * tone);
-        float wet = under == Surface.Mud ? 0.6f : play.Routes is { Now: RouteRide.Stage.On, Track: { } track } routes && track.Now(routes.Metres).What == Luck.Rain ? 0.35f : 0; if (wet > 0) own("StepWater", loud * wet, pitch);
+        float wet = under == Surface.Mud ? 0.6f : play.Sky.Rain > 0.2f ? 0.35f : 0; if (wet > 0) own("StepWater", loud * wet, pitch);
     }
 }
