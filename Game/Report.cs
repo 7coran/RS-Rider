@@ -16,7 +16,9 @@ public static class Report
 {
     public static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create), "RS Rider");
     /// <summary>Where a second copy of the rider lies, away from the folder of the game: Windows has a place for saved games. Null when there is none.</summary>
-    public static string? Afar => OperatingSystem.IsWindows() && Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Saved Games") is var games && Directory.Exists(games) ? Path.Combine(games, "RS Rider") : null;
+    public static string? Afar => OperatingSystem.IsWindows() && SDL3.SDL_GetUserFolder(SDL_Folder.SDL_FOLDER_SAVEDGAMES) is { Length: > 0 } games && Directory.Exists(games) ? Path.Combine(games, "RS Rider") : null;
+    /// <summary>A rider's file that was double-clicked. It comes in once, never again when the game starts itself anew.</summary>
+    public static bool Brought(string arg) => arg.EndsWith(Rules.Keepsafe.Ending, StringComparison.OrdinalIgnoreCase);
     static string Logs => Path.Combine(Home, "Log");
     /// <summary>Whatever has to happen even when the game falls over: the trainer goes light.</summary>
     static Action? s_last;
@@ -26,11 +28,11 @@ public static class Report
     {
         // two at once would write the same files. One that starts the game again needs a moment to end
         using var only = new Mutex(false, "RS Rider " + Convert.ToHexString(System.Security.Cryptography.MD5.HashData(System.Text.Encoding.UTF8.GetBytes(Home)))[..8]);
-        try { if (!only.WaitOne(8000)) { Tell("RS Rider is already running."); return 1; } } catch (AbandonedMutexException) { }
+        try { if (!only.WaitOne(8000)) { Tell("RS Rider is already running." + (args.Any(Brought) ? " Close it first, then open the rider's file again." : "")); return 1; } } catch (AbandonedMutexException) { }
         // before the crash notes: after a lost card they start the game again and end this one on the spot
         AppDomain.CurrentDomain.UnhandledException += (_, _) => Last();
         // an unseen program has no console, and Windows would open one for it
-        CrashNote.Watch(Logs, true, args); CrashNote.About = About;
+        CrashNote.Watch(Logs, true, [.. args.Where(a => !Brought(a))]); CrashNote.About = About;
         // programs that draw over games (OBS, RivaTuner) sit inside the driver and are the likeliest reason: this once without them
         if (CrashNote.Died) Environment.SetEnvironmentVariable("VK_LOADER_LAYERS_DISABLE", "~implicit~");
         AppDomain.CurrentDomain.UnhandledException += (_, e) => { if (e.ExceptionObject is Exception fault) Say(fault); };

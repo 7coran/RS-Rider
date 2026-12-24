@@ -10,20 +10,21 @@ static class Checks
     public static int Prayers;
     public static (float Won, double Seconds, float Left) Try(Foe f, int level, int tier, Style style, Person who, int times = 40, int lost = 0, bool all = false, Grade? grade = null, bool superior = false)
     {
-        int won = 0; double time = 0; float left = 0;
-        for (int i = 0; i < times; i++)
+        var ends = new (bool Fought, bool Won, double Time, float Left)[times];
+        Parallel.For(0, times, i =>
         {
-            var h = Equal(level, tier, style); h.Seals = f.Needs; h.Counts["grudge " + f.Id] = lost;
+            var one = who.Again(i); var h = Equal(level, tier, style); h.Seals = f.Needs; h.Counts["grudge " + f.Id] = lost;
             if (all) { h.Warm = 1800; Hero.Add(h.Bank, "potion" + tier, 1); }
             var a = new Adventure(h, new Dictionary<string, Quest>(), (ulong)i * 77 + 5) { Grade = (grade ?? Grade.Elite) with { Superior = superior ? 1 : 0 } };
             a.Session.Seconds = 600;
-            if (!a.Begin(f)) return (0, 0, 0);
+            if (!a.Begin(f)) return;
             var fight = a.Fight!;
-            while (a.Doing == Doing.Fighting && a.Session.Seconds < 6000) a.Step(who.Next(a));
-            if (fight.Won) { won++; left += fight.Health / fight.MaxHealth; }
-            time += fight.Time; if (fight.Prayed) Prayers++;
-        }
-        return (won / (float)times, time / times, left / Math.Max(1, won));
+            while (a.Doing == Doing.Fighting && a.Session.Seconds < 6000) a.Step(one.Next(a));
+            ends[i] = (true, fight.Won, fight.Time, fight.Won ? fight.Health / fight.MaxHealth : 0); if (fight.Prayed) Interlocked.Increment(ref Prayers);
+        });
+        if (!ends.All(e => e.Fought)) return (0, 0, 0);
+        int won = ends.Count(e => e.Won);
+        return (won / (float)times, ends.Sum(e => e.Time) / times, ends.Sum(e => e.Left) / Math.Max(1, won));
     }
 
     public static Hero Equal(int level, int tier, Style style)

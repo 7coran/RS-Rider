@@ -20,7 +20,7 @@ static class Keeping
     {
         var clock = Stopwatch.StartNew(); string name = $"rider-keeping-{Environment.ProcessId}", root = Path.Combine(Path.GetTempPath(), name), quick = Directory.Exists("/dev/shm") ? Path.Combine("/dev/shm", name) : root;        // a year of backups needs no real disk
         var one = new object(); (Is, s_old) = ((good, what) => { if (!good) lock (one) check(false, what); }, old);
-        try { Parallel.ForEach(Partitioner.Create(new Action[] { Hostile, Thins, Killed, Damage, Torn, Moves, Trouble, Others, Reads, Gone, Newer }, EnumerablePartitionerOptions.NoBuffering), part => { (s_root, s_dirs, s_dice) = (Path.Combine(part == Thins ? quick : root, part.Method.Name), 0, new(11)); Directory.CreateDirectory(s_root); try { part(); } catch (Exception e) { Is(false, $"{part.Method.Name}: {e}"); } }); }
+        try { Parallel.ForEach(Partitioner.Create(new Action[] { Hostile, Thins, Killed, Mixed, Damage, Torn, Moves, Trouble, Others, Reads, Gone, Newer }, EnumerablePartitionerOptions.NoBuffering), part => { (s_root, s_dirs, s_dice) = (Path.Combine(part == Thins ? quick : root, part.Method.Name), 0, new(11)); Directory.CreateDirectory(s_root); try { part(); } catch (Exception e) { Is(false, $"{part.Method.Name}: {e}"); } }); }
         finally { foreach (string dir in new[] { root, quick }) if (Directory.Exists(dir)) Directory.Delete(dir, true); }
         Console.WriteLine($"Riders kept in {clock.Elapsed.TotalSeconds:0.0} s");
     }
@@ -31,7 +31,7 @@ static class Keeping
     static string At(string dir) => Path.Combine(dir, "rider.save");
     static string Far(string dir) => Path.Combine(Path.GetDirectoryName(dir)!, "far");
     static Keepsafe Safe(string dir) => new(At(dir), Far(dir));
-    static Hero Somebody(string name, double seconds, int level = 20) { var h = Checks.Equal(level, 2, Style.Melee); h.Name = name; h.Seconds = seconds; h.Marks.Add("met_cook"); h.Counts["caskets"] = level; h.Sweep(); return h; }
+    static Hero Somebody(string name, double seconds, int level = 20) { var h = Checks.Equal(level, 2, Style.Melee); (h.Name, h.Id) = (name, name.ToLowerInvariant()); h.Seconds = seconds; h.Marks.Add("met_cook"); h.Counts["caskets"] = level; h.Sweep(); return h; }
     /// <summary>All that lies beside a save, each file different for each person.</summary>
     static void Beside(string dir, string name, int rides, int size = 2)
     {
@@ -76,6 +76,28 @@ static class Keeping
         foreach (string text in new[] { s_old, Save.Text(Somebody("Reader", 100, 60)) })
             foreach (var (what, left) in Ways(B(text), 300, 1500)) if (left != null)
                 try { var h = Save.Read(Encoding.UTF8.GetString(left)); Is(false, $"{what}: read as {h.Name}"); } catch (Exception e) when (e is InvalidDataException or JsonException) { } catch (Exception e) { Is(false, $"{what}: {e.GetType().Name}"); }
+    }
+
+    /// <summary>Two riders on one computer, back and forth by whole files and by small ones: nobody gets the other's rides, nobody loses their own.</summary>
+    static void Mixed()
+    {
+        string a = New(), b = New(), dir = Path.GetDirectoryName(a)!; Save.Write(At(a), Somebody("Ann", 9000)); Beside(a, "Ann", 4); Save.Write(At(b), Somebody("Bob", 5000)); Beside(b, "Bob", 3); string bob = Safe(b).Export(dir);
+        var safe = Safe(a); safe.Open(); safe.Keep(); safe.Wait(); string small = safe.List().First(k => !k.Whole).File; string[] Fits() => [.. Directory.GetFiles(Path.Combine(a, "Rides"), "*.fit").Select(f => Path.GetFileName(f)!).Order()]; var anns = Fits();
+        for (int turn = 0; turn < 5; turn++)
+        {
+            Is(safe.Offer(bob) == null && safe.Open() != null && Save.Load(At(a))!.Name == "Bob", "Bob doesn't come in"); Is(Fits().Length == 3 && Fits().All(f => f.Contains("Bob")), $"Bob rides with {string.Join(", ", Fits())}");
+            safe.KeepBoth(); safe.Wait(); Is(safe.Offer(bob)?.Contains("already") == true, "Bob comes in twice"); Is(safe.Open() == null, "something came in unasked");
+            safe.Stage(small); safe.Open(); Is(Save.Load(At(a))!.Name == "Ann" && Fits().SequenceEqual(anns), $"turn {turn}: Ann came back with {string.Join(", ", Fits())}"); safe.KeepBoth(); safe.Wait();
+        }
+        // an earlier day of the same rider, from a file with all rides of then: what was ridden since was ridden
+        string early = safe.Export(dir); File.WriteAllBytes(Path.Combine(a, "Rides", "2027-01-01 10.00 RS Rider.fit"), [1, 2, 3]); Save.Write(At(a), Somebody("Ann", 12000)); Is(safe.Offer(early) != null, "an older day comes in by a double click"); safe.Stage(early); safe.Open(); Is(Fits().Length == anns.Length + 1 && Save.Load(At(a))!.Seconds == 9000, "a ride went with an earlier day");
+        // somebody holds one of the rides: then nobody is taken along without it, and nobody replaced
+        string one = Path.Combine(a, "Rides", anns[0]); using (new FileStream(one, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            bool threw = false; try { safe.Export(dir); } catch (IOException) { threw = true; } Is(threw, "a rider is taken along without one ride"); safe.Stage(bob); Is(safe.Open()?.Contains("couldn't") == true && Save.Load(At(a))!.Name == "Ann", "Ann was replaced while a ride of hers couldn't be kept");
+        }
+        // a held save is no damaged one
+        using (new FileStream(At(a), FileMode.Open, FileAccess.ReadWrite, FileShare.None)) Is(safe.Open()?.Contains("another program") == true, "a held save is taken for a damaged one"); Is(Save.Load(At(a))!.Seconds == 9000, "a held save was replaced");
     }
 
     static void Damage()
@@ -242,7 +264,7 @@ static class Keeping
         foreach (string name in new[] { "../evil", "../../evil.fit", "/tmp/rider-evil.fit", s_root + "/evil.fit", "..\\evil", "C:\\evil", "C:evil.fit", "\\\\host\\evil", "Rides/../../evil.fit", "Rides/2026/../../../evil.fit", "Rides/2026\\..\\..\\evil.fit", "Rides\\2026 evil.fit", "Rides/CON", "NUL", "Rides/NUL.fit", "Rides/2026.fit\n", "Rides/2026:evil.fit", "Rides/2026 evil.exe", "Rides/ride..journal", "Rides/ride.1/2.journal", "rider.save.", "rider.save.1", "rider.save.damaged", "rider.save.new", "rider.save.x/../../evil", "Backups/evil.rider", "evil.dll", "", " ", ".", "..", "person.json/", "PERSON.JSON", "Rides/", "Rides/2026" + new string('a', 200) + ".fit" })
             Add("a file named " + name.Replace("\n", "\\n"), new() { ["rider.save"] = good, [name == "" ? "?" : name] = B("evil") }, false);
         Add("a wrong sum", new() { ["rider.save"] = good }, true, null, new() { ["rider.save"] = B(Save.Text(Somebody("Evil", 11))) }); Add("an entry missing", new() { ["rider.save"] = good, ["jog.json"] = B("{}") }, true, null, new() { ["rider.save"] = good }); Add("no save", new() { ["jog.json"] = B("{}") }, true); Add("nothing", [], true);
-        Add("a damaged save", new() { ["rider.save"] = good[..50] }, true); Add("a bomb", new() { ["rider.save"] = good, ["jog.json"] = new byte[(128 << 20) + 1] }, true);
+        Add("a damaged save", new() { ["rider.save"] = good[..50] }, true); Add("a bomb", new() { ["rider.save"] = good, ["jog.json"] = new byte[(32 << 20) + 1] }, true);
         Add("no about", new() { ["rider.save"] = good }, true, _ => ""); Add("a huge about", new() { ["rider.save"] = good }, true, o => { o["Why"] = new string('a', 17 << 20); return o.ToJsonString(); }); Add("a newer kind", new() { ["rider.save"] = good }, true, o => { o["Format"] = 2; return o.ToJsonString(); });
         foreach (string bad in new[] { "{", "null", "[]", "5", "\"x\"", "{}", "\0\0\0", new string('[', 100000), "{\"Name\":\"a\"}", "{\"Name\":\"a\",\"Sums\":null}", "{\"Name\":null,\"Sums\":{}}", "{\"Name\":\"a\",\"Sums\":{\"rider.save\":null}}", "{\"Name\":\"a\",\"Sums\":{\"\":\"\"}}", "{\"Name\":\"a\",\"Sums\":{\"about.json\":\"\"}}" }) Add($"an about of {bad[..Math.Min(40, bad.Length)]}", new() { ["rider.save"] = good }, true, _ => bad);
         foreach (string key in new[] { "Why", "Mark", "Format", "When", "Total", "Hours", "Rides", "Whole" }) { Add($"{key} missing", new() { ["rider.save"] = good }, false, o => { o.Remove(key); return o.ToJsonString(); }); Add($"{key} null", new() { ["rider.save"] = good }, key is not ("Why" or "Mark"), o => { o[key] = null; return o.ToJsonString(); }); }

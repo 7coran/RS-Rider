@@ -8,6 +8,8 @@ public enum Stance : byte { Accurate, Aggressive, Defensive, Balanced }
 public sealed class Hero
 {
     public string Name = "Rider";
+    /// <summary>Tells riders of the same name apart, and one rider on two computers together. Given with the first save.</summary>
+    public string Id = "";
     public readonly double[] Points = new double[Levels.Count];
     public readonly SortedDictionary<string, int> Bag = [], Bank = [];
     public readonly List<Gear> Owned = [];

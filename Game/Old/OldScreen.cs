@@ -6,7 +6,7 @@ using Sapien.Interface;
 namespace Rider.Game.Old;
 
 /// <summary>What the rider set in the settings tab. Kept with the person, not with the character.</summary>
-public sealed class Wants
+public sealed partial class Wants
 {
     public float Volume { get; set; } = 1; /// <summary>And of that, how much each kind of sound gets.</summary>
     public float CityLoud { get; set; } = 1; public float BikeLoud { get; set; } = 1; public float DeedsLoud { get; set; } = 1; public float WarnLoud { get; set; } = 1; public float MusicLoud { get; set; } = 0.6f; public float VoiceLoud { get; set; } = 1; public float CoachLoud { get; set; } = 1; /// <summary>How hard the whole game is.</summary>
@@ -40,9 +40,9 @@ public sealed class Wants
     [System.Text.Json.Serialization.JsonIgnore] public Guise Who => Guise.Of(Body); [System.Text.Json.Serialization.JsonIgnore] public string Rider => Who.Id;
 }
 
-/// <summary>The tabs of the side panel, thirteen in a row; Logout hides behind the cross beside the minimap.</summary>
-public enum Tab { Combat, Skills, Quests, Inventory, Worn, Prayer, Magic, Company, People, Rider, Logout, Settings, Emotes, Workouts }
-public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, Prices, Routes, Bounties, Map, Workout, Times, Trip, Lamp, Trainer, Loot, Options, Next, Statistics, Summary, Try, Safe }
+/// <summary>The tabs of the side panel, fourteen in a row; Logout hides behind the cross beside the minimap.</summary>
+public enum Tab { Combat, Skills, Quests, Inventory, Worn, Prayer, Magic, Company, People, Rider, Logout, Settings, Emotes, Workouts, Music }
+public enum Pane { None, Bank, Shop, Guide, Journal, Diary, Log, Stats, Death, Prices, Routes, Bounties, Map, Workout, Times, Trip, Lamp, Trainer, Loot, Options, Next, Statistics, Summary, Try, Own }
 
 /// <summary>
 /// The whole interface over the ride, built and working as Old School RuneScape's today, in its "Resizable, modern" shape: one row of tabs at the bottom right with
@@ -105,10 +105,10 @@ sealed partial class OldScreen
             case Bike.Press.Ok: D.Take(); break;
             case Bike.Press.Map when Pane == Pane.Options: _all = (_all + 1) % s_all.Length; D.Forget(); break;
             case Bike.Press.Map when Pane == Pane.Try: _tries = (Bench.With)(((int)_tries + 1) % 3); D.Forget(); break;
-            case Bike.Press.Map when Pane == Pane.Safe: SafeTab((_safeTab + 1) % s_safes.Length); break;
+            case Bike.Press.Map when SheetOpen("rider"): SafeTab((_safeTab + 1) % s_safes.Length); break;
             case Bike.Press.Map when Pane == Pane.Next: Shut(); break;
             case Bike.Press.Map when Pane == Pane.Statistics: (_stat, _ride, _brought, _listAt) = ((_stat + 1) % s_pages.Length, null, false, 0); _known.Clear(); _stands = true; break;
-            case Bike.Press.Map when OverFirst || Pane == Pane.Summary: break;
+            case Bike.Press.Map when OverFirst || Pane is Pane.Summary or Pane.Own: break;
             case Bike.Press.Map: Pane = Pane.None; Open(s_row[(Array.IndexOf(s_row, Tab) + 1) % s_row.Length]); break;
             case Bike.Press.Back: if (Pane == Pane.None) return false; Shut(); break;
             default: return false;
@@ -137,7 +137,7 @@ sealed partial class OldScreen
 
     public void Frame(in Eye eye, float dt, in Hand hand)
     {
-        Resize(); if (hand.At != _hand.At) _walksFirst = false; _eye = eye; _clock += dt; _hand = _hand.With(hand); bool first = First is { Open: true }; SafeStep(); if (First is { Open: false }) _safeSays = null; if (!first) { Learn(dt); Meet(dt); }
+        Resize(); if (hand.At != _hand.At) _walksFirst = false; _eye = eye; _clock += dt; _hand = _hand.With(hand); bool first = First is { Open: true }; if (!first) { Learn(dt); Meet(dt); }
         bool now = _hand.Pressed || _hand.Released || _hand.Right || _hand.Wheel != 0 || _hand.Down;
         if (_glass.Busy || _painted >= 0 && _clock - _painted < 1 / 50.0 && !now) return;
         _painted = _clock; if (OverFirst) PaintOverFirst(); else if (first) FirstPage(First!); else Paint(); _hand = new() { At = _hand.At, Down = _hand.Down }; _glass.Changed();

@@ -4,12 +4,13 @@ using Rider.Game;
 // Rider ride | film OUT | try: README.md. Only ride opens a window.
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 // options alone mean the game itself, and so does a rider's file that was double-clicked
-if (args.FirstOrDefault() is { } first && (first.StartsWith('-') || first.EndsWith(Rider.Rules.Keepsafe.Ending, StringComparison.OrdinalIgnoreCase))) args = ["ride", .. args];
+if (args.FirstOrDefault() is { } first && (first.StartsWith('-') || Report.Brought(first))) args = ["ride", .. args];
 return args.FirstOrDefault() switch
 {
     "try" => Trial.Run(args),
     "keys" => Trial.Keys(args),
     "listen" => Listen.Run(args),
+    "sounds" => SoundTrial.Run(args),
     "swap" => SwapTrial.Run(args),
     "bench" => BenchTrial.Run(),
     "train" => Trial.Train(args),
@@ -36,11 +37,11 @@ return args.FirstOrDefault() switch
     "film-meet" => FilmMeet.Run(args),
     "film-just" => FilmJust.Run(args),
     "film-options" => FilmOptions.Run(args),
-    "film-safe" => FilmSafe.Run(args),
     "film-next" => FilmNext.Run(args),
     "film-statistics" => FilmStatistics.Run(args),
     "look" => Rider.Bike.Radios.Look(Console.Out),
     null or "ride" => Report.Safely(args, Rides.Window),
-    _ => Unknown(args[0]),
+    // everything newer finds itself: [Verb("name")] on a static int X(string[] args), see Extras.cs
+    _ => Extras.Do(args[0], args) ?? Unknown(args[0]),
 };
 static int Unknown(string what) { Console.WriteLine($"There is no \"{what}\". ride | film OUT [-moments 5,60] | try [-minutes 30] | routes [part of an id]"); return 1; }

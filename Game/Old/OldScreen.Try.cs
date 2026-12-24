@@ -9,12 +9,12 @@ sealed partial class OldScreen
 {
     /// <summary>The names of the cameras there are.</summary>
     public Func<string[]> Cameras = SdlCamera.List;
-    bool _treads; Feel _alone = new(); Bench? _bench; Bench.With _tries; double _tryAt; string[]? _cameras; Task<string[]>? _looks;
+    Feel _alone = new(); Bench? _bench; Bench.With _tries; double _tryAt; string[]? _cameras; Task<string[]>? _looks;
     Feel Feels { get => Camera?.Jogger.Who.Feel ?? _alone; set { if (Camera is { } f) f.Set(value); else _alone = value; } }
 
+    [Section("On foot", 10, "Camera")]
     void FeetOptions(int x)
     {
-        Pick(x, "On foot", "Your camera, or how your steps and turns are taken.", ["Camera", "How it feels"], _treads ? 1 : 0, 150, i => _treads = i == 1); if (_treads) { FeetFeel(x); return; }
         if (Camera is not { } f) { Go(x, "Your camera", "Nothing here can use one.", "none", Tint.Grey, "Change", () => { }, false); return; }
         // looking at the list turns no camera on
         if (_looks == null) _looks = Task.Run(Cameras); else if (_looks.IsCompletedSuccessfully) _cameras = [.. _looks.Result.Distinct(), AnyCamera.Obs];
@@ -29,6 +29,7 @@ sealed partial class OldScreen
     }
 
     /// <summary>How going on foot feels, nine lines of it.</summary>
+    [Section("On foot", 20, "How it feels")]
     void FeetFeel(int x)
     {
         var f = Feels; string[] three = ["Easy", "Normal", "Hard"];

@@ -461,12 +461,13 @@ public sealed partial class Play
     public Spot? Wish;
 
     bool _unsaved;
-    public void Keep()
+    /// <summary>Writes everything down. False when the rider themself couldn't be.</summary>
+    public bool Keep()
     {
         _saved = Time; Hero.At = Roads.Nodes[Roads.Nearest(Riding.At)];
-        // a full disk or somebody else holding the file costs a minute, never the ride: it is tried again with the next one
-        try { Routes.Keep(); Tour.Write(); if (SaveTo != null) Save.Write(SaveTo, Hero); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Sapien.Core.Log.Warn("The rider couldn't be saved: " + e.Message); if (!_unsaved) Put("Your rider couldn't be saved just now. Is the disk full?"); _unsaved = true; return; }
-        _unsaved = false;
+        // a full disk or somebody else holding the file costs a minute, never the ride: it is tried again with the next one. The rider comes first, and no other file is in their way
+        bool good = Try(() => { if (SaveTo != null) Save.Write(SaveTo, Hero); }); Try(Routes.Keep); Try(Tour.Write);
+        if (!good && !_unsaved) Put("Your rider couldn't be saved just now. Is the disk full?"); _unsaved = !good; return good;
+        static bool Try(Action does) { try { does(); return true; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Sapien.Core.Log.Warn("Something couldn't be saved: " + e.Message); return false; } }
     }
 }

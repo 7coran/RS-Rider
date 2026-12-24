@@ -37,7 +37,7 @@ sealed partial class OldScreen
     /// <summary>Opens the page, over the first page or from the options.</summary>
     public void YourRider(int tab = 0)
     {
-        (_fromAll, Pane) = (Pane == Pane.Options, Pane.Safe); (_chosen, _saved, _asking, _painted) = (null, null, false, -1); SafeTab(tab); Finds();
+        if (!SheetOpen("rider")) OpenSheet("rider"); (_chosen, _saved, _asking, _painted) = (null, null, false, -1); SafeTab(tab); Finds();
     }
     void SafeTab(int tab) { (_safeTab, _from, _sure, _says) = (tab, 0, null, null); D.Forget(); }
     void Finds()
@@ -49,7 +49,7 @@ sealed partial class OldScreen
     }
     void Tells(string word) => (_says, _saysAt, _saysX) = (word, _clock, -1);
 
-    /// <summary>In every frame, whatever is open: what was read or written beside the picture is done.</summary>
+    /// <summary>While the page is open: what was read or written beside the picture is done.</summary>
     void SafeStep()
     {
         if (s_handed is { } got) { (s_handed, _asking) = (null, false); if (got == Failed) Tells("That window didn't open. Put the file on your desktop, and it shows up here."); else if (got != "") { _says = null; _opens = Task.Run(() => Keepsafe.Look(got)); } }
@@ -95,9 +95,16 @@ sealed partial class OldScreen
 
     // ---- the page
 
+    [Section("Game", 30, "Your rider")]
+    void RiderOptions(int x)
+    {
+        if (Safe == null) { Go(x, "Your rider", "Nobody's rider is kept here.", "", Tint.Grey, "Open", () => { }, false); return; }
+        for (int i = 0; i < s_safes.Length; i++) { int n = i; Go(x, s_safes[i].Name, s_safes[i].About, "", Tint.Grey, "Open", () => YourRider(n)); }
+    }
+    [Sheet("rider")]
     void SafePage(int x, int y)
     {
-        Sheet2(x, y, "Your rider"); int left = x + 194, wide = AllW - 208;
+        SafeStep(); Sheet2(x, y, "Your rider"); int left = x + 194, wide = AllW - 208;
         for (int i = 0; i < s_safes.Length; i++) { int n = i, by = y + 56 + i * 56; Knob(x + 14, by, 168, 50, i == _safeTab); D.Middle(D.Plain, s_safes[i].Name, x + 14, by + 11, 168, i == _safeTab ? Tint.White : Tint.Orange, true, 2); D.Place(x + 14, by, 168, 50, new Option("Open", s_safes[i].Name, () => SafeTab(n))); }
         // who plays here now, to compare with
         bool nobody = First is { New: true }; int py = y + AllH - 158; D.Sunk(x + 14, py, 168, 144); D.Middle(D.Plain, nobody ? "Nobody has" : "Playing now", x + 14, py + 10, 168, 0xB8AE96, true, 2); D.Middle(D.Plain, nobody ? "played yet" : H.Name, x + 14, py + 42, 168, nobody ? 0xB8AE96 : Tint.Yellow, true, D.Plain.Wide(H.Name) * 2 > 160 ? 1 : 2);
@@ -161,7 +168,7 @@ sealed partial class OldScreen
     /// <summary>What is said on the first page, in letters for the saddle: below the page where there is room, over the name of the game where there is none.</summary>
     void Banner(int bottom)
     {
-        if (_safeSays == null) return; int w = Math.Min(W - 16, 1000); var lines = D.Plain.Break(_safeSays, (w - 32) / 2); int h = lines.Count * 25 + 12, x = (W - w) / 2, y = Tight ? 3 : Math.Min(bottom + 10, Tall - 44 - h);
+        if (First!.Began) _safeSays = null; if (_safeSays == null) return; int w = Math.Min(W - 16, 1000); var lines = D.Plain.Break(_safeSays, (w - 32) / 2); int h = lines.Count * 25 + 12, x = (W - w) / 2, y = Tight ? 3 : Math.Min(bottom + 10, Tall - 44 - h);
         D.Raised(x, y, w, h); C.Edge(x + 2, y + 2, w - 4, h - 4, 0xC8A030); for (int i = 0; i < lines.Count; i++) D.Middle(D.Plain, lines[i], x, y + 3 + i * 25, w, Tint.Yellow, true, 2);
     }
 
