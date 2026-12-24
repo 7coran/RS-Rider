@@ -15,19 +15,20 @@ namespace Rider.Game;
 /// <code>
 /// go 10                 ten seconds pass                 until said 60          until somebody speaks, or offer, choice, quiet, doing NAME, pane NAME, at NAME, first, ride, or a sixtieth second
 /// legs 0.7 85           push at 70 % of an hour's best    feet 150 0.3 [aside]    steps a minute, how high the knees go, metres to the side
-/// tap RETURN            a key, by SDL's name              hold W 5                for so many seconds
+/// tap RETURN            a key, by SDL's name              hold W+LSHIFT 5         several, for so many seconds
 /// press Adventure       a click on the first text on the screen that begins so; "press 2 Take" the second; rpress the right button
 /// click 640 300, wheel -3, type Steve                     in the lines of the interface
 /// text                  every text on the screen           state                    where the rider stands
 /// near banker           set down at the crossing next to a place of the world file
 /// shot NAME             a picture beside FILE             robot on|off             the made-up rider of `try` plays, with real presses, and is led at every crossing
+/// robot keys [sprint]   the same with a keyboard only: W on the road, A, D, W and S in a fight, and Shift all the time if told
 /// </code>
 /// </summary>
 sealed class Driven
 {
     public const float Tick = 1 / 30f;
     readonly string _file, _dir; readonly StreamWriter _out; readonly KeyLegs _legs = new(); readonly SimRadio _radio; readonly SimTrainer _trainer; readonly bool _afoot; readonly Rider.Body.Sim.MadeUp _body = new() { Middle = new(320, 215), PixelsAMetre = 190, Rate = 0 };
-    readonly Queue<string> _lines = []; long _read; int _n; double _time, _left, _most; string[]? _until; SDL_Scancode? _held; bool _click, _rclick, _shoots; string _shot = ""; int _drawn; Robot? _robot; string _start = "";
+    readonly Queue<string> _lines = []; long _read; int _n; double _time, _left, _most; string[]? _until; SDL_Scancode[] _held = []; bool _click, _rclick, _shoots; string _shot = ""; int _drawn; Robot? _robot; string _start = "";
     readonly List<(string Text, int X, int Y)> _texts = []; readonly Dictionary<string, string> _was = []; int _chat; Vector2 _at = new(0.5f);
     public IRadio Radio => _radio; public bool Afoot => _afoot; public bool Draws { get; private set; } = true; public Play Play = null!; public OnFoot Foot = null!; public Begin Begin = null!; public View View = null!;
 
@@ -64,7 +65,7 @@ sealed class Driven
             case "until": _most = _time + F(w.Length - 1); _until = w[1..^1]; _start = Know(_until[0]); break;
             case "legs": _legs.Effort = F(1); (_legs.From, _legs.To) = w.Length > 2 ? ((int)F(2), (int)F(2)) : (0, 0); break;
             case "feet": (_body.Rate, _body.Lift, _body.Aside) = (F(1), F(2, 0.3f), F(3)); break;
-            case "tap": case "hold": _held = Enum.Parse<SDL_Scancode>("SDL_SCANCODE_" + w[1], true); _fresh = true; _left = w[0] == "tap" ? 0.12 : F(2); break;
+            case "tap": case "hold": _held = [.. w[1].Split('+').Select(k => Enum.Parse<SDL_Scancode>("SDL_SCANCODE_" + k, true))]; _fresh = true; _left = w[0] == "tap" ? 0.12 : F(2); break;
             case "click": _at = new((F(1) + 0.5f) / View.Screen.D.C.W, (F(2) + 0.5f) / View.Screen.D.C.H); _click = true; _left = 0.2; break;
             case "press": case "rpress": case "over":
                 int nth = w.Length > 2 && int.TryParse(w[1], out int k) ? k : 1; string find = nth > 1 || w.Length > 2 && w[1] == "1" ? rest[(rest.IndexOf(' ') + 1)..] : rest;
@@ -76,17 +77,19 @@ sealed class Driven
             case "state": State(); break;
             case "near": var spot = Play.Roads.Spots.First(x => x.Id.StartsWith(rest)); Play.Riding.Put(Enumerable.Range(0, Play.Roads.At.Length).MinBy(i => Vector3.Distance(Play.Roads.At[i], spot.At))); break;
             case "shot": (_shoots, _shot, _drawn) = (true, rest, 0); break;
-            case "robot": _robot = w[1] == "on" ? new Robot(Play, _legs) { OnFoot = _afoot, Did = s => Say("robot: " + s) } : null; if (_robot == null) _legs.Effort = 0; if (_robot != null) (_legs.From, _legs.To) = (0, 0); Play.Guided = _robot != null; break;
+            case "robot": _byKeys = w[1] == "keys"; _sprints = w.Length > 2; if (_byKeys) _legs.Effort = 0; _robot = w[1] != "off" ? new Robot(Play, _byKeys ? _wish : _legs) { OnFoot = _afoot, Did = s => Say("robot: " + s) } : null; if (_robot == null) _legs.Effort = 0; if (_robot != null) (_legs.From, _legs.To) = (0, 0); Play.Guided = _robot != null; break;
             default: throw new FormatException("unknown");
         }
     }
+    /// <summary>The robot has a keyboard only: it holds W on the road, A, D, W or S when a blow comes, and Shift when it was told to sprint.</summary>
+    bool _byKeys, _sprints; readonly KeyLegs _wish = new();
     bool _fresh; float _wheel; string? _typed; List<(string Text, int X, int Y)> _screen = [];
     static string Clean(string s) => System.Text.RegularExpressions.Regex.Replace(s, "<[0-9a-fA-F]{6}>|</>", "");
     void Texts() { string told = ""; foreach (var row in _screen.Where(t => t.Text != "RS Rider").GroupBy(t => (t.Text, t.X / 12, t.Y / 12)).Select(g => g.First()).OrderBy(t => t.Y / 6).ThenBy(t => t.X)) if (told != row.Text) _out.WriteLine($"  {row.X},{row.Y} {Clean(told = row.Text)}"); }
     void State()
     {
         var p = Play; var g = p.Game; var h = p.Hero;
-        _out.WriteLine($"  {(Begin.Open ? "first page " + Begin.Page : p.JustRiding ? "just riding" : "adventure")}, {Begin.At}{(Begin.Keys ? ", keys" : "")}, {g.Doing} at {p.Riding.At.X:0},{p.Riding.At.Z:0} {p.Speed:0.0} m/s effort {p.Now.Effort:0.00} cadence {p.Now.Cadence:0} pane {View.Screen.Pane} tab {View.Screen.Tab} sheet {p.Sheet}; goal {p.GoalName}: {p.GoalText}; offer {p.Offer}; here {p.Here?.What}; route {p.Routes.Now}; trip {p.Tour.Goes}; life {(g.Fight is { } f ? $"{f.Health:0}" : "whole")} bag {string.Join(' ', h.Bag.Select(b => b.Key + "x" + b.Value))}; quests {string.Join(' ', h.Quests.Select(q => q.Key + "=" + q.Value))}; {h.Metres / 1000:0.0} km, seals {h.Seals}, {string.Join(' ', Enum.GetValues<Skill>().Where(s => h[s] > 1).Select(s => s + " " + h[s]))}");
+        _out.WriteLine($"  {(Begin.Open ? "first page " + Begin.Page : p.JustRiding ? "just riding" : "adventure")}, {Begin.At}{(Begin.Keys ? ", keys" : "")}, {g.Doing} at {p.Riding.At.X:0},{p.Riding.At.Z:0} {p.Speed:0.0} m/s effort {p.Now.Effort:0.00} cadence {p.Now.Cadence:0} pane {View.Screen.Pane} tab {View.Screen.Tab} sheet {p.Sheet}; goal {p.GoalName}: {p.GoalText}; offer {p.Offer}; here {p.Here?.What}; route {p.Routes.Now}; trip {p.Tour.Goes}; life {(g.Fight is { } f ? $"{f.Health:0}" : "whole")} bag {string.Join(' ', h.Bag.Select(b => b.Key + "x" + b.Value))}; quests {string.Join(' ', h.Quests.Select(q => q.Key + "=" + q.Value))}; {h.Metres / 1000:0.0} km, total level {h.Total}, {h.Points.Sum():0} XP, seals {h.Seals}, {string.Join(' ', Enum.GetValues<Skill>().Where(s => h[s] > 1).Select(s => s + " " + h[s]))}");
     }
     string Know(string what) => what switch { "said" => Play.Said?.Says ?? "", "goal" => Play.GoalName, "offer" => Play.Offer ?? "", _ => "" };
     bool Met() => _until![0] switch
@@ -102,10 +105,16 @@ sealed class Driven
         window.Down.Clear(); window.Pressed.Clear(); (window.Fire, window.FirePressed, window.FireReleased, window.AimPressed, window.Typed, window.Back) = (false, _release = false, false, false, null, false);
         if (_released) { window.FireReleased = true; _released = false; }
         if (_until != null && Met()) { _until = null; _out.WriteLine("done " + _n); } else if (_until != null && _time > _most) { _until = null; _out.WriteLine("NOT IN TIME\ndone " + _n); }
-        if (_left > 0 && (_left -= Tick) <= 0) { _held = null; _left = 0; _out.WriteLine("done " + _n); }
+        if (_left > 0 && (_left -= Tick) <= 0) { _held = []; _left = 0; _out.WriteLine("done " + _n); }
         if (_shoots && ++_drawn > 4) { if (_shot == "") Texts(); else Rides.Save(Path.Combine(_dir, _shot + ".png"), View.Picture()); _shoots = false; _out.WriteLine("done " + _n); }
         Next(); window.Point = _at;
-        if (_held is { } key) { window.Down.Add(key); if (_fresh) window.Pressed.Add(key); _fresh = false; }
+        foreach (var key in _held) { window.Down.Add(key); if (_fresh) window.Pressed.Add(key); } _fresh = false;
+        if (_byKeys && _robot != null && !Begin.Open)
+        {
+            if (Play.Game.Doing == Doing.Riding) { window.Down.Add(SDL_Scancode.SDL_SCANCODE_W); if (_sprints) window.Down.Add(SDL_Scancode.SDL_SCANCODE_LSHIFT); }
+            else if (Play.Asked(0.8f) is { Must: true, Blow: true }) { float off = _wish.Effort - Play.Now.Effort; if (MathF.Abs(off) > 0.06f) window.Down.Add(off > 0 ? SDL_Scancode.SDL_SCANCODE_W : SDL_Scancode.SDL_SCANCODE_S); }
+            if (_robot.Steer != 0) window.Down.Add(_robot.Steer < 0 ? SDL_Scancode.SDL_SCANCODE_A : SDL_Scancode.SDL_SCANCODE_D);
+        }
         if (_click) { window.Fire = window.FirePressed = true; _click = false; _released = true; } if (_rclick) { window.AimPressed = true; _rclick = false; }
         window.Wheel = _wheel; _wheel = 0; window.Typed = _typed; _typed = null; if (_shoots) Thread.Sleep(15); Draws = Begin.Open && (!Begin.Ready || ++_frame % 8 == 0) || _shoots || window.FirePressed || window.FireReleased || window.AimPressed;
     }
