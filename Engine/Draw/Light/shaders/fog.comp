@@ -69,7 +69,7 @@ void main()
         if (lit > 0)
         {
             // where there are beams, the air's own colour is that of the shade, and the sun keeps its warmth
-            sun = f.sunColour * Between(at) * (lit * PI); vec3 beam = g.mist.z > 0 ? mix(vec3(Lum(sun)), sun, 0.75) * Shaft(at, distance(at, g.now.eye), toSun) : vec3(0);
+            sun = f.sunColour * Between(at) * (lit * PI); vec3 beam = g.mist.z > 0 ? mix(vec3(Lum(sun)), sun, 0.88) * Shaft(at, distance(at, g.now.eye), toSun) : vec3(0);
             sun = sun * mix(g.fogColour, vec3(1), min(g.mist.z * 10, 1)) * (thick * mix(Lobe(toSun, 0.55), Lobe(toSun, -0.2), 0.35)) + beam;
         }
         uint near = LampsNear(at);
