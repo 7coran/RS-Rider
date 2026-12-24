@@ -18,7 +18,7 @@ public sealed record Result(Track Track, double Seconds, bool Clean, int Medal, 
 /// Routes in the running game: choosing one, the way to its start, the ride itself, waiting while the rider is off somewhere else, and the finish.
 /// Whoever leaves the way has not failed: the route waits at that very place, and only its clock is lost.
 /// </summary>
-public sealed class RouteRide
+public sealed partial class RouteRide
 {
     public enum Stage : byte { None, ToStart, On, Waits }
     readonly Play _play; readonly Roads _roads; readonly ulong _seed; readonly Dictionary<string, Track> _tracks = [];
@@ -163,7 +163,7 @@ public sealed class RouteRide
     /// <summary>Hills, mud, carts and wind begin and end somewhere, but under wheels nothing does at once.</summary>
     public void Feel(float dt)
     {
-        var r = _play.Riding; float on = _play.Speed * _play.Hero.Roll * _play.Quick * Comes, most = Rider.Game.Track.Most; var to = BikeAsk.Road(_play.Loose ? _play.Free.Level(on) : Math.Clamp(r.Rise(on * Play.Pace, Road.Few), -most, most));
+        var r = _play.Riding; float on = _play.Speed * _play.Hero.Roll * Comes, most = Rider.Game.Track.Most; var to = BikeAsk.Road(_play.Loose ? _play.Free.Level(on) : Math.Clamp(r.Rise(on * Play.Pace, Road.Few), -most, most));
         if (Now == Stage.On) { float at = MathF.Min(Metres + on, Track!.Length - 0.1f); to = Track.Feels(at, Track.Level(at), r.Ahead, Surface.Paved, _play.Speed, _legs.Mass, 0); }
         if (!_felt) (_felt, _slope, _extra) = (true, to.Slope, to.ExtraSlope);
         Course.Settle(ref _slope, ref _slopes, to.Slope, Comes, dt); Course.Settle(ref _extra, ref _extras, to.ExtraSlope, Comes, dt);
@@ -188,7 +188,7 @@ public sealed class RouteRide
         // the others don't wait for whoever turns off, only for a lost signal
         if (_walks && _play.Now is { OnFoot: true, Walks: false, Effort: > 0.1f }) _walks = false;        // and some of it jogged is no time for a walk
         if (_going && _foot && !_play.Now.OnFoot) _foot = false;        // whoever takes the bike on the way has no time on foot
-        if (_going && _play.Now.Connected) { Race!.Step(dt * _play.Quick, Metres, _play.Speed, riding.Across); if (Now == Stage.Waits) Clock += dt; }
+        if (_going && _play.Now.Connected) { Race!.Step(dt, Metres, _play.Speed, riding.Across, _play.Quick); if (Now == Stage.Waits) Clock += dt; }
         if (Now == Stage.On)
         {
             if (g.Doing == Doing.Working) { Halt("The route waits while you work"); return; }

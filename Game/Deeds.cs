@@ -143,7 +143,7 @@ public sealed partial class Play
         Aim.Ride => Routes.All.FirstOrDefault(r => r.Id == s.What) is { } r ? Routes.Lay(r).Length / 420 : 1, _ => 0.3f,
     });
     public static string Mins(float m) => m < 1.5f ? "1 min" : m < 10 ? $"{m:0} min" : m < 57 ? $"{MathF.Round(m / 5) * 5:0} min" : $"{MathF.Round(m / 30) / 2:0.#} h".Replace(',', '.');
-    /// <summary>The same for whoever plays now: by keyboard the world goes slowly.</summary>
+    /// <summary>The same for whoever plays now: by keyboard the ways take longer.</summary>
     public string Mine(float m) => Mins(m / Quick);
     /// <summary>As many whole words as there is room for.</summary>
     static string Fits(string s, int most = 48)

@@ -179,9 +179,9 @@ sealed class Hours(Renderer renderer, Sapien.Engine.Way way, Roads roads)
     static Mood Bright(Mood m) => m with { SkyTint = new(1.05f, 1.2f, 1.55f), Exposure = 1.2f, Saturation = 1.22f, Contrast = 1.15f, Haze = 0.5f, FogThick = 0.0006f, Wind = new(4, 0, 2) };
 
     public Sky Sky = new();
-    /// <summary>What drops in the air shine with.</summary>
-    public Vector3 Gleam => _now.Sky * 2;
-    float _wild = -1; WeatherLook.Step _step; Mood? _wildOf, _seen;
+    /// <summary>What a white thing in the air looks like at this hour, less coloured than the sun that is behind clouds then.</summary>
+    public Vector3 Gleam { get { if (_mood == null) return _now.Sky * 2; var c = _mood.Shining().colour * 0.15f + _mood.NightGlow; if (_mood.SunWay.Y < 0) c *= 14; return Vector3.Lerp(c, new(Vector3.Dot(c, new(0.3f, 0.6f, 0.1f))), 0.6f) * new Vector3(0.94f, 1, 1.10f); } }
+    float _wild = -1; WeatherLook.Step _step; Mood? _wildOf, _seen, _lit;
     static Mood Grim(Mood m) => m with { SkyTint = m.SkyTint * new Vector3(0.80f, 0.66f, 0.58f), SunPower = m.SunPower * 0.72f, Clouds = MathF.Max(m.Clouds, 0.72f), Saturation = m.Saturation * 0.92f, FogThick = m.FogThick + 0.0022f, FogColour = new(0.92f, 0.84f, 0.80f) };
     const float Wander = 8; Mood? _from, _to; float _since = Wander;
     static readonly System.Reflection.FieldInfo[] s_parts = typeof(Mood).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
@@ -213,8 +213,8 @@ sealed class Hours(Renderer renderer, Sapien.Engine.Way way, Roads roads)
             // the Wilderness has a sky of its own: heavy and grey, from the ditch on within forty metres. In steps, for each new sky costs a little
             float wild = MathF.Round(Math.Clamp((rider.Z - roads.WildFrom + 10) / 40, 0, 1) * 40) / 40;
             var step = WeatherLook.Step.Of(Sky);
-            if (_since < Wander || wild != _wild || step != _step || !ReferenceEquals(_mood, _wildOf)) { (_wild, _step, _wildOf) = (wild, step, _mood); _seen = WeatherLook.Of(wild > 0 ? Between(_mood, Grim(_mood), wild) : _mood, Sky); }
-            renderer.Fine!.Mood = _seen!;
+            if (_since < Wander || wild != _wild || step != _step || !ReferenceEquals(_mood, _wildOf)) { (_wild, _step, _wildOf) = (wild, step, _mood); _seen = WeatherLook.Of(wild > 0 ? Between(_mood, Grim(_mood), wild) : _mood, Sky); _lit = _seen with { }; }
+            if (Sky.Flash > 0) WeatherLook.Flash(_seen!, _lit!, Sky.Flash); renderer.Fine!.Mood = Sky.Flash > 0 ? _lit! : _seen!;
         }
         _set = true;
         _now = new(_now.Sun, Vector3.Lerp(_now.SunColour, want.SunColour, part), Vector3.Lerp(_now.Around, want.Around, part), Vector3.Lerp(_now.Sky, want.Sky, part), _now.Lamps + (want.Lamps - _now.Lamps) * part);

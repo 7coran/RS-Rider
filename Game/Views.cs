@@ -21,10 +21,10 @@ static class Views
     /// <summary>One kind of light: "plain", "still" (worked out ahead), "fine", "exact" (hundreds of rays a pixel) or a number of Fine's parts, an hour, "still@dusk", then changes of the mood: "fine+Haze=2".</summary>
     static void Light(Play play, View view, string kind)
     {
-        string[] part = kind.Split('+', 2), hour = part[0].Split('@'); part[0] = hour[0]; view.At = null; var weather = Weather.Clear; var season = Season.Summer;
-        // "still@night-rain", "still@snow", "still@dusk-fog-autumn"
-        foreach (string word in hour.Skip(1).SelectMany(h => h.Split('-'))) if (Enum.TryParse(word, true, out Weather w)) weather = w; else if (Enum.TryParse(word, true, out Season s)) season = s; else view.At = Enum.Parse<Hour>(word, true);
-        play.Sky.Show(weather, season);
+        string[] part = kind.Split('+', 2), hour = part[0].Split('@'); part[0] = hour[0]; view.At = null; var weather = Weather.Clear; var season = Season.Summer; float flash = 0;
+        // "still@night-rain", "still@snow", "still@dusk-fog-autumn", "still@storm-flash": a lightning right ahead, at its brightest
+        foreach (string word in hour.Skip(1).SelectMany(h => h.Split('-'))) if (word == "flash") flash = 1; else if (Enum.TryParse(word, true, out Weather w)) weather = w; else if (Enum.TryParse(word, true, out Season s)) season = s; else view.At = Enum.Parse<Hour>(word, true);
+        play.Sky.Show(weather, season, flash, MathF.Atan2(play.Riding.Ahead.X, play.Riding.Ahead.Z) + 0.25f);
         // "still-calm": without the calm places; "still-side": with steps side by side, which are off as a rule
         string[] turns = part[0].Split('-'); part[0] = turns[0]; view.Does = turns.Skip(1).Aggregate(Fine.Usual, (all, t) => all ^ Enum.Parse<Fine.Ways>(t, true));
         view.Try = part[0] switch { "plain" => 0, "still" => Fine.Still, "fine" => Fine.Play, "exact" => Fine.Truth, var n => uint.Parse(n) };
@@ -69,7 +69,9 @@ static class Views
         }
         void Take(string place, string light, string name)
         {
-            double sent = 0; int timed = 0; var looks = new double[Renderer.Looks]; clock.Restart(); Light(play, view, light); if (ride > 0) { var p = Places.First(p => p.Name == place); Stand(play, p.From, p.To); play.Step(1 / 60f); view.Cut(); } view.Fresh(); int frames = light.StartsWith("plain") ? 3 : light.StartsWith("exact") ? 1 : int.Parse(Start.Option(args, "-frames") ?? "30");
+            double sent = 0; int timed = 0; var looks = new double[Renderer.Looks]; clock.Restart(); Light(play, view, light); if (ride > 0) { var p = Places.First(p => p.Name == place); Stand(play, p.From, p.To); play.Step(1 / 60f); view.Cut(); }
+            // the clouds' pictures are made over seconds, or at once when the sun has jumped: so it does, or every weather would have the clouds of the one before
+            if (view.Try != 0) { var mood = view.Mood; view.Mood = "SunWay=0.1:0.9:0.3"; view.Fresh(); view.Frame(1e-4f, null); view.Mood = mood; } view.Fresh(); int frames = light.StartsWith("plain") ? 3 : light.StartsWith("exact") ? 1 : int.Parse(Start.Option(args, "-frames") ?? "30");
             for (int i = 0; i < frames; i++) { if (ride > 0) { play.Riding.Along += (play.Riding.Forward ? ride : -ride) / 120; play.Riding.Move(1e-4f, 0, 1e-3f); } if (view.Frame(ride > 0 ? 1 / 120f : 1e-4f, null) is { } k && i > 5) { sent += k.Counts.Triangles; timed++; Add(looks, k.Counts); } }
             Rides.Save(Path.Combine(dir, name + ".png"), view.Picture()); Console.WriteLine($"{name}: {frames} frames in {clock.Elapsed.TotalSeconds:0} s, {sent / Math.Max(timed, 1):0} triangles each; pieces of about a hundred: {Pieces(looks, timed)}");
         }

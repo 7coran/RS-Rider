@@ -12,7 +12,7 @@ sealed partial class OldScreen
     readonly Dictionary<Spot, Vector3> _stand = []; readonly HashSet<string> _gives = []; double _gave = -10;
     const int Brown = 0x463D32;
     /// <summary>The brown see-through box that everything about the ride stands in.</summary>
-    void Box(int x, int y, int w, int h) { C.Fill(x, y, w, h, Brown, 175); C.Edge(x, y, w, h, 0x2A231B, 220); C.Edge(x + 1, y + 1, w - 2, h - 2, 0x5F5342, 160); }
+    void Box(int x, int y, int w, int h) { Boxed(x, y, w, h); C.Fill(x, y, w, h, Brown, 175); C.Edge(x, y, w, h, 0x2A231B, 220); C.Edge(x + 1, y + 1, w - 2, h - 2, 0x5F5342, 160); }
 
     /// <summary>A point of the world on the canvas.</summary>
     bool On(Vector3 at, out int x, out int y, out float far) { bool there = Hud.Find(_eye, at, out var p, out far); (x, y) = ((int)(p.X / Renderer.Width * W), (int)(p.Y / Renderer.Height * Tall)); return there && x > -40 && y > -40 && x < W + 40 && y < Tall + 40; }
@@ -111,7 +111,7 @@ sealed partial class OldScreen
         if (_wants.Numbers)
         {
             // on foot nobody counts watts: the share of what this player can hold for an hour, steps, and the pace of the real run
-            (string, string)[] rows = now.OnFoot ? [("Effort", $"{now.Effort * 100:0}%"), ("Steps", $"{Feet?.Pace ?? now.Cadence * 2:0}")] : [("Watts", $"{now.Effort * now.Ftp:0}"), ("Rpm", $"{now.Cadence:0}")]; List<(string, string)> all = [.. rows, ("Km/h", $"{P.Speed * P.Quick * 3.6f / (now.OnFoot ? RunModel.Reach : 1):0}")]; if (now.Heart > 0) all.Add(("Pulse", $"{now.Heart:0}"));
+            (string, string)[] rows = now.OnFoot ? [("Effort", $"{now.Effort * 100:0}%"), ("Steps", $"{Feet?.Pace ?? now.Cadence * 2:0}")] : [("Watts", $"{now.Effort * now.Ftp:0}"), ("Rpm", $"{now.Cadence:0}")]; List<(string, string)> all = [.. rows, ("Km/h", $"{P.Speed * 3.6f / (now.OnFoot ? RunModel.Reach : 1):0}")]; if (now.Heart > 0) all.Add(("Pulse", $"{now.Heart:0}"));
             Box(4, y, 132, all.Count * 15 + 26); for (int i = 0; i < all.Count; i++) { D.Text(D.Plain, all[i].Item1, 10, y + 5 + i * 15, Tint.White); D.Right(i == 0 ? D.Bold : D.Plain, all[i].Item2, 130, y + 5 + i * 15, i == 0 ? Tint.Yellow : Tint.White); }
             int by = y + all.Count * 15 + 8; float e = now.Effort; int zone = e < 0.55f ? 0x8A8A8A : e < 0.76f ? 0x3E7BD0 : e < 0.91f ? 0x35A045 : e < 1.06f ? 0xE0C020 : e < 1.21f ? 0xE07A20 : 0xD02A20; D.Bar(9, by, 122, 10, e / 1.6f, zone, 0x23201B); C.Fill(9 + (int)(122 / 1.6f), by, 1, 10, Tint.White, 160); y += all.Count * 15 + 30;
         }
@@ -150,7 +150,13 @@ sealed partial class OldScreen
         if (p.Routes.Now is RouteRide.Stage.ToStart or RouteRide.Stage.Waits && p.Routes.Detour == null) (name, text, far) = (p.Routes.Now == RouteRide.Stage.ToStart ? "Way to the start" : "It waits for you", p.Routes.Track!.Route.Name, G.Doing != Doing.Riding ? "" : p.Riding.GoalBehind ? p.ByKeys ? "Behind you: press Down" : "Behind you: turn round" : $"{(int)p.Routes.ToGo / 10 * 10} m");
         else if (p.Routes.Now == RouteRide.Stage.On) far = "";
         // whoever roams has no goal, and only a small word that says so
-        if (p.Roaming && name == "" && G.Fight == null) { if (Stops(y)) return; Row(y, "Free-roam", p.ByKeys ? "Next? N" : "Next? Back", Tint.White, "Open", "What next?", Next); return; }
+        if (p.Roaming && name == "" && G.Fight == null)
+        {
+            if (!Stops(y)) Row(y, "Free-roam", p.ByKeys ? "Next? N" : "Next? Back", Tint.White, "Open", "What next?", Next);
+            // a clue goes on without a goal
+            if (p.Scroll is { } clue) { var lines = D.Plain.Break(clue, 154); int cy = y + 23; Box(4, cy, 168, lines.Count * 13 + 26); D.Text(D.Bold, "Clue scroll", 11, cy + 5, Tint.Orange); cy += 20; foreach (string l in lines) { D.Text(D.Plain, l, 11, cy, 0xE8DCB8); cy += 13; } }
+            return;
+        }
         // how to leave the work, for whoever doesn't know the key
         bool Stops(int ry) { if (G.Doing is not (Doing.Working or Doing.Hunting)) return false; Row(ry, "Stop", p.Now.OnFoot && !p.ByKeys ? "Both hands up" : "Backspace", Tint.Orange, "Stop", G.Work?.Job.Name ?? "the hunt", () => p.Bike.Press(Bike.Press.Back)); return true; }
         void Row(int ry, string says, string key, int ink, string verb, string what, Action does) { const int rw = 168; bool on = D.Over(4, ry, rw, 20); D.Cover(4, ry, rw, 20); Box(4, ry, rw, 20); if (on) C.Edge(4, ry, rw, 20, Tint.Yellow); D.Text(D.Plain, says, 11, ry + 4, on ? Tint.White : ink); D.Right(D.Plain, key, rw - 3, ry + 4, 0xB8B0A0); D.Place(4, ry, rw, 20, new Option(verb, what, does)); }

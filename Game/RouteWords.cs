@@ -42,7 +42,7 @@ static class RouteWords
         if (best != null) yield return $"Best time {RouteRide.Time(best.Seconds)}"; if (best is { Lap: < 1e6f } && t.LapEnds.Length > 1) yield return $"Best lap {RouteRide.Time(best.Lap)}";
         yield return RoutePrizes.Next(h) is { } next ? $"All routes: {RoutePrizes.Medals(h)} of {next.Medals} medals to the {Items.Of(next.Item).Name}" : $"All routes: {RoutePrizes.Medals(h)} medals"; if (r.Both && routes.Finishes(r.Id) == 0) yield return "Finish it to ride it backwards";
     }
-    public static string Minutes(float s) => s < 5400 ? $"{MathF.Max(1, MathF.Round(s / 60)):0} minutes" : $"{s / 3600:0.0} hours";
+    public static string Minutes(float s) => s < 90 ? "1 minute" : s < 5400 ? $"{MathF.Max(1, MathF.Round(s / 60)):0} minutes" : $"{s / 3600:0.0} hours";
     /// <summary>One word for time and hills together.</summary>
     public static string Hard(float seconds, float climb) => (seconds / 600 + climb / 70) switch { < 1.5f => "Easy", < 4 => "Fair", < 8 => "Hard", < 15 => "Very hard", _ => "Brutal" };
 }

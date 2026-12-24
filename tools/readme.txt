@@ -10,7 +10,9 @@ On the bike: turn the pedals once so the trainer wakes up. Its name appears, pre
   Close Zwift and Wahoo's app first, they hold on to the trainer. Try it with a glass of water nearby and get off if anything feels wrong.
 On your feet: two clear metres around you, shoes on, the camera sees you from head to feet. It asks before the camera goes on.
   Its pictures are never stored and never leave this computer.
-On the keyboard, whenever your legs rest: W more, S less, Space sprint, C coast, A and D steer.
+By voice, if you like: Options, Game, Voice. Then say "Hey Rider" and a command: turn round, stop, map, bank, what next. "What can I say" lists them all. On the chessboard (X, or "play chess") call your moves: "knight to f3", "take the pawn", "castle", "undo". Speech recognition by Kroko.ai (https://kroko.ai), on this computer; it is fetched once, 71 MB, when you first switch voice on.
+  H, or the black-screen button of a presentation clicker, lets you speak without the name. A red dot shows that the microphone is open; nothing it hears is saved or sent.
+On the keyboard, whenever your legs rest: W more, S less, Shift to sprint, Space all your effort, C coast, A and D steer.
 
 Everywhere: lean, A and D or the arrows steer and choose. Enter does what the sign says. Backspace leaves work or a fight.
   Down turns round, Up changes how you fight, F eats, R lists the routes, J turns jogging on and off.
@@ -29,3 +31,5 @@ If something goes wrong: "Save a report", at the lower right of the first page o
 
 Your rider is kept in %LOCALAPPDATA%\RS Rider.
   Backups are made by themselves, and a second copy lies in Saved Games. To take your rider to another computer: "Your rider" on the first page, Save, and open that file there.
+
+A free fan game. RuneScape and its names, characters and music belong to Jagex Ltd. Who made what: Credits.txt. The licences of what it is built with: Licences.txt.

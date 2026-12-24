@@ -1,7 +1,7 @@
 using System.Globalization;
 using Rider.Game;
 
-// Rider ride | film OUT | try: README.md. Only ride opens a window.
+// Rider ride | film OUT | try: Docs/DEVELOPING.md. Only ride opens a window.
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 // options alone mean the game itself, and so does a rider's file that was double-clicked
 if (args.FirstOrDefault() is { } first && (first.StartsWith('-') || Report.Brought(first))) args = ["ride", .. args];
@@ -30,6 +30,7 @@ return args.FirstOrDefault() switch
     "views" => Views.Pictures(args),
     "settle" => Settle.Run(args),
     "weather" => Sky.Told(args),
+    "trees" => Growing.Find(args),
     "lanterns" => AfterDark.Find(args),
     "roofs" => Roofs.Find(args),
     "pace" => Views.Pace(args),

@@ -46,7 +46,9 @@ public static class Packer
         }
         foreach (int i in order.Where(i => Raw(groups[i]) > 100 << 20)) Make(i);
         Parallel.ForEach(Partitioner.Create(order.Where(i => Raw(groups[i]) <= 100 << 20).ToArray(), true), new() { MaxDegreeOfParallelism = hands }, Make);
-        string dir = Path.Combine(to, version); if (groups.Count > 0) Directory.CreateDirectory(dir); FileStream? box = null; int number = 0;
+        string dir = Path.Combine(to, version); if (groups.Count > 0) Directory.CreateDirectory(dir); FileStream? box = null;
+        // the same version once more, before it is out: its new parcels stand beside the ones it has
+        string ours = $"{version}/parts-{version}-"; int number = before?.Parcels.Where(p => p.Where.StartsWith(ours, StringComparison.Ordinal)).Select(p => int.Parse(p.Where[ours.Length..^4]) + 1).DefaultIfEmpty().Max() ?? 0;
         for (int i = 0; i < groups.Count; i++)
         {
             var (blocks, sizes, way) = made[i]; long length = blocks.Sum(b => (long)b.Length);
