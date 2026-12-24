@@ -32,7 +32,7 @@ public sealed partial class Play
         public Control By { get; private set; }
         /// <summary>Nothing else lies on the screen, told by whoever draws it.</summary>
         public Func<bool> Clear = () => true;
-        Left1? _left; float _since, _quiet, _arm; bool _middle, _q; double _keyed = -9, _armed; string _last = "";
+        Left1? _left; float _since, _quiet, _arm; bool _middle; double _keyed = -9, _armed; string _last = "";
 
         /// <summary>The game takes the turns: that is when the menu is there.</summary>
         public bool Automatic => p.JustRiding || p.Travels || p.Trips || Away;
@@ -47,8 +47,8 @@ public sealed partial class Play
 
         // ---- the buttons as they are called on whatever is in the hands
 
-        /// <summary>What opens it and goes back. In a fight Q is the special attack, as ever.</summary>
-        public string Opener => By switch { Control.Clicker => Away || Returns ? "" : "Either button", Control.Bar => p.Company != null && !Returns ? "Left or right" : "Back button", Control.Camera => "Both hands up", _ => p.Game.Doing == Doing.Fighting ? "Backspace" : "Q" };
+        /// <summary>What opens it and goes back.</summary>
+        public string Opener => By switch { Control.Clicker => Away || Returns ? "" : "Either button", Control.Bar => p.Company != null && !Returns ? "Left or right" : "Back button", Control.Camera => "Both hands up", _ => "Z" };
         public string NextBy => By switch { Control.Keys => "Down", Control.Clicker => "Back button", Control.Camera => "Left arm", Control.Bar => "Left button", _ => "" };
         public string TakeBy => By switch { Control.Keys => "Enter", Control.Clicker => "Forward button", Control.Camera => "Right arm", Control.Bar => "Right button", _ => "" };
 
@@ -136,7 +136,7 @@ public sealed partial class Play
         /// <summary>A button of the bike or a key that stands for one. True when it was meant for this.</summary>
         public bool Press(Press press)
         {
-            bool q = _q; _q = false; if (p.Time - _keyed > 0.25) By = p.Now.OnFoot && !p.ByKeys ? Control.Camera : Control.Bar;
+            if (p.Time - _keyed > 0.25) By = p.Now.OnFoot && !p.ByKeys ? Control.Camera : Control.Bar;
             if (Shown)
             {
                 if (p.Side?.Levers == true && press is Rider.Bike.Press.ShiftDown or Rider.Bike.Press.ShiftUp && p.Side?.Levers == true) press = press == Rider.Bike.Press.ShiftUp ? Rider.Bike.Press.Right : Rider.Bike.Press.Left;
@@ -150,23 +150,24 @@ public sealed partial class Play
                     default: Close(); return true;
                 }
             }
-            if (press == Rider.Bike.Press.Action1 && q) return p.Game.Doing != Doing.Fighting && Button();
             if (press == Rider.Bike.Press.Back) return (Away && !p.Sheet && !p.Menu.Shown && p.Said == null && p.Choices.Length == 0 && Clear() || p.Side is { Shown: true, Stage: not PastimeStage.Offer } || Free && p.Said == null && !p.Side_()) && Button();
             // two buttons that steer nothing just now have nothing better to do
             return press is Rider.Bike.Press.Left or Rider.Bike.Press.Right && p.Said == null && !p.Side_() && MathF.Abs(p.Now.Steer) < 0.05f && Free && Open();
         }
 
         static readonly SDL_Scancode[] s_numbers = [.. Enumerable.Range(0, Most).Select(i => SDL_Scancode.SDL_SCANCODE_1 + i)];
-        static readonly SDL_Scancode[] s_keys = [SDL_Scancode.SDL_SCANCODE_Q, SDL_Scancode.SDL_SCANCODE_E, SDL_Scancode.SDL_SCANCODE_RETURN, SDL_Scancode.SDL_SCANCODE_BACKSPACE, SDL_Scancode.SDL_SCANCODE_UP, SDL_Scancode.SDL_SCANCODE_DOWN, SDL_Scancode.SDL_SCANCODE_LEFT, SDL_Scancode.SDL_SCANCODE_RIGHT, .. s_numbers];
+        static readonly SDL_Scancode[] s_keys = [SDL_Scancode.SDL_SCANCODE_E, SDL_Scancode.SDL_SCANCODE_RETURN, SDL_Scancode.SDL_SCANCODE_BACKSPACE, SDL_Scancode.SDL_SCANCODE_UP, SDL_Scancode.SDL_SCANCODE_DOWN, SDL_Scancode.SDL_SCANCODE_LEFT, SDL_Scancode.SDL_SCANCODE_RIGHT, .. s_numbers];
         /// <summary>The keys that aren't buttons of a bike: numbers, arrows, and the two of a presentation clicker. True when one was meant for this.</summary>
         internal bool Keyed(Func<SDL_Scancode, bool> hit)
         {
             const SDL_Scancode L1 = SDL_Scancode.SDL_SCANCODE_LEFT, L2 = SDL_Scancode.SDL_SCANCODE_PAGEUP, R1 = SDL_Scancode.SDL_SCANCODE_RIGHT, R2 = SDL_Scancode.SDL_SCANCODE_PAGEDOWN;
-            bool clicks = hit(L2) || hit(R2); if (clicks) (By, _keyed) = (Control.Clicker, p.Time); else if (s_keys.Any(hit)) (By, _keyed) = (Control.Keys, p.Time); _q = hit(SDL_Scancode.SDL_SCANCODE_Q);
+            bool clicks = hit(L2) || hit(R2); if (clicks) (By, _keyed) = (Control.Clicker, p.Time); else if (s_keys.Any(hit)) (By, _keyed) = (Control.Keys, p.Time);
             if (!Shown) return clicks && p.Side is not { Listens: true } && p.Said == null && Free && Open();
             if (Array.FindIndex(s_numbers, k => hit(k)) is >= 0 and var row) { Take(row); return true; }
             return (hit(L1) || hit(L2)) && Press(Rider.Bike.Press.Left) || (hit(R1) || hit(R2)) && Press(Rider.Bike.Press.Right);
         }
+        /// <summary>The key Z.</summary>
+        public void Key() { Hears(Control.Keys); Button(); }
         /// <summary>The mouse was used, or something was said.</summary>
         public void Hears(Control by) => (By, _keyed) = (by, p.Time);
     }
@@ -177,6 +178,7 @@ public sealed partial class Play
 /// <summary>Keeps the time of the quick menu.</summary>
 sealed class JumpExtra : Extra
 {
+    public override IEnumerable<Shortcut> Keys => [new(SDL_Scancode.SDL_SCANCODE_Z, "Z", "jump in, go back", () => S.Play.Jump.Key())];
     protected override void Opened() => S.Play.Jump.Clear = () => S.Rides && S.Screen.Pane == Old.Pane.None && !S.Foot.Asks;
     public override void Frame(float dt) { if (S.Rides) S.Play.Jump.Step(dt); }
 }
