@@ -85,12 +85,11 @@ public sealed class Race
         return e;
     }
 
-    /// <param name="metres">Where the rider is on the route.</param>
-    /// <param name="pace">How fast the others go, 1 as ever: they wait a little for whoever rides by keyboard. The clock is everybody's and never slower.</param>
+    /// <param name="metres">Where the rider is on the route.</param><param name="pace">How far all of them get in a second, as a share of what their legs give: less than 1 against mouse and keyboard. The clock is everybody's own.</param>
     public void Step(float dt, float metres, float speed, float across, float pace = 1)
     {
-        (Metres, Speed, Across, _pace) = (metres, speed, across, pace);
-        for (_left += dt * pace; _left >= Dt - 1e-5f; _left -= Dt) Once();
+        (Metres, Speed, Across, _pace) = (metres, speed / pace, across, pace);
+        for (_left += dt; _left >= Dt - 1e-5f; _left -= Dt) Once();
     }
     /// <summary>Where one of them is just now: the race goes on in tenths of a second, the picture glides from where one step sees them next to where the following one does, without a jump and without being late.</summary>
     public (float Metres, float Turned, float Across) Seen(Rival r)
@@ -105,7 +104,7 @@ public sealed class Race
 
     void Once()
     {
-        Clock += Dt / _pace; Array.Sort(Field, (a, b) => b.Metres.CompareTo(a.Metres)); Span<float> shadows = stackalloc float[Field.Length + 1];
+        Clock += Dt; Array.Sort(Field, (a, b) => b.Metres.CompareTo(a.Metres)); Span<float> shadows = stackalloc float[Field.Length + 1];
         for (int i = 0; i < Field.Length; i++)
         {
             var r = Field[i]; if (r.Done != null) continue;
@@ -133,8 +132,8 @@ public sealed class Race
             float aside = Math.Clamp(r.Across + Math.Clamp(push * 1.1f + (push == 0 ? (r.Lane - r.Across) * 0.3f : 0), -1.4f, 1.4f) * Dt, -MathF.Min(left, 2.4f), MathF.Min(right, 2.4f));
             // where the way gets narrow they come in quickly, but nobody is suddenly somewhere else
             r.Across += Math.Clamp(aside - r.Across, -Aside * Dt, Aside * Dt);
-            r.Metres += r.Speed * Dt * _legs.Roll; (r.From, r.To) = (r.To, (r.Metres + r.Speed * Dt * _legs.Roll, r.Across)); r.Turned += Dt * Spins(r);
-            if (r.Metres >= _track.Length) { r.Done = Clock - (r.Metres - _track.Length) / (r.Speed * _legs.Roll); r.Metres = _track.Length; }
+            r.Metres += r.Speed * Dt * _legs.Roll * _pace; (r.From, r.To) = (r.To, (r.Metres + r.Speed * Dt * _legs.Roll * _pace, r.Across)); r.Turned += Dt * Spins(r);
+            if (r.Metres >= _track.Length) { r.Done = Clock - (r.Metres - _track.Length) / (r.Speed * _legs.Roll * _pace); r.Metres = _track.Length; }
             if (Done != null) continue;
             bool behind = r.Metres < Metres - 0.7f || r.Behind && r.Metres < Metres + 0.7f; if (behind == r.Behind) continue; r.Behind = behind;
             if (Clock > 15 && Clock - r.SaidAt > 60) { r.SaidAt = Clock; Passed?.Invoke(r, behind); }
@@ -151,7 +150,7 @@ public sealed class Race
     /// <summary>Everybody in the order of the road: null is the rider, and the seconds they are in front of the rider, below 0 behind.</summary>
     public List<(Rival? Who, float Ahead)> Order()
     {
-        float v = MathF.Max(3, Speed); var all = Field.Select(r => (Who: (Rival?)r, Ahead: r.Done is { } d ? (float)((Done ?? Clock) - d) + (Done == null ? (_track.Length - Metres) / v : 0) : (r.Metres - Metres) / v)).Append((null, 0)).ToList();
+        float v = MathF.Max(3, Speed) * _pace; var all = Field.Select(r => (Who: (Rival?)r, Ahead: r.Done is { } d ? (float)((Done ?? Clock) - d) + (Done == null ? (_track.Length - Metres) / v : 0) : (r.Metres - Metres) / v)).Append((null, 0)).ToList();
         all.Sort((a, b) => b.Ahead.CompareTo(a.Ahead)); return all;
     }
     /// <summary>The rider is there. The others ride on, on paper, so that the table has everybody in it.</summary>
