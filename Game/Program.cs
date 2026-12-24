@@ -36,6 +36,7 @@ return args.FirstOrDefault() switch
     "film-meet" => FilmMeet.Run(args),
     "film-just" => FilmJust.Run(args),
     "film-options" => FilmOptions.Run(args),
+    "film-safe" => FilmSafe.Run(args),
     "film-next" => FilmNext.Run(args),
     "film-statistics" => FilmStatistics.Run(args),
     "look" => Rider.Bike.Radios.Look(Console.Out),

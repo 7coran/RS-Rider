@@ -14,14 +14,14 @@ sealed partial class OldScreen
     static readonly (string Name, string Icon, string About)[] s_all =
     [
         ("Bike", "icon_bike", "Your trainer, your other devices, and how hills feel."), ("On foot", "icon_foot", "Your camera, and how your steps are taken."), ("Game", "orb_sword", "How hard it is, and what happens by itself."), ("Picture", "orb_globe", "How large and how fine everything is drawn."),
-        ("Sound", "sound_on", "How loud each kind of sound is."), ("Help", "tab_quests", "All keys, and a report for whoever gave you the game."),
+        ("Sound", "sound_on", "How loud each kind of sound is."), ("Help", "tab_quests", "All keys, your rider's backups, and a report for whoever gave you the game."),
     ];
     int _all; bool _fromAll, _walksFirst; string? _why; int _ay;
 
     /// <summary>Opens the window, on the first page as well.</summary>
     public void AllOptions(int page = -1) { if (page >= 0) _all = page; (Pane, _fromAll) = (Pane.Options, false); D.Forget(); _painted = -1; }
     /// <summary>One window of ours lies over the first page, and has the keys and the bars.</summary>
-    public bool OverFirst => First is { Open: true } && Pane is Pane.Options or Pane.Trainer or Pane.Statistics or Pane.Try;
+    public bool OverFirst => First is { Open: true } && Pane is Pane.Options or Pane.Trainer or Pane.Statistics or Pane.Try or Pane.Safe;
     /// <summary>A key or a button of the bike on the first page or on a window over it. False when it is for the page itself.</summary>
     public bool PressFirst(Bike.Press press)
     {
@@ -35,7 +35,7 @@ sealed partial class OldScreen
     void PaintOverFirst()
     {
         D.Walks = _walksFirst; D.Begin(_hand, _clock); _dim += ((First!.Ready ? 0.5f : 1) - _dim) * 0.04f; C.Fill(0, 0, W, Tall, 0x0A0704, (int)(_dim * 255));
-        if (Pane == Pane.Options) All((W - AllW) / 2, (Tall - AllH) / 2); else if (Pane == Pane.Try) TryPage((W - AllW) / 2, (Tall - AllH) / 2); else if (Pane == Pane.Statistics) StatisticsPage((W - AllW) / 2, (Tall - AllH) / 2); else Trainer((W - AllW) / 2, (Tall - AllH) / 2);
+        if (Pane == Pane.Options) All((W - AllW) / 2, (Tall - AllH) / 2); else if (Pane == Pane.Try) TryPage((W - AllW) / 2, (Tall - AllH) / 2); else if (Pane == Pane.Safe) SafePage((W - AllW) / 2, (Tall - AllH) / 2); else if (Pane == Pane.Statistics) StatisticsPage((W - AllW) / 2, (Tall - AllH) / 2); else Trainer((W - AllW) / 2, (Tall - AllH) / 2);
         C.Whole(); D.End(); if (D.Clicked) _painted = -1;
     }
 
@@ -136,8 +136,15 @@ sealed partial class OldScreen
     ];
     void Help(int x)
     {
-        int half = (AllW - 208) / 2, rows = s_allKeys.Length / 2; D.Sunk(x, _ay, AllW - 208, rows * 32 + 10);
-        for (int i = 0; i < s_allKeys.Length; i++) { int kx = x + 12 + i / rows * half, ky = _ay + 6 + i % rows * 32; D.Text(D.Plain, s_allKeys[i].Key, kx, ky, Tint.Yellow, true, 2); D.Text(D.Plain, s_allKeys[i].Does, kx + 122, ky, Tint.White, true, 2); }
-        _ay += rows * 32 + 16; if (Reports != null) Go(x, "Something went wrong?", _reported ?? "Puts one file on your desktop: what the game and the trainer did, never your name. Send it to whoever gave you the game.", "", Tint.White, "Report", SaveReport); if (_reported != null) _why = _reported;
+        int half = (AllW - 208) / 2, rows = s_allKeys.Length / 2; const int Key = 29; D.Sunk(x, _ay, AllW - 208, rows * Key + 8);
+        for (int i = 0; i < s_allKeys.Length; i++) { int kx = x + 12 + i / rows * half, ky = _ay + 3 + i % rows * Key; D.Text(D.Plain, s_allKeys[i].Key, kx, ky, Tint.Yellow, true, 2); D.Text(D.Plain, s_allKeys[i].Does, kx + 122, ky, Tint.White, true, 2); }
+        // both on one line, or the second would lie under the words at the bottom
+        _ay += rows * Key + 13; if (Safe != null) Half(x, "Your rider", "Backups to go back to, and your rider as one file for another computer.", "Open", () => YourRider());
+        if (Reports != null) Half(x + half + 2, "Trouble?", _reported ?? "Puts one file on your desktop: what the game and the trainer did, never your name. Send it to whoever gave you the game.", "Report", SaveReport); if (_reported != null) _why ??= _reported;
+        void Half(int hx, string name, string why, string verb, Action does)
+        {
+            int w = half - 2, by = hx + w - 110; bool on = D.Over(hx, _ay, w, AllLine - 3); D.Raised(hx, _ay, w, AllLine - 3, on); if (on) _why = why; D.Text(D.Plain, name, hx + 12, _ay + 3, on ? Tint.White : Tint.Orange, true, 2);
+            D.Raised(by, _ay + 3, 104, AllLine - 9, D.Over(by, _ay + 3, 104, AllLine - 9)); D.Middle(D.Plain, verb, by, _ay + 3, 104, Tint.White, true, 2); D.Place(by, _ay + 3, 104, AllLine - 9, new Option(verb, name, does));
+        }
     }
 }
