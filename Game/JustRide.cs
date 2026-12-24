@@ -114,7 +114,7 @@ public sealed partial class Play
         if (open.Where(r => r.Riders > 0 && !told.Contains(r.Id)).OrderBy(r => Routes.Won(r.Id) > 0).ThenBy(Minutes).FirstOrDefault() is { } race) Add(race, $"Race of {race.Riders + 1}");
         if (roads.Where(r => r.Minutes > 35 && !told.Contains(r.Route.Id)).OrderBy(r => Routes.Finishes(r.Route.Id)).ThenBy(r => r.Minutes).Select(r => r.Route).FirstOrDefault() is { } far) Add(far, "Long");
         foreach (var (r, _) in roads.OrderBy(r => r.Minutes)) if (all.Count < 3 && !told.Contains(r.Id)) Add(r, "Route");
-        Quick[] four = [.. all.Take(4)]; _quick = (key, four); return four;
+        QuickRace = all.FirstOrDefault(q => q.Line.Contains("race", StringComparison.OrdinalIgnoreCase)); Quick[] four = [.. all.Take(4)]; _quick = (key, four); return four;
 
         float Minutes(Route r) => Routes.Tell(r).Easy / 60 / Quick;
         void Add(Route r, string kind, bool again = false, float share = 1)
@@ -123,5 +123,7 @@ public sealed partial class Play
             string line = Line(true); all.Add(new(r.Name, line.Length <= 48 ? line : Line(false), "map_route", () => { JustRide(); if (Routes.Begin(r, again)) JustRide(); }));
         }
     }
+    /// <summary>The race that comes first, also when the four are full without it. QuickRides finds it.</summary>
+    public Quick? QuickRace { get; private set; }
     ((Mover, string?, float, int, float, int, int, int) Key, Quick[] All)? _quick;
 }

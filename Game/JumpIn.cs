@@ -77,8 +77,7 @@ public sealed partial class Play
             if (p.Routes.Race != null && p.Company == null) yield break;
             HashSet<string> had = []; int n = 0;
             foreach (var d in p.QuickDeeds().Where(d => d.Stops.Length > 0)) if (n < (Away ? 2 : 3) && had.Add(d.Icon)) { n++; yield return new(d.Icon == "tab_quests" ? "Quest: " + d.Name : d.Name, d.Icon, true, () => Goes(d.Go, () => p.Tour is { On: true, Quick: true })); }
-            // the race won least often, and of those the shortest
-            if (p.Routes.All.Where(r => r.Riders > 0 && r.Of == null && p.Routes.Open(r)).OrderBy(r => p.Routes.Won(r.Id) > 0).ThenBy(r => p.Routes.Lay(r).Length).FirstOrDefault() is { } race) yield return new("Race: " + race.Name, "map_route", true, () => Goes(() => { p.JustRide(); if (p.Routes.Begin(race)) p.JustRide(); }, () => p.Routes.Race is { Pack: null }));
+            _ = p.QuickRides(); if (p.QuickRace is { } race) yield return new("Race: " + race.Name, race.Icon, true, () => Goes(race.Go, () => p.Routes.Race is { Pack: null }));
         }
 
         /// <summary>Off to something, and the ride is remembered. From one thing to the next it is still the first ride that waits.</summary>
