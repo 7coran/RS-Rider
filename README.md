@@ -42,6 +42,12 @@ Eight races against up to 19 people of Varrock, who all have a temper of their o
 
 No quests, nobody wants anything. Watts, cadence, heart rate and the climb ahead, for as long as you like. Your skills still grow. Workouts, statistics and a file of your rides for Strava, Garmin Connect or TrainingPeaks are there when you want them.
 
+### Ride with a group
+
+![At the back of fourteen riders in the Wilderness, saving 71% of the wind, with a quick question about what is worth more](Docs/pictures/group.jpg)
+
+You only pedal. The game steers, brakes and finds you a wheel to sit behind among fourteen computer riders, along some 60 kilometres of road. Behind others you push less wind, as on a real road. Choose Easy, Steady, Hard or Race: the first three wait for you, a race doesn't. Now and then you are offered a quick game that needs two buttons, and you can always say no. This one is for the bike only.
+
 ### Seasons, weather, day and night
 
 ![Four pictures: autumn leaves by the palace, a farm in snow, the market at dusk and a town gate at night](Docs/pictures/weather.jpg)
@@ -50,7 +56,7 @@ No quests, nobody wants anything. Watts, cadence, heart rate and the climb ahead
 
 ![A game of chess against Father Lawrence beside the road](Docs/pictures/chess.jpg)
 
-Eight opponents to play while you pedal, from a chicken to a duck who takes it very seriously. The buttons on your handlebar are enough, or say your moves aloud.
+Eight opponents to play while you pedal, from a chicken to a duck who takes it very seriously. The buttons on your handlebar are enough, or say your moves aloud. There are also 2,120 puzzles, games against the clock, and ten quests from Aris the fortune teller, who teaches you the game.
 
 ## Installing
 
