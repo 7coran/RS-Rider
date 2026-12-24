@@ -92,7 +92,7 @@ sealed partial class OldScreen
             return (desk, new Glass(gpu, stage, flats, desk.C, 10, inFlight));
         };
         (D, _glass) = _sizes[Lines] = _make(Lines); (C, _lines) = (D.C, Lines);
-        foreach (var s in play.Roads.Spots) _stand[s] = land.Beside(s).At + Vector3.UnitY * land.Tall(s);
+        play.Stands2 = s => land.Beside(s).At; foreach (var s in play.Roads.Spots) _stand[s] = land.Beside(s).At + Vector3.UnitY * land.Tall(s);
         play.Page = Press; play.Opens = k => { if (k == "next") { Next(); return; } _walksFirst = true; if (k == "trip") { Pane = Pane.Trip; D.Forget(); return; } Pane = k == "bank" ? Pane.Bank : Pane.Shop; (play.Sheet, _counter) = (true, play.Riding.At); (Tab, _scroll) = (Tab.Inventory, 0); };
         Roads2();
         play.Put("Welcome to RS Rider.");

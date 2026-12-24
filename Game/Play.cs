@@ -92,7 +92,7 @@ public sealed partial class Play
         Time += dt; Sky.Step(dt, _played + Time, Daytime.Rains(this));
         Now = Bike.Now; Leads1(); Game.Held = Bike.Settings.Holds && !ByKeys && !Now.OnFoot;
         Presses();
-        if (!JustRiding) { Talk(dt); if (_voices.Step(this, dt) is { } heard) Passing(heard); Reads(dt); }
+        AskKeys(); if (!JustRiding) { Talk(dt); if (_voices.Step(this, dt) is { } heard) Passing(heard); Reads(dt); }
 
         bool stands = Game.Doing == Doing.Working || Sheet && Game.Doing == Doing.Riding && !Now.Pedalling;
         Routes.Steer(); Routes.Feel(dt);
@@ -102,7 +102,7 @@ public sealed partial class Play
         if (Bike.WantsCalibration && !_reminded) { _reminded = true; Put("Your trainer is warm and wasn't calibrated for a while. Rider tab, Devices, Calibrate: it takes a minute.", Channel.Game, "", 0x0000B0); }
         Bike.Ask(ask with { Speed = Speed });
         var from = Riding.At; float metres = Moves(dt, stands), y = from.Y;
-        bool reads = Answers && !Letters; Riding.Seat = Company?.You.Across; Riding.Move(metres * Pace, reads || Riding.Seat != null ? 0 : Now.Steer, dt, Riding.Seat != null ? 0 : reads || Game.Fight != null ? Now.Steer : null); Learns();
+        bool reads = Answers && !Letters; Riding.Seat = Company?.You.Across; if (!Riding.Stray) Riding.Move(metres * Pace, reads || Riding.Seat != null ? 0 : Now.Steer, dt, Riding.Seat != null ? 0 : reads || Game.Fight != null ? Now.Steer : null); Learns();
         Turns(dt, MathF.Min(Vector3.Distance(from, Riding.At), metres * Pace * 1.5f), stands);
         Menu.Lean(Leant);
         if ((Sheet || Reading) && MathF.Abs(Leant) > 0.6f) { if ((_leant -= dt) <= 0) { _leant = 0.28f; Page?.Invoke(Leant < 0 ? Press.Left : Press.Right); } } else _leant = 0;
@@ -209,9 +209,9 @@ public sealed partial class Play
         // nobody chats or banks in the middle of a race
         if (Routes is { Race: not null, Now: RouteRide.Stage.On }) return;
         // whoever is led somewhere isn't asked about everything on the way: only the place itself answers, unless they stop for something
-        _stood = Speed < 1.5f ? _stood == 0 ? Time : _stood : 0; bool led = (Wish != null || Tour.Goes || Routes.Now is RouteRide.Stage.On or RouteRide.Stage.ToStart) && !(_stood > 0 && Time - _stood > Stands); var to = Wish ?? Goal;
+        _stood = Speed < 1.5f ? _stood == 0 ? Time : _stood : 0; bool led = !Rambles && (Wish != null || Tour.Goes || Routes.Now is RouteRide.Stage.On or RouteRide.Stage.ToStart) && !(_stood > 0 && Time - _stood > Stands); var to = Wish ?? Goal;
         // before the first quest nobody is lured away from it by whatever stands beside the start; a click still does anything
-        _rolled |= Speed > 3; if (Hero.Quests.Count == 0 && !_rolled && Goal != null) led = true;
+        _rolled |= Speed > 3; if (Hero.Quests.Count == 0 && !_rolled && Goal != null && !Rambles) led = true;
         // on a route the only other thing is what a quest wants on its way
         if (led && Wish == null && Routes.Now != RouteRide.Stage.None && !Game.Journal.Running.Any(r => r.Item1.Name == GoalName)) to = null;
         if (_again is { } f && Time < _againUntil && (!led || to is { Kind: "foe" } && to.What == f.Id)) { Offer = $"Fight another {Low(f)}"; }
@@ -396,7 +396,7 @@ public sealed partial class Play
         _full &= Hero.Load > Hero.Room * 0.6f;
         if (_full && Wish == null && Find("bank", "") is { } bank) (GoalName, GoalText, Goal) = ("Bags full", "Put it all in the bank", bank);
         if (Wish != null) (GoalName, GoalText, Goal) = ("Way to", Wish.Say, Wish);
-        string aim = GoalName + Game.Journal.Leading.Select(r => r.Item2.Short).FirstOrDefault(); if (Tour.On) (GoalName, GoalText) = Tour.Sign();
+        string aim = GoalName + Game.Journal.Leading.Select(r => r.Item2.Short).FirstOrDefault(); if (Tour.On && !(Rambles && Tour.Held && Tour.Quick)) (GoalName, GoalText) = Tour.Sign();
         // whoever is wanted again for something new is spoken to at once, not only after riding off and coming back
         if (aim != _aim || Goal != was) { _aim = aim; if (_left == Goal) _left = null; }
         if (Routes.Now != RouteRide.Stage.None) return;      // a route leads by itself

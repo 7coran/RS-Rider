@@ -26,7 +26,27 @@ sealed class Follow(Play play, Ground land, bool town, Old.Wants wants)
     static Vector3 Way(float yaw) => new(MathF.Sin(yaw), 0, MathF.Cos(yaw));
     static float Between(float from, float to) => MathF.IEEERemainder(to - from, MathF.Tau);
 
+    // ---- whoever walks freely turns the eye by hand
+
+    bool _free2; float _mix; Vector3 _mixAt, _mixLook, _near2, _nearPace;
+    /// <summary>One frame of the eye. Between the road and walking freely it glides over instead of jumping.</summary>
     public void Step(float dt)
+    {
+        var p = play; bool free = p.Rambles, cut = _cut; var had = p.Riding.At;
+        if (free != _free2) { _free2 = free; if (!cut) (_mix, _mixAt, _mixLook) = (1, At - had, Look - had); if (free) { if (!cut) p.EyeYaw = MathF.Atan2(Look.X - At.X, Look.Z - At.Z); else p.EyeYaw = p.Riding.Yaw; p.EyeDown = Play.Down1; } _cut = true; }
+        if (free) Freely(dt); else Road(dt);
+        if (_mix > 0) { _mix = MathF.Max(0, _mix - dt / 0.6f); float k = _mix * _mix * (3 - 2 * _mix); (At, Look) = (Vector3.Lerp(At, had + _mixAt, k), Vector3.Lerp(Look, had + _mixLook, k)); }
+    }
+    void Freely(float dt)
+    {
+        var p = play; _dt = dt; var at = p.Riding.At; if (Vector3.Distance(at, _near2) > 25) _cut = true; Settle(ref _near2.X, ref _nearPace.X, at.X, 0.06f); Settle(ref _near2.Y, ref _nearPace.Y, at.Y, 0.15f); Settle(ref _near2.Z, ref _nearPace.Z, at.Z, 0.06f);
+        // a foe is to be seen beside them, not behind them
+        if (p.Game.Fight != null) p.EyeYaw += Between(p.EyeYaw, p.Riding.Yaw) * (1 - MathF.Exp(-dt * 3));
+        float yaw = p.EyeYaw, usual = p.Game.Fight != null ? 6.2f : 5.2f, c = MathF.Cos(p.EyeDown), s = MathF.Sin(p.EyeDown), room = Room(_near2, yaw, usual * c); room = MathF.Min(usual, room / MathF.Max(c, 0.3f)); Settle(ref _far, ref _farPace, room, room < _far ? 0.08f : 0.45f);
+        var head = _near2 + Vector3.UnitY * 1.45f; var eye = head + (Way(yaw) * -c + Vector3.UnitY * s) * _far; float floor = land.Height(eye.X, eye.Z); if (floor - at.Y < 3) eye.Y = MathF.Max(eye.Y, floor + 0.4f);
+        (At, Look, Up) = (eye, head + Way(yaw) * 0.6f, Vector3.UnitY); Settle(ref _wide, ref _widePace, Usual, 0.7f); (_slow, _begun, _cut) = (p.Speed, false, false);
+    }
+    void Road(float dt)
     {
         var p = play; var r = p.Riding; var g = p.Game; _dt = dt; float sway = wants.Sway, speed = p.Speed, pace = speed * Play.Pace; bool works = g.Work != null;
         // where the line of the road jumps under the wheels, the eye glides on

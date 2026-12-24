@@ -101,7 +101,7 @@ public sealed partial class RouteRide
         }
         _way.Clear(); _hills = new float[r.Parts.Length]; _asked.Clear(); Detour = null; Last = null;
         Strew();
-        Now = Stage.ToStart;
+        (Now, Kept) = (Stage.ToStart, true);
         if (left != null)
         {
             (Metres, Clock, Clean, Met, Found) = (Place(Outings.First(o => o.Id == r.Id), Track, left.Share), left.Clock, false, left.Met, left.Found); _setOff = Metres;
@@ -168,6 +168,10 @@ public sealed partial class RouteRide
     /// <summary>For the save every minute: a pulled plug costs the clock, not the kilometres.</summary>
     public void Keep() { if (Outing != null) Halve(); else if (Race == null && Now is Stage.On or Stage.Waits) Book.Waits = new(Track!.Route.Id, Metres / Track.Length, Met, Clock, Found, _foot); Book.Write(); }
 
+    /// <summary>It was chosen, so W, A, S and D follow the road to it as well. Whoever turned off it, or walks freely from the first page on, comes back to it when they ask.</summary>
+    public bool Kept { get; private set; }
+    public void Lets() { if (Now is Stage.ToStart or Stage.Waits) Kept = false; } public void GoOn() { if (Now is Stage.ToStart or Stage.Waits) Kept = true; }
+
     void Say(string word, float seconds = 4) => (Word, WordUntil) = (word, _play.Time + seconds);
     float Local { get { var r = _play.Riding; return (r.Forward ? r.Along : _roads.All[r.Road].Length - r.Along) / Play.Pace; } }
     bool OnLeg(int i) => i < Track!.Legs.Length && _play.Riding.Road == Track.Legs[i].Road && _play.Riding.Forward == Track.Legs[i].Forward;
@@ -219,7 +223,7 @@ public sealed partial class RouteRide
         {
             var leg = t.Legs[_leg]; float wait = Now == Stage.ToStart ? 0 : Metres - leg.Start;
             // a rider who works at the roadside is not on the way back yet
-            if (g.Doing != Doing.Working && OnLeg(_leg) && Detour == null) { float local = Local; if (local >= wait && (_before >= 0 && _before <= wait || local < wait + 12 && moved > 0)) { Resume(MathF.Max(local, wait)); return; } _before = local; }
+            if (g.Doing != Doing.Working && OnLeg(_leg) && Detour == null && !_play.Rambles && (Kept || !_play.KeysFree || !_play.ByKeys)) { float local = Local; if (local >= wait && (_before >= 0 && _before <= wait || local < wait + 12 && moved > 0)) { Resume(MathF.Max(local, wait)); return; } _before = local; }
             else _before = -1;
             Away(dt);
             // the signs already belong to the road just entered: without this they say for a moment that the way lies behind
@@ -236,7 +240,7 @@ public sealed partial class RouteRide
     }
     /// <summary>Why the route waited last, for tests.</summary>
     public string Why { get; private set; } = "";
-    void Halt(string why) { if (Clean) Why = $"{why} at {Metres:0} of leg {Track!.Legs[_leg]}, on road {_play.Riding.Road} {_play.Riding.Forward} at {Local:0.0}, {_play.Game.Doing}, steer {_play.Now.Steer}, speed {_play.Speed}, wish {_play.Riding.Next}"; if (Now != Stage.On) return; Now = Stage.Waits; Clean = false; Asking = -1; _before = Local; Say(Race != null ? "You left the road. The race goes on" : why, 5); }
+    void Halt(string why) { if (Clean) Why = $"{why} at {Metres:0} of leg {Track!.Legs[_leg]}, on road {_play.Riding.Road} {_play.Riding.Forward} at {Local:0.0}, {_play.Game.Doing}, steer {_play.Now.Steer}, speed {_play.Speed}, wish {_play.Riding.Next}"; if (Now != Stage.On) return; (Now, Kept) = (Stage.Waits, false); Clean = false; Asking = -1; _before = Local; Say(Race != null ? "You left the road. The race goes on" : why, 5); }
 
     /// <summary>Whoever is passed, or passes, has a word to say about it.</summary>
     void Calls(Rival r, bool behind) { if (_play.Time < _called) return; _called = _play.Time + 9; _play.Put(behind ? r.Who.Beaten : r.Who.Passing, Channel.Public, r.Who.Name); }

@@ -45,7 +45,7 @@ public sealed partial class Play
     // ---- single wishes
 
     /// <summary>Turns round, as the button does. A trip that led the other way waits.</summary>
-    public void Round() { if (Game.Doing == Doing.Working) return; Riding.Around(); if (!JustRiding && Riding.Goal != null && Riding.GoalBehind && Follows) Tour.Hold(); }
+    public void Round() { if (Game.Doing == Doing.Working) return; if (Riding.Stray) { EyeYaw = MathF.IEEERemainder(EyeYaw + MathF.PI, MathF.Tau); _turnedAt = Time; return; } Riding.Around(); if (!JustRiding && Riding.Goal != null && Riding.GoalBehind && Follows) Tour.Hold(); }
     /// <summary>The nearest bank by road.</summary>
     public Spot? Bank => Nearest("bank", "");
     /// <summary>Away from the work or the hunt, or off the route, which waits.</summary>
