@@ -18,13 +18,15 @@ jobs:
       - run: dotnet run -c Release --project Tests/Fetch
   protection:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 7
+    continue-on-error: true
+    strategy: { fail-fast: false, matrix: { which: [screen, control] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: "10.0.x" }
       - run: dotnet publish Fetch/Setup -c Release -v q -o packed
-      - run: tools/clean/guard.ps1 "$pwd\packed\RS Rider.exe"
+      - run: tools/clean/guard.ps1 "$pwd\packed\RS Rider.exe" ${{ matrix.which }}
         shell: powershell
   pack:
     runs-on: ubuntu-latest

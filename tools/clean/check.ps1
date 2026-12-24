@@ -27,14 +27,15 @@ $rider = "$home_\game\Rider.exe"; $out = "$env:TEMP\extras.txt"; $q = Start-Proc
 $q = Start-Process $rider -ArgumentList 'try', '-world', 'gielinor' -RedirectStandardOutput $out -RedirectStandardError "$out.err" -PassThru; $null = $q.Handle; $null = $q.WaitForExit(240000); Get-Content $out, "$out.err" | Select-Object -Last 12
 Write-Host 'without a graphics card'; $q = Start-Process $starter -ArgumentList '-silent' -PassThru; $null = Until 40 { [Windows]::All() -contains 'RS Rider' }; Start-Sleep 5; See 'no-card'; $null = [Windows]::Close('RS Rider'); Start-Sleep 3; Get-Process Rider, 'RS Rider' -ErrorAction SilentlyContinue | Stop-Process -Force
 if ($Drawer) {
-  $env:VK_DRIVER_FILES = (Get-ChildItem $Drawer -Recurse -Filter lvp_icd*.json | Where-Object FullName -match 'x64' | Select-Object -First 1).FullName; $env:VK_ICD_FILENAMES = $env:VK_DRIVER_FILES; Write-Host "drawn by $env:VK_DRIVER_FILES"
+  # in the registry, since Vulkan ignores the variables for whoever is an administrator, as everybody is on GitHub's machine
+  $driver = (Get-ChildItem $Drawer -Recurse -Filter lvp_icd*.json | Where-Object FullName -match 'x64' | Select-Object -First 1).FullName; New-Item -Force 'HKLM:\SOFTWARE\Khronos\Vulkan\Drivers' | Out-Null; New-ItemProperty 'HKLM:\SOFTWARE\Khronos\Vulkan\Drivers' -Name $driver -Value 0 -PropertyType DWord -Force | Out-Null; Write-Host "drawn by $driver"
   $q = Start-Process $starter -ArgumentList '-silent', '-window', '-drawn', '0.3' -PassThru; foreach ($n in 1..4) { Start-Sleep 30; See "game-$n" }
   Must ([bool](Get-Process Rider -ErrorAction SilentlyContinue)) 'the game stays open'; Start-Process $starter -ArgumentList '-silent', '-window'; Start-Sleep 8; See 'twice'
   Get-Process Rider, 'RS Rider' -ErrorAction SilentlyContinue | Stop-Process -Force; Get-ChildItem "$saves\Log" | ForEach-Object { Write-Host "== $($_.Name)"; Get-Content $_.FullName -Tail 25 }
 }
 
 Write-Host '---- a newer version'
-Start-Sleep 2; $was = Newest; Set-Content -NoNewline "$home_\source.txt" $Second; Must ((Run $starter '-quiet', '-no-start') -eq 0) 'the starter fetches it by itself'; Write-Host "$was, then $(Newest)"; Must ((Newest) -ne $was) 'the newer version is in place'; Must ((Get-ItemProperty $key).DisplayVersion -eq (Newest)) 'and Windows lists it'
+Start-Sleep 2; $was = Newest; [IO.File]::WriteAllText("$home_\source.txt", $Second); Must ((Run $starter '-quiet', '-no-start') -eq 0) 'the starter fetches it by itself'; Write-Host "$was, then $(Newest)"; Must ((Newest) -ne $was) 'the newer version is in place'; Must ((Get-ItemProperty $key).DisplayVersion -eq (Newest)) 'and Windows lists it'
 Start-Sleep 1; Must ((Run $starter '-quiet', '-no-start') -eq 0) 'it starts again'; Get-Content "$home_\update.txt"; Must (!(Test-Path "$starter.old")) 'nothing of the old starter stays'
 Write-Host '---- damage'
 $hurt = Get-ChildItem "$home_\game" -Recurse -Filter *.pack | Select-Object -First 1; Set-Content -NoNewline $hurt.FullName 'broken'; Remove-Item "$home_\game\Rider.dll"; Must ((Run $starter '-quiet', '-no-start') -eq 0 -and (Test-Path "$home_\game\Rider.dll")) 'a missing file comes back by itself'; Must ((Run $starter '-repair', '-quiet') -eq 0) 'it mends itself'; Must ((Get-Item $hurt.FullName).Length -gt 6) 'the broken file is whole again'

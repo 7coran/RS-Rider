@@ -58,7 +58,7 @@ static class Program
         while (true)
         {
             var (download, room) = Fetcher.Cost(list, new Fetcher(home, source).Missing(list)); long free = Free(home); bool fits = free > room + (300 << 20); string where = $"{(beside ? "It is copied from here" : $"It downloads {Size(download)}")} and takes {Size(list.Files.Sum(f => f.Size))} in\n{home}";
-            int chose = Dialog.Ask(fits ? "Install RS Rider?" : "There isn't enough room", fits ? where + "\n\nIt needs no administrator, and keeps itself up to date." : where + $"\n\nOnly {Size(free)} are free there. Choose a folder on another disk.", fits ? Dialog.Sign.None : Dialog.Sign.Warning, fits ? ["Install", "Another folder"] : ["Another folder"]);
+            int chose = Dialog.Ask(fits ? "Install RS Rider?" : "There isn't enough room", fits ? where + "\n\nIt needs no administrator, and keeps itself up to date." : where + $"\n\nOnly {Size(free)} are free there. Choose a folder on another disk.", fits ? Dialog.Sign.Own : Dialog.Sign.Warning, fits ? ["Install", "Another folder"] : ["Another folder"]);
             if (chose < 0) return 2; if (fits && chose == 0) break; if (Dialog.Quiet) return 3; if (Shell.Folder() is { } other) home = other;
         }
         if (!Bring(home, list, false)) return 2;
@@ -137,7 +137,7 @@ static class Program
 
     static int AskRemove()
     {
-        if (Dialog.Ask("Remove RS Rider?", "Your rider, your rides and your settings stay on this computer, in case you come back.", Dialog.Sign.None, "Remove it") < 0) return 2;
+        if (Dialog.Ask("Remove RS Rider?", "Your rider, your rides and your settings stay on this computer, in case you come back.", Dialog.Sign.Own, "Remove it") < 0) return 2;
         // nobody can delete a program that runs, so a copy does it
         string copy = Path.Combine(Path.GetTempPath(), $"RS Rider remove {Environment.ProcessId}.exe"); File.Copy(Environment.ProcessPath!, copy, true); var how = new ProcessStartInfo(copy); how.ArgumentList.Add("-remove-from"); how.ArgumentList.Add(s_here); if (Dialog.Quiet) how.ArgumentList.Add("-quiet"); Process.Start(how); return 0;
     }

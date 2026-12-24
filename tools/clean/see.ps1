@@ -23,6 +23,7 @@ function See([string]$name) {
   } catch { Write-Host "no picture of ${name}: $_" }
   Write-Host "windows at ${name}: $([Windows]::All() -join ' | ')"
 }
+(New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 1
 $script:wrong = 0
 function Must([bool]$so, [string]$what) { if ($so) { Write-Host "right  $what" } else { Write-Host "WRONG  $what"; $script:wrong++ } }
 function Until([int]$seconds, [scriptblock]$that) { $t = [Diagnostics.Stopwatch]::StartNew(); while ($t.Elapsed.TotalSeconds -lt $seconds) { if (& $that) { return $true }; Start-Sleep -Milliseconds 300 }; $false }
