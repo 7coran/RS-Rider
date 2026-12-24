@@ -262,7 +262,7 @@ void main()
         // Water is as solid as stone to this renderer, so what shows through it is painted on: the bed as the level has it, sinking into the water's own colour
         vec3 u_ = OnShore(inland); shore = textureLod(cloud[C_SHORE], u_, 0).rg; vec4 bed = textureLod(cloud[C_BED], u_, 0); lump = textureLod(cloud[C_NOISE], vec3(world.xz * 0.07, g.now.time * 0.012), 0).rgb;
         float wild = smoothstep(75, 105, inland.z), under = bed.a * 1.5 * (1.7 - 0.7 * -normalize(place).y);
-        vec3 through = exp(-under * mix(vec3(3.6, 2.2, 2.1), vec3(4.4, 4.0, 4.4), wild)); vec3 own_ = mix(vec3(0.020, 0.070, 0.080), 0.4 * vec3(0.026, 0.034, 0.030) + 0.42 * bed.rgb * bed.rgb, wild);       // murk is stirred up bed: grey in the ash, green over weeds
+        vec3 through = exp(-under * mix(vec3(3.6, 2.2, 2.1), vec3(4.4, 4.0, 4.4), wild)); vec3 own_ = mix(vec3(0.020, 0.070, 0.080), mix(vec3(0.026, 0.034, 0.030), 0.75 * bed.rgb * bed.rgb, smoothstep(1.2, 1.6, bed.g / max(bed.b, 0.01))), wild);       // green over weeds
         // blue water under a blue moon would be the brightest thing at night: painters make it the darkest
         own_ *= 1 - 0.55 * g.dark; albedo = mix(own_, bed.rgb * bed.rgb * 0.6, through);
         grain_ = min(length((at[0] * wx.x + at[1] * wx.y + at[2] * wx.z - place).xz), length((at[0] * wy.x + at[1] * wy.y + at[2] * wy.z - place).xz));
@@ -306,7 +306,7 @@ void main()
         if (foam > 0 && grain_ < 0.04)
         {
             float holes = textureLod(cloud[C_NOISE], vec3(world.xz * 1.1 + (lump.rg - 0.5) * 0.3, t_ * 0.03), 0).g;
-            foam = mix(foam * smoothstep(-0.06, 0.24, foam * 0.9 - holes), foam * 0.7, smoothstep(0.01, 0.04, grain_));
+            foam = mix(foam * smoothstep(-0.12, 0.30, foam * 0.85 - holes), foam * 0.7, smoothstep(0.01, 0.04, grain_));
         }
         foam *= min(seen, 1) * (1 - 0.4 * g.dark);
         albedo = mix(albedo, mix(vec3(0.50, 0.56, 0.56), vec3(0.24, 0.25, 0.23), smoothstep(75, 105, inland.z)), foam);
