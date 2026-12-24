@@ -82,6 +82,8 @@ sealed class Noise : IDisposable
         var read = _next is { } n && n.Name == line ? n.Read : _sound.Line(line); if (read == null) return false;
         _next = null; Quiet(); _said = new() { Name = line, Read = read, Who = who }; Speak(); return true;
     }
+    /// <summary>Says something that was put together a moment ago. It never cuts anybody off.</summary>
+    public bool Say(Clip made, Talk who) { if (Speaking) return false; _said = new() { Name = made.Name, Read = Task.FromResult(made), Who = who }; Speak(); return true; }
     public void Quiet(Talk who) { if (SpeakingAs(who)) Quiet(); }
     public void Quiet() { if (_said is { Begun: true } s) _sound.Stop(s.Voice); _said = null; }
     void Speak()

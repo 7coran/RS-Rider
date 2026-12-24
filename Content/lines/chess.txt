@@ -12,6 +12,7 @@
 # wins        they win                                loses_game    they lose
 # draw        nobody wins                             resigns       they give up
 # resigned    you give up
+# out         your time ran out, and they win     late          their time ran out, and you win
 #
 # A line has to be true on any board: "takes" may be a pawn, and a queen may be long gone. So name no square and no piece that could be wrong,
 # don't say who is ahead, and in "again" don't say who won. The chicken only clucks and the duck only quacks: the rest stands in round brackets.
@@ -103,6 +104,10 @@ resigned: Bok. (She steps aside, and lets you live.)
 resigned: Buk. (She makes a small scratch on the wall. There are many.)
 resigned: BOK! (She accepts. She's already sitting on your king.)
 resigned: Brrrk. (She watches you go. She'll go on watching.)
+out: Bok. (Your clock's stopped. She's asleep on it.)
+out: Buk. (Time's up. She thinks the ticking was an egg.)
+late: Bok? (Her time's up. She never knew there was any.)
+late: Buk-buk. (She pecked at her clock once. It didn't peck back.)
 
 [charlie]
 about: Sleeps on a bench. Takes anything you leave out, then regrets it.
@@ -193,6 +198,10 @@ resigned: You're off? Are you going to finish that king?
 resigned: Very wise. I didn't know when to stop, and I had a carriage.
 resigned: You quit, I win, nobody got sued. That's good business.
 resigned: Giving up? It's not so bad. You meet people.
+out: Time's up. I'd have sold you some, but I'm out.
+out: That's time, that is. It goes quicker when you're warm.
+late: Out of time? I've got nothing BUT time!
+late: My clock's run out. First thing I've ever finished.
 
 [romeo]
 about: Lovesick. Adores his queen, and forgets he has any other pieces.
@@ -283,6 +292,10 @@ resigned: You're leaving? Was it something I wore?
 resigned: It's all right. People often go once I've started talking.
 resigned: Go, then! Don't look back! ... Look back ONCE.
 resigned: You've given up on us! On chess! I meant on chess!
+out: Time parts us! It's always time. Or her father.
+out: The clock hath struck! I didn't even get to my poem.
+late: My time is spent! I spent it looking at your queen.
+late: Too late! I'm always too late. It's rather my thing.
 
 [gunthor]
 about: Barbarian chief. Always attacks, never retreats, cries easily.
@@ -373,6 +386,10 @@ resigned: You stop? But I had one more shout!
 resigned: There is no shame in it. There is a song about it, though.
 resigned: So THAT is a retreat! I have always wondered.
 resigned: I accept your surrender! What do I DO with it?
+out: Clock eat your time! Gunthor not like clock. But good clock.
+out: Time gone! Gunthor win. Gunthor not sure how.
+late: Tiny clock beat Gunthor! Gunthor want to fight clock!
+late: Time gone? Gunthor only just get angry!
 
 [banker]
 about: Runs the bank. Careful and dull. Never gives anything away for free.
@@ -463,6 +480,10 @@ resigned: Sorry to see you go. How would you rate your defeat?
 resigned: Cancelling? I'll fetch the man who makes that difficult.
 resigned: I'd charge you for leaving, but I'm touched. ... There. It's passed.
 resigned: Very wise. Always stop before it gets interesting.
+out: Your time has expired. I'm afraid it can't be extended.
+out: Time is money. You're out of the first one.
+late: Overdrawn. On time. This stays between us.
+late: My time is up. I'll have to charge myself a fee.
 
 [lawrence]
 about: The priest. A strong player with a flask. The flask is winning.
@@ -553,6 +574,10 @@ resigned: You're giving up? For how long? I usually manage two days.
 resigned: Go in peace. I'll tell them you were called away.
 resigned: Quitting isn't a sin. I've looked. I've looked very hard.
 resigned: Oh, thank God. I'd stopped being able to see the board.
+out: The hour has come, my child. It came rather quickly.
+out: Time's up. Mine went slowly, but I'd a bottle for company.
+late: Out of time? I only closed my eyes to pray.
+late: My time has come! Oh. Only the clock. Thank heavens.
 
 [reldo]
 about: The palace librarian. Knows every opening by heart, and tells you.
@@ -643,6 +668,10 @@ resigned: Not finishing? Nobody finishes. You should see where the bookmarks are
 resigned: I'll put "to be continued". It's kinder.
 resigned: Don't you want to know how it ends? ... You lose.
 resigned: You're handing it in early! I wish everybody did!
+out: Your time is up. There's a book on that. It's overdue.
+out: Time. I do like a game that ends at a full stop.
+late: Out of time! I was still on the footnotes.
+late: My time's gone. I knew the move. I was looking up its name.
 
 [duck]
 about: A duck. The best player in Varrock. Nobody asks how.
@@ -730,3 +759,7 @@ resigned: Quack. (It nods. It had your coat ready.)
 resigned: Quack. (It ticks a box.)
 resigned: Quack. (It forgives you. You hadn't asked.)
 resigned: ... Quack. (It puts the pieces away. It leaves yours till last.)
+out: Quack. (It has never once looked at the clock.)
+out: Quack. (Time's up. The pond is quite still.)
+late: Quack. (It lets the time run out. It seems to be a gift.)
+late: Quack? (Its clock is empty. Its eyes aren't.)
