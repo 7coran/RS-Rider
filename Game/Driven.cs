@@ -34,7 +34,7 @@ sealed class Driven
     public Driven(string file, bool afoot)
     {
         (_file, _dir, _afoot) = (file, Path.GetDirectoryName(Path.GetFullPath(file))!, afoot); File.AppendAllText(file, ""); _out = new(file + ".out") { AutoFlush = true };
-        _trainer = new(SimKind.Kickr, "sim:1", new Uneven(_legs)) { Rolls = 75, Ratio = 2.27f }; _radio = afoot ? new() : new(_trainer); Old.Canvas.Heard = (s, x, y) => { if (s.Length > 1) _texts.Add((s, x, y)); };
+        _trainer = new(SimKind.Kickr, "sim:1", new Uneven(_legs), 113 /* what the game takes for a new rider of 75 kg */) { Rolls = 75, Ratio = 2.27f }; _radio = afoot ? new() : new(_trainer); Old.Canvas.Heard = (s, x, y) => { if (s.Length > 1) _texts.Add((s, x, y)); };
     }
     /// <summary>A camera that never brings a picture: the joints come from somebody made up.</summary>
     public sealed class Blind : Rider.Body.Eyes.ICamera { public string Name => "Made up"; public string? Trouble => null; public double Now => 0; public bool Read(Rider.Body.Eyes.Picture into) { Thread.Sleep(5); return false; } public void Dispose() { } }
