@@ -79,8 +79,8 @@ sealed class RouteDolls(Scene scene, Dolls dolls, Ground land, Moved moved, Folk
         foreach (var o in near)
         {
             int i = Array.IndexOf(_on, o); if (i < 0) { _on[i = Array.IndexOf(_on, null)] = o; _rode[2 + i].Forget(); } var (metres, turned, across) = r.Race!.Seen(o); var (at, ahead) = r.Track!.At(metres, across); float yaw = Yaw(ahead), push = Math.Clamp(o.Effort - 0.5f, 0, 1);
-            if (folk == null) { if (p.Now.OnFoot) dolls.Runner(b, On(at), yaw, 0, turned, 0.8f, p.Hero, _steep[o.Number % 4]); else dolls.Bike(b, On(at), yaw, 0, 0, turned, metres / 0.34f, push, p.Hero, _steep[o.Number % 4]); continue; }
-            var body = folk.Racer1(o.Who.Model); if (p.Now.OnFoot) { folk.Rides(body.Walk(turned, 0.8f, (float)p.Time + i), On(at, 0), yaw, Quaternion.Identity, 3 + i, body); continue; }
+            if (folk == null) { if (p.Afoot) dolls.Runner(b, On(at), yaw, 0, turned, 0.8f, p.Hero, _steep[o.Number % 4]); else dolls.Bike(b, On(at), yaw, 0, 0, turned, metres / 0.34f, push, p.Hero, _steep[o.Number % 4]); continue; }
+            var body = folk.Racer1(o.Who.Model); if (p.Afoot) { folk.Rides(body.Walk(turned, 0.8f, (float)p.Time + i), On(at, 0), yaw, Quaternion.Identity, 3 + i, body); continue; }
             var rode = _rode[2 + i]; var (stands, wheel) = Rides(rode, body, 3 + i, p, metres, across, o.Speed, turned, o.Effort, dt); _field[i].Put(stands, rode.Saddle.Turn, wheel, o.Number % 8, (o.Number + 3) % 8, o.Number * 5 % 8, null, rode.Saddle.Seat.Steer);
         }
     }
@@ -116,9 +116,9 @@ sealed class RouteDolls(Scene scene, Dolls dolls, Ground land, Moved moved, Folk
             // never inside the rider, and not worth drawing far away or behind the camera
             if (m >= t.Length || m - r.Metres is < 2.5f and > -2.5f || m < r.Metres - 6 || m > r.Metres + 130) return false;
             var (at, ahead) = t.At(m, across); float yaw = Yaw(ahead);
-            if (folk == null) { if (p.Now.OnFoot) dolls.Runner(b, On(at), yaw, 0, m * 2.4f, 0.8f, p.Hero, tone); else dolls.Bike(b, On(at), yaw, 0, 0, m * 0.9f, m / 0.34f, 0.3f, p.Hero, tone); return true; }
+            if (folk == null) { if (p.Afoot) dolls.Runner(b, On(at), yaw, 0, m * 2.4f, 0.8f, p.Hero, tone); else dolls.Bike(b, On(at), yaw, 0, 0, m * 0.9f, m / 0.34f, 0.3f, p.Hero, tone); return true; }
             folk.Ghost(1 + which, tone);
-            if (p.Now.OnFoot) { folk.Rides(folk.Body.Walk(m * 2.4f, 0.8f, time), On(at, 0), yaw, Quaternion.Identity, 1 + which); return true; }
+            if (p.Afoot) { folk.Rides(folk.Body.Walk(m * 2.4f, 0.8f, time), On(at, 0), yaw, Quaternion.Identity, 1 + which); return true; }
             var rode = _rode[which]; float pace = dt > 0 && rode.Speed >= 0 ? Math.Clamp((m - rode.Metres) / dt, 0, 25) : p.Speed; rode.Metres = m;
             var (stands, wheel) = Rides(rode, folk.Body, 1 + which, p, m, across, rode.Speed < 0 ? pace : rode.Speed + (pace - rode.Speed) * (1 - MathF.Exp(-dt * 3)), m * 0.9f, 0.85f, dt); _bikes[which].Put(stands, rode.Saddle.Turn, wheel, p.Hero, tone, rode.Saddle.Seat.Steer);
             return true;
@@ -128,7 +128,7 @@ sealed class RouteDolls(Scene scene, Dolls dolls, Ground land, Moved moved, Folk
         if (t.Cart(r.Metres) is > 0 and var kilos)
         {
             // on foot it is pulled by hand
-            float far = p.Now.OnFoot ? 0.25f : 0.40f, high = p.Now.OnFoot ? 0.62f : 0.31f; pulls = true;
+            float far = p.Afoot ? 0.25f : 0.40f, high = p.Afoot ? 0.62f : 0.31f; pulls = true;
             _things.Cart(On(ride.At - Vector3.Normalize(way with { Y = 0 }) * far, high), way, kilos, p.Wheel, at => On(at, 0).Y);
         }
 

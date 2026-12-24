@@ -5,8 +5,8 @@ using Rider.Rules;
 namespace Rider.Game;
 
 /// <summary>
-/// Playing with mouse and keyboard, and being led. The game is made for the legs: without them everything can still be done, by a click as in RuneScape, at
-/// the pace of somebody who walks before the camera, or of a jog while Shift is held. In return it all pays a share of what legs earn.
+/// Playing with mouse and keyboard, and being led. The game is made for the legs: without them everything can still be done, by a click as in RuneScape, about
+/// as fast as on a bike, and faster while Shift is held. In return it all pays a share of what legs earn.
 /// </summary>
 public sealed partial class Play
 {
@@ -71,7 +71,7 @@ public sealed partial class Play
     Spot? _reached; double _reachedAt;
     void Led(float dt)
     {
-        if (ByKeys && !_toldSlow) { _toldSlow = true; Put($"By keyboard you go as fast as on a walk, and Shift sprints. Click on anything to ride there and do it. Experience, coins and rare finds are {Keyed * 100:0}% of what you get on a bike or on foot.", Channel.Game, "", 0x0000B0); }
+        if (ByKeys && !_toldSlow) { _toldSlow = true; Put($"By keyboard you get about as fast as on a bike, and Shift sprints. Click on anything to go there and do it. Experience, coins and rare finds are {Keyed * 100:0}% of what you get on a bike or on foot.", Channel.Game, "", 0x0000B0); }
         if (MathF.Abs(Now.Steer) > 0.3f || Riding.Picked) _steered = Time; TurnsRound(dt);
         if (Game.Doing != Doing.Riding) { _behind = 0; return; }
         // a hand that took another way knows why; it isn't turned back for a while

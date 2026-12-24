@@ -267,7 +267,7 @@ static class Rides
         if (wants.JustRide) play.JustRide(); play.Doors = () => { wants.JustRide = play.JustRiding; Remember(); };
         void Leave() { if (!screen.Sums()) Finish(); }
         void Finish() { screen.Pane = Old.Pane.None; play.Sheet = play.Reading = false; play.Training.End(); if (play.Company != null) play.Routes.Leave(); play.Anew(); play.Keep(); Remember(); foot.StopLean(); foot.Leave(); begin.Show(); Extras.Each("the end of a ride", p => p.Rode()); }
-        bool asked = wants.Whole; void Want() { noise.Volume(wants); if (coach.How != wants.Coach && (coach.How = wants.Coach) == Talks.Off) noise.Quiet(Talk.Coach); if (wants.Whole != asked) window.Full = asked = wants.Whole; (play.Game.Grade, play.Game.EatsAlone, play.BanksAlone) = (Grade.Of(wants.Level), wants.EatsAlone, wants.BanksAlone); (play.SteerBike, play.SteerFoot, play.SteerKeys) = (wants.SteerBike, wants.SteerFoot, wants.SteerKeys); play.Travel(wants.AutoTravel, false); play.Sky.Choose(wants.Weather, wants.Season); play.Sky.Lightning = wants.Lightning; }
+        bool asked = wants.Whole; void Want() { noise.Volume(wants); if (coach.How != wants.Coach && (coach.How = wants.Coach) == Talks.Off) noise.Quiet(Talk.Coach); if (wants.Whole != asked) window.Full = asked = wants.Whole; (play.Game.Grade, play.Game.EatsAlone, play.BanksAlone) = (Grade.Of(wants.Level), wants.EatsAlone, wants.BanksAlone); play.KeysRide = wants.KeysRide; (play.SteerBike, play.SteerFoot, play.SteerKeys) = (wants.SteerBike, wants.SteerFoot, wants.SteerKeys); play.Travel(wants.AutoTravel, false); play.Sky.Choose(wants.Weather, wants.Season); play.Sky.Lightning = wants.Lightning; }
         play.Guided = false; play.Travelled = () => { wants.AutoTravel = play.Travels; Remember(); }; Want(); screen.Changed = () => { Want(); Remember(); }; (screen.Leaves, screen.Finished) = (Leave, Finish); (screen.Safe, screen.Restarts) = (safe, () => again = true); screen.Reports = () => Report.Save(play.Bike); screen.Tested = text => Report.Keep(text); (screen.Leans, screen.Lean) = (() => foot.Leans, foot.ToggleLean);
         begin.Swapped = to => { play.Swap(to); Remember(); };
         var session = new Session { Args = args, Home = home, Play = play, View = view, Foot = foot, Begin = begin, Wants = wants, Noise = noise, Remember = Remember, Down = k => window.Down.Contains(k) }; Extras.Each("the start", p => p.Open(session));
@@ -292,10 +292,10 @@ static class Rides
             if (Hit(SDL_Scancode.SDL_SCANCODE_ESCAPE)) { if (foot.Now != OnFoot.Page.None) foot.Leave(); else if (begin.Open) { if (!screen.ShutFirst() && !begin.Back()) break; } else if (!screen.Escape()) Leave(); }
             if (!begin.Open && !play.Testing) foreach (var (key, tab) in s_tabs) if (Hit(key)) screen.Toggle(tab);
             view.Hand = view.Hand.With(new() { At = window.Point, Down = window.Fire, Pressed = window.FirePressed, Released = window.FireReleased, Right = window.AimPressed, Wheel = window.Wheel, Typed = window.Typed, Erase = window.Back }); window.Wheel = 0;
-            (legs.More, legs.Less, legs.Sprint, legs.Coast) = (Down(SDL_Scancode.SDL_SCANCODE_W), Down(SDL_Scancode.SDL_SCANCODE_S), Down(SDL_Scancode.SDL_SCANCODE_SPACE), Down(SDL_Scancode.SDL_SCANCODE_C));
+            (legs.More, legs.Less, legs.Sprint, legs.Coast) = (Down(SDL_Scancode.SDL_SCANCODE_W), Down(SDL_Scancode.SDL_SCANCODE_S), Down(SDL_Scancode.SDL_SCANCODE_SPACE) && (begin.Open || !play.SpaceReads(Hit, Down)), Down(SDL_Scancode.SDL_SCANCODE_C));
             play.ByKeys = !begin.Open && play.Bike.Pretend == legs && play.Bike.Body == null; play.Runs = legs.Sprint || Down(SDL_Scancode.SDL_SCANCODE_LSHIFT) || Down(SDL_Scancode.SDL_SCANCODE_RSHIFT); (legs.Alone, legs.From, legs.To) = play.ByKeys ? play.Unmoved() : (0, 0, 0);
             float left = Down(SDL_Scancode.SDL_SCANCODE_A) || Down(SDL_Scancode.SDL_SCANCODE_LEFT) || Down(SDL_Scancode.SDL_SCANCODE_PAGEUP) ? 1 : 0, right = Down(SDL_Scancode.SDL_SCANCODE_D) || Down(SDL_Scancode.SDL_SCANCODE_RIGHT) || Down(SDL_Scancode.SDL_SCANCODE_PAGEDOWN) ? 1 : 0;
-            if (!begin.Open) play.SideKeys(Hit, Down, ref left, ref right);
+            if (!begin.Open) play.SideKeys(Hit, Down, ref left, ref right); bool answered = !begin.Open && !asks && !play.Testing && play.AnswerKeys(Hit, Down, ref left, ref right);
             screen.SteersByKey = right != left; play.Bike.Steer(right - left, Down(SDL_Scancode.SDL_SCANCODE_B) ? 1 : play.ByKeys ? legs.Brake : 0);
             window.Writing = begin.Open && begin.Writing;
             if (begin.Open && begin.Writing)
@@ -308,8 +308,7 @@ static class Rides
                 if (Hit(SDL_Scancode.SDL_SCANCODE_LEFT) || Hit(SDL_Scancode.SDL_SCANCODE_A)) Front(Press.Left); if (Hit(SDL_Scancode.SDL_SCANCODE_RIGHT) || Hit(SDL_Scancode.SDL_SCANCODE_D)) Front(Press.Right);
                 foreach (var (key, press) in Keys) if (Hit(key)) Front(press); while (play.Bike.TryPress(out var clicked)) Front(clicked);
             }
-            else if (play.Choices.Length > 0 && s_numbers.Take(play.Choices.Length).ToList().FindIndex(Hit) is >= 0 and var chosen) play.Choose(chosen);
-            else if (!asks) foreach (var (key, press) in Keys) if (Hit(key)) play.Bike.Press(press);
+            else if (!asks && !answered) foreach (var (key, press) in Keys) if (Hit(key)) play.Bike.Press(press);
             double now = clock.Elapsed.TotalSeconds, before = was; if (now - kept > 1200) { kept = now; if (!begin.Open) safe.Keep(); } float dt = driven != null ? Driven.Tick : (float)Math.Min(now - was, 0.1); was = now;
             foot.Step(dt); bool opened = begin.Open; begin.Step(dt); if (opened && !begin.Open) { (wants.HalfName, wants.HalfPage) = ("", default); Remember(); } begin.Ride(!play.Testing && (legs.More || legs.Sprint || sent)); sent = false; if (!begin.Open && foot.Now is not (OnFoot.Page.Ask or OnFoot.Page.Light or OnFoot.Page.Setup) /* the world waits behind these windows, or the first talk goes by unseen */) { play.Step(dt); if (foot.Now == OnFoot.Page.None) coach.Step(play, dt); } var wish = play.Wish; Timing? drew = null; if (driven is { Draws: false }) driven.Unseen(); else drew = view.Frame(dt, window); driven?.Look(); sent = play.Wish != null && play.Wish != wish; if (begin.Ready) { fit.Frame(drew?.Gpu ?? 0, dt); if (fit.Told is { } word) { Remember(); if (!begin.Open) play.Put(word); } } Report.Frame(dt, play, !begin.Open); noise.Frame(view.Ear, view.Looks, dt, begin.Open || play.Testing); note?.Frame((float)(now - before)); Extras.Each("a frame", p => p.Frame(dt));
         }
@@ -330,9 +329,8 @@ static class Rides
         (SDL_Scancode.SDL_SCANCODE_F7, Old.Tab.Company), (SDL_Scancode.SDL_SCANCODE_F8, Old.Tab.People), (SDL_Scancode.SDL_SCANCODE_F9, Old.Tab.Rider), (SDL_Scancode.SDL_SCANCODE_F10, Old.Tab.Settings), (SDL_Scancode.SDL_SCANCODE_F11, Old.Tab.Emotes), (SDL_Scancode.SDL_SCANCODE_F12, Old.Tab.Workouts), (SDL_Scancode.SDL_SCANCODE_M, Old.Tab.Music),
     ];
     /// <summary>What no part may have for itself.</summary>
-    public static IEnumerable<SDL_Scancode> Taken => [.. s_tabs.Select(t => t.Item1), .. s_numbers, .. Keys.Select(k => k.Item1), SDL_Scancode.SDL_SCANCODE_ESCAPE, SDL_Scancode.SDL_SCANCODE_LEFT, SDL_Scancode.SDL_SCANCODE_RIGHT, SDL_Scancode.SDL_SCANCODE_PAGEUP, SDL_Scancode.SDL_SCANCODE_PAGEDOWN,
+    public static IEnumerable<SDL_Scancode> Taken => [.. s_tabs.Select(t => t.Item1), .. Play.Numbers, .. Keys.Select(k => k.Item1), SDL_Scancode.SDL_SCANCODE_ESCAPE, SDL_Scancode.SDL_SCANCODE_LEFT, SDL_Scancode.SDL_SCANCODE_RIGHT, SDL_Scancode.SDL_SCANCODE_PAGEUP, SDL_Scancode.SDL_SCANCODE_PAGEDOWN,
         SDL_Scancode.SDL_SCANCODE_W, SDL_Scancode.SDL_SCANCODE_A, SDL_Scancode.SDL_SCANCODE_S, SDL_Scancode.SDL_SCANCODE_D, SDL_Scancode.SDL_SCANCODE_B, SDL_Scancode.SDL_SCANCODE_C, SDL_Scancode.SDL_SCANCODE_SPACE, SDL_Scancode.SDL_SCANCODE_LSHIFT];
-    static readonly SDL_Scancode[] s_numbers = [SDL_Scancode.SDL_SCANCODE_1, SDL_Scancode.SDL_SCANCODE_2, SDL_Scancode.SDL_SCANCODE_3];
     static readonly (SDL_Scancode, Press)[] Keys =
     [
         (SDL_Scancode.SDL_SCANCODE_RETURN, Press.Ok), (SDL_Scancode.SDL_SCANCODE_E, Press.Ok), (SDL_Scancode.SDL_SCANCODE_BACKSPACE, Press.Back), (SDL_Scancode.SDL_SCANCODE_DOWN, Press.UTurn), (SDL_Scancode.SDL_SCANCODE_UP, Press.Up),

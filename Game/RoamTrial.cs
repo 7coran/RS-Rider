@@ -1,3 +1,4 @@
+using System.Numerics;
 using Rider.Rules;
 
 namespace Rider.Game;
@@ -26,7 +27,7 @@ static class RoamTrial
 
             holds = false;
             // a click still leads, and after it the sign is empty again
-            var tree = p.Roads.Spots.First(s => s.Kind == "job" && s.What == "chop"); p.Do(tree); Step(); Good($"a click leads: {p.GoalName} {p.GoalText}", p.Goal == tree); Good("and begins", Until(() => p.Game.Doing == Doing.Working, 1500));
+            var tree = p.Roads.Spots.Where(s => s.Kind == "job" && s.What == "chop").MaxBy(s => Vector3.Distance(s.At, p.Riding.At))!; p.Do(tree); Step(); Good($"a click leads: {p.GoalName} {p.GoalText}", p.Goal == tree); Good("and begins", Until(() => p.Game.Doing == Doing.Working, 1500));
             Until(() => false, 30); double wood = p.Hero.Points[(int)Skill.Woodcutting]; Good("work teaches", wood > 0); p.Bike.Press(Bike.Press.Back); Good("afterwards nothing is wanted", Until(() => p.Game.Doing == Doing.Riding && Quiet(), 30));
             // a quest is begun by stopping at whoever has it, and still sets no goal
             var giver = p.Roads.Spots.First(s => s.Kind == "talk" && p.Game.Journal.Offers.Any(q => q.Giver == s.What)); p.Do(giver); Good($"talked to {giver.What}", Until(() => p.Said != null || p.Choices.Length > 0, 1500));

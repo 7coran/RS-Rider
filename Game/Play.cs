@@ -102,13 +102,13 @@ public sealed partial class Play
         if (Bike.WantsCalibration && !_reminded) { _reminded = true; Put("Your trainer is warm and wasn't calibrated for a while. Rider tab, Devices, Calibrate: it takes a minute.", Channel.Game, "", 0x0000B0); }
         Bike.Ask(ask with { Speed = Speed });
         var from = Riding.At; float metres = Moves(dt, stands), y = from.Y;
-        bool reads = Answers; Riding.Seat = Company?.You.Across; Riding.Move(metres * Pace, reads || Riding.Seat != null ? 0 : Now.Steer, dt, Riding.Seat != null ? 0 : reads || Game.Fight != null ? Now.Steer : null); Learns();
+        bool reads = Answers && !Letters; Riding.Seat = Company?.You.Across; Riding.Move(metres * Pace, reads || Riding.Seat != null ? 0 : Now.Steer, dt, Riding.Seat != null ? 0 : reads || Game.Fight != null ? Now.Steer : null); Learns();
         Turns(dt, MathF.Min(Vector3.Distance(from, Riding.At), metres * Pace * 1.5f), stands);
-        Menu.Lean(Now.Steer);
-        if ((Sheet || Reading) && MathF.Abs(Now.Steer) > 0.6f) { if ((_leant -= dt) <= 0) { _leant = 0.28f; Page?.Invoke(Now.Steer < 0 ? Press.Left : Press.Right); } } else _leant = 0;
+        Menu.Lean(Leant);
+        if ((Sheet || Reading) && MathF.Abs(Leant) > 0.6f) { if ((_leant -= dt) <= 0) { _leant = 0.28f; Page?.Invoke(Leant < 0 ? Press.Left : Press.Right); } } else _leant = 0;
         // metres up count wherever they come from: the legs lifted them
         float rise = metres == 0 ? 0 : Routes.Now == RouteRide.Stage.On || Loose ? Routes.Slope * metres : Math.Clamp(Riding.At.Y - y, -1, 1), up = MathF.Max(0, rise);
-        Routes.Step(dt, metres); Training.Step(dt, metres);
+        Routes.Step(dt, metres); Training.Step(dt, metres / Swift);
         Rolls(dt, metres, rise);
         Game.Depth = Roads.Depth(Riding.At);
         _climbed += up; _rode += metres;
@@ -150,7 +150,7 @@ public sealed partial class Play
             if (Choices.Length == 0 && Menu.Press(press)) continue;
             if (JustRiding) { Pressed(press); continue; }
             if (Closes(press)) continue;
-            if (Choices.Length > 0 && press is Press.Left or Press.Right or Press.Ok) { Pick(press == Press.Right ? Choices.Length - 1 : 0); continue; }
+            if (Choices.Length > 0 && press is Press.Left or Press.Right or Press.Ok) { Pick(press == Press.Right ? Choices.Length - 1 : press == Press.Ok ? Marked : 0); continue; }
             if (Sheet && Game.Doing is Doing.Riding or Doing.Working && Page?.Invoke(press) == true) continue;
             switch (press)
             {
@@ -181,9 +181,9 @@ public sealed partial class Play
         {
             // hands on the bars choose, and nobody has to
             // but the turn or step that was being made when the question came is no answer: the hands come back to the middle first, and an answer is held for a moment
-            if (MathF.Abs(Now.Steer) < 0.25f) (_centred, _held) = (true, 0); else if (_centred && MathF.Abs(Now.Steer) > 0.7f) { if ((_held += dt) > 0.25f) Pick(Now.Steer < 0 ? 0 : Choices.Length - 1); }
+            if (MathF.Abs(Leant) < 0.25f) (_centred, _held) = (true, 0); else if (_centred && MathF.Abs(Leant) > 0.7f) { if ((_held += dt) > 0.25f) Pick(Leant < 0 ? 0 : Choices.Length - 1); }
             else _held = 0;
-            if (Choices.Length > 0 && (_chooseFor -= dt) <= 0) { if (_picks == null) Pick(0); else { (Choices, _picks, _lampAt) = ([], null, Time + 1200); Put("It waits in your bags. Use it there whenever you like."); } }
+            if (Choices.Length > 0 && (_chooseFor -= dt) <= 0) { if (_picks == null) Pick(Marked); else { (Choices, _picks, _lampAt) = ([], null, Time + 1200); Put("It waits in your bags. Use it there whenever you like."); } }
             return;
         }
         _centred = false;
