@@ -5,14 +5,16 @@ Checker is the built Tests/Rules (a .dll). Needs pyarrow and chess. The first ru
 Content/chess/puzzles.txt; a verdict that is in WORK already is not asked for again.
 
 What is taken: much played and well liked ones that show one idea only, one per game, at most four moves for the rider, each move sayable with a piece and a square,
-no pawn taken in passing at once (nobody saw it jump) and no other piece than a queen from a pawn. As many of each kind, spread over the ratings, twice as thick below 1200.
+no pawn taken in passing at once (nobody saw it jump) and no other piece than a queen from a pawn. As many of each kind, spread over the ratings, twice as thick below 1200 and more so below 800,
+where fewer plays and votes will do.
 """
 import collections, subprocess, sys
 from pathlib import Path
 import chess
 import pyarrow.parquet as pq
 
-EACH, SPARE = 184, 1.8                      # of a kind, and how many are judged for one that is needed
+SPARE = 1.6                                 # how many are judged for one that is needed
+EACH = collections.defaultdict(lambda: 180, mate1=300, mate2=200)       # of a kind; mates in one are what a beginner lives on
 KINDS = {"mate1": {"mateIn1"}, "hanging": {"hangingPiece"}, "fork": {"fork"}, "pin": {"pin"}, "skewer": {"skewer"}, "discovered": {"discoveredAttack", "discoveredCheck", "doubleCheck"},
          "sacrifice": {"sacrifice"}, "mate2": {"mateIn2"}, "promotion": {"promotion"}, "endgame": {"endgame"}, "mate3": {"mateIn3"}}
 OUT = Path(__file__).resolve().parents[2] / "Content/chess/puzzles.txt"
@@ -39,11 +41,11 @@ def ready(row, kind):
     return f"{row['PuzzleId']} {kind} {row['Rating']} | {fen} | {' '.join(words[1:])}"
 
 def shares(have, want):
-    """How many from each hundred of ratings: round and round, those below 1200 twice, until there are enough or nothing is left."""
+    """How many from each hundred of ratings: round and round, those below 1200 twice, those below 800 four times (there are few of them, and beginners need them), until there are enough or nothing is left."""
     take = collections.Counter(); left = dict(have)
     while sum(take.values()) < want and any(left.values()):
         for b in sorted(left):
-            for _ in range(2 if b < 12 else 1):
+            for _ in range(4 if b < 8 else 2 if b < 12 else 1):
                 if left[b] and sum(take.values()) < want: left[b] -= 1; take[b] += 1
     return take
 
@@ -53,12 +55,13 @@ def candidates(data):
         for batch in pq.ParquetFile(file).iter_batches(200000, columns=names):
             c = batch.to_pydict()
             for i, (rating, off, liked, played, moves) in enumerate(zip(c["Rating"], c["RatingDeviation"], c["Popularity"], c["NbPlays"], c["Moves"])):
-                if off > 85 or liked < 88 or played < 800 or not 400 <= rating < 2350 or moves.count(" ") > 7: continue
+                easy = rating < 750; odd = off > (95 if easy else 85) or liked < (80 if easy else 88) or played < (300 if easy else 800)
+                if odd or not 400 <= rating < 2350 or moves.count(" ") > 7: continue
                 if kind := kind_of(set(c["Themes"][i])): found[kind, rating // 100].append({n: c[n][i] for n in names})
     games = set(); lines = {}
     for kind in KINDS:
         have = {b: len(found[kind, b]) for b in range(4, 24)}
-        for b, n in shares(have, int(EACH * SPARE)).items():
+        for b, n in shares(have, int(EACH[kind] * SPARE)).items():
             # the best liked first, among them the most played; a little more than its share where there are plenty
             for row in sorted(found[kind, b], key=lambda r: (-r["Popularity"], -r["NbPlays"], r["PuzzleId"])):
                 if n == 0: break
@@ -81,7 +84,7 @@ def main(data, work, checker):
         if told.get(i) == "ok": _, kind, rating = l.split("|")[0].split(); good[kind, int(rating) // 100].append(l)
     out = []
     for kind in KINDS:
-        take = shares({b: len(good[kind, b]) for b in range(4, 24)}, EACH); out += [l for b, n in take.items() for l in good[kind, b][:n]]
+        take = shares({b: len(good[kind, b]) for b in range(4, 24)}, EACH[kind]); out += [l for b, n in take.items() for l in good[kind, b][:n]]
         print(f"{kind:<11}{sum(take.values()):4}  " + " ".join(f"{take[b]:3}" for b in range(4, 24)))
     out.sort(key=lambda l: (int(l.split()[2]), l)); OUT.parent.mkdir(exist_ok=True)
     OUT.write_text("# Chess puzzles from the Lichess puzzle database (https://database.lichess.org, https://huggingface.co/datasets/Lichess/chess-puzzles), CC0 1.0, public domain. Thank you, Lichess.\n"

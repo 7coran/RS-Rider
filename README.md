@@ -120,6 +120,11 @@ The level is small, so its bounced light is worked out ahead instead of being tr
 - Steering strength is a setting for bike, foot and keys (`Play.SteerBike`, `SteerFoot`, `SteerKeys`), counted in one place, `Leads1`.
 - `Rider just [-foot] [-tell]` rides for hours without a hand and goes through the doors in the middle of everything; `Rider steer [-tell]` takes every road at every junction by keyboard, walking, jogging and leaning on a bike; `Rider film-just OUT [-only ride,hand,...]` photographs the display.
 
+## Chess puzzles
+
+- `Content/chess/puzzles.txt` holds about 2,000 in the 11 kinds of `ChessDeeds.Kinds`, rated 400 to 2300. They come from the Lichess puzzle database (https://database.lichess.org, taken from `Lichess/chess-puzzles` on Hugging Face), which is CC0; thank you, Lichess. Never edit the file by hand: `python3 tools/chess/puzzles.py DATA WORK [Rules.Tests.dll]` picks them, and has our own rules and search judge every one (its head says what is taken).
+- `Rules/Chess/Puzzles.cs` reads the file when somebody first asks for a puzzle, `Pick` gives one a little easier than the rider (seven of ten should go well), `Rate` moves their rating. In a puzzle's game (`Begin`) `Solves` is the one place that says whether a move is right: any checkmate is. `Tests/Rules -- chess` plays all of them through.
+
 ## Sound
 
 - `Game/Noise.cs` is the mix: how loud each kind is (`Wants`, Options > Sound), what steps back under a voice, warnings, and the news of the rules. `Game/RideNoise.cs` is the bike, the wind and the own feet.
