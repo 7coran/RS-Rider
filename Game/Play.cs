@@ -162,16 +162,20 @@ public sealed partial class Play
     public Aloud Voice;
     /// <summary>The line after this one, to be read ahead.</summary>
     public Line? Coming => _lines.TryPeek(out var next) ? next : null;
+    bool _centred; float _held;
     void Skip() { Voice = Aloud.Unheard; _saidFor = 0; }
     void Talk(float dt)
     {
         if (Choices.Length > 0)
         {
             // hands on the bars choose, and nobody has to
-            if (MathF.Abs(Now.Steer) > 0.7f) Pick(Now.Steer < 0 ? 0 : Choices.Length - 1);
-            else if ((_chooseFor -= dt) <= 0) Pick(0);
+            // but the turn or step that was being made when the question came is no answer: the hands come back to the middle first, and an answer is held for a moment
+            if (MathF.Abs(Now.Steer) < 0.25f) (_centred, _held) = (true, 0); else if (_centred && MathF.Abs(Now.Steer) > 0.7f) { if ((_held += dt) > 0.25f) Pick(Now.Steer < 0 ? 0 : Choices.Length - 1); }
+            else _held = 0;
+            if (Choices.Length > 0 && (_chooseFor -= dt) <= 0) { if (_picks == null) Pick(0); else { (Choices, _picks) = ([], null); Put("It waits in your bags. Use it there whenever you like."); } }
             return;
         }
+        _centred = false;
         _saidFor -= dt;
         // a voice says when it is done, but never holds anybody up for good
         if (Said != null && Voice switch { Aloud.Speaking => _saidFor > -15, Aloud.Finished => (_breath += dt) < 0.35f, _ => _saidFor > 0 }) return;

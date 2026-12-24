@@ -62,8 +62,8 @@ public sealed partial class Play
     Quick? Hired() => Roads.Spots.Where(s => s.Kind == "contract").MinBy(s => Far(s)[Riding.Node]) is not { } clerk || !Bounty.Fit(Hero).All(f => Fair(f) && Nearest("foe", f.Id) != null) ? null
         : Deed("Take a contract", $"Coins and Slayer, {Mins(Way(clerk) * 2 + 9 * Takes(Bounty.Fit(Hero)[0]))}", "skill_slayer", "Somebody wants something gone. It pays coins, bounty points and Slayer.", new Stop(clerk.Id), new Stop(Trip.Contract)) with { Worth = 50, Why = "Fights you would have anyway, paid twice" };
 
-    /// <summary>Whom this rider beats more often than not: a little above their own level, and early on hardly that.</summary>
-    bool Fair(Foe f) => f.Level <= Hero.Best * 1.06f + 1;
+    /// <summary>Whom this rider beats more often than not: a little above their own level, and early on hardly that. One who has beaten them more often than the other way round has to wait until they are stronger.</summary>
+    bool Fair(Foe f) => f.Level <= Hero.Best * 1.06f + 1 - 2 * Math.Max(0, Hero.Counts.GetValueOrDefault("grudge " + f.Id) - Hero.Killed.GetValueOrDefault(f.Id));
 
     /// <summary>What lies ready: ripe beds, then raw food, ore and logs, then seeds.</summary>
     Quick? Waits()
@@ -142,7 +142,8 @@ public sealed partial class Play
         Aim.Kill => s.Count * (Foes.List.FirstOrDefault(f => f.Id == s.What) is { } f ? Takes(f) : 1), Aim.Hold or Aim.Chase => s.Count / 60f, Aim.Climb => s.Count / 15f, Aim.Make => s.Count * Jobs.List.First(j => j.Out.Item == s.What).Each / 60, Aim.Bring => Math.Max(0, s.Count - Hero.Has(s.What)) * 0.4f,
         Aim.Ride => Routes.All.FirstOrDefault(r => r.Id == s.What) is { } r ? Routes.Lay(r).Length / 420 : 1, _ => 0.3f,
     });
-    static string Mins(float m) => m < 1.5f ? "1 min" : m < 10 ? $"{m:0} min" : m < 57 ? $"{MathF.Round(m / 5) * 5:0} min" : $"{MathF.Round(m / 30) / 2:0.#} h".Replace(',', '.');
+    /// <summary>Minutes in words, for whoever plays now: by keyboard the world goes slowly.</summary>
+    string Mins(float m) => (m /= Quick) < 1.5f ? "1 min" : m < 10 ? $"{m:0} min" : m < 57 ? $"{MathF.Round(m / 5) * 5:0} min" : $"{MathF.Round(m / 30) / 2:0.#} h".Replace(',', '.');
     /// <summary>As many whole words as there is room for.</summary>
     static string Fits(string s, int most = 48)
     {

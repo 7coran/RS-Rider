@@ -168,7 +168,7 @@ public sealed partial class Play
         public void Step(float dt)
         {
             if (!On) return; var p = _p; var g = p.Game; var s = Stops[At]; bool quiet = p.Said == null && p.Choices.Length == 0 && p._lines.Count == 0;
-            if (Held) { if (Rode()) return; _calm = g.Doing == Doing.Riding && quiet && p.Wish == null && !p.Sheet && !p.Menu.Shown && p.Routes.Now == RouteRide.Stage.None && MathF.Abs(p.Now.Steer) < 0.5f ? _calm + dt : 0; if (_calm > Calm) { p.Put(Quick ? "On you go." : "Your trip goes on."); GoOn(); } return; }
+            if (Held) { if (Rode()) return; _calm = g.Doing == Doing.Riding && quiet && p.Wish == null && !p.Sheet && !p.Menu.Shown && p.Routes.Now == RouteRide.Stage.None && MathF.Abs(p.Now.Steer) < 0.5f ? _calm + (p.Offer != null && p.Speed < 0.5f ? dt / 4 : dt) : 0; if (_calm > Calm) { p.Put(Quick ? "On you go." : "Your trip goes on."); GoOn(); } return; }
             if (p.Riding.Strayed) { p.Riding.Strayed = false; Hold(); return; }
             if (s.Route != "") { Rides(s); return; }
             if (p.Routes.Now != RouteRide.Stage.None) { Hold(); return; }

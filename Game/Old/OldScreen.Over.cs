@@ -26,30 +26,38 @@ sealed partial class OldScreen
     /// <summary>Green for the weak and red for those who would eat you.</summary>
     string Level(int level) { int d = level - H.Combat; string c = d < -9 ? "00ff00" : d < -6 ? "40ff00" : d < -3 ? "80ff00" : d < 0 ? "c0ff00" : d == 0 ? "ffff00" : d < 4 ? "ffb000" : d < 7 ? "ff7000" : d < 10 ? "ff3000" : "ff0000"; return $" <{c}>(level-{level})</>"; }
 
+    /// <summary>The names over heads as they were drawn last.</summary>
+    readonly List<(Spot? At, int X, int Y, int W)> _tags = [];
+    /// <summary>What a click on somebody or something does.</summary>
+    Option Clicked(Spot s) => new(Verb(s), Named(s), () => { if (P.Here == s && s.Kind is "bank" or "exchange") P.Opens?.Invoke(s.Kind); else P.Do(s); }, s.Kind is "talk" or "contract" or "foe" ? Tint.Person : Tint.Object);
     void World()
     {
         if (P.Time - _gave > 2) { _gave = P.Time; _gives.Clear(); foreach (var q in G.Journal.Offers) _gives.Add(q.Giver); }
         // the ground: a click on it rides there
         float down = 0; Vector3 ground = default; { float px = D.X / (float)W * 2 - 1, py = 1 - D.Y / (float)Tall * 2; var ray = Vector3.Normalize(_eye.Ahead + _eye.Right * (px / _eye.Fx) + _eye.Up * (py / _eye.Fy)); down = ray.Y; if (ray.Y < -0.03f) ground = _eye.At + ray * MathF.Min(90, (P.Riding.At.Y - _eye.At.Y) / ray.Y); }
-        List<Option> all = []; if (P.Offer != null && P.Said == null) all.Add(P.Offer.StartsWith("Talk to ") ? new("Talk-to", Cap(P.Offer[8..]), P.Go, Tint.Person) : new(P.Offer, "", P.Go));
+        List<Option> all = [];
         // whoever and whatever stands under the mouse
         bool busy = G.Fight != null; foreach (var (s, at) in _stand.Where(_ => !busy).OrderByDescending(q => Vector3.DistanceSquared(q.Value, _eye.At)))
         {
             if (Vector3.DistanceSquared(at, P.Riding.At) > 70 * 70 || !On(at, out int x, out int y, out float far)) continue; float tall = _land.Tall(s); int h = (int)Math.Clamp(tall * _eye.Fy * Tall / 2 / MathF.Max(far, 1), 14, 240), w = Math.Max(16, h / 2);
             if (D.X < x - w / 2 || D.X > x + w / 2 || D.Y < y - 6 || D.Y > y + h) continue; var spot = s;
             // what the mouse is on comes before what could be done here anyway, the nearest first
-            all.Insert(0, new(Verb(s), Named(s), () => { if (P.Here == spot && spot.Kind is "bank" or "exchange") P.Opens?.Invoke(spot.Kind); else P.Do(spot); }, s.Kind is "talk" or "contract" or "foe" ? Tint.Person : Tint.Object)); all.Add(new("Lead me to", Named(s), () => P.Lead(spot), s.Kind is "talk" or "foe" ? Tint.Person : Tint.Object)); all.Add(AddTo(spot)); if (s.Kind == "foe") all.Add(new("Drops", Named(s), () => { (_foe, _scroll) = (spot.What, 0); Pane = Pane.Loot; }, Tint.Person)); all.Add(new("Examine", Named(s), () => P.Put(Look(spot)), s.Kind is "talk" or "foe" ? Tint.Person : Tint.Object));
+            all.Insert(0, Clicked(s)); all.Add(new("Lead me to", Named(s), () => P.Lead(spot), s.Kind is "talk" or "foe" ? Tint.Person : Tint.Object)); all.Add(AddTo(spot)); if (s.Kind == "foe") all.Add(new("Drops", Named(s), () => { (_foe, _scroll) = (spot.What, 0); Pane = Pane.Loot; }, Tint.Person)); all.Add(new("Examine", Named(s), () => P.Put(Look(spot)), s.Kind is "talk" or "foe" ? Tint.Person : Tint.Object));
         }
+        // a name can be clicked like whoever it stands over
+        if (!busy && _tags.FirstOrDefault(t => Math.Abs(D.X - t.X) <= t.W / 2 + 3 && D.Y >= t.Y - 13 && D.Y <= t.Y + 5) is { At: { } named }) { all.RemoveAll(o => o.What == Named(named) && o.Verb == Verb(named)); all.Insert(0, Clicked(named)); }
+        // a click on the road rides there; what Enter would do has its own line at the bottom, and stands in the list
         if (down < -0.03f) all.Add(new("Ride here", "", () => { P.Lead(ground); }));
+        if (P.Offer != null && P.Said == null) all.Add(P.Offer.StartsWith("Talk to ") ? new("Talk-to", Cap(P.Offer[8..]), P.Go, Tint.Person) : new(P.Offer, "", P.Go));
         if (all.Count > 0 && _spell == null) D.Place(0, 0, W, Tall, all.ToArray()); else D.Place(0, 0, W, Tall);
         if (D.Hand.Pressed && !D.MenuOpen) _click = (D.X, D.Y, _clock, all.Count > 1);
         if (busy) { Struck(); return; }
 
         // names of what is near; whoever has something to say has a yellow arrow
-        int tags = 0; List<(int X, int Y, int W)> taken = []; foreach (var (s, at) in _stand.OrderBy(q => Vector3.DistanceSquared(q.Value, P.Riding.At)))
+        int tags = 0; _tags.Clear(); List<(int X, int Y, int W)> taken = []; foreach (var (s, at) in _stand.OrderBy(q => Vector3.DistanceSquared(q.Value, P.Riding.At)))
         {
             float d = Vector3.Distance(at, P.Riding.At); if (d > 46 || tags >= 6) break; if (!On(at + Vector3.UnitY * 0.25f, out int x, out int y, out _)) continue; bool goal = s == P.Goal; if (!goal && d > 6 && _land.Free(P.Riding.At, at) < 0.85f) continue; string name = s.Kind == "foe" ? Foes.Of(s.What).Name : Called(s);
-            int wide = Math.Max(20, D.Small.Wide(name)); if (Under(x, y, wide) || taken.Any(t => Math.Abs(t.X - x) < (t.W + wide) / 2 + 4 && Math.Abs(t.Y - y) < 24)) continue; tags++; taken.Add((x, y, wide)); string sign = Sign(s) ?? ""; if (sign != "" && s.Kind != "foe") C.Show(Art[sign], x - 8, y - 28, 255); D.Middle(D.Small, name, x - 80, y - 11, 160, s.Kind is "talk" or "contract" or "foe" ? Tint.Yellow : Tint.Object);
+            int wide = Math.Max(20, D.Small.Wide(name)); if (Under(x, y, wide) || taken.Any(t => Math.Abs(t.X - x) < (t.W + wide) / 2 + 4 && Math.Abs(t.Y - y) < 24)) continue; tags++; taken.Add((x, y, wide)); _tags.Add((s, x, y, wide)); string sign = Sign(s) ?? ""; if (sign != "" && s.Kind != "foe") C.Show(Art[sign], x - 8, y - 28, 255); D.Middle(D.Small, name, x - 80, y - 11, 160, s.Kind is "talk" or "contract" or "foe" ? Tint.Yellow : Tint.Object);
             if (goal || _gives.Contains(s.What) && s.Kind == "talk") C.Show(Art["hint_arrow"], x - 7, y - (sign != "" ? 50 : 34) + (int)(MathF.Sin((float)_clock * 5) * 3));
         }
         RaceNames();
@@ -143,8 +151,9 @@ sealed partial class OldScreen
         else if (p.Routes.Now == RouteRide.Stage.On) far = "";
         if (name == "" || G.Fight != null || p.Routes.Now == RouteRide.Stage.On && name == "Get stronger") return; const int w = 168; var head = D.Bold.Break(name, w - 14); var body = D.Plain.Break(text, w - 14); var riddle = p.Scroll is { } s ? D.Plain.Break(s, w - 14) : []; int h = head.Count * 14 + body.Count * 14 + (far != "" ? 16 : 0) + (riddle.Count > 0 ? riddle.Count * 13 + 20 : 0) + 11;
         Box(4, y, w, h);
-        // a click on it rides there and does it
-        if (p.Goal is { } goal && G.Doing == Doing.Riding && p.Routes.Now == RouteRide.Stage.None && D.Over(4, y, w, h)) { D.Cover(4, y, w, h); C.Edge(4, y, w, h, Tint.Yellow); D.Place(4, y, w, h, new Option("Go", Called(goal), () => p.Do(goal), Tint.Object)); D.Tip("Ride there and do it"); }
+        // a click on it rides there and does it; the clue under it has to be worked out by whoever rides
+        int led = h - (riddle.Count > 0 ? riddle.Count * 13 + 20 : 0); if (led < h && D.Over(4, y + led, w, h - led)) D.Tip("Ride to the place it means, that's all it takes");
+        if (p.Goal is { } goal && G.Doing == Doing.Riding && p.Routes.Now == RouteRide.Stage.None && D.Over(4, y, w, led)) { D.Cover(4, y, w, led); C.Edge(4, y, w, led, Tint.Yellow); D.Place(4, y, w, led, new Option("Go", Called(goal), () => p.Do(goal), Tint.Object)); D.Tip("Ride there and do it"); }
         int ly = y + 5; foreach (string l in head) { D.Text(D.Bold, l, 11, ly, Tint.Orange); ly += 14; } foreach (string l in body) { D.Text(D.Plain, l, 11, ly, Tint.White); ly += 14; } if (far != "") { D.Text(D.Plain, far, 11, ly + 1, p.Riding.GoalBehind ? 0xFF6040 : Tint.Green); ly += 16; }
         if (riddle.Count > 0) { D.Text(D.Bold, "Clue scroll", 11, ly + 4, Tint.Orange); ly += 19; foreach (string l in riddle) { D.Text(D.Plain, l, 11, ly, 0xE8DCB8); ly += 13; } }
         // and always, under it, what else there is

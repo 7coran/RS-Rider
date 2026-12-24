@@ -36,18 +36,21 @@ sealed partial class OldScreen
     /// <summary>Words twice as large, in the middle.</summary>
     void Words(string s, int x, int y, int w, int ink, Face? f = null) { f ??= D.Plain; foreach (string line in f.Break(s, w / 2)) { D.Middle(f, line, x, y, w, ink, true, 2); y += 30; } }
 
-    float _easy; bool _tried; Tryout? _told;
-    /// <summary>The first ride on a trainer starts with the one-minute check by itself, once the rider has rolled for a quarter of a minute and nobody is talking. What any check finds goes into the bike's diary.</summary>
+    float _easy; bool _tried, _along, _idle; int _part; Tryout? _told;
+    /// <summary>The first ride on a trainer starts with the one-minute check by itself, once the rider has rolled for a quarter of a minute and nobody is talking. It rides along: a line in the middle says what comes, and no window lies over the road. What any check finds goes into the bike's diary.</summary>
     void Meet(float dt)
     {
         if (P.Check is { Done: true } c && c != _told)
         {
             _told = c; foreach (var (name, verdict, found) in c.Lines) P.Bike.Note($"check\t{name}\t{verdict}\t{found}"); P.Bike.Settings.Checked = true; Changed?.Invoke();
+            if (_along && Pane != Pane.Trainer) { if (c.AllGood) { P.Loud("Your trainer does it all", 4); P.Put("Your trainer does everything the game asks of it."); } else P.Put("Your trainer didn't do everything it was asked. Options, Help, Test your trainer shows what.", Channel.Game, "", 0xA00000); }
+            _along = false;
         }
+        if (_along) { if (P.Check is { Done: false } now) { if (now.Part != _part || now.Idle != _idle) { (_part, _idle) = (now.Part, now.Idle); P.Loud(now.Say, 6); } } else _along = false; }
         if (_tried || P.Bike.Settings.Checked || P.Now.OnFoot) return;
         bool may = P.Now.Pedalling && P.Now.Easing == Easing.None && G.Doing == Doing.Riding && P.Said == null && Pane == Pane.None && P.Training.Run == null && P.Bike.Pretend == null && P.Bike.Devices.Any(d => d.Stage == DeviceStage.Ready && (d.Can & Parts.Slope) != 0);
         _easy = may ? _easy + dt : 0; if (_easy < 15) return;
-        _tried = true; _others = false; Pane = Pane.Trainer; P.Check = new(); P.Put("New bike! Keep pedalling: one minute shows whether it does what the game asks. Esc closes the window.");
+        _tried = _along = true; _part = -1; P.Check = new(); P.Put("New bike! Just keep riding: for one minute the pedals get heavier and lighter, to see whether it does what the game asks.");
     }
 
     /// <summary>Heart straps, power meters, clickers and controllers: what is paired and what is around. The looking goes on for as long as this is open.</summary>
