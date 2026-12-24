@@ -140,7 +140,7 @@ sealed partial class OldScreen
         else
         {
             int at = done ? q.Steps.Length : H.Quests[q.Id]; var running = G.Journal.Running.FirstOrDefault(r => r.Item1.Id == q.Id); for (int i = 0; i < at; i++) Say(q.Steps[i].Short, 0, true);
-            if (!done) { var s = q.Steps[at]; string much = s.Aim == Aim.Bring ? $" ({H.Has(s.What)}/{s.Count})" : s.Count > 1 ? $" ({running.Item3}/{s.Count}{(s.Aim == Aim.Hold ? " seconds" : "")})" : ""; Say(s.Short + much, Blue); foreach (var l in s.Lines.Where(l => l.When == "").Take(4)) Say($"<5a3a10>{(l.Who == "You" ? H.Name : Cap(l.Who))}:</> {l.Says}", 0x6A5A40); } else { Say(""); Say("QUEST COMPLETE!", 0xFF0000); Rewards(q, t => Say(t)); }
+            if (!done) { var s = q.Steps[at]; string much = s.Aim == Aim.Bring ? $" ({H.Has(s.What)}/{s.Count})" : s.Count > 1 ? $" ({running.Item3}/{s.Count}{(s.Aim == Aim.Hold ? " seconds" : "")})" : ""; Say(s.Short + much, Blue); if (s.AtBoard) Say(Play.BoardHow, 0x6A5A40); foreach (var l in s.Lines.Where(l => l.When == "").Take(4)) Say($"<5a3a10>{(l.Who == "You" ? H.Name : Cap(l.Who))}:</> {l.Says}", 0x6A5A40); } else { Say(""); Say("QUEST COMPLETE!", 0xFF0000); Rewards(q, t => Say(t)); }
         }
         Read(x, y, q.Name, all);
     }
@@ -179,12 +179,13 @@ sealed partial class OldScreen
         {
             var e = page.Entries[i]; int ix = px + 10 + i % 6 * 44, iy = top + 47 + i / 6 * 40 - _scroll; if (iy < top || iy > top + h) continue; bool has = H.Got.Contains(e.Id); string pic = EntryPicture(e.Id); C.Mid(Art[pic] ?? Art["map_quest"], ix, iy, 36, 32, has ? 255 : 90); if (D.Row(ix, iy, 40, 36, top + 43, top + h - 2, new Option("Check", e.Name, () => P.Put($"{e.Name}: {(has ? "yours." : e.How)}")))) told = $"{e.Name}\n{(has ? "Yours" : string.Join("\n", D.Plain.Break(e.How, 190)))}";
         }
+        if (page.Aside) D.Button(px + PaneW - 193 - 108, top + 6, 100, 30, "Show it all", false, "Open", "your chess", ChessShelf);
         if (told != null) D.Tip(told);
     }
     int _pages;
     static string EntryPicture(string id)
     {
-        if (Items.All.ContainsKey(id)) return id; string[] p = id.Split(' '); if (p[0] is "gear" or "cursed") return p.Length > 3 ? $"gear_{Low(p[1])}_{Low(p[3])}_{p[2]}" : $"gear_{Low(p[1])}_{p[2]}"; return p[0] switch { "kill" => Foes.Of(p[1]).Boss ? "map_boss" : "skull", "home" => "map_house", _ => "map_quest" };
+        if (Items.All.ContainsKey(id) || id.StartsWith("trophy_")) return id; if (id.StartsWith("chess ")) return KindPicture(id[6..]); string[] p = id.Split(' '); if (p[0] is "gear" or "cursed") return p.Length > 3 ? $"gear_{Low(p[1])}_{Low(p[3])}_{p[2]}" : $"gear_{Low(p[1])}_{p[2]}"; return p[0] switch { "kill" => Foes.Of(p[1]).Boss ? "map_boss" : "skull", "home" => "map_house", _ => "map_quest" };
     }
 
     // ---- gear

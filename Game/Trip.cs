@@ -238,6 +238,8 @@ public sealed partial class Play
                 string what = g.Work?.Job.Id ?? "hunt"; bool still = p.Goal is { Kind: "job" or "patch" } on && what.StartsWith(on.What); if (still || _next == 0) _next = p.Time + 2; if (!still && p.Time > _next) { Leave(); _next = p.Time + 1; } _why = ""; return;
             }
             if (g.Doing != Doing.Riding || p.Time < _next || !quiet) return;
+            // what is left of it is played at the board, and no trip waits for that
+            if (s.Quest != "" && j.Board.Any(r => r.Quest.Id == s.Quest)) { Next($"{j.All[s.Quest].Name} goes on at the chessboard, whenever you like."); return; }
             if (s.Quest is { Length: > 0 } id && !p.Hero.Quests.ContainsKey(id))
             {
                 var q = j.All[id]; if (!j.Open(q)) { Next($"{q.Name} isn't open to you yet."); return; }

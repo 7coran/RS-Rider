@@ -473,3 +473,72 @@ def _():
     m = Mesh().box((0, 0, 0), (21, 13, 16), 0xa07c4c).box((0, 0, 0), (2, 13.6, 16.6), 0xc8b890).box((0, 0, 0), (21.6, 13.6, 2), 0xc8b890)
     for k in (-1, 1): m.ring((k * 3, 7.8, 0), 2.6, .8, 0xc8b890, 8, 4, (70, 0, k * 10))
     m.box((6, 1, 8.2), (6, 5, .4), 0xe0dcd0).stamp((6, 1, 14), ["##.#", "....", "#.##"], 0x504840); return m.icon((30, -32, 0), (30, 26))
+
+# --- from the chessboard: four things to be seen in, and a trophy from each of the eight (ids: trophy_ and Rules/Chess/Players.cs)
+CREAM, BROWN = 0xe0c898, 0x6c4428
+def pawn(m, col, at=(0, 0, 0), k=1.0, trim=None):
+    p = Mesh().lathe([(3.2, 3), (3.4, -1), (5.6, -6), (7.6, -8), (7.6, -10.4)], col, 14).lathe([(5, 4.4), (5.4, 3.4), (4, 2.4)], trim or col, 12).ball((0, 7.4, 0), 4.6, col, 12, 8)
+    return m.add(p, at, scale=k)
+@draws("bell_pawn")
+def _():
+    m = pawn(Mesh(), 0xd8a828, trim=0xf0d060).ball((0, -11.4, 0), 2.2, 0x40342c, 8, 6)
+    for s in (-1, 1): m.line([(s * 11, -4, 6), (s * 13.6, -2, 6)], 0xf0e0a0).line([(s * 11.4, -8, 6), (s * 14.4, -8, 6)], 0xf0e0a0)
+    return m.icon((14, 0, 0), (28, 28))
+@draws("flag_fallen")
+def _():
+    m = Mesh().box((0, 0, 0), (26, 15, 7), 0x7a4a26, (.96, 1)).box((-7, 8.4, 0), (4, 2, 3), GOLD).box((7, 9.4, 0), (4, 3.6, 3), GOLD)
+    for x in (-6.4, 6.4): m.ball((x, 0, 3.4), (5.6, 5.6, .8), GOLD, 16, 6).ball((x, 0, 4), (4.6, 4.6, .8), WHITE, 16, 6)
+    m.line([(-6.4, 0, 8), (-6.4, 4, 8)], BLACK).line([(-6.4, 0, 8), (-3.8, 1.6, 8)], BLACK).line([(6.4, 0, 8), (6.4, 4, 8)], BLACK).line([(6.4, 0, 8), (3.6, 0, 8)], BLACK)
+    m.plate([(6, -1), (13.6, -7), (9.4, -12.4), (4.8, -5)], 1, RED, (0, 0, 9)); return m.icon((12, -14, 0), (31, 26))
+@draws("hat_knight")
+def _():
+    m = Mesh().lathe([(9.4, -6), (9.8, -9), (11, -10)], 0xb8bec6, 16).lathe([(9.9, -6.4), (9.9, -8)], GOLD, 16)
+    m.plate([(-6, -6), (-4.6, -1), (-2, 2.4), (-6, 1.6), (-9.6, .6), (-12, 2.4), (-11.4, 6), (-7, 9.4), (-4.4, 13), (0, 15), (5, 13), (8, 7), (8.4, 0), (7, -6)], 7, 0xd4d8dc, bevel=1.6)
+    m.plate([(-1, 16), (3, 16.6), (7, 14.2), (9.4, 10.6), (10, 6), (10.4, 0), (8.6, -5), (6.8, -2), (6.4, 6), (4, 11.6)], 8.6, 0xb0282c, bevel=.8)
+    m.plate([(-2.6, 13), (1, 13.6), (-1.4, 19)], 3, 0xd4d8dc, bevel=.5).dot((-4.4, 8.6, 12), BLACK, 3, 2).dot((-10.4, 4, 12), 0x504c50, 2, 1).line([(-11.4, 2, 12), (-7.4, 3, 12)], 0x504c50); return m.icon((6, 14, 0), (28, 29))
+@draws("cape_board")
+def _(): return hung(cape(0, 0, None, None, lambda i, j: CREAM if (i + j) % 2 else BROWN, GOLD, 1.06))
+
+@draws("trophy_chicken")
+def _():
+    m = Mesh()
+    for s in (-1, 1): m.plate([(s * 1, 1), (s * 5, 1), (s * 9, 13), (s * 4, 13)], 1, 0x2c50a0 if s > 0 else 0xb02828)
+    m.ball((0, -5, 1), (8.8, 8.8, 1.6), 0xb07a28, 18, 6).ball((0, -5, 2), (7, 7, 1.4), 0xe0b050, 18, 6)
+    m.stamp((0, -5, 9), ["..#.#..", "..###..", "##.##..", ".#####.", "..####.", "...#...", "..##..."], 0x5c3410, True); return m.icon((0, 0, 0), (26, 29))
+@draws("trophy_charlie")
+def _():
+    m = pawn(Mesh(), 0xd8d4c4, trim=0xb8b0a0); m.stamp((3, -4, 12), ["####", "#oo#", "#oo#", "####"], {"#": 0x4c5c34, "o": 0x7c8c4c}, True).line([(-3, 10, 12), (-1, 7, 12), (-2.4, 4.6, 12)], 0x484440); return m.icon((12, 0, -8), (24, 29))
+@draws("trophy_romeo")
+def _():
+    m = Mesh().lathe([(5, 6), (3, 1), (3.2, -3), (6, -8), (7.8, -9.4), (7.8, -11.6)], 0xd8dce0, 14).lathe([(5.4, 7.4), (5.4, 6)], GOLD, 12)
+    for a in range(5): x = (a - 2) * 3.2; m.tube([(x * .8, 7, 2), (x * 1.2, 12 - abs(a - 2) * .6, 2)], [1.6, .5], GOLD, 6).ball((x * 1.2, 12.6 - abs(a - 2) * .6, 2), 1.1, WHITE, 6, 4)
+    m.stamp((0, -4, 12), [".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."], 0xc8203c, True); return m.icon((12, 0, 0), (24, 30))
+@draws("trophy_gunthor")
+def _():
+    m = Mesh(); q = 4.4
+    for i in range(5):
+        for j in range(4):
+            if i + (j % 2) * .8 < 3.4: m.box(((i - 2) * q, 0, (j - 1.5) * q), (q, 1.4, q), CREAM if (i + j) % 2 else BROWN)
+    m.box((-1.6, -1.2, 0), (q * 4.2, 1.2, q * 4.2), 0x5a3418)
+    for z in (-6, 6): m.tube([(-9, -1, z), (-9.6, -13, z)], 1.3, 0x5a3418, 6)
+    for x, z, a in ((8.6, -4, 20), (10.4, 2, -30), (8, 6.6, 50)): m.box((x, -4, z), (4.6, 1, 1.4), 0xa87444, rot=(0, a, 40))
+    return m.icon((32, -24, 8), (31, 28))
+@draws("trophy_banker")
+def _():
+    m = framed(Mesh(), 20, 15, 0xe8e0c8, 0x8c5c28, 2.6)
+    m.stamp((0, 1, 9), ["...........", "....###....", "...#...#...", "##.#...#.##", "...#...#...", "....###....", "..........."], 0xb81c1c).line([(-7, 5, 9), (7, 5, 9)], 0x807860).line([(-7, -5.4, 9), (5, -5.4, 9)], 0x807860); return m.icon((8, -16, 0), (31, 28))
+@draws("trophy_lawrence")
+def _():
+    m = Mesh().box((0, -2, 0), (15, 18, 6), 0xa8acb4, (.9, .8)).box((0, 7.6, 0), (12, 2, 5), 0x8c9098).lathe([(2.4, 14), (2.6, 9)], 0x6c7078, 10).lathe([(3, 13.6), (3, 11.6)], GOLD, 10).box((0, -4, .1), (15.4, 8, 6.2), 0x5c3420)
+    m.stamp((0, -3.4, 9), ["..#..", "..#..", "#####", "..#..", "..#..", "..#.."], GOLD); return m.icon((10, -16, 14), (25, 29))
+@draws("trophy_reldo")
+def _():
+    m = Mesh().box((0, 0, 0), (17, 22, 5), 0x1f4c5c).box((1.2, 0, 0), (16, 20.6, 4), 0xe4dcc0).box((0, 0, 2.4), (17, 22, .8), 0x2c6474)
+    for y in (-7, 7): m.box((-8.2, y, 0), (1.6, 1.4, 5.8), GOLD)
+    m.stamp((0, 1, 9), ["...##....", "..####...", ".#####...", "#######..", "##.####..", "...####..", "..#####..", ".#######."], GOLD); return m.icon((14, -28, 6), (26, 29))
+@draws("trophy_duck")
+def _():
+    m = Mesh(); mid = curve((-9, -11, 0), (-4, -4, 0), (2, 3, 0), (9, 12, 0), n=5); t = np.linspace(0, 1, len(mid)); w = [0 if q < .22 else 4.8 * math.sin(min(1, (q - .22) / .78) * math.pi * .92) ** .7 for q in t]
+    up = [(p[0] - .72 * k, p[1] + .7 * k) for p, k in zip(mid, w)]; dn = [(p[0] + .72 * k, p[1] - .7 * k) for p, k in zip(mid, w)]
+    for i in range(len(mid) - 1): a, b = mid[i], mid[i + 1]; m.face([(a[0], a[1], 1.4), (*up[i], 0), (*up[i + 1], 0), (b[0], b[1], 1.4)], 0xf4d850 if i % 4 else 0xd8b030).face([(a[0], a[1], 1.4), (b[0], b[1], 1.4), (*dn[i + 1], 0), (*dn[i], 0)], 0xe0b838 if i % 4 else 0xc09820)
+    m.tube(mid, .8, 0xf4f0e0, 5); return m.icon((0, 0, 0), (28, 29))

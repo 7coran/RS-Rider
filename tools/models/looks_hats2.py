@@ -178,6 +178,18 @@ def hat_understudy(b):
     t = level(y - .062); p, o = F(t, 180), out_(t, 180); M = np.stack([V(1, 0, 0), np.cross(V(1, 0, 0), o) * np.sign(np.cross(V(1, 0, 0), o)[1]), -o], 1); g.box((.082, .036, .005), p + o * .001, 'white_cloth', M, .0015); words(g, 'NO2', p + o * .0042, .027, 'cloth#B3201C', M)        # the label
     return g
 
+def hat_knight(b):
+    """the horse off the board, hollow, worn as a helmet: it goes two ahead and one to the side, and so does whoever wears it"""
+    g, h, y, r = head(b); steel, red, dark = 'metal#C9D0D8', 'cloth#B3211F', 'metal#6E757E'; y0 = y + r * 2.2; crop(g, b, y0 + .004); top = h.top + .040
+    d = Dome(h, y0, top, lambda t, a: .020 + .010 * (1 - t)); d.shell(g, steel, 40, (0, .08, .2, .36, .55, .72, .86, .95), .006); hoop(g, h, y0 + .004, .030, 'gold', (.020, .014)); hoop(g, h, y0 + .030, .029, dark, (.010, .008))
+    m = np.stack([V(0, 0, 1), UP, V(-1, 0, 0)], 1); k = .0125; o = V(0, top - .040, h.z - .010); at_ = lambda p: [(-x * k, z * k) for x, z in p]          # the outline is the man's own, from tools/icons/chess.py, its nose ahead
+    head_ = [(-6, 0), (-5.4, 4), (-2.6, 7), (-1.8, 9), (-4.2, 8.6), (-6.4, 7), (-9, 6.4), (-10.6, 7.8), (-10.8, 10.4), (-9.6, 12.8), (-6.6, 16.2), (-4.8, 19.2), (-2.2, 21), (1.4, 21), (4.8, 18), (6.6, 13.4), (7.2, 7), (7, 0)]
+    mane = [(-1, 21.8), (2.6, 22.6), (3.8, 20.6), (6.4, 20), (6.8, 17.4), (9, 16), (8.6, 13.4), (10, 11.4), (8.8, 9), (9.6, 6), (8.2, 3), (6, 1), (5.4, 11), (3.6, 16.4), (.6, 19.8)]
+    g.plate(at_(head_), .074, steel, m, o, .016); g.plate(at_(mane), .092, red, m, o, .006)
+    for s in (-1, 1):
+        g.sweep([o + V(s * .024, 20 * k, -.010), o + V(s * .030, 23 * k, -.006), o + V(s * .026, 26.4 * k, .004)], SQUARE(.5), [(.026, .020), (.024, .016), (.004, .003)], steel, side=(1, 0, 0))
+        g.ball(o + V(s * .037, 15.4 * k, 3.6 * k), (.007, .012, .014), 'black', n=12); g.ball(o + V(s * .037, 9.8 * k, 9 * k), (.005, .007, .009), 'black', n=10); g.sweep([o + V(s * .0365, 7.8 * k, 8.8 * k), o + V(s * .0375, 8.6 * k, 6 * k)], SQUARE(.3), (.005, .004), 'black', side=UP)
+    return g
 def hat_wig(b):
     """horsehair, full bottomed: rows of curls, and as long as the sentence"""
     g, h, y, r = head(b); white, shade = 'plain#EFEADB', 'plain#CFC8B4'; y0 = y + r * 2.9; J = b.joints; full = lambda t, a: .024 + .010 * math.sin(t * 3)
@@ -197,7 +209,7 @@ def hat_wig(b):
         g.hang(on('Head', .7) + on('Neck', .3)); q = curve([V(s * .022, yb - .012, back[2] + .002), V(s * .026, yb - .050, back[2] - .010), V(s * .030, yb - .100, back[2] - .012)], 4); g.sweep(q, ROUND(9), [.026, .024, .022, .028], white, side=None); g.lathe([(0, -.014), (.017, -.011), (.020, 0), (.016, .011), (0, .014)], q[-1], (1, 0, 0), 10, white); g.sweep([q[4] - UP * .005, q[4] + UP * .005], ROUND(10), .029, 'black', side=(1, 0, 0))
     return g
 
-WORN = {f.__name__: f for f in (hat_halo, hat_hivis, hat_horns, hat_nest, hat_peg, hat_shower, hat_skull, hat_timothy, hat_understudy, hat_wig)}
+WORN = {f.__name__: f for f in (hat_halo, hat_hivis, hat_horns, hat_knight, hat_nest, hat_peg, hat_shower, hat_skull, hat_timothy, hat_understudy, hat_wig)}
 if __name__ == '__main__':
     to = sys.argv[1]; only = sys.argv[2].split(',') if len(sys.argv) > 2 else [*WORN]
     for m in ('metal', 'leather', 'wood', 'cloth', 'plain', 'bark', 'stone'): paint.pictures(m)

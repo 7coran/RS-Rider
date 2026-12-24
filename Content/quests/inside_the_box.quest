@@ -1,0 +1,27 @@
+name And Inside It Was
+kind job
+giver Charlie
+tier 0
+after brass_medal
+teaches Thieving 4
+gives coins 90
+
+talk Charlie Ask Charlie to finish his story
+  Charlie: So the bishop opens the box, and everybody screams, because inside it there's...
+  You: There's what?
+  Charlie: Dunno. I bet my endings on a game. The duck's got the lot.
+  Charlie: I used to eat for a week on that story. Now people leave at the box.
+
+solve hanging 3 Puzzles: take what nobody is guarding
+  Charlie: First rule of my trade. If nobody's watching it, it's yours.
+  Charlie: Second rule: look again. I skipped the second rule once. Eight months.
+
+beat charlie 1 Beat Charlie at chess
+  Charlie: Now me. The winner gets the bench, and the loser gets off the bench.
+  You: It's your bench.
+  Charlie: Yeah. I didn't think that through.
+
+talk Charlie Ask Charlie how he's taking it
+  Charlie: Fair's fair. It's like the night I came home early, and there was the wife with...
+  You: With what?
+  Charlie: ... I was hoping you'd know.

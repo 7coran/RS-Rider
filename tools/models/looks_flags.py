@@ -295,6 +295,19 @@ def flag_correction():
     def page(turned, drop, wide): return lambda u, v: at(o - .43 * v - drop) + d * wide * u + n * (turned * u + .036 * u ** .8 * math.sin(6.4 * u + 1.3 * v) + .040 * max(0, u - .72) * math.sin(3 * v + 1) * 3) + y * (.030 * u * u - .020 * u + .050 * max(0, u - .7) * (1 - 2 * v))
     f = page(0, 0, .345); sheet(g, f, 22, 14, p, .005); sheet(g, page(.026, .010, .338), 16, 8, p, .005); g.sweep([at(o + .008) - n * .003, at(o - .455) - n * .003], ROUND(10), .034, 'dark_wood'); [g.sweep([at(t - .010), at(t + .010)], ROUND(12), .041, 'brass') for t in (o - .002, o - .215, o - .445)]; return g
 
+def flag_fallen():
+    """the clock of somebody who thought for one second too long: their flag hangs down for all to see"""
+    g = pole(Shape(), LONG - .10, 'dark_wood', knob=None); m = signed(10); c = at(LONG - .055); X, Y, Z = m.T; g.box((.300, .165, .070), c, 'wood', m, .010); g.box((.330, .022, .092), c - Y * .092, 'dark_wood', m, .006)
+    for s, up in ((-1, .008), (1, .026)): g.lathe([(0, -.004), (.017, -.004), (.017, up), (.013, up + .006), (0, up + .007)], c + X * s * .085 + Y * .084, Y, 16, 'gold')
+    def dials(q):
+        for s in (-1, 1):
+            o = V(s * .076, .004, -.0355); q.lathe([(.064, -.002), (.064, .006), (.058, .009), (.055, .005)], o, (0, 0, -1), 30, 'gold'); q.lathe([(.056, 0), (.056, .004), (0, .004)], o, (0, 0, -1), 30, 'plain#F6F1E2')
+            for a in range(12): d = V(math.sin(a * math.pi / 6), math.cos(a * math.pi / 6), 0); q.tube(o + d * .041 + V(0, 0, -.005), o + d * .050 + V(0, 0, -.005), .005 if a % 3 else .008, 'black', n=5)
+            for a, l in ((2 if s < 0 else 0, .044), (-55 if s < 0 else -62, .028)): d = V(math.sin(math.radians(a)), math.cos(math.radians(a)), 0); q.tube(o + V(0, 0, -.007), o + d * l + V(0, 0, -.007), .008, 'black', n=6)
+            q.ball(o + V(0, 0, -.008), .007, 'gold', n=10)
+        q.plate([(.006, 0), (.066, .008), (.052, -.045), (.074, -.092), (.004, -.112), (.012, -.050)], .006, 'cloth#D01F1F', None, V(.086, -.030, -.049), .001); q.ball(V(.118, -.030, -.049), .008, 'gold', n=10)
+    twice(g, c, m, dials); return g
+
 ALL = {n[5:]: f for n, f in list(globals().items()) if n.startswith('flag_')}; ON_BIKE = {'flag_' + n: f for n, f in ALL.items()}
 if __name__ == '__main__':
     to = sys.argv[1]; only = sys.argv[2].split(',') if len(sys.argv) > 2 else [*ON_BIKE]

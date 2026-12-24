@@ -59,6 +59,8 @@ sealed partial class Noise : IDisposable
     /// <summary>A heavy board hits stone and breaks.</summary>
     /// <summary>A chessman is put down.</summary>
     public void Knock(bool takes) { Own("DropsWood", takes ? 0.5f : 0.3f, takes ? 1.25f : 1.5f); }
+    /// <summary>A chess puzzle is solved.</summary>
+    public void Solved() => Own("Gain", 0.6f);
     public void Slam() { Own("LandMud", 1, 0.55f); Own("HitStone", 0.8f, 0.6f); Own("BreakWood", 1, 0.8f); Own("BreakWood", 0.35f, 1.3f, 0.45f); }
 
     // ---- speech
@@ -82,6 +84,8 @@ sealed partial class Noise : IDisposable
         var read = _next is { } n && n.Name == line ? n.Read : _sound.Line(line); if (read == null) return false;
         _next = null; Quiet(); _said = new() { Name = line, Read = read, Who = who }; Speak(); return true;
     }
+    /// <summary>Says something that was put together a moment ago. It never cuts anybody off.</summary>
+    public bool Say(Clip made, Talk who) { if (Speaking) return false; _said = new() { Name = made.Name, Read = Task.FromResult(made), Who = who }; Speak(); return true; }
     public void Quiet(Talk who) { if (SpeakingAs(who)) Quiet(); }
     public void Quiet() { if (_said is { Begun: true } s) _sound.Stop(s.Voice); _said = null; }
     void Speak()
