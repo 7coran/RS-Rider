@@ -40,7 +40,7 @@ public sealed class AnyCamera : ICamera
         var wrong = empty ?? now?.Trouble; if (at == 0 && wrong != null) first = wrong;
         // being asked for permission is not a camera in use: wait for the answer
         if (at == 0 && now is SdlCamera { Waits: true }) { Trouble = wrong; since = clock(); return false; }
-        if (round || at > 0 && clock() - since > .6 || worked && clock() - since > 3) Trouble = first ?? wrong;
+        if (empty != null || round || at > 0 && clock() - since > .6 || worked && clock() - since > 3) Trouble = first ?? wrong;
         if (now == null || empty != null || clock() - since > (worked ? Patience : wrong != null ? Hurry : Patience)) Next();
         return false;
     }
