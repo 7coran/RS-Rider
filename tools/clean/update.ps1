@@ -18,7 +18,7 @@ Run $starter '-quiet', '-no-start'; Must ((Listed) -eq $now.Split(' ')[0]) 'Wind
 robocopy $home_ "$pwd\next" /E /XF RS-Rider.list source.txt *.old /NFL /NDL /NJH /NJS | Out-Null; $s = [IO.File]::Open("$pwd\next\RS Rider.exe", 'Append'); $s.WriteByte(0); $s.Dispose()
 dotnet run -c Release --project Fetch/Pack -- "$pwd\next" "$pwd\next give" -version 9999.1.2 -before "$Newer\RS-Rider.list" | Out-Host
 [IO.File]::WriteAllText("$home_\source.txt", "$pwd\next give"); Run $starter '-quiet', 'extras'; Must ((Listed) -eq '9999.1.2') 'after the next one Windows lists it at once'; Must ((Get-Item $starter).Length -eq (Get-Item "$pwd\next\RS Rider.exe").Length) 'the starter was replaced'
-Must (@(Select-String -Path $log -Pattern 'Not yet in place').Count -le 1) 'only the public starter stumbled'
+Must (@(Select-String -Path $log -Pattern 'Not yet in place').Count -eq 0) 'no starter stumbled'
 # every file is what the newer list says, looked at byte by byte; what an update didn't touch comes from the public page if it is hurt
 Run $starter '-repair', '-quiet'; Must (Kept) 'the rider and the rides are untouched'
 # somebody new, on a computer without the game: the new setup, with the parcels of every version before beside its own, as they lie on the page
