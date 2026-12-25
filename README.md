@@ -95,7 +95,8 @@ Then **Smart App Control** is on, which some Windows 11 computers have. It stops
 | **Computer** | Windows 10 or 11 (64 bit), 4 GB of free memory, 3 GB of room on the disk |
 | **Graphics card** | About 2016 or newer, with a new driver that knows Vulkan 1.3. Laptops without a separate graphics card have not been tried. |
 | **For the bike** | A smart trainer with Bluetooth (FTMS), or ANT+ with a USB stick. Made for the Wahoo KICKR of 2018 to 2020; other Wahoo, Tacx, Elite and more are built in. None has been tried on a real one yet. Bluetooth needs Windows 10 version 2004 or newer. |
-| **On foot** | A webcam, and two and a half metres between you and it |
+| **On foot** | A webcam, and room to walk on the spot. You can stand close: your head and shoulders in the picture are enough. Stand up for it, a chair won't do. |
+| **Streaming** | OBS can show the same webcam while you walk. In OBS, press the cog beside **Start Virtual Camera**, choose Source and your webcam, then start it. The game goes over to that picture by itself. Nobody has tried it yet with a real webcam. |
 | **If you have them** | Heart rate strap, power meter, cadence sensor, smart fan, steering plate, handlebar buttons |
 
 More on each trainer and sensor: [the list](Bike/README.md#trainers).
@@ -121,7 +122,7 @@ If your legs stop, the game is built to let the resistance go by itself. Nobody 
 | Arrows, or the middle mouse button | Turn the view while you walk |
 | Space | Go on with a talk |
 | 1 to 9 | Answer a question |
-| Enter and Backspace | Do what the sign says, leave work or a fight |
+| Enter and Backspace | Do what the sign says, leave work or a fight. W, A, S and D also walk you away from work |
 | N | What next? |
 | R | Routes and races |
 | G | Change between the adventure and just riding |
