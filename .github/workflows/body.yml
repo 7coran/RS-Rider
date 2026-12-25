@@ -41,7 +41,7 @@ jobs:
           for ($i = 0; $i -lt 30; $i++) { $w = [Net.WebSockets.ClientWebSocket]::new(); try { $w.ConnectAsync("ws://127.0.0.1:4455", $no).Wait(); break } catch { Start-Sleep 2 } }
           Hear; Say '{"op":1,"d":{"rpcVersion":1,"eventSubscriptions":0}}'; Hear
           # an empty scene is black, and black counts as no picture
-          Say '{"op":6,"d":{"requestType":"CreateInput","requestId":"c","requestData":{"sceneName":"Scene","inputName":"paint","inputKind":"color_source_v3","inputSettings":{"color":4281558732,"width":1920,"height":1080}}}}'; Hear
+          for ($i = 0; $i -lt 20; $i++) { Say '{"op":6,"d":{"requestType":"CreateInput","requestId":"c","requestData":{"sceneName":"Scene","inputName":"paint","inputKind":"color_source_v3","inputSettings":{"color":4281558732,"width":1920,"height":1080}}}}'; $h = Hear; $h; if ($h -match '"result":true') { break }; Start-Sleep 1 }
           Say '{"op":6,"d":{"requestType":"StartVirtualCam","requestId":"a"}}'; Hear
           dotnet t/Body.dll obs 30; $r = $LASTEXITCODE
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
