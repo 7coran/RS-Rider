@@ -96,6 +96,20 @@ public static class MovementTests
         while (!u.Done && t < 200) { t += 1 / 30.0; b.Rate = u.Part is Part.Jog or Part.Aside ? 100 : u.Part == Part.Sprint ? 130 : 0; b.Aside = u.Part == Part.Aside ? .4f : 0; j.See(true, b.Step(t, 1 / 30f), t); u.See(j, Sight.LegsHidden, t); }
         That(u.Done && t < 110 && j.Who.Chat > 0, $"the setup took {t:0} s and is in {u.Part}");
     }
+    public static void ADeskAndAMicrophoneAreNoHindrance()
+    {
+        // the picture ends at the chest, and a shoulder is gone more than half of the time, for up to two seconds, or from the start
+        foreach (var late in new[] { false, true })
+        {
+            var j = new Jogger(new()); var b = new MadeUp(11) { Feet = .1f, Knees = .1f, Hips = .1f, Bounce = .035f, Sway = .02f, PixelsAMetre = 560 }; double t = 0, turned = 0;
+            for (var i = 0; i < 1800; i++) { t += 1 / 30.0; b.Rate = i < 120 ? 0 : 105; var s = b.Step(t, 1 / 30f); if (late ? i < 900 : i % 97 < 55) s[Joint.ShoulderL] = s[Joint.ShoulderL] with { X = s[Joint.ShoulderL].X + 60, Z = .1f }; j.See(true, s, t); if (i == 119) That(j.Count == 0, "standing first"); if (i > 150 && MathF.Abs(j.Step(0).Steer) > .1f) turned += 1 / 30.0; }
+            Near(j.Count, b.Taken, b.Taken * .1, "steps behind a microphone"); That(turned < 1, $"turned for {turned:0.0} s");
+        }
+        // no room to step aside: the setup goes on without it
+        var k = new Jogger(new()); var u = new Setup(true); k.Setup = u; var c = new MadeUp { Feet = .1f, Knees = .1f, Hips = .1f, Bounce = .035f }; double w = 0;
+        while (!u.Done && w < 200) { w += 1 / 30.0; c.Rate = u.Part is Part.Jog or Part.Aside ? 100 : u.Part == Part.Sprint ? 130 : 0; k.See(true, c.Step(w, 1 / 30f), w); u.See(k, Sight.LegsHidden, w); }
+        That(u.Done && w < 120, $"without a side step the setup took {w:0} s and is in {u.Part}");
+    }
     public static void WalkingAndJoggingChangeByThemselves()
     {
         foreach (var legs in new[] { .8f, .1f })

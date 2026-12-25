@@ -90,6 +90,8 @@ public sealed class Setup
                 // whichever way the camera says that was: it was to the right
                 if (MathF.Abs(j.Aside) > .5f) { if (j.Aside < 0) j.Who = j.Who with { Mirrored = !j.Who.Mirrored }; Go(Part.Sprint); }
                 else if (skip) Go(Part.Sprint);
+                // at a desk there may be no room to step aside, and a hand over the head is out of the picture
+                else if (sight == Sight.LegsHidden) { Help = "One step to the side, or lean over, then back. No room? Wait a moment, this can be left out."; if ((at += dt) > 14) Go(Part.Sprint); }
                 break;
             case Part.Sprint:
                 (Title, Help) = gentle ? ("Seven seconds, brisk", "Quicker and higher, as much as feels fine. Or raise a hand to leave it out.") : ("Seven seconds, fast feet", "As quick as feels fine. Or raise a hand to leave it out.");
