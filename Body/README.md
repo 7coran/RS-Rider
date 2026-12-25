@@ -29,6 +29,8 @@ link.Body = jogger;                                        // link.Body = null a
 
 The game's pages can't reach a picture at all: its bytes are internal to this project, and what comes out is joints, so the most a page can draw is the stick figure.
 
+**Black pictures** (25 December, the first report from a real player). When another program takes a camera, SDL's camera part goes on giving pictures, black through and through, and never says so (`ZombieAcquireFrame` in its SDL_camera.c). `AnyCamera` takes a picture without a single lit spot, or the very same one for four seconds, for none and tries the next way.
+
 **A camera somebody else has.** Windows lends a camera to one program at a time. `AnyCamera` tries in turn the camera itself, OBS's virtual camera (`ObsCamera`; "Start Virtual Camera" in OBS) and looking along at a camera that a call or a browser leads (`Windows/SharedCamera`, Windows 10 2004 and later). "OBS" can also be picked as the camera. None of it has met a real camera yet.
 
 **What the player can set.** Options, On foot: which camera, measure again, mirrored, raised hands as buttons; and under "How it feels" (`Gait/Feel.cs`, kept in `jog.json`) how easily steps count, what the movement is worth, where quick feet and high knees begin, what steers, how soon and how strongly, and whether walking and jogging change over by doing it. Untouched, everything is as measured above.

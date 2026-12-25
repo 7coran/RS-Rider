@@ -17,6 +17,15 @@ public sealed class Picture
         long sum = 0; var n = 0; for (var i = 0; i + 2 < Rgb.Length; i += Rgb.Length / 3 / 400 * 3) { sum += Rgb[i] * 3 + Rgb[i + 1] * 6 + Rgb[i + 2]; n++; }
         return sum / (n * 2550f);
     }
+
+    /// <summary>Whether there is anything in it at all. A camera that another program has taken gives pictures that are black through and through; the darkest room still has some grain.</summary>
+    /// <param name="mark">Changes with every picture of a real camera, and stays while the same one comes again and again.</param>
+    internal bool Black(out int mark)
+    {
+        mark = 0; if (Rgb.Length < 3000) return false;
+        var top = 0; var h = new HashCode(); for (var i = 0; i + 2 < Rgb.Length; i += Rgb.Length / 3 / 900 * 3) { top = Math.Max(top, Math.Max(Rgb[i], Math.Max(Rgb[i + 1], Rgb[i + 2]))); h.Add(Rgb[i] | Rgb[i + 1] << 8 | Rgb[i + 2] << 16); }
+        mark = h.ToHashCode(); return top <= 2;
+    }
 }
 
 /// <summary>Where pictures come from: a camera, or a film in tests.</summary>

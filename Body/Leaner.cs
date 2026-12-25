@@ -16,6 +16,8 @@ public sealed class Leaner : IBody, IDisposable
     /// <summary>The camera is on. Show it, always.</summary>
     public bool Watching => gaze.Watching || pretends;
     public string? Trouble => gaze.Trouble;
+    /// <summary>The camera that gives the picture, or "" while none does.</summary>
+    public string From => gaze.From;
     public int Pictures => gaze.Pictures; public float Took => gaze.Took;
     /// <summary>How far over, as a share of the lean that was shown, and whether the rider is doing something else: for the diary of a try-out.</summary>
     public (float Over, bool Busy) Leans { get { lock (gate) return (lean.Over, lean.Busy); } }

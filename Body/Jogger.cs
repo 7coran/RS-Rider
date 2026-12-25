@@ -53,6 +53,8 @@ public sealed class Jogger : IBody, IDisposable
     public bool Watching => gaze.Watching || pretends;
     /// <summary>What is wrong with the camera, in words, or null.</summary>
     public string? Trouble => gaze.Trouble;
+    /// <summary>The camera that gives the picture, or "" while none does.</summary>
+    public string From => gaze.From;
     /// <summary>Steps since the camera went on.</summary>
     public int Count { get { lock (gate) return counted; } }
     /// <summary>Pictures looked at since the camera went on, and how long the last ones took, in milliseconds: for the diary of a try-out.</summary>

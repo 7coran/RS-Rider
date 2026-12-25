@@ -1,6 +1,7 @@
 using System.Numerics;
 using Rider.Body;
 using Rider.Body.Eyes;
+using Seen = Rider.Body.Eyes.Sight;
 
 namespace Rider.Game.Old;
 
@@ -23,12 +24,13 @@ sealed partial class OldScreen
             case OnFoot.Page.Ask: Question(x, y, "Walk or jog with your camera?", Setup.Promise, "Before you start", Setup.Safety, f); break;
             case OnFoot.Page.Light: Question(x, y, Setup.AskAgain, Setup.Promise, "Good to know", Setup.Again, f); break;
             case OnFoot.Page.LeanAsk: Question(x, y, LeanTry.Ask, LeanTry.Promise, "How it works", LeanTry.Tips, f); break;
-            case OnFoot.Page.Setup when j.Setup is { } u: Follow(x, y, "Walk or jog on the spot", u.Gentle ? s_walk : s_run, (int)u.Part, u.Title, j.Trouble ?? u.Help, j.Trouble != null, u.Progress, j.Shown, j.Who.Mirrored); Large(lx + w - 220, y + AllH - 62, 220, "Not now", f.Leave); Cross(x, y); break;
+            case OnFoot.Page.Setup when j.Setup is { } u: Follow(x, y, "Walk or jog on the spot", u.Gentle ? s_walk : s_run, (int)u.Part, u.Title, j.Trouble ?? (j.From == "OBS" && j.Shown.Sight is Seen.Nobody or Seen.TooFar ? Setup.WholeStream : u.Help), j.Trouble != null, u.Progress, j.Shown, j.Who.Mirrored, j.From); Other(); Large(lx + w - 220, y + AllH - 62, 220, "Not now", f.Leave); Cross(x, y); break;
             case OnFoot.Page.LeanTry when f.Leaner.Try is { } t:
-                Follow(x, y, "Steer by leaning", LeanTry.Names, t.Unclear ? -1 : (int)t.Part, t.Title, f.Leaner.Trouble ?? t.Help, f.Leaner.Trouble != null || t.Unclear, t.Progress, f.Leaner.Shown, false);
-                if (t.Unclear) Large(lx + w - 450, y + AllH - 62, 220, "Again", () => f.Yes(false)); Large(lx + w - 220, y + AllH - 62, 220, "Leave it off", f.Leave); Cross(x, y); break;
+                Follow(x, y, "Steer by leaning", LeanTry.Names, t.Unclear ? -1 : (int)t.Part, t.Title, f.Leaner.Trouble ?? t.Help, f.Leaner.Trouble != null || t.Unclear, t.Progress, f.Leaner.Shown, false, f.Leaner.From);
+                if (t.Unclear) Large(lx + w - 450, y + AllH - 62, 220, "Again", () => f.Yes(false)); else Other(); Large(lx + w - 220, y + AllH - 62, 220, "Leave it off", f.Leave); Cross(x, y); break;
         }
         C.Half = false;
+        void Other() { FindCameras(); Large(lx + 384, y + AllH - 62, 238, "Other camera", () => NextCamera(f), _cameras is { Length: > 1 }); }
         void Cross(int cx, int cy) { bool on = D.Place(cx + AllW - 34, cy + 13, 21, 21, new Option("Close", "", f.Leave)); C.Mid(Art[on ? "close_lit" : "close"], cx + AllW - 34, cy + 13, 21, 21); }
     }
 
@@ -46,11 +48,14 @@ sealed partial class OldScreen
     }
 
     /// <summary>One thing after the other, with the player's own stick figure beside it.</summary>
-    void Follow(int x, int y, string name, string[] parts, int at, string title, string help, bool wrong, float progress, in Shown s, bool mirrored)
+    void Follow(int x, int y, string name, string[] parts, int at, string title, string help, bool wrong, float progress, in Shown s, bool mirrored, string from)
     {
         Sheet2(x, y, name); int lx = x + 14, w = AllW - 28, each = w / parts.Length, top = y + 92, high = AllH - 92 - 14, fw = 370, rx = lx + fw + 14, rw = w - fw - 14;
         for (int i = 0; i < parts.Length; i++) { bool on = i == at, done = i < at; D.Middle(D.Bold, parts[i], lx + i * each, y + 50, each, on ? Tint.White : done ? Tint.Green : Tint.Grey, true, 2); C.Fill(lx + i * each + 4, y + 79, each - 8, 4, on ? Tint.Orange : done ? 0x2F8A2F : 0x23201B); }
         D.Sunk(lx, top, fw, high); C.Fill(lx + 2, top + 2, fw - 4, high - 4, 0x0E0C09, 170); C.Clip(lx + 2, top + 2, fw - 4, high - 4); Sticks(s, lx + 6, top + 6, fw - 12, high - 12, 9, mirrored); C.Whole();
+        // an empty panel must not look broken: it stays empty until somebody is found, and never shows more than sticks
+        bool found = s.Sight is not (Seen.Nobody or Seen.TooDark or Seen.SomebodyInTheWay) && s.High > 0; int cy = top + 14; if (!found) foreach (string l in D.Plain.Break("You will show here as a stick figure. Your real picture is never shown.", (fw - 28) / 2)) { D.Middle(D.Plain, l, lx, cy, fw, Tint.Grey, true, 2); cy += 27; }
+        string which = from == "" ? "No picture yet" : from == "OBS" ? "Camera: from OBS" : $"Camera: {from}"; while (D.Plain.Wide(which) > (fw - 20) / 2 && which.Length > 8) which = which[..^4] + "..."; if (!found || from != "") D.Middle(D.Plain, which, lx, top + high - 34, fw, from == "" ? Tint.Yellow : Tint.Green, true, 2);
         D.Sunk(rx, top, rw, high - 60); int ty = top + 26; foreach (string l in D.Bold.Break(title, (rw - 20) / 3)) { D.Middle(D.Bold, l, rx, ty, rw, Tint.Yellow, true, 3); ty += 44; }
         Words(help, rx + 12, ty + 14, rw - 24, wrong ? 0xFF7050 : Tint.White); D.Bar(rx + 14, top + high - 60 - 38, rw - 28, 22, progress, 0xE0A020, 0x23201B);
     }

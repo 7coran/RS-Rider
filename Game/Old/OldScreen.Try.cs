@@ -16,18 +16,22 @@ sealed partial class OldScreen
     void FeetOptions(int x)
     {
         if (Camera is not { } f) { Go(x, "Your camera", "Nothing here can use one.", "none", Tint.Grey, "Change", () => { }, false); return; }
-        // looking at the list turns no camera on
-        if (_looks == null) _looks = Task.Run(Cameras); else if (_looks.IsCompletedSuccessfully) _cameras = [.. _looks.Result.Distinct(), AnyCamera.Obs];
+        FindCameras();
         var who = f.Jogger.Who; string[] all = _cameras ?? []; int at = Math.Max(0, Array.IndexOf(all, who.Camera)); string name = all.Length == 0 ? "looking" : all.Length == 1 && who.Camera == "" ? "none found" : all[at] == AnyCamera.Obs ? "from OBS" : all[at];
-        Go(x, "Your camera", "Which one looks at you. OBS stands for the virtual camera of OBS.", name, all.Length > 1 ? Tint.Green : Tint.Yellow, "Change", () => f.Choose(all[(at + 1) % all.Length]), all.Length > 1);
+        Go(x, "Your camera", "Which one looks at you. OBS stands for the virtual camera of OBS.", name, all.Length > 1 ? Tint.Green : Tint.Yellow, "Change", () => NextCamera(f), all.Length > 1);
         Go(x, "Measure me again", "For new shoes, another room or somebody else. It takes about a minute.", "", Tint.Grey, "Start", () => { Shut(); f.Again(); }, Rides);
         Tick(x, "The camera is mirrored", "Turn it over when a step to the left takes you to the right.", who.Mirrored, () => f.Mirror());
         Tick(x, "Walk or jog by doing it", "Off, only the K key and the button change it.", Feels.Follows, () => Feels = Feels with { Follows = !Feels.Follows });
         Tick(x, "Raised hands are buttons", "One hand held up is yes while you stand or are asked something, both are back.", Feels.Hands, () => Feels = Feels with { Hands = !Feels.Hands });
-        Tell("While you stream", "If OBS has your webcam, press Start Virtual Camera in OBS. The game then finds that picture by itself.", "read below");
+        Tell("While you stream", "In OBS, press the cog beside Start Virtual Camera, choose Source and your webcam, then start it. The game finds it.", "read below");
         Tell("Your privacy", "Nobody ever sees your picture: the game shows a stick figure, and keeps and sends nothing.", "read below");
         void Tell(string what, string text, string say) { int y = Line(x, what, text); D.Right(D.Plain, say, x + AllW - 220, y + 3, Tint.Grey, true, 2); D.Place(x, y, AllW - 208, AllLine - 3); }
     }
+
+    /// <summary>Looks for the names of the cameras, which turns none of them on.</summary>
+    void FindCameras() { if (_looks == null) _looks = Task.Run(Cameras); else if (_looks.IsCompletedSuccessfully) _cameras = [.. _looks.Result.Distinct(), AnyCamera.Obs]; }
+    /// <summary>The next camera there is, and OBS after the last.</summary>
+    public void NextCamera(OnFoot f) { if (_cameras is { Length: > 1 } all) f.Choose(all[(Math.Max(0, Array.IndexOf(all, f.Jogger.Who.Camera)) + 1) % all.Length]); }
 
     /// <summary>How going on foot feels, nine lines of it.</summary>
     [Section("On foot", 20, "How it feels")]

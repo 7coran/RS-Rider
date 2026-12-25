@@ -106,12 +106,13 @@ public sealed class OnFoot : IDisposable
         if (_bike.Body != Jogger) return;
         _care.Step(dt, _bike.Now.Effort); if (_care.TryAdvice(out var a)) Tell(a, 12);
     }
-    double _kept; int _pictures, _counted; float _lost, _still, _moved, _hard; string _wrong = "";
+    double _kept; int _pictures, _counted; float _lost, _still, _moved, _hard; string _wrong = "", _name = "";
     /// <summary>What a jog leaves in the game's log, so that its report says how well it went: numbers once a minute, never a picture.</summary>
     void Keep(float dt)
     {
         var j = Jogger; if (!j.Watching && _kept == 0) return;
         if ((j.Trouble ?? "") is var wrong && wrong != _wrong) { _wrong = wrong; if (wrong != "") Sapien.Core.Log.Warn("Camera: " + wrong); }
+        if (j.From is { Length: > 0 } name && name != _name) Sapien.Core.Log.Say($"Camera: the picture comes from {_name = name}, wanted {(j.Who.Camera == "" ? "any" : j.Who.Camera)}");
         var n = j.Step(0); if (!n.Seen) _lost += dt; else if (n.Effort <= 0) _still += dt; else { _moved += dt; _hard += n.Effort * dt; }
         _kept += dt; if (_kept < 60 && j.Watching) return; var s = j.Shown; var w = j.Who;
         Sapien.Core.Log.Say(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"On foot, {_kept:0} s{(Now == Page.Setup ? " of the setup" : "")}: {(j.Pictures >= _pictures ? j.Pictures - _pictures : j.Pictures) / _kept:0.0} pictures a second, {j.Took:0} ms each, light {s.Light:0.00}, {s.Sight}; {(j.Count >= _counted ? j.Count - _counted : j.Count)} steps, moving {_moved:0} s at effort {(_moved > 0 ? _hard / _moved : 0):0.00}, still {_still:0} s, not seen {_lost:0} s. Own: easy {w.Chat:0.00}, most {w.Sprint:0.00}, {w.Rate:0} steps, lift {w.Lift:0.00}{(w.Gentle ? ", walking" : "")}"));

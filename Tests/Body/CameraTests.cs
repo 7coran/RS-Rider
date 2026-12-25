@@ -39,6 +39,24 @@ public static class CameraTests
         public void Dispose() => shut();
     }
 
+    /// <summary>A camera with real pictures, all black, or standing still.</summary>
+    sealed class Lens(string name, Func<int> what, Func<double> clock) : ICamera
+    {
+        readonly Random grain = new(3); public string Name => name; public string? Trouble => null; public double Now => clock();
+        public bool Read(Picture p) { p.Size(320, 240); p.Time = clock(); if (what() == 0) Array.Clear(p.Rgb); else if (what() == 1) Array.Fill(p.Rgb, (byte)90); else for (var i = 0; i < p.Rgb.Length; i++) p.Rgb[i] = (byte)grain.Next(what() == 2 ? 9 : 200); return true; }
+        public void Dispose() { }
+    }
+
+    public static void ABlackPictureIsNoPicture()
+    {
+        // what SDL gives once another program has the camera: black, thirty times a second, for ever
+        double t = 0; int own = 0, obs = -1; using var cam = new AnyCamera([() => new Lens("Webcam", () => own, () => t), () => obs < 0 ? null : new Lens("OBS", () => obs, () => t)], () => t); var p = new Picture();
+        int Run(double secs) { var n = 0; for (var end = t + secs; t < end; t += .033) if (cam.Read(p)) n++; return n; }
+        That(Run(8) == 0 && cam.Trouble?.Contains("only black pictures") == true, "black is no picture, and it says why: " + cam.Trouble);
+        obs = 3; var from = t; while (!cam.Read(p) && t < from + 9) t += .033; That(t - from < 6 && cam.Name == "OBS", $"OBS is found by itself once it is started, {t - from:0.0} s"); That(Run(5) > 145 && cam.Trouble == null, "and goes on");
+        obs = 1; Run(4.5); That(Run(1) == 0 && cam.Trouble != null, "a picture that stands still is none"); obs = -1; own = 2; Run(5); That(Run(1) > 28 && cam.Name == "Webcam", "a very dark room is a picture all the same");
+    }
+
     public static void ATakenCameraIsGotAnotherWay()
     {
         double t = 0; bool own = true, obs = false, shared = false; int open = 0; Made M(string n, Func<bool> w) { open++; return new(n, w, () => t, () => open--); }
