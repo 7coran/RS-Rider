@@ -10,7 +10,7 @@ function Kept { (Get-FileHash "$saves\rider.save").Hash -eq (Get-FileHash "$PSSc
 Run '.\RS Rider Setup.exe' '-quiet', '-no-start'; $was = Get-Content "$home_\game\version.txt"
 $rider = "$home_\game\Rider.exe"; $q = Start-Process $rider -ArgumentList 'extras' -PassThru -Wait; Must ($q.ExitCode -eq 0) "the public version runs: $was"
 [IO.File]::WriteAllText("$home_\source.txt", $Newer); Run $starter '-quiet', '-no-start'; $now = Get-Content "$home_\game\version.txt"
-Must ($now -ne $was) "it became $now"
+Must ($now -ne $was) "$was became $now"
 function Listed { (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\RS Rider').DisplayVersion }
 # the starter of 2026.12.24 couldn't tell Windows itself, any newer one does at its next start
 Run $starter '-quiet', '-no-start'; Must ((Listed) -eq $now.Split(' ')[0]) 'Windows lists it'; $q = Start-Process $rider -ArgumentList 'extras' -PassThru -Wait; Must ($q.ExitCode -eq 0) 'the newer version runs'
