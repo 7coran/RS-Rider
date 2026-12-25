@@ -122,7 +122,7 @@ If your legs stop, the game is built to let the resistance go by itself. Nobody 
 | Arrows, or the middle mouse button | Turn the view while you walk |
 | Space | Go on with a talk |
 | 1 to 9 | Answer a question |
-| Enter and Backspace | Do what the sign says, leave work or a fight. On foot you can also just walk away from work |
+| Enter and Backspace | Do what the sign says, leave work or a fight. W, A, S and D also walk you away from work |
 | N | What next? |
 | R | Routes and races |
 | G | Change between the adventure and just riding |
