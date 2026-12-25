@@ -51,6 +51,9 @@ public sealed class Setup
         _ => "",
     };
 
+    /// <summary>For whoever isn't found in OBS's picture: it is the whole stream unless they say otherwise.</summary>
+    public const string WholeStream = "I can't find you in the picture from OBS. In OBS, press the cog beside Start Virtual Camera, choose Source and your webcam, then stop and start it.";
+
     internal void Pressed(Press p)
     {
         if (p == Press.Back && Part is Part.Jog or Part.Aside or Part.Sprint) Go(Part.Stand);

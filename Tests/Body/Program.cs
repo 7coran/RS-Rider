@@ -23,7 +23,10 @@ static int Cameras()
 // The picture of an OBS that runs now with its virtual camera on: obs [seconds to wait for it]
 static int Obs(double wait)
 {
-    using var obs = new ObsCamera(); var p = new Picture(); var t = System.Diagnostics.Stopwatch.StartNew(); int got = 0; double first = 0;
+    // behind a camera that OBS has: black pictures for ever, as SDL gives them
+    using var obs = new AnyCamera([() => new Taken(), () => new ObsCamera()], static () => SDL.SDL3.SDL_GetTicksNS() * 1e-9); var p = new Picture(); var t = System.Diagnostics.Stopwatch.StartNew(); int got = 0; double first = 0;
     while (t.Elapsed.TotalSeconds < wait && got < 60) { if (obs.Read(p)) { if (got++ == 0) first = t.Elapsed.TotalSeconds; } else Thread.Sleep(3); }
-    Console.WriteLine($"{got} pictures of {p.Wide} x {p.High}, the first after {first:0.0} s, sixty in {t.Elapsed.TotalSeconds - first:0.0} s. {obs.Trouble}"); return got >= 60 ? 0 : 1;
+    Console.WriteLine($"{got} pictures of {p.Wide} x {p.High}, the first after {first:0.0} s, sixty in {t.Elapsed.TotalSeconds - first:0.0} s. From {obs.Name}, red {p.Rgb[0]}, green {p.Rgb[1]}, blue {p.Rgb[2]}. {obs.Trouble}"); return got >= 60 && obs.Name == "OBS" ? 0 : 1;
 }
+
+sealed class Taken : ICamera { public string Name => "Webcam"; public string? Trouble => null; public double Now => SDL.SDL3.SDL_GetTicksNS() * 1e-9; public bool Read(Picture p) { p.Size(640, 480); Array.Clear(p.Rgb); p.Time = Now; return true; } public void Dispose() { } }
