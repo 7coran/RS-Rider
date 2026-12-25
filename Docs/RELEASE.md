@@ -7,7 +7,17 @@ You can play it three ways, and change between them at any moment:
 
 ## New in this update
 
-**You have the game already?** Then there is nothing to do. It fetches the update while you play (about 23 MB), and it is there the next time you start. Your rider, rides and settings stay.
+**You have the game already?** Then there is nothing to do. It fetches the update while you play (about 14 MB), and it is there the next time you start. Your rider, rides and settings stay.
+
+- **Streaming with OBS and walking before the camera now go together.** When OBS had the webcam, the game got black pictures and told you the room was too dark. Now it says what is wrong and goes over to the picture from OBS by itself, as soon as you press Start Virtual Camera there. In OBS, press the cog beside that button first and choose Source and your webcam.
+- **You can walk close to the camera.** Head and shoulders in the picture are enough, also behind a microphone, as at a streamer's desk. You still have to stand: lifting your feet in a chair hardly moves your head.
+- **The camera page names the camera it uses** and has a button "Other camera". The panel only ever shows a stick figure, never your real picture.
+- **W, A, S and D walk you away from work.** You no longer have to press Backspace first.
+- **Mended:** the first page describes the keys as they are now, and whoever walks reads "Walk here".
+
+This was tested on a Windows computer with the real OBS and a made-up camera, not yet with a real webcam that OBS is using. Walking close to the camera was tested on films of real people running on the spot, cut to what a webcam at a desk shows.
+
+## New since the first version
 
 - **Walk anywhere.** With W, A, S and D you go wherever there is room, off the roads too, with your own camera. Shift runs. Following the roads and being shown the way are now options.
 - **Better by keyboard.** Space goes on with a talk, 1 to 9 and the arrows answer. You see a walker, and the bicycle only when you ride one.
